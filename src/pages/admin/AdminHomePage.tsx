@@ -1,0 +1,130 @@
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
+import { Search, Bell, ChevronRight, Menu } from "lucide-react";
+import AdminLayout from "@/components/admin/AdminLayout";
+import { ADMIN_CATEGORIES } from "@/data/adminCategories";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
+
+type Stats = Record<string, number>;
+
+const AdminHomePage = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [q, setQ] = useState("");
+  const [stats, setStats] = useState<Stats | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    supabase.rpc("admin_stats").then(({ data, error }) => {
+      if (!active || error || !data) return;
+      setStats(data as unknown as Stats);
+    });
+    return () => { active = false; };
+  }, []);
+
+  const quickStats = useMemo(() => {
+    const n = (k: string) => (stats ? stats[k] ?? 0 : null);
+    const fmt = (v: number | null) => (v === null ? "—" : String(v));
+    return [
+      { label: "Users", value: fmt(n("users")) },
+      { label: "Students", value: fmt(n("students")) },
+      { label: "Premium", value: fmt(n("premium_users")) },
+      { label: "Revenue", value: stats ? `৳${stats.revenue ?? 0}` : "—" },
+      { label: "Model Tests", value: fmt(n("model_tests")) },
+      { label: "Content", value: fmt(n("content")) },
+      { label: "New (7d)", value: fmt(n("new_users_7d")) },
+      { label: "Admins", value: fmt(n("admins")) },
+    ];
+  }, [stats]);
+
+  const cats = useMemo(() => {
+    const t = q.trim().toLowerCase();
+    if (!t) return ADMIN_CATEGORIES;
+    return ADMIN_CATEGORIES.filter(
+      (c) => c.title.toLowerCase().includes(t) || c.items.some((i) => i.toLowerCase().includes(t))
+    );
+  }, [q]);
+
+  const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
+  return (
+    <AdminLayout>
+      <div className="header-dark px-5 pt-6 pb-6 rounded-b-3xl">
+        <div className="flex items-center justify-between">
+          <Menu className="w-5 h-5 text-primary-foreground/90" />
+          <div className="flex-1 ml-3">
+            <p className="text-sm font-black text-primary-foreground leading-tight">SSC MASTER AI</p>
+            <p className="text-[10px] text-primary-foreground/75">ADMIN PANEL</p>
+          </div>
+          <div className="relative mr-3">
+            <Bell className="w-5 h-5 text-primary-foreground/90" />
+            <span className="absolute -top-1.5 -right-1.5 text-[9px] bg-destructive text-destructive-foreground rounded-full px-1">0</span>
+          </div>
+          <div className="w-8 h-8 rounded-full bg-primary-foreground/20 flex items-center justify-center text-primary-foreground text-xs font-bold">
+            {(user?.email ?? "A")[0].toUpperCase()}
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <p className="text-[11px] text-primary-foreground/80">Welcome back,</p>
+          <div className="flex items-end justify-between">
+            <h1 className="text-lg font-black text-primary-foreground">Safi Shekh 👋</h1>
+            <p className="text-[10px] text-primary-foreground/80">{today}</p>
+          </div>
+          <span className="inline-block mt-1.5 text-[9px] font-bold px-2 py-0.5 rounded-full bg-primary-foreground/20 text-primary-foreground">
+            SUPER ADMIN
+          </span>
+        </div>
+
+        <div className="mt-4 flex items-center gap-2 bg-primary-foreground/15 rounded-xl px-3 py-2.5">
+          <Search className="w-4 h-4 text-primary-foreground/80" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search anything..."
+            className="flex-1 bg-transparent text-sm outline-none text-primary-foreground placeholder:text-primary-foreground/60" />
+        </div>
+      </div>
+
+      <div className="px-5 -mt-4 pb-6 space-y-4">
+        <div className="grid grid-cols-4 gap-2">
+          {quickStats.map((s) => (
+            <div key={s.label} className="rainbow-border rounded-2xl p-2.5 text-center bg-card">
+              <p className="text-sm font-black text-foreground">{s.value}</p>
+              <p className="text-[9px] text-muted-foreground leading-tight">{s.label}</p>
+            </div>
+          ))}
+        </div>
+
+        <div>
+          <h2 className="text-sm font-black text-foreground">Admin Control Center</h2>
+          <p className="text-[10px] text-muted-foreground">Manage, Monitor & Grow SSC Master AI</p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          {cats.map((c, i) => (
+            <motion.button key={c.key} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.02 }}
+              onClick={() => navigate(`/admin/c/${c.key}`)}
+              className="rainbow-border rounded-2xl p-3 text-left bg-card active:scale-[0.98] transition-transform">
+              <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${c.gradient} flex items-center justify-center text-xl shadow-md`}>
+                {c.emoji}
+              </div>
+              <p className="text-[12px] font-bold text-foreground mt-2 leading-tight">{c.title}</p>
+              <p className="text-[9.5px] text-muted-foreground leading-tight">{c.subtitle}</p>
+              <div className="flex items-center justify-between mt-1.5">
+                <span className="text-[9px] text-muted-foreground">{c.items.length} options</span>
+                <ChevronRight className="w-3.5 h-3.5 text-primary" />
+              </div>
+            </motion.button>
+          ))}
+        </div>
+
+        {cats.length === 0 && (
+          <p className="text-center text-xs text-muted-foreground py-8">কিছু পাওয়া যায়নি।</p>
+        )}
+      </div>
+    </AdminLayout>
+  );
+};
+
+export default AdminHomePage;

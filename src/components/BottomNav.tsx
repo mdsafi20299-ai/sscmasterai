@@ -1,0 +1,45 @@
+import { Home, MessageSquare, BookOpen, User, Crown } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
+
+const navItems = [
+  { path: "/", icon: Home, label: "হোম" },
+  { path: "/questions", icon: BookOpen, label: "প্রশ্ন" },
+  { path: "/chat", icon: MessageSquare, label: "AI চ্যাট" },
+  { path: "/subscription", icon: Crown, label: "প্রিমিয়াম" },
+  { path: "/profile", icon: User, label: "প্রোফাইল" },
+];
+
+const BottomNav = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const safeNavigate = (path: string) => {
+    if (location.pathname === path) return;
+    navigate(path);
+  };
+
+  return (
+    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border">
+      <div className="flex justify-around items-center h-16 max-w-md mx-auto">
+        {navItems.map((item) => {
+          const active = location.pathname === item.path;
+          return (
+            <button
+              key={item.path}
+              onClick={() => safeNavigate(item.path)}
+              className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all duration-200 ${
+                active
+                  ? "text-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <item.icon className={`w-5 h-5 ${active ? "stroke-[2.5]" : ""}`} />
+              <span className="text-[10px] font-medium">{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+};
+
+export default BottomNav;

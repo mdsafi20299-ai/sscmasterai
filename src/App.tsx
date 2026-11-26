@@ -1,0 +1,176 @@
+import { useEffect, useState } from "react";
+import { AnimatePresence } from "framer-motion";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
+import SplashScreen from "@/components/SplashScreen";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { TrialProvider } from "@/contexts/TrialContext";
+import PaywallModal from "@/components/PaywallModal";
+import Index from "./pages/Index";
+import ChatPage from "./pages/ChatPage";
+import QuestionsPage from "./pages/QuestionsPage";
+import ProfilePage from "./pages/ProfilePage";
+import ProfileSectionPage from "./pages/ProfileSectionPage";
+import SubscriptionPage from "./pages/SubscriptionPage";
+import AuthPage from "./pages/AuthPage";
+import ExamPage from "./pages/ExamPage";
+import ModelTestsPage from "./pages/ModelTestsPage";
+import AdminChatPage from "./pages/AdminChatPage";
+import FreelancingPage from "./pages/FreelancingPage";
+import AllBooksPage from "./pages/AllBooksPage";
+import GroupSelectPage from "./pages/GroupSelectPage";
+import BookOptionsPage from "./pages/BookOptionsPage";
+import SkillTopicsPage from "./pages/SkillTopicsPage";
+import TrackerPage from "./pages/TrackerPage";
+import NotesPage from "./pages/NotesPage";
+import ImageCreatePage from "./pages/ImageCreatePage";
+import TradingPage from "./pages/TradingPage";
+import AiCoderPage from "./pages/AiCoderPage";
+import SkillsHubPage from "./pages/SkillsHubPage";
+import FeatureHubPage from "./pages/FeatureHubPage";
+import DropshippingPage from "./pages/DropshippingPage";
+import AlwaysOnAIPage from "./pages/AlwaysOnAIPage";
+import PremiumDebugPage from "./pages/PremiumDebugPage";
+import AiModelsPage from "./pages/AiModelsPage";
+import ApplicationWriterPage from "./pages/ApplicationWriterPage";
+import LanguageLearningPage from "./pages/LanguageLearningPage";
+import ChatHistoryPage from "./pages/ChatHistoryPage";
+import PromptGeneratorPage from "./pages/PromptGeneratorPage";
+import NotificationsPage from "./pages/NotificationsPage";
+import RankingPage from "./pages/RankingPage";
+import LifetimeFreeBanner from "./components/LifetimeFreeBanner";
+import AdminVerifyPage from "./pages/admin/AdminVerifyPage";
+import AdminHomePage from "./pages/admin/AdminHomePage";
+import AdminCategoryPage from "./pages/admin/AdminCategoryPage";
+import AdminOptionPage from "./pages/admin/AdminOptionPage";
+import AdminAiChatPage from "./pages/admin/AdminAiChatPage";
+import AdminProfilePage from "./pages/admin/AdminProfilePage";
+import { AdminProvider, useAdmin } from "@/contexts/AdminContext";
+
+import FloatingAiBubble from "./components/FloatingAiBubble";
+import NotFound from "./pages/NotFound";
+import { LanguageProvider } from "@/contexts/LanguageContext";
+
+const queryClient = new QueryClient();
+
+const AppRoutes = () => {
+  const { user, loading, isGuest } = useAuth();
+  const { isSuperAdmin, checking, verified, mainAppMode } = useAdmin();
+
+  if (loading) return null;
+
+  if (!user && !isGuest) {
+    return <AuthPage />;
+  }
+
+  if (user && checking) return null;
+
+  if (isSuperAdmin && !mainAppMode) {
+    if (!verified) return <AdminVerifyPage />;
+    return (
+      <Routes>
+        <Route path="/admin" element={<AdminHomePage />} />
+        <Route path="/admin/c/:key" element={<AdminCategoryPage />} />
+        <Route path="/admin/c/:key/:idx" element={<AdminOptionPage />} />
+        <Route path="/admin/chat" element={<AdminAiChatPage />} />
+        <Route path="/admin/profile" element={<AdminProfilePage />} />
+        <Route path="*" element={<AdminHomePage />} />
+      </Routes>
+    );
+  }
+
+
+  return (
+    <TrialProvider>
+      <Routes>
+        <Route path="/" element={<Index />} />
+        <Route path="/chat" element={<ChatPage />} />
+        <Route path="/questions" element={<QuestionsPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/profile/:section" element={<ProfileSectionPage />} />
+        <Route path="/subscription" element={<SubscriptionPage />} />
+        <Route path="/exam" element={<ExamPage />} />
+        <Route path="/model-tests" element={<ModelTestsPage />} />
+        <Route path="/admin-chat" element={<AdminChatPage />} />
+        <Route path="/freelancing" element={<FreelancingPage />} />
+        <Route path="/all-books" element={<AllBooksPage />} />
+        <Route path="/group-select" element={<GroupSelectPage />} />
+        <Route path="/book-options" element={<BookOptionsPage />} />
+        <Route path="/skill" element={<SkillTopicsPage />} />
+        <Route path="/tracker" element={<TrackerPage />} />
+        <Route path="/notes" element={<NotesPage />} />
+        <Route path="/image-create" element={<ImageCreatePage />} />
+        <Route path="/trading" element={<TradingPage />} />
+        <Route path="/coder" element={<AiCoderPage />} />
+        <Route path="/skills-hub" element={<SkillsHubPage />} />
+        <Route path="/features" element={<FeatureHubPage />} />
+        <Route path="/dropshipping" element={<DropshippingPage />} />
+        <Route path="/profile/always-on-ai" element={<AlwaysOnAIPage />} />
+        <Route path="/profile/premium-debug" element={<PremiumDebugPage />} />
+        <Route path="/profile/ai-models" element={<AiModelsPage />} />
+        <Route path="/application-writer" element={<ApplicationWriterPage />} />
+        <Route path="/language-learning" element={<LanguageLearningPage />} />
+        <Route path="/chat-history" element={<ChatHistoryPage />} />
+        <Route path="/generate" element={<PromptGeneratorPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/ranking" element={<RankingPage />} />
+
+
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+      {isSuperAdmin && mainAppMode && <AdminReturnButton />}
+      <PaywallModal />
+      <LifetimeFreeBanner />
+      <FloatingAiBubble />
+    </TrialProvider>
+  );
+};
+
+const AdminReturnButton = () => {
+  const { setMainAppMode } = useAdmin();
+  return (
+    <button
+      onClick={() => { setMainAppMode(false); window.location.assign("/admin"); }}
+      className="fixed top-3 right-3 z-[60] text-[10px] font-bold px-3 py-1.5 rounded-full gradient-primary text-primary-foreground shadow-lg"
+    >
+      Admin Panel
+    </button>
+  );
+};
+
+
+const App = () => {
+  const [showSplash, setShowSplash] = useState(() => sessionStorage.getItem("ssc_splash_seen") !== "1");
+  useEffect(() => {
+    // apply saved wallpaper on boot
+    import("@/lib/wallpaper").then(({ applyWallpaper, getWallpaper }) => applyWallpaper(getWallpaper()));
+    if (!showSplash) return;
+    const t = setTimeout(() => setShowSplash(false), 5000);
+    sessionStorage.setItem("ssc_splash_seen", "1");
+    return () => clearTimeout(t);
+  }, [showSplash]);
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <AnimatePresence>{showSplash && <SplashScreen />}</AnimatePresence>
+        <BrowserRouter>
+          <LanguageProvider>
+            <AuthProvider>
+              <AdminProvider>
+                <AppRoutes />
+              </AdminProvider>
+            </AuthProvider>
+
+          </LanguageProvider>
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+};
+
+export default App;

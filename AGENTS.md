@@ -1,0 +1,5 @@
+# Architecture Decisions
+
+- Keep the large AI Chat command catalogue in `ChatCommandMenu`; this prevents the main chat screen from becoming an unmaintainable menu definition.
+- Store coin balances and coin-purchased premium access server-side; client storage may cache display only.
+- Use Capacitor as the native Android shell; native-only overlay behavior must be implemented as an Android plugin, not Python.

@@ -1,0 +1,372 @@
+import { useEffect, useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import {
+  History, Heart, Bookmark, Trash2, Download, Trophy, Target, Brain,
+  KeyRound, HelpCircle, Shield, FileText, Phone, Bell, BarChart3, Loader2, Sparkles
+} from "lucide-react";
+import {
+  getExamHistory, clearExamHistory, getSaved, removeSaved, getFavorites, removeFavorite,
+  getGoal, setGoal, getNotif, setNotif, type ExamRecord
+} from "@/lib/examHistory";
+import { generateExamReportPDF } from "@/lib/pdfReport";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import {
+  LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid
+} from "recharts";
+
+const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
+
+export type ProfileDialogKind =
+  | "history" | "favorites" | "saved" | "progress" | "goal" | "ai-rec"
+  | "password" | "notif" | "contact" | "faq" | "privacy" | "terms" | null;
+
+interface Props {
+  kind: ProfileDialogKind;
+  onClose: () => void;
+}
+
+const TITLES: Record<Exclude<ProfileDialogKind, null>, string> = {
+  history: "📊 পরীক্ষার ইতিহাস",
+  favorites: "❤️ ফেভারিট প্রশ্ন",
+  saved: "🔖 সেভ করা প্রশ্ন",
+  progress: "📈 প্রগ্রেস চার্ট",
+  goal: "🎯 লক্ষ্য নির্ধারণ",
+  "ai-rec": "🧠 AI সুপারিশ",
+  password: "🔐 পাসওয়ার্ড পরিবর্তন",
+  notif: "🔔 নোটিফিকেশন সেটিংস",
+  contact: "📞 যোগাযোগ",
+  faq: "❓ সাহায্য ও FAQ",
+  privacy: "🛡️ প্রাইভেসি পলিসি",
+  terms: "📄 শর্তাবলী",
+};
+
+const ProfileDialogs = ({ kind, onClose }: Props) => {
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  return (
+    <Dialog open={kind !== null} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{kind ? TITLES[kind] : ""}</DialogTitle>
+        </DialogHeader>
+        {kind === "history" && <HistoryView />}
+        {kind === "favorites" && <SavedListView type="fav" />}
+        {kind === "saved" && <SavedListView type="saved" />}
+        {kind === "progress" && <ProgressView />}
+        {kind === "goal" && <GoalView toast={toast} />}
+        {kind === "ai-rec" && <AIRecView />}
+        {kind === "password" && <PasswordView toast={toast} email={user?.email || ""} />}
+        {kind === "notif" && <NotifView />}
+        {kind === "contact" && <ContactView />}
+        {kind === "faq" && <FaqView />}
+        {kind === "privacy" && <PrivacyView />}
+        {kind === "terms" && <TermsView />}
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export const HistoryView = () => {
+  const [list, setList] = useState<ExamRecord[]>(getExamHistory());
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const refresh = () => setList(getExamHistory());
+
+  if (list.length === 0) {
+    return <p className="text-sm text-muted-foreground text-center py-6">এখনো কোনো পরীক্ষা দাওনি 🎯</p>;
+  }
+  return (
+    <div className="space-y-3">
+      <div className="flex justify-end">
+        <button onClick={() => { clearExamHistory(); refresh(); }}
+          className="text-xs text-destructive flex items-center gap-1">
+          <Trash2 className="w-3 h-3" /> সব মুছে ফেলো
+        </button>
+      </div>
+      {list.map((r) => (
+        <div key={r.id} className="bg-secondary rounded-xl p-3">
+          <div className="flex items-center justify-between mb-1">
+            <p className="text-sm font-bold text-foreground">{r.subject}</p>
+            <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+              r.percent >= 70 ? "bg-emerald-500/20 text-emerald-700" :
+              r.percent >= 50 ? "bg-amber-500/20 text-amber-700" : "bg-red-500/20 text-red-600"
+            }`}>{r.percent}%</span>
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            {r.correct}/{r.total} সঠিক • {new Date(r.takenAt).toLocaleDateString("bn-BD")}
+          </p>
+          <button onClick={async () => {
+            setDownloadingId(r.id);
+            try { await generateExamReportPDF(r); } catch {}
+            setDownloadingId(null);
+          }}
+            disabled={downloadingId === r.id}
+            className="mt-2 w-full py-1.5 rounded-lg bg-primary/10 text-primary text-xs font-semibold flex items-center justify-center gap-1.5">
+            {downloadingId === r.id
+              ? <><Loader2 className="w-3 h-3 animate-spin" /> তৈরি হচ্ছে...</>
+              : <><Download className="w-3 h-3" /> PDF ডাউনলোড</>}
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export const SavedListView = ({ type }: { type: "saved" | "fav" }) => {
+  const [list, setList] = useState(() => type === "fav" ? getFavorites() : getSaved());
+  const remove = (id: string) => {
+    type === "fav" ? removeFavorite(id) : removeSaved(id);
+    setList(type === "fav" ? getFavorites() : getSaved());
+  };
+  if (list.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground text-center py-6">
+        কোনো {type === "fav" ? "ফেভারিট" : "সেভ করা"} প্রশ্ন নেই।<br />
+        <span className="text-xs">AI চ্যাটে প্রশ্ন করার সময় সেভ/ফেভ বাটনে ক্লিক করো।</span>
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-2">
+      {list.map((q) => (
+        <div key={q.id} className="bg-secondary rounded-xl p-3">
+          <p className="text-sm font-medium text-foreground">{q.question}</p>
+          {q.answer && <p className="text-xs text-muted-foreground mt-1 line-clamp-3">{q.answer}</p>}
+          <div className="flex justify-between items-center mt-2">
+            <span className="text-[10px] text-muted-foreground">{new Date(q.savedAt).toLocaleDateString("bn-BD")}</span>
+            <button onClick={() => remove(q.id)} className="text-destructive">
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export const ProgressView = () => {
+  const records = getExamHistory().slice(0, 10).reverse();
+  if (records.length === 0) {
+    return <p className="text-sm text-muted-foreground text-center py-6">পরীক্ষা দিলে এখানে চার্ট দেখাবে 📊</p>;
+  }
+  const data = records.map((r, i) => ({
+    name: `T${i + 1}`,
+    score: r.percent,
+    subject: r.subject.slice(0, 6),
+  }));
+  const avg = Math.round(records.reduce((a, r) => a + r.percent, 0) / records.length);
+  const best = Math.max(...records.map(r => r.percent));
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-3 gap-2">
+        <div className="bg-primary/10 rounded-xl p-3 text-center">
+          <p className="text-xl font-bold text-primary">{records.length}</p>
+          <p className="text-[10px] text-muted-foreground">মোট পরীক্ষা</p>
+        </div>
+        <div className="bg-emerald-500/10 rounded-xl p-3 text-center">
+          <p className="text-xl font-bold text-emerald-600">{avg}%</p>
+          <p className="text-[10px] text-muted-foreground">গড় স্কোর</p>
+        </div>
+        <div className="bg-amber-500/10 rounded-xl p-3 text-center">
+          <p className="text-xl font-bold text-amber-600">{best}%</p>
+          <p className="text-[10px] text-muted-foreground">সেরা</p>
+        </div>
+      </div>
+      <div className="bg-secondary rounded-xl p-3 h-48">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data}>
+            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+            <XAxis dataKey="name" stroke="hsl(var(--muted-foreground))" fontSize={10} />
+            <YAxis stroke="hsl(var(--muted-foreground))" fontSize={10} />
+            <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: 8 }} />
+            <Line type="monotone" dataKey="score" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 4 }} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+};
+
+export const GoalView = ({ toast }: { toast: any }) => {
+  const [g, setG] = useState(getGoal());
+  return (
+    <div className="space-y-3">
+      <div>
+        <Label className="text-xs">দৈনিক পড়ার সময় (মিনিট)</Label>
+        <Input type="number" value={g.dailyMinutes} onChange={e => setG({ ...g, dailyMinutes: +e.target.value })} />
+      </div>
+      <div>
+        <Label className="text-xs">টার্গেট GPA</Label>
+        <Input type="number" step="0.01" value={g.targetGpa} onChange={e => setG({ ...g, targetGpa: +e.target.value })} />
+      </div>
+      <div>
+        <Label className="text-xs">সাপ্তাহিক পরীক্ষা সংখ্যা</Label>
+        <Input type="number" value={g.weeklyTests} onChange={e => setG({ ...g, weeklyTests: +e.target.value })} />
+      </div>
+      <Button onClick={() => { setGoal(g); toast({ title: "✅ লক্ষ্য সেভ হয়েছে" }); }} className="w-full">
+        <Target className="w-4 h-4" /> সেভ করো
+      </Button>
+    </div>
+  );
+};
+
+export const AIRecView = () => {
+  const [text, setText] = useState("");
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    const records = getExamHistory().slice(0, 5);
+    const summary = records.length === 0
+      ? "ব্যবহারকারী এখনো কোনো পরীক্ষা দেয়নি।"
+      : records.map(r => `${r.subject}: ${r.percent}% (${r.correct}/${r.total})`).join(", ");
+    const goal = getGoal();
+    const prompt = `নিচের SSC শিক্ষার্থীর সাম্প্রতিক পারফরম্যান্স:
+${summary}
+লক্ষ্য GPA: ${goal.targetGpa}, দৈনিক ${goal.dailyMinutes} মিনিট পড়া।
+
+এই ডেটার ভিত্তিতে ৫টি ব্যক্তিগত পড়ার সুপারিশ দাও — কোন বিষয়ে বেশি ফোকাস দরকার, পরবর্তী পদক্ষেপ কী, এবং motivation।  
+সংক্ষিপ্ত, বুলেট পয়েন্টে, বাংলায়।`;
+
+    fetch(CHAT_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+      },
+      body: JSON.stringify({ messages: [{ role: "user", content: prompt }] }),
+    }).then(async (resp) => {
+      if (!resp.ok || !resp.body) throw new Error();
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let acc = "", buf = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let nl: number;
+        while ((nl = buf.indexOf("\n")) !== -1) {
+          let line = buf.slice(0, nl);
+          buf = buf.slice(nl + 1);
+          if (line.endsWith("\r")) line = line.slice(0, -1);
+          if (!line.startsWith("data: ")) continue;
+          const j = line.slice(6).trim();
+          if (j === "[DONE]") break;
+          try {
+            const c = JSON.parse(j).choices?.[0]?.delta?.content;
+            if (c) { acc += c; setText(acc); }
+          } catch {}
+        }
+      }
+    }).catch(() => setText("⚠️ AI সুপারিশ লোড করতে ব্যর্থ। ইন্টারনেট চেক করো।"))
+      .finally(() => setLoading(false));
+  }, []);
+
+  return (
+    <div className="space-y-2">
+      {loading && !text && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> AI বিশ্লেষণ করছে...</div>}
+      <div className="bg-secondary rounded-xl p-3 text-sm text-foreground whitespace-pre-wrap leading-relaxed">{text}</div>
+    </div>
+  );
+};
+
+export const PasswordView = ({ toast, email }: { toast: any; email: string }) => {
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [busy, setBusy] = useState(false);
+  const update = async () => {
+    if (pw.length < 6) return toast({ title: "অন্তত ৬ অক্ষর", variant: "destructive" });
+    if (pw !== pw2) return toast({ title: "পাসওয়ার্ড মেলেনি", variant: "destructive" });
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: pw });
+    setBusy(false);
+    if (error) return toast({ title: "ত্রুটি", description: error.message, variant: "destructive" });
+    toast({ title: "✅ পাসওয়ার্ড পরিবর্তিত হয়েছে" });
+    setPw(""); setPw2("");
+  };
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-muted-foreground">{email || "Guest mode-এ পাসওয়ার্ড পরিবর্তন সম্ভব নয়"}</p>
+      <Input type="password" placeholder="নতুন পাসওয়ার্ড" value={pw} onChange={e => setPw(e.target.value)} />
+      <Input type="password" placeholder="পুনরায় লেখো" value={pw2} onChange={e => setPw2(e.target.value)} />
+      <Button onClick={update} disabled={busy || !email} className="w-full">
+        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />} আপডেট করো
+      </Button>
+    </div>
+  );
+};
+
+export const NotifView = () => {
+  const [on, setOn] = useState(getNotif());
+  const toggle = (v: boolean) => { setOn(v); setNotif(v); };
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between bg-secondary rounded-xl p-3">
+        <div>
+          <p className="text-sm font-medium">দৈনিক রিমাইন্ডার</p>
+          <p className="text-xs text-muted-foreground">পড়ার সময় এর জন্য নোটিফিকেশন</p>
+        </div>
+        <Switch checked={on} onCheckedChange={toggle} />
+      </div>
+      <p className="text-xs text-muted-foreground">📌 মোবাইল অ্যাপে পুশ নোটিফিকেশন কাজ করবে।</p>
+    </div>
+  );
+};
+
+export const ContactView = () => (
+  <div className="space-y-3 text-sm">
+    <div className="bg-secondary rounded-xl p-3">📧 support@sscmaster.ai</div>
+    <a href="tel:01867143323" className="block bg-secondary rounded-xl p-3 hover:bg-secondary/80 transition">
+      📞 <span className="font-semibold">01867143323</span>
+    </a>
+    <a href="https://wa.me/8801867143323" target="_blank" rel="noreferrer" className="block bg-secondary rounded-xl p-3 hover:bg-secondary/80 transition">
+      💬 WhatsApp: 01867143323
+    </a>
+    <div className="bg-secondary rounded-xl p-3">🌐 facebook.com/sscmaster</div>
+    <p className="text-xs text-muted-foreground">দ্রুত সাহায্য পেতে অ্যাপের Admin Chat ব্যবহার করো।</p>
+  </div>
+);
+
+export const FaqView = () => {
+  const faqs = [
+    { q: "Free Trial কতদিনের?", a: "৩ দিন ফ্রি ট্রায়াল। তারপর প্রিমিয়াম দরকার।" },
+    { q: "AI প্রশ্ন সলভ কীভাবে?", a: "Ask AI পেজে গিয়ে প্রশ্ন লেখো বা ছবি দাও।" },
+    { q: "PDF কীভাবে ডাউনলোড করি?", a: "পরীক্ষা দিয়ে রেজাল্ট পেজে PDF বাটন আছে।" },
+    { q: "প্রিমিয়াম দাম?", a: "মাসিক ৳১২২ অথবা বার্ষিক ৳১১৯৯।" },
+  ];
+  return (
+    <div className="space-y-2">
+      {faqs.map((f, i) => (
+        <details key={i} className="bg-secondary rounded-xl p-3">
+          <summary className="text-sm font-semibold cursor-pointer">{f.q}</summary>
+          <p className="text-xs text-muted-foreground mt-2">{f.a}</p>
+        </details>
+      ))}
+    </div>
+  );
+};
+
+export const PrivacyView = () => (
+  <div className="text-xs text-foreground space-y-2 leading-relaxed">
+    <p>🔒 SSC Master AI আপনার ব্যক্তিগত তথ্য সুরক্ষিত রাখে।</p>
+    <p>আমরা সংগ্রহ করি: ইমেইল, পরীক্ষার ইতিহাস, পছন্দসমূহ। এগুলো শুধুমাত্র অ্যাপের কার্যকারিতার জন্য ব্যবহৃত হয়।</p>
+    <p>কোনো ডেটা তৃতীয় পক্ষের কাছে বিক্রি করা হয় না।</p>
+    <p>সব AI চ্যাট স্থানীয়ভাবে সংরক্ষিত হয়।</p>
+  </div>
+);
+
+export const TermsView = () => (
+  <div className="text-xs text-foreground space-y-2 leading-relaxed">
+    <p>📌 এই অ্যাপ ব্যবহার করে আপনি সম্মত হচ্ছেন:</p>
+    <p>১. শুধুমাত্র শিক্ষাগত উদ্দেশ্যে ব্যবহার।</p>
+    <p>২. AI-উৎপাদিত উত্তর সর্বদা সঠিক নাও হতে পারে — যাচাই করুন।</p>
+    <p>৩. অ্যাকাউন্ট শেয়ার করা যাবে না।</p>
+    <p>৪. প্রিমিয়াম সাবস্ক্রিপশন রিফান্ডযোগ্য নয়।</p>
+  </div>
+);
+
+export default ProfileDialogs;

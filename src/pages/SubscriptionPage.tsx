@@ -1,0 +1,280 @@
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { Crown, Check, Copy, CheckCircle2, Upload, Loader2 } from "lucide-react";
+import bkashLogo from "@/assets/bkash-logo.png";
+import nagadLogo from "@/assets/nagad-logo.png";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import AppLayout from "@/components/AppLayout";
+import { useTrial } from "@/contexts/TrialContext";
+import { PRICING, YEARLY_SAVING, toBn } from "@/lib/pricing";
+
+
+const BKASH_NUMBER = "01826080348";
+const NAGAD_NUMBER = "01867143323";
+
+const PLANS = {
+  monthly: PRICING.monthly,
+  halfYearly: PRICING.halfYearly,
+  yearly: { ...PRICING.yearly, save: `${toBn(YEARLY_SAVING)} টাকা সেভ` },
+  lifetime: PRICING.lifetime,
+};
+type PlanType = keyof typeof PLANS;
+
+const SubscriptionPage = () => {
+  const { user, isGuest } = useAuth();
+  const { toast } = useToast();
+  const { refreshPremium } = useTrial();
+
+  const [subscription, setSubscription] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [purchasing, setPurchasing] = useState(false);
+  const [planType, setPlanType] = useState<PlanType>("yearly");
+  const [selectedMethod, setSelectedMethod] = useState<"bkash" | "nagad" | null>(null);
+  const [transactionId, setTransactionId] = useState("");
+  const [screenshot, setScreenshot] = useState<File | null>(null);
+  const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
+  const [copiedNumber, setCopiedNumber] = useState<string | null>(null);
+
+  const plan = PLANS[planType];
+
+  useEffect(() => {
+    if (user) fetchSubscription();
+    else setLoading(false);
+  }, [user]);
+
+  const fetchSubscription = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("subscriptions").select("*")
+      .eq("user_id", user.id).eq("status", "active")
+      .gte("expires_at", new Date().toISOString())
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    setSubscription(data);
+    setLoading(false);
+  };
+
+  const copyNumber = (n: string) => {
+    navigator.clipboard.writeText(n);
+    setCopiedNumber(n);
+    toast({ title: "কপি হয়েছে!", description: n });
+    setTimeout(() => setCopiedNumber(null), 2000);
+  };
+
+  const onScreenshotChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024) {
+      toast({ title: "ফাইল বড়", description: "৫MB এর কম ছবি দাও", variant: "destructive" });
+      return;
+    }
+    setScreenshot(f);
+    setScreenshotPreview(URL.createObjectURL(f));
+  };
+
+  const handlePurchase = async () => {
+    if (!user) {
+      toast({ title: "লগইন করো", variant: "destructive" });
+      return;
+    }
+    if (!selectedMethod || !transactionId.trim()) {
+      toast({ title: "পেমেন্ট তথ্য দাও", description: "মেথড ও Transaction ID দরকার", variant: "destructive" });
+      return;
+    }
+    setPurchasing(true);
+
+    let screenshotUrl: string | null = null;
+    if (screenshot) {
+      const ext = screenshot.name.split(".").pop() || "jpg";
+      const path = `${user.id}/${Date.now()}.${ext}`;
+      const { data: up, error: upErr } = await supabase.storage
+        .from("payment-screenshots").upload(path, screenshot, { upsert: false });
+      if (upErr) {
+        console.error("screenshot upload failed:", upErr.message);
+        toast({ title: "স্ক্রিনশট আপলোড হয়নি", description: "পেমেন্ট তথ্য তবুও সেভ হচ্ছে" });
+      } else {
+        screenshotUrl = up.path; // private bucket → store the path
+      }
+    }
+
+    const expiresAt = new Date(Date.now() + plan.days * 24 * 60 * 60 * 1000).toISOString();
+    const { error } = await supabase.from("subscriptions").insert({
+      user_id: user.id,
+      plan: "premium",
+      plan_type: planType,
+      status: "active",
+      amount: plan.price,
+      payment_method: selectedMethod,
+      transaction_id: transactionId.trim(),
+      screenshot_url: screenshotUrl,
+      expires_at: expiresAt,
+    } as any);
+
+    if (error) {
+      console.error("subscription insert failed:", error);
+      toast({ title: "ত্রুটি", description: error.message, variant: "destructive" });
+    } else {
+      toast({ title: "🎉 সফল!", description: `Premium ${plan.label} প্ল্যান অ্যাক্টিভ (৳${plan.price})` });
+      await fetchSubscription();
+      await refreshPremium();
+      setSelectedMethod(null);
+      setTransactionId("");
+      setScreenshot(null);
+      setScreenshotPreview(null);
+    }
+
+    setPurchasing(false);
+  };
+
+  const isActive = subscription && new Date(subscription.expires_at) > new Date();
+  const daysLeft = isActive ? Math.ceil((new Date(subscription.expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : 0;
+
+  return (
+    <AppLayout>
+      <div className="gradient-hero px-5 pt-8 pb-8 rounded-b-2xl text-center">
+        <Crown className="w-12 h-12 text-primary-foreground mx-auto mb-2" />
+        <h1 className="text-xl font-bold text-primary-foreground">Premium Plan</h1>
+        <p className="text-sm text-primary-foreground/80 mt-1">সব ফিচার আনলক করো</p>
+      </div>
+
+      <div className="px-5 -mt-4 space-y-4 pb-4">
+        {isActive && (
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+            className="bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-5">
+            <div className="flex items-center gap-2 mb-2">
+              <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+              <span className="font-bold text-emerald-700 dark:text-emerald-400">Premium Active ✨</span>
+            </div>
+            <p className="text-sm text-emerald-600 dark:text-emerald-300">{daysLeft} দিন বাকি</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              মেয়াদ: {new Date(subscription.expires_at).toLocaleDateString("bn-BD")}
+            </p>
+          </motion.div>
+        )}
+
+        {!isActive && (
+          <>
+            {/* Plan Toggle */}
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+              className="grid grid-cols-2 gap-3">
+              {(["monthly", "halfYearly", "yearly", "lifetime"] as const).map(p => {
+                const sel = planType === p;
+                const pl: { label: string; price: number; sub: string; save?: string } = PLANS[p];
+                return (
+                  <button key={p} onClick={() => setPlanType(p)}
+                    className={`relative rounded-2xl p-4 text-left transition-all border-2 ${
+                      sel ? "border-primary bg-primary/5 shadow-card" : "border-border bg-card"
+                    }`}>
+                    {p === "yearly" && (
+                      <span className="absolute -top-2 right-2 bg-emerald-500 text-white text-[9px] font-bold px-2 py-0.5 rounded-full">
+                        Best Value
+                      </span>
+                    )}
+                    <p className="text-xs font-semibold text-muted-foreground">{pl.label}</p>
+                    <p className="text-2xl font-bold text-foreground mt-1">৳{pl.price}<span className="text-xs font-normal text-muted-foreground">{pl.sub}</span></p>
+                    {pl.save && <p className="text-[10px] text-emerald-600 font-semibold mt-0.5">💰 {pl.save}</p>}
+                  </button>
+                );
+              })}
+            </motion.div>
+
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
+              className="bg-card rounded-2xl p-5 shadow-card border border-border space-y-2">
+              <h3 className="text-sm font-bold text-foreground mb-2">✨ Premium Features</h3>
+              {[
+                "🤖 আনলিমিটেড AI চ্যাট",
+                "📚 সকল বোর্ডের সব প্রশ্ন (২০১৫–২০২৬)",
+                "📝 আনলিমিটেড Mock Test ও Exam",
+                "🧠 Weak Chapter Analysis",
+                "📷 Image Scan + Voice AI",
+                "📊 Performance Dashboard",
+                "🚫 কোনো বিজ্ঞাপন নেই",
+              ].map(f => (
+                <div key={f} className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-primary flex-shrink-0" />
+                  <span className="text-sm text-foreground">{f}</span>
+                </div>
+              ))}
+            </motion.div>
+
+            {/* Payment */}
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
+              className="bg-card rounded-2xl p-5 shadow-card space-y-3 border border-border">
+              <h3 className="text-sm font-semibold text-foreground">পেমেন্ট মেথড বেছে নাও</h3>
+
+              <button onClick={() => setSelectedMethod("bkash")}
+                className={`w-full flex items-center justify-between p-3 rounded-xl border-2 transition-all ${
+                  selectedMethod === "bkash" ? "border-pink-500 bg-pink-50 dark:bg-pink-900/20" : "border-border"
+                }`}>
+                <div className="flex items-center gap-3">
+                  <img src={bkashLogo} alt="bKash" className="w-10 h-10 rounded-lg object-contain" />
+                  <div className="text-left">
+                    <p className="text-sm font-medium text-foreground">bKash</p>
+                    <p className="text-xs text-muted-foreground">{BKASH_NUMBER}</p>
+                  </div>
+                </div>
+                <div onClick={(e) => { e.stopPropagation(); copyNumber(BKASH_NUMBER); }}
+                  className="p-2 rounded-lg hover:bg-muted">
+                  {copiedNumber === BKASH_NUMBER ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4 text-muted-foreground" />}
+                </div>
+              </button>
+
+              <button onClick={() => setSelectedMethod("nagad")}
+                className={`w-full flex items-center justify-between p-3 rounded-xl border-2 transition-all ${
+                  selectedMethod === "nagad" ? "border-orange-500 bg-orange-50 dark:bg-orange-900/20" : "border-border"
+                }`}>
+                <div className="flex items-center gap-3">
+                  <img src={nagadLogo} alt="Nagad" className="w-10 h-10 rounded-lg object-contain" />
+                  <div className="text-left">
+                    <p className="text-sm font-medium text-foreground">Nagad</p>
+                    <p className="text-xs text-muted-foreground">{NAGAD_NUMBER}</p>
+                  </div>
+                </div>
+                <div onClick={(e) => { e.stopPropagation(); copyNumber(NAGAD_NUMBER); }}
+                  className="p-2 rounded-lg hover:bg-muted">
+                  {copiedNumber === NAGAD_NUMBER ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4 text-muted-foreground" />}
+                </div>
+              </button>
+
+              {selectedMethod && (
+                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }}
+                  className="space-y-3 pt-2">
+                  <p className="text-xs text-muted-foreground">
+                    👆 উপরের নম্বরে <span className="font-bold text-primary">৳{plan.price}</span> পাঠাও, তারপর Transaction ID ও স্ক্রিনশট দাও:
+                  </p>
+                  <input type="text" value={transactionId} onChange={(e) => setTransactionId(e.target.value)}
+                    placeholder="Transaction ID লেখো"
+                    className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
+
+                  <label className="block">
+                    <input type="file" accept="image/*" onChange={onScreenshotChange} className="hidden" />
+                    <div className="w-full px-4 py-3 rounded-xl border-2 border-dashed border-border bg-background text-sm flex items-center justify-center gap-2 cursor-pointer hover:bg-muted transition-colors">
+                      <Upload className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-muted-foreground">{screenshot ? screenshot.name : "পেমেন্ট স্ক্রিনশট আপলোড (ঐচ্ছিক)"}</span>
+                    </div>
+                  </label>
+
+                  {screenshotPreview && (
+                    <img src={screenshotPreview} alt="screenshot" className="w-full max-h-48 object-contain rounded-xl border border-border" />
+                  )}
+
+                  <button onClick={handlePurchase} disabled={purchasing || !transactionId.trim() || isGuest}
+                    className="w-full py-3 rounded-xl font-semibold text-sm gradient-primary text-primary-foreground shadow-elevated disabled:opacity-50 transition-all active:scale-[0.98] flex items-center justify-center gap-2">
+                    {purchasing ? <><Loader2 className="w-4 h-4 animate-spin" /> প্রসেস হচ্ছে...</> : `🎉 ৳${plan.price} দিয়ে কিনো`}
+                  </button>
+                </motion.div>
+              )}
+            </motion.div>
+
+            {isGuest && (
+              <p className="text-xs text-center text-muted-foreground">Subscription কিনতে প্রথমে লগইন করো</p>
+            )}
+          </>
+        )}
+      </div>
+    </AppLayout>
+  );
+};
+
+export default SubscriptionPage;
