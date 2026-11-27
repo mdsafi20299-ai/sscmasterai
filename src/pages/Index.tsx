@@ -63,6 +63,7 @@ const OPTIONS: HomeOption[] = [
   { n: 20, label: "🚀 Future Skills Hub", icon: HOME_ICONS.webApp, route: "/skills-hub", category: "Skill", description: "ভবিষ্যতের কাজের দক্ষতা আবিষ্কার করো" },
   { n: 21, label: "🌐 Feature Universe", icon: HOME_ICONS.doAnything, route: "/features", category: "Other", description: "অ্যাপের আরও সুবিধা ও টুল দেখো" },
   { n: 22, label: "📄 Admin Model Test", icon: HOME_ICONS.modelTest, route: "/model-tests", category: "Education", description: "মডেল টেস্টের অতিরিক্ত বিকল্প" },
+  { n: 27, label: "AI Question Solver", icon: HOME_ICONS.questionBank, route: "/solve-question", category: "Education", description: "লিখে বা ছবিতে প্রশ্ন দিয়ে ধাপে ধাপে সমাধান নাও" },
 ];
 
 const HOME_OPTIONS: HomeOption[] = [

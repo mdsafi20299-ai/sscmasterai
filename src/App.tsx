@@ -41,6 +41,7 @@ import ChatHistoryPage from "./pages/ChatHistoryPage";
 import PromptGeneratorPage from "./pages/PromptGeneratorPage";
 import NotificationsPage from "./pages/NotificationsPage";
 import RankingPage from "./pages/RankingPage";
+import QuestionSolverPage from "./pages/QuestionSolverPage";
 import LifetimeFreeBanner from "./components/LifetimeFreeBanner";
 import AdminVerifyPage from "./pages/admin/AdminVerifyPage";
 import AdminHomePage from "./pages/admin/AdminHomePage";
@@ -117,6 +118,7 @@ const AppRoutes = () => {
         <Route path="/generate" element={<PromptGeneratorPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/ranking" element={<RankingPage />} />
+        <Route path="/solve-question" element={<QuestionSolverPage />} />
 
 
         <Route path="*" element={<NotFound />} />
