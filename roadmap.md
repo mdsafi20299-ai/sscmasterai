@@ -1,6 +1,7 @@
 # Roadmap
 
 - [x] Add the expandable AI Chat command center with all requested categories and sub-options.
+- [ ] Give every existing AI Chat menu destination a dedicated route and purpose-built functional screen; verify route, history, and responsive navigation.
 - [x] Upgrade the Ask Bar with compact model, thinking, web, image, file, voice, camera, and More controls.
 - [x] Connect menu and Ask Bar actions to existing pages, uploads, chat modes, exports, and settings.
 - [x] Verify the AI Chat experience in desktop and mobile-sized layouts.
