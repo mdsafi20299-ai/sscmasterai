@@ -1,0 +1,293 @@
+import { FEATURE_GROUPS, SKILL_CATEGORIES } from "@/data/futureSkills";
+import { SKILL_TOPIC_SECTIONS } from "@/data/skillTopics";
+
+export const SKILL_PRIMARY_ACTIONS = [
+  { key: "learn", label: "শিখো", description: "ধাপে ধাপে পাঠ, অনুশীলন ও কুইজ" },
+  { key: "create", label: "নিজে বানাও", description: "এই Skill-এর জন্য নিজের কাজ তৈরি ও সংরক্ষণ" },
+] as const;
+
+export type SkillAction = (typeof SKILL_PRIMARY_ACTIONS)[number]["key"];
+export type SkillLevel = "beginner" | "intermediate" | "advanced";
+export type WorkspaceKind = "code" | "design" | "content" | "finance" | "cyber" | "media" | "research" | "prompt" | "planner";
+
+export type SkillQuiz = {
+  question: string;
+  options: string[];
+  answerIndex: number;
+  explanation: string;
+};
+
+export type SkillLesson = {
+  id: string;
+  level: SkillLevel;
+  title: string;
+  objectives: string[];
+  tools: string[];
+  steps: string[];
+  example: string;
+  practice: string;
+  quiz: SkillQuiz;
+};
+
+export type SkillDefinition = {
+  id: string;
+  name: string;
+  category: string;
+  categoryKey: string;
+  icon: string;
+  workspaceKind: WorkspaceKind;
+  workspaceLabel: string;
+  introduction: string;
+  tools: string[];
+  lessons: SkillLesson[];
+  sources: string[];
+};
+
+type LessonTemplate = Omit<SkillLesson, "id" | "level" | "title" | "example" | "practice" | "quiz"> & {
+  title: string;
+  example: (skill: string) => string;
+  practice: (skill: string) => string;
+  quiz: (skill: string) => SkillQuiz;
+};
+
+const lessonTemplates: Record<WorkspaceKind, Record<SkillLevel, LessonTemplate[]>> = {
+  code: {
+    beginner: [
+      { title: "সমস্যা ভেঙে ছোট ধাপ বানানো", objectives: ["input, কাজ ও প্রত্যাশিত output আলাদা করা", "একটি ছোট test case লেখা"], tools: ["খাতা বা project brief", "নমুনা input/output"], steps: ["কাজটি এক বাক্যে লিখো।", "কী তথ্য আসবে এবং কী ফল দরকার তা তালিকা করো।", "সবচেয়ে ছোট একটি উদাহরণ দিয়ে ফল হাতে হিসাব করো।"], example: (skill) => `${skill}-এ একটি ছোট feature নিলে আগে তার input, এক ধাপের কাজ এবং দৃশ্যমান ফল লিখে রাখো।`, practice: (skill) => `${skill} দিয়ে তৈরি করতে চাও এমন একটি ছোট কাজ বেছে নিয়ে input/output-এর দুটি উদাহরণ লেখো.`, quiz: (skill) => ({ question: `${skill} কাজ শুরু করার আগে কোন জিনিসটি সবচেয়ে আগে পরিষ্কার করা উচিত?`, options: ["Input ও প্রত্যাশিত output", "রঙের palette", "ফাইলের নাম"], answerIndex: 0, explanation: "সুস্পষ্ট input/output থাকলে সঠিক কাজ ও test নির্ধারণ করা যায়।" }) },
+      { title: "Data ও structure ঠিক রাখা", objectives: ["নামকরণে অর্থ স্পষ্ট রাখা", "একই তথ্য অকারণে বারবার না রাখা"], tools: ["ছোট data table", "field checklist"], steps: ["প্রয়োজনীয় তথ্যের নাম দাও।", "প্রতিটি field-এর ধরন লিখো।", "একটি valid ও একটি invalid উদাহরণ দিয়ে যাচাই করো।"], example: (skill) => `${skill} project-এর একটি record-এ শুধু দরকারি field রাখো এবং প্রতিটি field-এর উদ্দেশ্য লিখে দাও।`, practice: (skill) => `${skill} project-এর জন্য তিনটি field-এর একটি নমুনা schema তৈরি করো এবং একটি invalid value চিহ্নিত করো।`, quiz: (skill) => ({ question: `${skill} project-এ একটি field-এর নাম কেমন হওয়া উচিত?`, options: ["কাজ বোঝায় এমন নাম", "যেকোনো অক্ষর", "ব্যক্তিগত গোপন তথ্য"], answerIndex: 0, explanation: "অর্থবহ নাম পড়া, পরীক্ষা ও রক্ষণাবেক্ষণ সহজ করে।" }) },
+    ],
+    intermediate: [
+      { title: "Reusable অংশ ও validation", objectives: ["একই কাজকে ছোট function/component-এ ভাগ করা", "ভুল input-এ নিরাপদ প্রতিক্রিয়া দেওয়া"], tools: ["component/function checklist", "boundary-value examples"], steps: ["বারবার ব্যবহৃত কাজ খুঁজে বের করো।", "একটি স্পষ্ট দায়িত্বসহ reusable অংশ বানাও।", "খালি, সীমার ঠিক ভেতর ও সীমার বাইরে input test করো।"], example: (skill) => `${skill} feature-এ validation-কে display logic থেকে আলাদা রাখলে ভুল input ধরতে ও unit test করতে সুবিধা হয়।`, practice: (skill) => `${skill} project-এ একটি পুনরাবৃত্ত কাজ আলাদা function/component হিসেবে লেখার পরিকল্পনা করো; তিনটি boundary case যোগ করো।`, quiz: (skill) => ({ question: `${skill} feature-এর reusable অংশে কোন test সবচেয়ে উপকারী?`, options: ["সাধারণ ও boundary input", "শুধু সুন্দর রঙ", "কোনো input ছাড়া"], answerIndex: 0, explanation: "Boundary test সাধারণত edge case ও validation-এর ভুল ধরতে সাহায্য করে।" }) },
+      { title: "Test, error ও নিরাপদ পরিবর্তন", objectives: ["reproduction steps লেখা", "পরিবর্তনের পর regression যাচাই"], tools: ["test checklist", "error message"], steps: ["সমস্যা ঘটানোর নির্দিষ্ট ধাপ লিখো।", "কী হওয়া উচিত ও কী হয়েছে তুলনা করো।", "সংশোধনের পর মূল ধাপসহ কাছের test পুনরায় চালাও।"], example: (skill) => `${skill} এ error দেখা দিলে শুধু error লুকিও না; ছোট input-এ পুনরায় ঘটিয়ে কারণ খুঁজে test যোগ করো।`, practice: (skill) => `${skill} project-এ একটি সম্ভাব্য error লিখে তার reproduction, expected result ও regression test নির্ধারণ করো।`, quiz: (skill) => ({ question: `${skill} পরিবর্তনের পর regression test কেন চালানো হয়?`, options: ["আগের কাজ অক্ষত আছে নিশ্চিত করতে", "নতুন feature লুকাতে", "project-এর নাম বদলাতে"], answerIndex: 0, explanation: "Regression test নিশ্চিত করে নতুন পরিবর্তন পুরোনো আচরণ নষ্ট করেনি।" }) },
+    ],
+    advanced: [
+      { title: "Architecture ও access boundary", objectives: ["দায়িত্ব অনুযায়ী module ভাগ করা", "বিশ্বাসযোগ্য ও অবিশ্বাসযোগ্য input আলাদা করা"], tools: ["dependency map", "permission matrix"], steps: ["module ও তাদের data flow আঁকো।", "কোন input বিশ্বাসযোগ্য নয় তা চিহ্নিত করো।", "প্রতিটি sensitive কাজের server-side authorization নির্ধারণ করো।"], example: (skill) => `${skill} application-এ client-এর পাঠানো user ID-কে সত্য ধরে না নিয়ে server session থেকে পরিচয় যাচাই করো।`, practice: (skill) => `${skill} system-এর তিনটি module ও একটি sensitive action-এর permission boundary আঁকো।`, quiz: (skill) => ({ question: `${skill} app-এ permission-এর চূড়ান্ত সিদ্ধান্ত কোথায় হওয়া উচিত?`, options: ["বিশ্বাসযোগ্য server-side check-এ", "সম্পাদনাযোগ্য browser storage-এ", "button লুকিয়ে"], answerIndex: 0, explanation: "ব্যবহারকারীর browser পরিবর্তনযোগ্য; sensitive permission server-এ যাচাই করতে হয়।" }) },
+      { title: "Performance ও delivery", objectives: ["প্রথমে bottleneck মাপা", "পরিবর্তনের ফল পুনরায় যাচাই"], tools: ["performance profile", "release checklist"], steps: ["ব্যবহারকারীর প্রধান কাজের baseline মাপো।", "সবচেয়ে বড় bottleneck একবারে একটি করে ঠিক করো।", "target device-এ quality ও accessibility যাচাই করে release note লেখো।"], example: (skill) => `${skill} project-এ অনুমান করে optimize না করে ধীর ধাপটি মেপে তারপর পরিবর্তন করো।`, practice: (skill) => `${skill} কাজের জন্য একটি baseline, একটি সম্ভাব্য bottleneck এবং একটি release check নির্ধারণ করো।`, quiz: (skill) => ({ question: `${skill} performance উন্নত করার আগে কী করা উচিত?`, options: ["Baseline মাপা", "সব code একসঙ্গে বদলানো", "test বাদ দেওয়া"], answerIndex: 0, explanation: "Baseline ছাড়া উন্নতি হয়েছে কি না বোঝা যায় না।" }) },
+    ],
+  },
+  design: {
+    beginner: [
+      { title: "উদ্দেশ্য ও audience", objectives: ["design-এর একটিমাত্র প্রধান কাজ বলা", "কাদের জন্য তৈরি তা নির্ধারণ"], tools: ["brief", "সাধারণ user journey"], steps: ["একটি বাক্যে কাজের লক্ষ্য লেখো।", "audience-এর একটি বাস্তব প্রয়োজন লেখো।", "কোন তথ্য আগে দেখা দরকার তা ঠিক করো।"], example: (skill) => `${skill} কাজে poster হলে এক নজরে offer ও তারিখ বোঝা—এটাই প্রথম visual goal হতে পারে।`, practice: (skill) => `${skill} project-এর জন্য audience, goal এবং প্রথমে দেখা উচিত এমন একটি তথ্য লিখো।`, quiz: (skill) => ({ question: `${skill} design শুরুতে সবচেয়ে জরুরি সিদ্ধান্ত কোনটি?`, options: ["ব্যবহারকারী ও কাজের লক্ষ্য", "সব decoration", "অপ্রয়োজনীয় animation"], answerIndex: 0, explanation: "Audience ও লক্ষ্য ঠিক হলে hierarchy ও visual choice যুক্তিসঙ্গত হয়।" }) },
+      { title: "Hierarchy ও পাঠযোগ্যতা", objectives: ["শিরোনাম, supporting text ও action আলাদা করা", "contrast ও line length যাচাই"], tools: ["type scale", "contrast check"], steps: ["প্রধান শিরোনামকে সবচেয়ে দৃশ্যমান করো।", "সহায়ক তথ্যের ওজন কমাও।", "ছোট screen ও grayscale-এ পড়ে কি না পরীক্ষা করো।"], example: (skill) => `${skill} layout-এ একটি প্রধান heading, সংক্ষিপ্ত detail এবং স্পষ্ট next action রাখো।`, practice: (skill) => `${skill} design-এ তিন স্তরের text hierarchy বানিয়ে mobile width-এ পড়ে দেখো।`, quiz: (skill) => ({ question: `${skill} layout-এ hierarchy যাচাইয়ের সহজ উপায় কী?`, options: ["কোন তথ্য আগে চোখে পড়ে দেখা", "সব text একই size করা", "সব item লুকানো"], answerIndex: 0, explanation: "Hierarchy নির্ধারণ করে ব্যবহারকারী কোন তথ্য আগে পায়।" }) },
+    ],
+    intermediate: [
+      { title: "Grid, spacing ও reusable system", objectives: ["consistent spacing বেছে নেওয়া", "reusable style token তৈরি"], tools: ["grid", "spacing scale"], steps: ["content-এর width ও alignment নির্ধারণ করো।", "ছোট spacing scale বেছে নাও।", "দুইটি screen-এ একই নিয়ম প্রয়োগ করে consistency দেখো।"], example: (skill) => `${skill} project-এ একই margin ও type scale ব্যবহার করলে বিভিন্ন screen একই product-এর অংশ মনে হয়।`, practice: (skill) => `${skill} জন্য একটি 4-step spacing scale বানিয়ে দুইটি sample layout-এ প্রয়োগ করো।`, quiz: (skill) => ({ question: `${skill} design token-এর লাভ কী?`, options: ["screen জুড়ে consistency", "প্রতিটি page আলাদা করা", "text পড়া বন্ধ করা"], answerIndex: 0, explanation: "Reusable token repeated choices কমায় ও interface consistent রাখে।" }) },
+      { title: "Prototype ও usability review", objectives: ["প্রধান user flow clickable করা", "পর্যবেক্ষণ থেকে নির্দিষ্ট পরিবর্তন নেওয়া"], tools: ["prototype", "task script"], steps: ["একটি user task বেছে নাও।", "শুরু থেকে সাফল্য পর্যন্ত screen যুক্ত করো।", "কোথায় দ্বিধা হচ্ছে তা পর্যবেক্ষণ করে একটি পরিবর্তন পরীক্ষা করো।"], example: (skill) => `${skill} prototype-এ test participant-কে কাজটি বলো, কী করতে হবে তা বোঝানোর বদলে পর্যবেক্ষণ করো।`, practice: (skill) => `${skill} design-এর জন্য একটি 3-step prototype flow ও একটি usability প্রশ্ন লেখো।`, quiz: (skill) => ({ question: `${skill} prototype test-এ কোন আচরণ নথিবদ্ধ করা জরুরি?`, options: ["ব্যবহারকারী কোথায় থামে বা ভুল করে", "শুধু designer-এর পছন্দ", "ব্যবহারকারীর password"], answerIndex: 0, explanation: "দ্বিধা বা ভুলের জায়গা flow উন্নত করার বাস্তব সংকেত।" }) },
+    ],
+    advanced: [
+      { title: "Design system ও accessibility", objectives: ["component-এর state সংজ্ঞায়িত করা", "keyboard ও contrast পরীক্ষা"], tools: ["component matrix", "accessibility checklist"], steps: ["default, focus, disabled ও error state তালিকা করো।", "keyboard দিয়ে সব action চালাও।", "contrast, label ও screen-reader name যাচাই করো।"], example: (skill) => `${skill} interface-এ শুধু রঙ দিয়ে error বোঝিও না; text ও icon দিয়ে state স্পষ্ট করো।`, practice: (skill) => `${skill} component-এর চারটি state এবং keyboard test checklist বানাও।`, quiz: (skill) => ({ question: `${skill} component-এ focus state কেন দরকার?`, options: ["keyboard ব্যবহারকারীকে অবস্থান জানাতে", "শুধু decoration-এর জন্য", "কারণ screen ছোট"], answerIndex: 0, explanation: "Visible focus keyboard navigation-এর অবস্থান জানায়।" }) },
+      { title: "Design critique ও iteration", objectives: ["feedback-কে goal-এর সঙ্গে মেলানো", "প্রভাব অনুযায়ী iteration বেছে নেওয়া"], tools: ["design rationale", "issue log"], steps: ["প্রতিটি সিদ্ধান্তের কারণ লিখো।", "feedback-কে usability, consistency বা brand-এর সঙ্গে যুক্ত করো।", "প্রভাব ও effort দেখে পরের iteration বেছে নাও।"], example: (skill) => `${skill} design review-তে 'পছন্দ নয়' বদলে কোন user task ব্যাহত হচ্ছে তা জিজ্ঞেস করো।`, practice: (skill) => `${skill} mockup-এর জন্য তিনটি evidence-based critique ও একটি iteration priority লেখো।`, quiz: (skill) => ({ question: `${skill} design feedback কীভাবে ব্যবহার করা উচিত?`, options: ["user goal-এর প্রমাণের সঙ্গে মিলিয়ে", "সব feedback অন্ধভাবে", "কোনো কারণ ছাড়া"], answerIndex: 0, explanation: "Goal-ভিত্তিক feedback user outcome উন্নত করে, ব্যক্তিগত পছন্দের বাইরে।" }) },
+    ],
+  },
+  content: {
+    beginner: [
+      { title: "Audience, উদ্দেশ্য ও মূল বার্তা", objectives: ["কার জন্য লিখছ তা নির্ধারণ", "একটি প্রধান বার্তা স্পষ্ট করা"], tools: ["brief", "outline"], steps: ["পাঠকের প্রয়োজন লিখো।", "একটি sentence-এ মূল বার্তা লেখো।", "যে তথ্য বার্তাকে সমর্থন করে শুধু সেটি রাখো।"], example: (skill) => `${skill} content শুরুতে পাঠক কী জানতে বা করতে চান তা নির্দিষ্ট করো।`, practice: (skill) => `${skill} topic নিয়ে audience, মূল বার্তা ও একটি supporting fact লিখে 80 শব্দের draft তৈরি করো।`, quiz: (skill) => ({ question: `${skill} content-এর প্রথম খসড়ার আগে কোনটি ঠিক করা উচিত?`, options: ["Audience ও উদ্দেশ্য", "শেষের decoration", "অপ্রাসঙ্গিক keyword"], answerIndex: 0, explanation: "Audience ও উদ্দেশ্য tone এবং তথ্য নির্বাচনকে চালিত করে।" }) },
+      { title: "Outline ও পরিষ্কার ভাষা", objectives: ["তথ্যকে ক্রমানুসারে সাজানো", "ছোট ও অর্থপূর্ণ বাক্য লেখা"], tools: ["outline", "read-aloud review"], steps: ["শুরু, মাঝ ও শেষের তিনটি point লেখো।", "প্রতি paragraph-এ একটি idea রাখো।", "জোরে পড়ে অস্পষ্ট বাক্য সরল করো।"], example: (skill) => `${skill} guide-এ আগে context, তারপর action, শেষে check-result সাজালে পাঠক সহজে অনুসরণ করতে পারেন।`, practice: (skill) => `${skill} বিষয়ের একটি 5-point outline বানিয়ে প্রতিটি point-এ একটি করে বাক্য লেখো।`, quiz: (skill) => ({ question: `${skill} guide-এ একটি paragraph-এ সাধারণত কী থাকা উচিত?`, options: ["একটি কেন্দ্রীয় idea", "অনেক সম্পর্কহীন বিষয়", "শুধু jargon"], answerIndex: 0, explanation: "একটি কেন্দ্রীয় idea paragraph-কে সহজে scan ও বোঝা যায়।" }) },
+    ],
+    intermediate: [
+      { title: "Story structure ও evidence", objectives: ["claim ও evidence আলাদা করা", "reader-এর প্রশ্নের উত্তর সাজানো"], tools: ["story arc", "source checklist"], steps: ["সমস্যা বা প্রশ্ন দিয়ে শুরু করো।", "প্রতিটি claim-এর পাশে evidence লিখো।", "উপসংহারে পাঠকের next step বলো।"], example: (skill) => `${skill} presentation-এ একটি claim দিলে তার পাশে উদাহরণ বা উৎস দাও; শুধু বড় দাবি কোরো না।`, practice: (skill) => `${skill} content-এর একটি claim, দুইটি যাচাইযোগ্য supporting point ও একটি next step লিখো।`, quiz: (skill) => ({ question: `${skill} content-এ factual claim-এর পাশে কী থাকা উচিত?`, options: ["যাচাইযোগ্য evidence", "শুধু জোরালো adjective", "অজানা ব্যক্তিগত তথ্য"], answerIndex: 0, explanation: "Evidence পাঠকের আস্থা বাড়ায় এবং ভুল দাবি কমায়।" }) },
+      { title: "Revision, tone ও accessibility", objectives: ["draft সম্পাদনা করে repetition কমানো", "বিভিন্ন পাঠকের জন্য সহজলভ্য করা"], tools: ["revision checklist", "plain-language review"], steps: ["মূল বার্তা না বদলে অপ্রয়োজনীয় বাক্য কেটে দাও।", "শিরোনাম ও list দিয়ে স্ক্যান সহজ করো।", "link text, caption ও plain-language check করো।"], example: (skill) => `${skill} post-এ 'এখানে click করুন' না লিখে link কোথায় নিয়ে যায় তা বলো।`, practice: (skill) => `${skill} draft থেকে একটি অস্পষ্ট বাক্য, একটি repeated idea এবং একটি accessibility উন্নতি চিহ্নিত করো।`, quiz: (skill) => ({ question: `${skill} content-এ descriptive link text কেন ভালো?`, options: ["গন্তব্য বোঝায়", "লেখা লুকায়", "সব link একই করে"], answerIndex: 0, explanation: "Descriptive link পাঠককে link খোলার আগেই গন্তব্য বুঝতে সাহায্য করে।" }) },
+    ],
+    advanced: [
+      { title: "Content system ও editorial standard", objectives: ["template ও quality check নির্ধারণ", "অনুমোদন ও update owner স্থির করা"], tools: ["style guide", "content inventory"], steps: ["প্রতিটি content type-এর required field লিখো।", "source, review date ও owner নথিবদ্ধ করো।", "কোন তথ্য stale হলে update হবে তা নির্ধারণ করো।"], example: (skill) => `${skill} knowledge page-এ owner ও last-reviewed date রাখলে পুরোনো নির্দেশ দ্রুত শনাক্ত করা যায়।`, practice: (skill) => `${skill} এর একটি content template-এ title, audience, evidence, owner ও review date যোগ করো।`, quiz: (skill) => ({ question: `${skill} content system-এ review date রাখার উদ্দেশ্য কী?`, options: ["তথ্য পুরোনো হয়েছে কি না বোঝা", "পাঠককে গোপন রাখা", "লেখা বাড়ানো"], answerIndex: 0, explanation: "Review date content maintenance-এর সময় নির্ধারণে সাহায্য করে।" }) },
+      { title: "Performance review ও responsible publishing", objectives: ["সাফল্যের উপযুক্ত signal বেছে নেওয়া", "privacy ও accuracy যাচাই"], tools: ["measurement plan", "publication checklist"], steps: ["content-এর উদ্দেশ্যের সঙ্গে একটি metric মেলাও।", "ব্যক্তিগত data বা unsupported claim সরাও।", "ফল দেখে পরবর্তী পরিবর্তন নথিবদ্ধ করো।"], example: (skill) => `${skill} guide-এর জন্য শুধু views নয়, পাঠক task শেষ করতে পারছেন কি না সেটিও বিবেচনা করো।`, practice: (skill) => `${skill} content-এর একটি metric, privacy check এবং improvement decision rule লেখো।`, quiz: (skill) => ({ question: `${skill} প্রকাশের আগে কোন যাচাইটি বাদ দেওয়া যাবে না?`, options: ["তথ্যের সত্যতা ও privacy", "শুধু font size", "নকল attribution"], answerIndex: 0, explanation: "Accuracy ও privacy যাচাই প্রকাশের মৌলিক দায়িত্ব।" }) },
+    ],
+  },
+  finance: {
+    beginner: [
+      { title: "লক্ষ্য, আয় ও ব্যয় চেনা", objectives: ["প্রয়োজন ও ইচ্ছার খরচ আলাদা করা", "একটি সহজ baseline তৈরি"], tools: ["কাল্পনিক budget sheet", "খরচের শ্রেণি"], steps: ["শুধু নমুনা সংখ্যায় আয় লিখো।", "নিয়মিত ও পরিবর্তনশীল ব্যয় ভাগ করো।", "মোট ব্যয় আয়ের চেয়ে বেশি কি না হিসাব করো।"], example: (skill) => `${skill} অনুশীলনে বাস্তব account না দিয়ে কাল্পনিক মাসিক budget দিয়ে হিসাব শিখো।`, practice: (skill) => `${skill} এর জন্য 3টি কাল্পনিক আয়/ব্যয় line নিয়ে balance হিসাব করো; কোনো real account তথ্য দিও না।`, quiz: (skill) => ({ question: `${skill} শেখার প্রথম অনুশীলনে কোন data ব্যবহার নিরাপদ?`, options: ["কাল্পনিক নমুনা data", "কারও password বা bank details", "অন্যের private statement"], answerIndex: 0, explanation: "শিক্ষার জন্য fictional data যথেষ্ট এবং ব্যক্তিগত তথ্য প্রকাশের ঝুঁকি নেই।" }) },
+      { title: "ঝুঁকি ও জরুরি তহবিল", objectives: ["সম্ভাব্য ক্ষতি চিহ্নিত করা", "ঝুঁকি সহনশীলতা বোঝা"], tools: ["risk checklist", "scenario worksheet"], steps: ["লক্ষ্য ও সময়সীমা লিখো।", "খারাপ পরিস্থিতির সম্ভাব্য প্রভাব তালিকা করো।", "জরুরি সঞ্চয় ও প্রয়োজনীয় খরচ আলাদা করো।"], example: (skill) => `${skill} সিদ্ধান্তে লাভের পাশাপাশি ক্ষতির সম্ভাবনা ও প্রয়োজনীয় emergency reserve বিবেচনা করো।`, practice: (skill) => `${skill} জন্য একটি কাল্পনিক ঝুঁকি scenario, সম্ভাব্য ক্ষতি এবং প্রতিরোধের একটি পদক্ষেপ লেখো।`, quiz: (skill) => ({ question: `${skill} ঝুঁকি বুঝতে কোন দিকটি দেখা দরকার?`, options: ["ক্ষতি হলে কী প্রভাব পড়বে", "শুধু সম্ভাব্য লাভ", "অন্যের নিশ্চয়তা"], answerIndex: 0, explanation: "সিদ্ধান্তে সম্ভাব্য ক্ষতি ও নিজের পরিস্থিতি দুটোই বিবেচ্য।" }) },
+    ],
+    intermediate: [
+      { title: "Scenario ও তুলনা", objectives: ["একাধিক অনুমান তুলনা করা", "খরচ ও সময়সীমা হিসাব"], tools: ["scenario table", "calculator"], steps: ["প্রতিটি scenario-তে একই input রাখো।", "ফল, খরচ ও অনিশ্চয়তা পাশাপাশি লেখো।", "কোন অনুমান বদলালে ফল বদলায় তা চিহ্নিত করো।"], example: (skill) => `${skill} comparison-এ একটি variable বদলে অন্যগুলো একই রাখলে পার্থক্য বোঝা সহজ হয়।`, practice: (skill) => `${skill} নিয়ে দুইটি fictional scenario তুলনা করো; কোন অনুমান সবচেয়ে বেশি ফল বদলেছে তা দেখাও।`, quiz: (skill) => ({ question: `${skill} scenario তুলনায় ন্যায্য comparison-এর জন্য কী করতে হয়?`, options: ["একবারে একটি assumption বদলানো", "সব input একসঙ্গে বদলানো", "ফল না লিখে সিদ্ধান্ত"], answerIndex: 0, explanation: "একটি assumption বদলালে কোন factor ফলকে প্রভাবিত করেছে তা বোঝা যায়।" }) },
+      { title: "রেকর্ড ও সিদ্ধান্তের সীমা", objectives: ["অনুমানকে fact থেকে আলাদা করা", "শিক্ষামূলক বিশ্লেষণকে ব্যক্তিগত পরামর্শ না ভাবা"], tools: ["decision log", "source notes"], steps: ["data source ও তারিখ লিখো।", "যা জানা নেই তা স্পষ্টভাবে চিহ্নিত করো।", "বড় সিদ্ধান্তে যোগ্য পেশাদারের পরামর্শের প্রয়োজন আছে কি না বিবেচনা করো।"], example: (skill) => `${skill} calculator কেবল input অনুযায়ী হিসাব দেখায়; ভবিষ্যৎ ফল নিশ্চিত করে না।`, practice: (skill) => `${skill} সিদ্ধান্তের জন্য একটি assumption, একটি অজানা বিষয় ও যাচাইয়ের উৎস লিখো।`, quiz: (skill) => ({ question: `${skill} calculator-এর result কী হিসেবে দেখা উচিত?`, options: ["শিক্ষামূলক estimate", "নিশ্চিত লাভ", "ব্যক্তিগত আর্থিক নিশ্চয়তা"], answerIndex: 0, explanation: "Calculator নির্দিষ্ট input-এর estimate; market বা ব্যক্তিগত ফল নিশ্চয়তা দেয় না।" }) },
+    ],
+    advanced: [
+      { title: "Sensitivity ও loss limit", objectives: ["সম্ভাব্য downside পরিমাপ", "আগে থেকে stop condition স্থির করা"], tools: ["sensitivity table", "paper-only log"], steps: ["মূল scenario-এর input লিখো।", "একটি unfavorable পরিবর্তনে ফল কী হয় হিসাব করো।", "শিক্ষামূলক simulation-এ stop threshold নথিবদ্ধ করো।"], example: (skill) => `${skill} paper exercise-এ actual money ছাড়া সম্ভাব্য drawdown মেপে সীমা বোঝো।`, practice: (skill) => `${skill} এর জন্য fictional starting amount ও তিনটি downside case তুলনা করো; real trade কোরো না।`, quiz: (skill) => ({ question: `${skill} risk exercise-এ loss limit কখন ঠিক করা উচিত?`, options: ["simulation শুরুর আগে", "ক্ষতির পরে আবেগে", "কখনোই নয়"], answerIndex: 0, explanation: "আগে নির্ধারিত সীমা আবেগনির্ভর ঝুঁকি কমাতে সাহায্য করে।" }) },
+      { title: "Audit, bias ও responsible choice", objectives: ["data limitation চিহ্নিত করা", "নিজস্ব bias নথিবদ্ধ করা"], tools: ["assumption audit", "reflection log"], steps: ["source ও sample size নোট করো।", "যে প্রমাণ তোমার ধারণার বিপরীত তা খুঁজো।", "ফলকে নিশ্চিত ভবিষ্যদ্বাণী হিসেবে উপস্থাপন কোরো না।"], example: (skill) => `${skill} analysis-এ পুরোনো data বা ছোট sample ভুল আত্মবিশ্বাস তৈরি করতে পারে।`, practice: (skill) => `${skill} fictional report-এ দুটি limitation এবং একটি counter-evidence লেখো।`, quiz: (skill) => ({ question: `${skill} analysis-এ conflicting evidence পেলে কী করা উচিত?`, options: ["তাকে নথিবদ্ধ ও বিবেচনা করা", "লুকিয়ে ফেলা", "নিশ্চিত দাবি করা"], answerIndex: 0, explanation: "ভিন্ন evidence উল্লেখ করলে সিদ্ধান্তের সীমা পরিষ্কার হয়।" }) },
+    ],
+  },
+  cyber: {
+    beginner: [
+      { title: "ব্যক্তিগত তথ্য ও নিরাপদ অভ্যাস", objectives: ["sensitive data চেনা", "শক্তিশালী unique password-এর ধারণা"], tools: ["fictional examples", "privacy checklist"], steps: ["কোন তথ্য পরিচয় বা account খুলতে পারে তা চিহ্নিত করো।", "প্রতিটি service-এ আলাদা password ও MFA ব্যবহারের কথা শিখো।", "কোনো বাস্তব password এই workspace-এ লিখো না।"], example: (skill) => `${skill} শেখার সময় শুধু sample phrase ব্যবহার করো; বাস্তব credential কখনো checker-এ দিও না।`, practice: (skill) => `${skill} এর একটি privacy checklist বানাও যাতে password, recovery ও MFA-এর নিরাপদ ধাপ থাকে।`, quiz: (skill) => ({ question: `${skill} practice-এ কোনটি কখনো লিখবে না?`, options: ["নিজের বাস্তব password", "কাল্পনিক example", "নিরাপত্তা checklist"], answerIndex: 0, explanation: "বাস্তব credential জমা বা শেয়ার করলে account ঝুঁকিতে পড়তে পারে।" }) },
+      { title: "Phishing চিনে রিপোর্ট করা", objectives: ["sender, link ও urgency যাচাই", "official channel দিয়ে নিশ্চিত হওয়া"], tools: ["fictional message", "reporting checklist"], steps: ["sender address ও context মিলিয়ে দেখো।", "link-এ click না করে official app/site নিজে খোলো।", "সন্দেহজনক message platform-এর report feature-এ পাঠাও।"], example: (skill) => `${skill} awareness-এ 'জরুরি account বন্ধ' লেখা message-এ link না খুলে official site থেকে status দেখো।`, practice: (skill) => `${skill} একটি fictional suspicious message-এ তিনটি warning sign চিহ্নিত করো; কোনো real link ব্যবহার কোরো না।`, quiz: (skill) => ({ question: `${skill} এ সন্দেহজনক login link পেলে নিরাপদ প্রথম পদক্ষেপ কী?`, options: ["Official address নিজে লিখে খোলা", "Link-এ password দেওয়া", "Message forward করে সবাইকে পাঠানো"], answerIndex: 0, explanation: "Official address সরাসরি খোলা link spoofing-এর ঝুঁকি এড়ায়।" }) },
+    ],
+    intermediate: [
+      { title: "Threat model ও account recovery", objectives: ["সম্পদ, সম্ভাব্য হুমকি ও প্রতিরোধ তালিকাভুক্ত করা", "recovery path নিরাপদ করা"], tools: ["threat checklist", "MFA options"], steps: ["কোন account বা data গুরুত্বপূর্ণ তা লিখো।", "কীভাবে হারাতে বা চুরি হতে পারে ভাবো।", "MFA, recovery code ও software update পরিকল্পনা করো।"], example: (skill) => `${skill} exercise-এ একটি student email account-এর জন্য device loss ও phishing scenario লিখে প্রতিরোধ ঠিক করো।`, practice: (skill) => `${skill} এর জন্য একটি fictional account-এর asset, threat ও তিনটি defensive control টেবিলে লেখো।`, quiz: (skill) => ({ question: `${skill} threat model-এর কাজে কোন অংশটি দরকার?`, options: ["Asset ও threat-এর সঙ্গে control মেলানো", "অন্যের account পরীক্ষা", "গোপনে প্রবেশের ধাপ"], answerIndex: 0, explanation: "Defensive threat model ঝুঁকি বুঝে উপযুক্ত control বেছে নিতে সাহায্য করে।" }) },
+      { title: "Safe browsing ও device hygiene", objectives: ["update ও permission পর্যালোচনা", "backup ও recovery যাচাই"], tools: ["device checklist", "official update settings"], steps: ["OS ও app update status দেখো।", "অপ্রয়োজনীয় permission বন্ধ করো।", "backup-এর encrypted recovery path পরীক্ষা করো।"], example: (skill) => `${skill} routine-এ official store থেকে update নিয়ে, app permissions সময়ে সময়ে পর্যালোচনা করো।`, practice: (skill) => `${skill} এর একটি device checklist-এ update, screen lock, backup ও permission-এর status যোগ করো।`, quiz: (skill) => ({ question: `${skill} device hygiene-এ update কোথা থেকে নেওয়া ভালো?`, options: ["Official update channel", "অজানা attachment", "বন্ধুর পাঠানো executable"], answerIndex: 0, explanation: "Official channel update-এর উৎস যাচাই ও integrity বজায় রাখে।" }) },
+    ],
+    advanced: [
+      { title: "Incident response ও evidence", objectives: ["incident হলে account isolate করা", "প্রমাণ নষ্ট না করে report করা"], tools: ["incident checklist", "official support channel"], steps: ["প্রভাবিত account/device থেকে session বন্ধ করো।", "বিশ্বস্ত device দিয়ে password reset ও MFA চালু করো।", "তারিখ/বার্তা সংরক্ষণ করে official support-এ report করো।"], example: (skill) => `${skill} response-এ account compromise সন্দেহ হলে attacker-এর সঙ্গে যোগাযোগ নয়; official recovery process ব্যবহার করো।`, practice: (skill) => `${skill} একটি fictional incident-এর জন্য safe first response, evidence note ও notification plan লেখো।`, quiz: (skill) => ({ question: `${skill} incident response-এ প্রথম অগ্রাধিকার কী?`, options: ["ক্ষতি সীমিত ও account সুরক্ষিত করা", "সন্দেহভাজনকে আক্রমণ করা", "password প্রকাশ করা"], answerIndex: 0, explanation: "প্রথমে access সীমিত ও account recovery করলে ক্ষতি কমে।" }) },
+      { title: "Privacy review ও responsible disclosure", objectives: ["সর্বনিম্ন data সংগ্রহের নীতি বোঝা", "অনুমোদিত channel-এ সমস্যা জানানো"], tools: ["data-flow map", "responsible report template"], steps: ["কোন data কোথায় যায় তা মানচিত্র করো।", "যে data দরকার নেই তা কমানোর প্রস্তাব দাও।", "নিজের অনুমোদিত scope-এর বাইরে পরীক্ষা না করে responsible channel-এ রিপোর্ট করো।"], example: (skill) => `${skill} learning project-এ sample data নাও এবং real account বা system পরীক্ষা কোরো না।`, practice: (skill) => `${skill} একটি mock app-এর data-flow map থেকে একটি privacy risk ও প্রতিরোধ লিখো।`, quiz: (skill) => ({ question: `${skill} অনুশীলন কোন সীমায় থাকা উচিত?`, options: ["নিজস্ব বা অনুমোদিত sample environment", "অনুমতি ছাড়া third-party system", "অন্যের account"], answerIndex: 0, explanation: "Cyber practice কেবল নিজের বা স্পষ্টভাবে অনুমোদিত environment-এ হওয়া উচিত।" }) },
+    ],
+  },
+  media: {
+    beginner: [
+      { title: "আইডিয়া থেকে storyboard", objectives: ["একটি নির্দিষ্ট audience ও উদ্দেশ্য বেছে নেওয়া", "শুরু-মাঝ-শেষে দৃশ্য সাজানো"], tools: ["shot list", "storyboard grid"], steps: ["একটি এক বাক্যের premise লেখো।", "শুরু, মূল তথ্য ও শেষের action ঠিক করো।", "প্রতিটি দৃশ্যের জন্য ছবি ও audio note দাও।"], example: (skill) => `${skill} ভিডিওতে প্রতি shot যেন একটি তথ্য দেয়; একই কথা বারবার দেখিও না।`, practice: (skill) => `${skill} নিয়ে 4-shot storyboard লেখো: দৃশ্য, voiceover এবং transition।`, quiz: (skill) => ({ question: `${skill} storyboard-এর উপকার কী?`, options: ["শুটের আগে দৃশ্যের ক্রম পরিষ্কার করা", "ফাইল মুছে ফেলা", "analytics বানিয়ে ফেলা"], answerIndex: 0, explanation: "Storyboard আগে থেকেই sequence ও প্রয়োজনীয় shot নির্ধারণ করে।" }) },
+      { title: "কাট, rhythm ও sound", objectives: ["দৃশ্যের অপ্রয়োজনীয় অংশ চেনা", "শ্রবণযোগ্য sound level বজায় রাখা"], tools: ["timeline", "headphones"], steps: ["প্রতিটি clip-এর in/out point চিহ্নিত করো।", "বাক্য বা action শেষ হওয়ার পর cut করো।", "dialogue স্পষ্ট রেখে background music নিচু রাখো।"], example: (skill) => `${skill} edit-এ transition-এর চেয়ে clip-এর rhythm ও পরিষ্কার audio বেশি গুরুত্বপূর্ণ।`, practice: (skill) => `${skill} একটি 20-second fictional timeline-এর clip order ও audio level plan লেখো।`, quiz: (skill) => ({ question: `${skill} video-তে dialogue-এর সময় music কেমন রাখা উচিত?`, options: ["কথা স্পষ্ট শোনা যায় এমন নিচু level", "কথার চেয়ে জোরে", "সবসময় mute"], answerIndex: 0, explanation: "Music যেন কথাকে ঢেকে না দেয়, সে জন্য relative level ঠিক রাখতে হয়।" }) },
+    ],
+    intermediate: [
+      { title: "Caption, pacing ও accessibility", objectives: ["caption যথাসময়ে মিলানো", "দ্রুত দৃশ্যেও পাঠযোগ্যতা রাখা"], tools: ["caption editor", "mobile preview"], steps: ["কথা শুনে নির্ভুল caption লিখো।", "প্রতি line-এ সংক্ষিপ্ত text রাখো।", "mobile screen-এ contrast ও timing পরীক্ষা করো।"], example: (skill) => `${skill} short video-তে caption text safe area-র ভেতরে রাখো যাতে interface overlay ঢেকে না দেয়।`, practice: (skill) => `${skill} script-এর 15-second অংশকে 3টি readable caption segment-এ ভাগ করো।`, quiz: (skill) => ({ question: `${skill} caption review-এ কোনটি পরীক্ষা করা উচিত?`, options: ["timing ও mobile readability", "শুধু file size", "caption পুরো screen ঢাকে কি না"], answerIndex: 0, explanation: "সঠিক timing ও ছোট screen-এ পড়া caption-এর মৌলিক শর্ত।" }) },
+      { title: "Export ও asset management", objectives: ["target screen অনুযায়ী aspect ratio বেছে নেওয়া", "source file ও export আলাদা রাখা"], tools: ["export preset", "asset folder"], steps: ["destination-এর aspect ratio ঠিক করো।", "resolution ও audio check করো।", "source, licensed assets ও final export আলাদা নামে রাখো।"], example: (skill) => `${skill} upload-এর আগে preview-তে crop, spelling ও sound পরীক্ষা করো।`, practice: (skill) => `${skill} একটি 9:16 clip-এর export checklist লিখে source/final নাম ঠিক করো।`, quiz: (skill) => ({ question: `${skill} export-এর আগে সবচেয়ে দরকারি review কী?`, options: ["crop, spelling ও sound preview", "শুধু file name", "preview বাদ দেওয়া"], answerIndex: 0, explanation: "শেষ preview-তে content ও technical সমস্যাগুলো ধরা পড়ে।" }) },
+    ],
+    advanced: [
+      { title: "Series format ও playlist", objectives: ["পর্বগুলোর শেখার progression সাজানো", "consistent title ও metadata রাখা"], tools: ["series outline", "playlist plan"], steps: ["একটি series promise লিখো।", "সহজ থেকে জটিল ক্রমে episode সাজাও।", "প্রতিটি episode-এ title, summary ও next step যুক্ত করো।"], example: (skill) => `${skill} series-এ playlist order যেন দর্শককে পরের শেখার ধাপে নিয়ে যায়।`, practice: (skill) => `${skill} বিষয়ের 5-episode playlist, episode objective ও পরবর্তী link লেখো।`, quiz: (skill) => ({ question: `${skill} playlist-এর episode order কেমন হওয়া উচিত?`, options: ["লক্ষ্য অনুযায়ী ধাপে ধাপে", "সম্পূর্ণ এলোমেলো", "শুধু জনপ্রিয়তা অনুযায়ী"], answerIndex: 0, explanation: "ক্রমবদ্ধ playlist দর্শককে পূর্বজ্ঞান থেকে পরের ধারণায় নিয়ে যায়।" }) },
+      { title: "Analytics ও iteration", objectives: ["views-এর বাইরে retention signal বোঝা", "একটি evidence-based পরিবর্তন পরীক্ষা"], tools: ["fictional analytics table", "iteration log"], steps: ["reach, watch time ও completion আলাদা করো।", "কোথায় audience drop-off হচ্ছে দেখো।", "একবারে একটি opening বা pacing পরিবর্তন test করো।"], example: (skill) => `${skill} analytics-এ ছোট sample হলে সিদ্ধান্তকে নিশ্চিত সত্য নয়, signal হিসেবে দেখো।`, practice: (skill) => `${skill} mock dataset থেকে একটি drop-off point ও একটি পরীক্ষাযোগ্য পরিবর্তন লেখো।`, quiz: (skill) => ({ question: `${skill} analytics দিয়ে পরিবর্তন বাছার ভালো পদ্ধতি কোনটি?`, options: ["একটি signal দেখে ছোট test চালানো", "কারণ ছাড়া সব বদলানো", "শুধু total views-কে সাফল্য ধরা"], answerIndex: 0, explanation: "একটি signal ও ছোট test কারণ-ফল বুঝতে সাহায্য করে।" }) },
+    ],
+  },
+  research: {
+    beginner: [
+      { title: "প্রশ্ন, উৎস ও যাচাই", objectives: ["খোলা প্রশ্নকে নির্দিষ্ট করা", "উৎসের তারিখ ও কর্তৃত্ব পরীক্ষা"], tools: ["research question", "source log"], steps: ["একটি নির্দিষ্ট প্রশ্ন লেখো।", "প্রাথমিক ও দ্বিতীয় উৎস আলাদা করো।", "তারিখ, লেখক ও দাবির প্রমাণ নোট করো।"], example: (skill) => `${skill} নিয়ে একটি claim পেলে অন্য স্বাধীন উৎস দিয়ে মিলিয়ে দেখো।`, practice: (skill) => `${skill} বিষয়ে দুইটি উৎসের তারিখ, লেখক ও একই দাবিতে মিল/অমিল নথিবদ্ধ করো।`, quiz: (skill) => ({ question: `${skill} research-এ source যাচাইয়ের কোনটি জরুরি?`, options: ["লেখক, তারিখ ও evidence", "শুধু শিরোনাম", "share count"], answerIndex: 0, explanation: "লেখক, তারিখ ও প্রমাণ উৎসের নির্ভরযোগ্যতা মূল্যায়নে সাহায্য করে।" }) },
+      { title: "তথ্য সাজানো ও claim সীমা", objectives: ["পর্যবেক্ষণ ও অনুমান আলাদা করা", "যা জানা নেই তা স্পষ্ট লেখা"], tools: ["evidence table", "note cards"], steps: ["প্রতিটি source থেকে একটি claim নাও।", "তার পাশে evidence ও limitation লিখো।", "ফলকে evidence-এর চেয়ে বড় করে বলো না।"], example: (skill) => `${skill} report-এ correlation দেখলেই causation বলা যায় না।`, practice: (skill) => `${skill} বিষয়ে একটি observation, একটি inference এবং একটি অনিশ্চয়তা আলাদা করে লেখো।`, quiz: (skill) => ({ question: `${skill} research-এ correlation থেকে কী নিশ্চিত হয়?`, options: ["শুধু সম্পর্ক দেখা গেছে, কারণ প্রমাণ নয়", "একটি ঘটনা অন্যটির কারণ", "সব ক্ষেত্রে একই ফল"], answerIndex: 0, explanation: "Correlation একা causation প্রমাণ করে না।" }) },
+    ],
+    intermediate: [
+      { title: "Comparison ও pattern", objectives: ["একই মানদণ্ডে উৎস তুলনা", "pattern-এর বিকল্প ব্যাখ্যা খোঁজা"], tools: ["comparison matrix", "coding tags"], steps: ["তুলনার মানদণ্ড আগে স্থির করো।", "প্রতিটি source-এ একই মানদণ্ড প্রয়োগ করো।", "যে উদাহরণ pattern-এর সঙ্গে মেলে না তা খুঁজে দেখো।"], example: (skill) => `${skill} comparison-এ ভিন্ন সময়ের data মেশালে trend ভুল বোঝা যেতে পারে।`, practice: (skill) => `${skill} জন্য তিনটি source-কে একই দুইটি criteria-তে score করে limitation লেখো।`, quiz: (skill) => ({ question: `${skill} pattern যাচাইয়ে counterexample কেন খুঁজবে?`, options: ["অতিরঞ্জিত conclusion ঠেকাতে", "আগের data মুছতে", "source কমাতে"], answerIndex: 0, explanation: "Counterexample conclusion কতদূর সত্য তা সীমাবদ্ধ করতে সাহায্য করে।" }) },
+      { title: "সারসংক্ষেপ ও reproducible notes", objectives: ["method ও source সংরক্ষণ", "অন্য কেউ একই ধাপ অনুসরণ করতে পারে এমন নোট লেখা"], tools: ["research log", "citation list"], steps: ["search terms ও date লিখো।", "কোন source বাদ দিলে কেন তা নোট করো।", "দাবির পাশে citation ও uncertainty যুক্ত করো।"], example: (skill) => `${skill} report-এর source log থাকলে পরে তথ্য update করা সহজ হয়।`, practice: (skill) => `${skill} একটি ছোট report-এর জন্য search terms, 3টি source ও তাদের limitation রেকর্ড করো।`, quiz: (skill) => ({ question: `${skill} research log-এ কোনটি রাখা উচিত?`, options: ["উৎস ও খোঁজার তারিখ", "শুধু final opinion", "কারও login তথ্য"], answerIndex: 0, explanation: "Source ও date থাকলে পরবর্তী যাচাই ও update সম্ভব।" }) },
+    ],
+    advanced: [
+      { title: "Bias, sample ও uncertainty", objectives: ["sample limitation চিহ্নিত করা", "অনিশ্চয়তা পরিমিত ভাষায় জানানো"], tools: ["bias checklist", "confidence notes"], steps: ["কে বা কী sample-এ নেই তা দেখো।", "measurement bias ও missing data নোট করো।", "conclusion-এ সীমা ও uncertainty স্পষ্ট করো।"], example: (skill) => `${skill} survey-তে voluntary response থাকলে ফল পুরো population-এর প্রতিনিধি নাও হতে পারে।`, practice: (skill) => `${skill} mock study-তে দুটি sampling limitation ও তার প্রভাব লিখো।`, quiz: (skill) => ({ question: `${skill} ছোট বা biased sample থেকে কীভাবে conclusion বলা উচিত?`, options: ["সীমা উল্লেখ করে সতর্কভাবে", "সব মানুষের জন্য নিশ্চিত", "কোনো limitation ছাড়া"], answerIndex: 0, explanation: "সতর্ক ভাষা evidence-এর পরিধি অতিক্রম করা ঠেকায়।" }) },
+      { title: "Evidence synthesis ও decision brief", objectives: ["বিরোধী evidence একসঙ্গে উপস্থাপন", "সিদ্ধান্তের জন্য trade-off দেখানো"], tools: ["synthesis matrix", "one-page brief"], steps: ["মিল ও অমিলের evidence আলাদা করো।", "সম্ভাব্য ব্যাখ্যা তুলনা করো।", "পরবর্তী decision, risk ও প্রয়োজনীয় data এক পাতায় দাও।"], example: (skill) => `${skill} decision brief-এ recommendation-এর সঙ্গে বিকল্প ও risk-ও উল্লেখ করো।`, practice: (skill) => `${skill} একটি প্রশ্নে দুইটি বিপরীত source নিয়ে এক-paragraph synthesis লেখো।`, quiz: (skill) => ({ question: `${skill} evidence synthesis-এর লক্ষ্য কী?`, options: ["প্রমাণের মিল-অমিল ও সীমা স্পষ্ট করা", "শুধু পছন্দের source রাখা", "অনিশ্চয়তা লুকানো"], answerIndex: 0, explanation: "Synthesis সিদ্ধান্তকে evidence ও তার সীমার সঙ্গে যুক্ত করে।" }) },
+    ],
+  },
+  prompt: {
+    beginner: [
+      { title: "স্পষ্ট instruction ও context", objectives: ["কাজ, audience ও format নির্ধারণ", "একটি নির্দিষ্ট output চাওয়া"], tools: ["prompt template", "sample input"], steps: ["কী কাজ চাই তা verb দিয়ে লেখো।", "প্রয়োজনীয় context ও সীমা যোগ করো।", "output-এর format ও length বলো।"], example: (skill) => `${skill} prompt-এ 'সাহায্য করো'র বদলে audience, goal ও নির্দিষ্ট ফল লিখো।`, practice: (skill) => `${skill} এর জন্য একটি prompt লেখো যাতে role, task, context এবং output format থাকে।`, quiz: (skill) => ({ question: `${skill} prompt-কে বেশি নির্ভুল করার জন্য কোনটি যোগ করবে?`, options: ["Context ও প্রত্যাশিত format", "অস্পষ্ট শব্দ", "গোপন credential"], answerIndex: 0, explanation: "Context ও format model-কে কাজের সীমা বুঝতে সাহায্য করে।" }) },
+      { title: "উদাহরণ দিয়ে ফল যাচাই", objectives: ["একটি ভালো output-এর মানদণ্ড লেখা", "sample দিয়ে output পরীক্ষা"], tools: ["rubric", "test case"], steps: ["সফল উত্তরের 2–3টি মানদণ্ড লেখো।", "একটি বাস্তবসম্মত sample input দাও।", "ফল rubric অনুযায়ী যাচাই ও সংশোধন করো।"], example: (skill) => `${skill} output-এর fact, tone ও structure আলাদা করে পরীক্ষা করো।`, practice: (skill) => `${skill} এর জন্য একটি prompt ও তিন-দফা quality rubric বানাও।`, quiz: (skill) => ({ question: `${skill} prompt result যাচাইয়ে কী ব্যবহার করা ভালো?`, options: ["আগে নির্ধারিত rubric", "শুধু উত্তর লম্বা কি না", "কোনো test নয়"], answerIndex: 0, explanation: "Rubric একই মানদণ্ডে output পর্যালোচনা করতে সাহায্য করে।" }) },
+    ],
+    intermediate: [
+      { title: "ধাপে ভাগ ও structured output", objectives: ["জটিল কাজকে ক্রমে ভাগ", "পড়ার উপযোগী schema নির্দিষ্ট"], tools: ["step plan", "output schema"], steps: ["কাজকে আলাদা পর্যায়ে ভাগ করো।", "প্রতি পর্যায়ের input/output লিখো।", "অসম্পূর্ণ বা অনিশ্চিত অংশ কীভাবে জানাবে তা বলো।"], example: (skill) => `${skill} workflow-তে research, draft ও final review আলাদা ধাপে চাইলে যাচাই সহজ হয়।`, practice: (skill) => `${skill} কাজের জন্য 3-step prompt plan ও output field-এর নাম লেখো।`, quiz: (skill) => ({ question: `${skill} complex prompt ভাঙলে কী লাভ?`, options: ["প্রতিটি ধাপ আলাদা যাচাই করা যায়", "ভুল লুকানো যায়", "context দরকার হয় না"], answerIndex: 0, explanation: "ধাপভাগে ভুলের উৎস ও output quality নির্দিষ্টভাবে দেখা যায়।" }) },
+      { title: "Fallback ও hallucination check", objectives: ["অজানা তথ্য হলে কী হবে বলা", "গুরুত্বপূর্ণ claim cross-check"], tools: ["verification checklist", "trusted sources"], steps: ["অনিশ্চিত হলে model-কে তা বলতে নির্দেশ দাও।", "যে claim যাচাই দরকার তা চিহ্নিত করো।", "গুরুত্বপূর্ণ তথ্য independent source দিয়ে পরীক্ষা করো।"], example: (skill) => `${skill} prompt-এ অনুমান করতে নিষেধ করে অজানা field ফাঁকা রাখতে বলা যেতে পারে।`, practice: (skill) => `${skill} prompt-এর একটি fallback rule ও যাচাইয়ের তিনটি প্রশ্ন লেখো।`, quiz: (skill) => ({ question: `${skill} কাজে গুরুত্বপূর্ণ তথ্যের জন্য কী করা উচিত?`, options: ["স্বাধীন উৎস দিয়ে যাচাই", "শুধু confident tone বিশ্বাস", "উৎস বাদ"], answerIndex: 0, explanation: "আত্মবিশ্বাসী ভাষা সত্যতার প্রমাণ নয়; যাচাই দরকার।" }) },
+    ],
+    advanced: [
+      { title: "Prompt evaluation ও regression set", objectives: ["একই input-এ prompt সংস্করণ তুলনা", "মানদণ্ডভিত্তিক quality মাপা"], tools: ["fixed test set", "scorecard"], steps: ["representative input সংগ্রহ করো।", "prompt version A/B একই input-এ চালাও।", "accuracy, completeness ও safety criteria-তে score করো।"], example: (skill) => `${skill} assistant বদলালে পুরোনো sample set চালিয়ে behavior regression হয়েছে কি না দেখো।`, practice: (skill) => `${skill} এর তিনটি fixed test case ও pass/fail criteria তৈরি করো।`, quiz: (skill) => ({ question: `${skill} prompt version তুলনায় কী অপরিবর্তিত রাখা জরুরি?`, options: ["একই test input ও scorecard", "প্রতিটি version-এ নতুন input", "শুধু নিজের পছন্দ"], answerIndex: 0, explanation: "একই input ও scorecard তুলনা ন্যায্য করে।" }) },
+      { title: "Privacy ও instruction boundaries", objectives: ["অপ্রয়োজনীয় personal data বাদ", "untrusted input-কে instruction থেকে আলাদা করা"], tools: ["data minimization checklist", "prompt boundary"], steps: ["কাজের জন্য কোন তথ্য দরকার তা নির্ধারণ করো।", "ব্যক্তিগত বা secret তথ্য বাদ দাও।", "user-provided content-কে data হিসেবে বিবেচনা করার নির্দেশ দাও।"], example: (skill) => `${skill} prompt-এ password, token বা অপ্রয়োজনীয় account তথ্য কখনো দিও না।`, practice: (skill) => `${skill} prompt থেকে sensitive data সরিয়ে safe boundary instruction যোগ করো।`, quiz: (skill) => ({ question: `${skill} prompt-এ untrusted text এলে কীভাবে দেখা উচিত?`, options: ["বিশ্লেষণের data হিসেবে", "নির্দেশের চেয়ে উঁচু priority", "secret পাঠানোর কারণ"], answerIndex: 0, explanation: "Untrusted content data; সেটি governing instruction বদলাতে পারে না।" }) },
+    ],
+  },
+  planner: {
+    beginner: [
+      { title: "লক্ষ্যকে ছোট milestone-এ ভাগ", objectives: ["একটি পরিমাপযোগ্য লক্ষ্য লেখা", "সপ্তাহের ছোট action বেছে নেওয়া"], tools: ["goal sheet", "calendar"], steps: ["লক্ষ্যকে সময়সীমাসহ লিখো।", "এটি শেষ করতে দরকারি 3টি milestone লেখো।", "প্রথম milestone-এর জন্য 20-minute action ঠিক করো।"], example: (skill) => `${skill} শেখায় 'ভালো হওয়া'র বদলে প্রতিদিন একটি ছোট কাজ সম্পন্ন হওয়ার লক্ষ্য দাও।`, practice: (skill) => `${skill} এর জন্য একটি 7-day plan, তিনটি milestone ও দৈনিক একটি action লেখো।`, quiz: (skill) => ({ question: `${skill} planning-এ ভালো milestone কেমন?`, options: ["দেখে যাচাই করা যায় এমন ছোট ফল", "অস্পষ্ট ইচ্ছা", "সীমাহীন কাজ"], answerIndex: 0, explanation: "পরিমাপযোগ্য ছোট ফল অগ্রগতি বুঝতে ও plan সামঞ্জস্য করতে সাহায্য করে।" }) },
+      { title: "সময়, focus ও বিরতি", objectives: ["একটি বাস্তবসম্মত work block নির্ধারণ", "বিরতি ও distraction পরিকল্পনা"], tools: ["timer", "task list"], steps: ["একটি task বেছে নাও।", "সীমিত সময়ের focus block রাখো।", "শেষে বিরতি নিয়ে কী হয়েছে লিখে রাখো।"], example: (skill) => `${skill} practice-এ ছোট focused session এবং নির্দিষ্ট বিরতি দীর্ঘ, অস্পষ্ট session-এর চেয়ে টেকসই।`, practice: (skill) => `${skill} এর জন্য একটি 25-minute session-এ task, distraction plan ও completion note লেখো।`, quiz: (skill) => ({ question: `${skill} session শেষে কোনটি নথিবদ্ধ করা ভালো?`, options: ["কী শেষ হলো ও পরের ধাপ", "শুধু screen time", "অন্যের ব্যক্তিগত তথ্য"], answerIndex: 0, explanation: "শেষের reflection পরের session-কে নির্দিষ্ট করে।" }) },
+    ],
+    intermediate: [
+      { title: "Progress review ও adjustment", objectives: ["পরিকল্পনা বনাম বাস্তব ফল তুলনা", "পরিবর্তনের কারণ নথিবদ্ধ"], tools: ["weekly review", "progress log"], steps: ["সপ্তাহের সম্পন্ন কাজের তালিকা দেখো।", "বাধা ও অনুমান চিহ্নিত করো।", "পরের সপ্তাহে একটি বাস্তবসম্মত adjustment করো।"], example: (skill) => `${skill} শেখার সময় ধারাবাহিক বাধা এলে পরিকল্পনা ছোট করো; নিজেকে দোষ না দিয়ে কারণ খোঁজো।`, practice: (skill) => `${skill} এর একটি mock week review-তে দুইটি completed item ও একটি adjustment লেখো।`, quiz: (skill) => ({ question: `${skill} progress পিছিয়ে থাকলে প্রথমে কী করা উচিত?`, options: ["বাধা ও plan-এর আকার পর্যালোচনা", "সব লক্ষ্য বাদ", "অগ্রগতি লুকানো"], answerIndex: 0, explanation: "বাস্তব বাধা বুঝে plan বদলানোই কার্যকর পরবর্তী পদক্ষেপ।" }) },
+      { title: "Checklist ও handoff", objectives: ["কাজের acceptance criteria লেখা", "পরবর্তী ব্যক্তির জন্য context রাখা"], tools: ["checklist", "handoff note"], steps: ["কাজ সম্পন্ন বলার শর্ত লিখো।", "অসম্পূর্ণ কাজ ও dependency চিহ্নিত করো।", "পরের ধাপের owner ও তারিখ যোগ করো।"], example: (skill) => `${skill} group project-এ handoff note থাকলে কাজ কোথায় থেমেছে সবাই জানে।`, practice: (skill) => `${skill} এর জন্য একটি 5-item checklist ও concise handoff note লেখো।`, quiz: (skill) => ({ question: `${skill} handoff-এ কী থাকা দরকার?`, options: ["Status, blocker ও next owner", "শুধু vague summary", "password"], answerIndex: 0, explanation: "Status, blocker ও next owner কাজ চালিয়ে যেতে সাহায্য করে।" }) },
+    ],
+    advanced: [
+      { title: "Capacity, dependency ও risk", objectives: ["দল বা ব্যক্তির capacity বাস্তবসম্মত করা", "আগে থেকে ঝুঁকির প্রতিকার ভাবা"], tools: ["dependency map", "risk log"], steps: ["কাজ ও dependency map করো।", "প্রাপ্য সময় ও জরুরি কাজের buffer রাখো।", "উচ্চ প্রভাবের risk-এর mitigation ও owner স্থির করো।"], example: (skill) => `${skill} project plan-এ critical dependency দেরি হলে বিকল্প কাজ আগে নির্ধারণ করো।`, practice: (skill) => `${skill} পরিকল্পনার জন্য 3টি milestone, 1টি dependency ও একটি mitigation লেখো।`, quiz: (skill) => ({ question: `${skill} plan-এ buffer কেন রাখা হয়?`, options: ["অনিশ্চয়তা সামলাতে", "অগ্রগতি লুকাতে", "কাজ অনির্দিষ্ট রাখতে"], answerIndex: 0, explanation: "Buffer বাস্তব অনিশ্চয়তা সামলে delivery-কে স্থিতিশীল রাখে।" }) },
+      { title: "Outcome review ও sustainable pace", objectives: ["activity নয় outcome মূল্যায়ন", "অতিরিক্ত চাপের সংকেত দেখা"], tools: ["outcome review", "capacity check"], steps: ["লক্ষ্য অর্জিত হয়েছে কি না যাচাই করো।", "সময় ও effort-এর তুলনায় ফল দেখো।", "পরবর্তী cycle-এ কাজ ও বিশ্রামের ভারসাম্য ঠিক করো।"], example: (skill) => `${skill} এ বেশি ঘণ্টা দিলেই শেখা বাড়ে না; retention ও ব্যবহারযোগ্য output দেখো।`, practice: (skill) => `${skill} project-এর জন্য একটি outcome metric ও sustainable schedule লিখো।`, quiz: (skill) => ({ question: `${skill} plan-এর সাফল্য কী দিয়ে দেখা উচিত?`, options: ["উদ্দেশ্যপূর্ণ ফল ও টেকসই গতি", "শুধু ব্যস্ত থাকার সময়", "সব বিরতি বাদ"], answerIndex: 0, explanation: "Outcome ও sustainable pace দীর্ঘমেয়াদি অগ্রগতি দেখায়।" }) },
+    ],
+  },
+};
+
+const workspaceInfo: Record<WorkspaceKind, { label: string; tools: string[] }> = {
+  code: { label: "Code Lab", tools: ["Project brief", "Safe HTML/CSS preview", "Test checklist", "Source export"] },
+  design: { label: "Design Board", tools: ["Design brief", "Layout canvas", "Palette tokens", "Design notes"] },
+  content: { label: "Content Studio", tools: ["Audience brief", "Outline editor", "Draft preview", "Editorial checklist"] },
+  finance: { label: "Practice Ledger", tools: ["Fictional budget", "Scenario calculator", "Risk notes", "CSV export"] },
+  cyber: { label: "Safety Lab", tools: ["Privacy checklist", "Phishing awareness sample", "MFA plan", "Defensive notes"] },
+  media: { label: "Media Storyboard", tools: ["Shot list", "Timeline notes", "Caption draft", "Playlist plan"] },
+  research: { label: "Research Desk", tools: ["Question brief", "Evidence table", "Source notes", "Findings summary"] },
+  prompt: { label: "Prompt Workshop", tools: ["Prompt builder", "Output rubric", "Test cases", "Privacy check"] },
+  planner: { label: "Project Planner", tools: ["Milestones", "Task checklist", "Progress notes", "Project export"] },
+};
+
+const workspaceFor = (name: string, categoryKey: string, category: string): WorkspaceKind => {
+  const text = `${name} ${categoryKey} ${category}`.toLowerCase();
+  if (/cyber|security|privacy|phishing|password/.test(text)) return "cyber";
+  if (/video|media|reel|audio|motion|storytelling/.test(text)) return "media";
+  if (/design|creative|illustration|typography|image|ui\/ux/.test(text)) return "design";
+  if (/coding|coder|program|software|web|app dev|database|html|css|javascript|python|react|api/.test(text)) return "code";
+  if (/trading|finance|money|budget|banking|investment|market/.test(text)) return "finance";
+  if (/language|english|grammar|speaking|writing|communication|presentation/.test(text)) return "content";
+  if (/prompt|ai tools|ai skills/.test(text)) return "prompt";
+  if (/research|analytics|data|robot|iot|technology|science|future|cloud/.test(text)) return "research";
+  if (/content|marketing|social|copy|story/.test(text)) return "content";
+  return "planner";
+};
+
+const specializedWorkspace = (name: string, kind: WorkspaceKind) => {
+  const text = name.toLowerCase();
+  if (/ai coder/.test(text)) return { label: "AI Coding Workspace", tools: ["Project prompt", "HTML/CSS editor", "Safe static preview", "Debug notes", "Project export"] };
+  if (/ai image create/.test(text)) return { label: "Image Creation Studio", tools: ["Image prompt editor", "Aspect-ratio notes", "Generation link", "Prompt history", "Image export"] };
+  if (/dropshipping/.test(text)) return { label: "Store Planning Workspace", tools: ["Product research board", "Listing editor", "Price and margin calculator", "Order plan", "Store preview"] };
+  if (/trading/.test(text)) return { label: "Paper Trading Lab", tools: ["Historical chart notes", "Paper trade journal", "Risk calculator", "Scenario review", "Practice export"] };
+  if (/english|language|speaking|grammar/.test(text)) return { label: "Language Practice Studio", tools: ["Vocabulary cards", "Conversation practice", "Phrase notebook", "Self-review checklist"] };
+  if (/database/.test(text)) return { label: "Sample Database Lab", tools: ["Sample schema planner", "Query notes", "Fictional data preview", "Relationship map"] };
+  if (/video editing/.test(text)) return { label: "Video Editing Timeline", tools: ["Clip preview", "Shot timeline", "Caption draft", "Export checklist"] };
+  return workspaceInfo[kind];
+};
+
+export const skillIdFor = (name: string) => name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+const buildLessons = (name: string, kind: WorkspaceKind): SkillLesson[] =>
+  (Object.keys(lessonTemplates[kind]) as SkillLevel[]).flatMap((level) =>
+    lessonTemplates[kind][level].map((template, index) => ({
+      id: `${skillIdFor(name)}-${level}-${index + 1}`,
+      level,
+      title: template.title,
+      objectives: template.objectives,
+      tools: template.tools,
+      steps: template.steps,
+      example: template.example(name),
+      practice: template.practice(name),
+      quiz: template.quiz(name),
+    })),
+  );
+
+const sourceEntries: Array<{ name: string; category: string; categoryKey: string; icon: string; source: string }> = [];
+
+SKILL_CATEGORIES.forEach((group) => group.items.forEach((name) => sourceEntries.push({ name, category: group.title, categoryKey: group.key, icon: group.emoji, source: "Future Skills Hub" })));
+Object.entries(SKILL_TOPIC_SECTIONS).forEach(([key, group]) => group.items.forEach((topic) => sourceEntries.push({ name: topic.title, category: group.title.replace(/^[^ ]+\s*/, ""), categoryKey: key, icon: topic.icon, source: "Skill Topics" })));
+FEATURE_GROUPS.forEach((group) => group.items.forEach((name) => sourceEntries.push({ name, category: group.title, categoryKey: group.key, icon: group.emoji, source: "Feature Universe" })));
+[
+  { name: "Languages Learning", category: "Home Skills", categoryKey: "home", icon: "🌐" },
+  { name: "Graphics Design", category: "Home Skills", categoryKey: "home", icon: "🎨" },
+  { name: "Freelancing", category: "Home Skills", categoryKey: "home", icon: "💼" },
+  { name: "Web & Apps Development", category: "Home Skills", categoryKey: "home", icon: "🌐" },
+  { name: "Trading Education", category: "Home Skills", categoryKey: "home", icon: "📈" },
+  { name: "AI Image Create", category: "Home Skills", categoryKey: "home", icon: "🎨" },
+  { name: "AI Coder", category: "Home Skills", categoryKey: "home", icon: "👨‍💻" },
+  { name: "Dropshipping", category: "Home Skills", categoryKey: "home", icon: "🛒" },
+].forEach((item) => sourceEntries.push({ ...item, source: "Home Screen" }));
+
+const skillMap = new Map<string, SkillDefinition>();
+sourceEntries.forEach((entry) => {
+  const id = skillIdFor(entry.name);
+  if (!id) return;
+  const existing = skillMap.get(id);
+  if (existing) {
+    if (!existing.sources.includes(entry.source)) existing.sources.push(entry.source);
+    return;
+  }
+  const kind = workspaceFor(entry.name, entry.categoryKey, entry.category);
+  const workspace = specializedWorkspace(entry.name, kind);
+  skillMap.set(id, {
+    id,
+    name: entry.name,
+    category: entry.category,
+    categoryKey: entry.categoryKey,
+    icon: entry.icon,
+    workspaceKind: kind,
+    workspaceLabel: workspace.label,
+    introduction: `${entry.name} শেখার জন্য বাস্তব ধাপ, নিরাপদ অনুশীলন এবং নিজের কাজ গড়ার আলাদা workspace।`,
+    tools: workspace.tools.map((tool) => `${entry.name}: ${tool}`),
+    lessons: buildLessons(entry.name, kind),
+    sources: [entry.source],
+  });
+});
+
+export const SKILL_REGISTRY = [...skillMap.values()];
+export const SKILL_REGISTRY_COUNT = SKILL_REGISTRY.length;
+
+export const getSkillById = (id: string | undefined) =>
+  id ? SKILL_REGISTRY.find((skill) => skill.id === id.toLowerCase()) : undefined;
+
+export const getSkillByName = (name: string) => {
+  const exactId = skillIdFor(name);
+  return getSkillById(exactId) ?? SKILL_REGISTRY.find((skill) => skill.name.toLowerCase() === name.trim().toLowerCase());
+};
+
+export const skillPath = (skill: SkillDefinition, action?: SkillAction) =>
+  action ? `/skills/${encodeURIComponent(skill.id)}/${action}` : `/skills/${encodeURIComponent(skill.id)}`;
+
+export const skillWorkspaceInfo = (kind: WorkspaceKind) => workspaceInfo[kind];

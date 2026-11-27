@@ -36,6 +36,48 @@
       "when": 1795795707908,
       "tag": "0004_add_three_month_premium",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795797899041,
+      "tag": "0005_create_skill_learning_workspaces",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795798124518,
+      "tag": "0006_extend_skill_learning_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795798461999,
+      "tag": "0007_create_private_student_reels",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795798688114,
+      "tag": "0008_secure_coin_wallets_and_admin_transfers",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795799353754,
+      "tag": "0009_tighten_new_table_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795799386705,
+      "tag": "0010_restrict_coin_table_writes",
+      "breakpoints": true
     }
   ]
 }

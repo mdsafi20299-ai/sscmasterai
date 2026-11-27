@@ -3,28 +3,46 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import { claimDailyLogin, getCoins, getHistory, LEVELS, levelFor, rankScore } from "@/lib/coins";
+import { claimDailyLogin, fetchCoinWallet, LEVELS, levelFor, rankScore, type CoinTx } from "@/lib/coins";
 
 const TABS = ["Daily", "Weekly", "Monthly", "All", "🪙 Coin Rank"];
-const EARN = [["Daily Login", 10], ["Study ১ ঘন্টা", 50], ["Exam Complete", 100], ["Perfect Score", 500], ["Quiz Complete", 25], ["AI Chat", 2], ["Chapter Complete", 50], ["MCQ Correct", 5], ["7-Day Streak", 100], ["Referral", 500]];
+const EARN: Array<[string, string]> = [["Daily Login", "10"], ["Study ১ ঘন্টা", "50"], ["Admin transfer", "পরিমাণ অনুযায়ী"]];
 
 const RankingPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [coins, setCoins] = useState(getCoins());
+  const [coins, setCoins] = useState(0);
+  const [history, setHistory] = useState<CoinTx[]>([]);
+  const [transactionCount, setTransactionCount] = useState(0);
   const [tab, setTab] = useState(0);
   useEffect(() => {
-    claimDailyLogin();
-    const f = () => setCoins(getCoins());
-    f();
+    if (!user) {
+      setCoins(0);
+      setHistory([]);
+      setTransactionCount(0);
+      return;
+    }
+    let active = true;
+    const refresh = async () => {
+      const wallet = await fetchCoinWallet();
+      if (!active || !wallet) return;
+      setCoins(wallet.balance);
+      setHistory(wallet.history);
+      setTransactionCount(wallet.transactionCount);
+    };
+    const initialize = async () => {
+      await claimDailyLogin();
+      await refresh();
+    };
+    void initialize();
+    const f = () => { void refresh(); };
     window.addEventListener("ssc-coins", f);
-    return () => window.removeEventListener("ssc-coins", f);
-  }, []);
+    return () => { active = false; window.removeEventListener("ssc-coins", f); };
+  }, [user?.id]);
   const lvl = levelFor(coins);
   const name = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "তুমি";
   const exam = Number(localStorage.getItem("ssc_exam_score_total") || 0);
-  const score = rankScore(exam, getHistory().length * 5, 0, coins);
-  const history = getHistory().slice(0, 15);
+  const score = rankScore(exam, transactionCount * 5, 0, coins);
 
   return (
     <AppLayout>
@@ -65,14 +83,14 @@ const RankingPage = () => {
         <div>
           <h2 className="text-sm font-black text-foreground mb-2">🎯 Coin Earn করো</h2>
           <div className="bg-card rounded-2xl border border-border divide-y divide-border">
-            {EARN.map(([a, c]) => <div key={a} className="flex justify-between px-3 py-2 text-xs"><span className="text-foreground">{a}</span><span className="font-bold text-primary">🪙 +{c}</span></div>)}
+            {EARN.map(([action, amount]) => <div key={action} className="flex justify-between px-3 py-2 text-xs"><span className="text-foreground">{action}</span><span className="font-bold text-primary">🪙 {amount === "পরিমাণ অনুযায়ী" ? amount : `+${amount}`}</span></div>)}
           </div>
         </div>
         <div>
           <h2 className="text-sm font-black text-foreground mb-2">📜 Coin History</h2>
           <div className="bg-card rounded-2xl border border-border divide-y divide-border">
             {history.length === 0 && <p className="text-xs text-muted-foreground p-3">এখনো কিছু নেই।</p>}
-            {history.map((h) => <div key={h.at} className="flex justify-between px-3 py-2 text-xs"><span className="text-foreground">{h.reason}</span><span className="font-bold text-primary">+{h.amount} 🪙</span></div>)}
+            {history.map((transaction) => <div key={transaction.id} className="flex justify-between gap-3 px-3 py-2 text-xs"><span className="min-w-0 break-words text-foreground">{transaction.reason}</span><span className="shrink-0 font-bold text-primary">+{transaction.amount} 🪙</span></div>)}
           </div>
         </div>
       </div>

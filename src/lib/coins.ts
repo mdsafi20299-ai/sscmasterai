@@ -1,6 +1,8 @@
-/** SSC Coin ledger (stored on this device) + power multiplier rules. */
-export type CoinTx = { at: number; amount: number; reason: string };
-const KEY = "ssc_coins_v1";
+import { supabase } from "@/integrations/supabase/client";
+
+/** Server-owned SSC Coin wallet summary. */
+export type CoinTx = { id: string; created_at: string; amount: number; reason: string };
+export type CoinWallet = { balance: number; history: CoinTx[]; transactionCount: number };
 
 export const LEVELS = [
   { min: 0, mult: 1.0, name: "🥉 Beginner" },
@@ -13,26 +15,27 @@ export const LEVELS = [
   { min: 1000001, mult: 5.0, name: "👑 SSC Coin King" },
 ];
 
-export const levelFor = (coins: number) => [...LEVELS].reverse().find((l) => coins >= l.min)!;
+export const levelFor = (coins: number) => [...LEVELS].reverse().find((level) => coins >= level.min) ?? LEVELS[0];
 
-export const getHistory = (): CoinTx[] => {
-  try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; }
+export const fetchCoinWallet = async (): Promise<CoinWallet | null> => {
+  const [wallet, transactions] = await Promise.all([
+    supabase.from("coin_wallets").select("balance").maybeSingle(),
+    supabase.from("coin_transactions").select("id,amount,reason,created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(15),
+  ]);
+  if (wallet.error || transactions.error) return null;
+  return {
+    balance: wallet.data?.balance ?? 0,
+    history: transactions.data ?? [],
+    transactionCount: transactions.count ?? 0,
+  };
 };
-export const getCoins = () => getHistory().reduce((s, t) => s + t.amount, 0);
 
-export const addCoins = (amount: number, reason: string) => {
-  const h = [{ at: Date.now(), amount, reason }, ...getHistory()].slice(0, 500);
-  localStorage.setItem(KEY, JSON.stringify(h));
-  window.dispatchEvent(new Event("ssc-coins"));
-};
-
-/** +10 once per calendar day. */
-export const claimDailyLogin = () => {
-  const today = new Date().toDateString();
-  if (localStorage.getItem("ssc_coin_login") === today) return false;
-  localStorage.setItem("ssc_coin_login", today);
-  addCoins(10, "Daily Login");
-  return true;
+/** The database grants one 10-coin reward per authenticated account and Dhaka day. */
+export const claimDailyLogin = async () => {
+  const { data, error } = await supabase.rpc("claim_daily_coin_reward");
+  if (error) return false;
+  if (data) window.dispatchEvent(new Event("ssc-coins"));
+  return data === true;
 };
 
 export const rankScore = (exam: number, activity: number, bonus: number, coins: number) =>

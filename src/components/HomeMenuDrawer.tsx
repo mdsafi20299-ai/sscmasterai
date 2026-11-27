@@ -4,7 +4,7 @@ import {
   Menu, Home, User, BookOpen, FileQuestion, ClipboardCheck, Timer, Bot, Mic,
   Image as ImageIcon, Code2, ShoppingCart, TrendingUp, Palette, Briefcase,
   Globe, Brain, StickyNote, History, BarChart3, Crown, Sparkles, Languages,
-  Moon, Sun, Headphones, ShieldCheck, Settings, LogOut, X,
+  Moon, Sun, Headphones, ShieldCheck, Settings, LogOut, X, Clapperboard,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useLang } from "@/contexts/LanguageContext";
@@ -46,8 +46,8 @@ const HomeMenuDrawer = () => {
       items: [
         { icon: Bot, label: t("menu.askAi", "Ask AI"), route: "/chat?mode=ask" },
         { icon: Mic, label: t("menu.voice", "Voice Chat"), route: "/chat?mode=ask&action=voice" },
-        { icon: ImageIcon, label: t("menu.image", "AI Image Create"), route: "/image-create" },
-        { icon: Code2, label: t("menu.coder", "AI Coder"), route: "/coder" },
+        { icon: ImageIcon, label: t("menu.image", "AI Image Create"), route: "/skills-hub?skill=AI%20Image%20Create" },
+        { icon: Code2, label: t("menu.coder", "AI Coder"), route: "/skills-hub?skill=AI%20Coder" },
         { icon: Headphones, label: t("menu.alwaysOn", "Always-On AI"), route: "/profile/always-on-ai" },
       ],
     },
@@ -59,14 +59,15 @@ const HomeMenuDrawer = () => {
         { icon: Briefcase, label: t("menu.freelancing", "Freelancing"), route: "/skill?type=freelancing" },
         { icon: Sparkles, label: t("menu.skillsHub", "Future Skills Hub"), route: "/skills-hub" },
         { icon: Brain, label: t("menu.features", "Feature Universe"), route: "/features" },
-        { icon: ShoppingCart, label: t("menu.dropshipping", "Dropshipping"), route: "/dropshipping" },
-        { icon: TrendingUp, label: t("menu.trading", "Trading"), route: "/trading" },
+        { icon: ShoppingCart, label: t("menu.dropshipping", "Dropshipping"), route: "/skills-hub?skill=Dropshipping" },
+        { icon: TrendingUp, label: t("menu.trading", "Trading"), route: "/skills-hub?skill=Trading%20Education" },
       ],
     },
     {
       title: t("menu.personal", "আমার"),
       items: [
         { icon: User, label: t("menu.profile", "প্রোফাইল"), route: "/profile" },
+        { icon: Clapperboard, label: "SSC Reels", route: "/reels" },
         { icon: StickyNote, label: t("menu.notes", "আমার নোট"), route: "/notes" },
         { icon: Brain, label: t("menu.tracker", "Mistake & Tracker"), route: "/tracker" },
         { icon: BarChart3, label: t("menu.performance", "পারফরম্যান্স"), route: "/profile/performance" },

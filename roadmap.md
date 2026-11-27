@@ -19,4 +19,10 @@
 - [x] Verify solver, profile, login, and layout flows on mobile and desktop; confirm non-admin routes stay protected.
 - [ ] Complete signup/email confirmation for the nominated first Super Admin account, then verify Admin access and confirmation/reset email delivery.
 
-- [ ] Build the remaining coin system, admin controls beyond payment review/user directory, profile AI/premium sections, 50 UI plates, and Android shell.
+- [ ] Build remaining Admin modules beyond coin transfers, profile AI/Premium sections, 50 UI plates, and the Android shell.
+- [x] Connect every detected Skill option to Learn and Create with six scaffolded lessons, archetype workspaces, owner-only progress/projects, and verified mobile/desktop flows.
+- [ ] Replace scaffolded lessons and archetype workspaces with skill-specific curricula, tools, and media lessons.
+- [x] Add protected Admin coin transfers, server-held balances, an audit history, and recipient notifications.
+- [ ] Organize Admin into the requested 16 sections after the user supplies their names.
+- [x] Add private SSC Reels uploads (MP4/WebM/QuickTime up to 100 MB), a notes-based mind map, playlist ordering, and metadata analytics.
+- [ ] Add video transcription/visual analysis and viewer metrics; current Reels analysis uses manual notes and stored file metadata.

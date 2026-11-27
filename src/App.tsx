@@ -32,6 +32,9 @@ import ImageCreatePage from "./pages/ImageCreatePage";
 import TradingPage from "./pages/TradingPage";
 import AiCoderPage from "./pages/AiCoderPage";
 import SkillsHubPage from "./pages/SkillsHubPage";
+import SkillChoicePage from "./pages/SkillChoicePage";
+import SkillLearnPage from "./pages/SkillLearnPage";
+import SkillCreatePage from "./pages/SkillCreatePage";
 import FeatureHubPage from "./pages/FeatureHubPage";
 import DropshippingPage from "./pages/DropshippingPage";
 import AlwaysOnAIPage from "./pages/AlwaysOnAIPage";
@@ -44,6 +47,7 @@ import PromptGeneratorPage from "./pages/PromptGeneratorPage";
 import NotificationsPage from "./pages/NotificationsPage";
 import RankingPage from "./pages/RankingPage";
 import QuestionSolverPage from "./pages/QuestionSolverPage";
+import ReelsPage from "./pages/ReelsPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import LifetimeFreeBanner from "./components/LifetimeFreeBanner";
@@ -54,6 +58,7 @@ import AdminOptionPage from "./pages/admin/AdminOptionPage";
 import AdminAiChatPage from "./pages/admin/AdminAiChatPage";
 import AdminProfilePage from "./pages/admin/AdminProfilePage";
 import AdminUsersPage from "./pages/admin/AdminUsersPage";
+import AdminCoinsPage from "./pages/admin/AdminCoinsPage";
 import AdminPaymentsPage from "./pages/admin/AdminPaymentsPage";
 import { AdminProvider, useAdmin } from "@/contexts/AdminContext";
 
@@ -90,6 +95,7 @@ const AppRoutes = () => {
         <Route path="/admin/chat" element={<AdminAiChatPage />} />
         <Route path="/admin/profile" element={<AdminProfilePage />} />
         <Route path="/admin/users" element={<AdminUsersPage />} />
+        <Route path="/admin/coins" element={<AdminCoinsPage />} />
         <Route path="/admin/payments" element={<AdminPaymentsPage />} />
         <Route path="*" element={<AdminHomePage />} />
       </Routes>
@@ -122,6 +128,9 @@ const AppRoutes = () => {
         <Route path="/trading" element={<TradingPage />} />
         <Route path="/coder" element={<AiCoderPage />} />
         <Route path="/skills-hub" element={<SkillsHubPage />} />
+        <Route path="/skills/:skillId" element={<SkillChoicePage />} />
+        <Route path="/skills/:skillId/learn" element={<SkillLearnPage />} />
+        <Route path="/skills/:skillId/create" element={<SkillCreatePage />} />
         <Route path="/features" element={<FeatureHubPage />} />
         <Route path="/dropshipping" element={<DropshippingPage />} />
         <Route path="/profile/always-on-ai" element={<AlwaysOnAIPage />} />
@@ -134,6 +143,7 @@ const AppRoutes = () => {
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/ranking" element={<RankingPage />} />
         <Route path="/solve-question" element={<QuestionSolverPage />} />
+        <Route path="/reels" element={<ReelsPage />} />
 
 
         <Route path="*" element={<NotFound />} />

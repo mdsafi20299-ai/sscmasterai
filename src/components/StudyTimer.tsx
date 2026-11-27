@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { addCoins } from "@/lib/coins";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 
 const GOAL = "ssc_study_goal_min";
 const DONE = "ssc_study_done";
 
 /** Daily study countdown shown under the home header. Goal set in minutes. */
 const StudyTimer = () => {
+  const { user } = useAuth();
   const today = new Date().toDateString();
   const [goal, setGoal] = useState(() => Number(localStorage.getItem(GOAL) || 0));
   const [done, setDone] = useState(() => {
@@ -16,14 +18,27 @@ const StudyTimer = () => {
 
   useEffect(() => {
     if (!running) return;
+    const startRequest = user ? supabase.rpc("start_study_coin_timer") : Promise.resolve(null);
     const id = setInterval(() => setDone((s: number) => {
       const n = s + 1;
       localStorage.setItem(DONE, JSON.stringify({ day: today, sec: n }));
-      if (n % 3600 === 0) addCoins(50, "Study Session (১ ঘন্টা)");
       return n;
     }), 1000);
-    return () => clearInterval(id);
-  }, [running, today]);
+    const heartbeat = user ? setInterval(() => {
+      void supabase.rpc("record_study_coin_heartbeat").then(({ data, error }) => {
+        if (!error && typeof data === "number" && data > 0) window.dispatchEvent(new Event("ssc-coins"));
+      });
+    }, 60_000) : null;
+    return () => {
+      clearInterval(id);
+      if (heartbeat !== null) clearInterval(heartbeat);
+      if (user) void startRequest.then(async (result) => {
+        if (!result || result.error) return;
+        const { data, error } = await supabase.rpc("pause_study_coin_timer");
+        if (!error && typeof data === "number" && data > 0) window.dispatchEvent(new Event("ssc-coins"));
+      });
+    };
+  }, [running, today, user?.id]);
 
   if (!goal) {
     return (

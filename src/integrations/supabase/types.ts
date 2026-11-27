@@ -123,6 +123,57 @@ export type Database = {
           },
         ]
       }
+      coin_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          event_key: string
+          id: string
+          reason: string
+          source_user_id: string | null
+          transaction_type: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          event_key: string
+          id?: string
+          reason: string
+          source_user_id?: string | null
+          transaction_type: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          event_key?: string
+          id?: string
+          reason?: string
+          source_user_id?: string | null
+          transaction_type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      coin_wallets: {
+        Row: {
+          balance: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string | null
@@ -183,6 +234,78 @@ export type Database = {
         }
         Relationships: []
       }
+      skill_progress: {
+        Row: {
+          completed_lesson_ids: string[]
+          id: string
+          last_lesson_id: string | null
+          last_opened_screen: string
+          learning_history: Json
+          quiz_scores: Json
+          saved_lesson_ids: string[]
+          skill_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completed_lesson_ids?: string[]
+          id?: string
+          last_lesson_id?: string | null
+          last_opened_screen?: string
+          learning_history?: Json
+          quiz_scores?: Json
+          saved_lesson_ids?: string[]
+          skill_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_lesson_ids?: string[]
+          id?: string
+          last_lesson_id?: string | null
+          last_opened_screen?: string
+          learning_history?: Json
+          quiz_scores?: Json
+          saved_lesson_ids?: string[]
+          skill_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      skill_projects: {
+        Row: {
+          created_at: string
+          id: string
+          project_data: Json
+          skill_id: string
+          title: string
+          updated_at: string
+          user_id: string
+          workspace_type: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          project_data?: Json
+          skill_id: string
+          title?: string
+          updated_at?: string
+          user_id: string
+          workspace_type: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          project_data?: Json
+          skill_id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+          workspace_type?: string
+        }
+        Relationships: []
+      }
       student_logins: {
         Row: {
           batch: string
@@ -200,6 +323,78 @@ export type Database = {
           batch?: string
           created_at?: string
           full_name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      student_reels: {
+        Row: {
+          caption: string
+          created_at: string
+          duration_seconds: number | null
+          file_path: string
+          file_size: number
+          id: string
+          mime_type: string
+          mind_map: Json
+          playlist_order: number
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          caption?: string
+          created_at?: string
+          duration_seconds?: number | null
+          file_path: string
+          file_size: number
+          id?: string
+          mime_type: string
+          mind_map?: Json
+          playlist_order?: number
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          caption?: string
+          created_at?: string
+          duration_seconds?: number | null
+          file_path?: string
+          file_size?: number
+          id?: string
+          mime_type?: string
+          mind_map?: Json
+          playlist_order?: number
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      study_coin_progress: {
+        Row: {
+          carried_seconds: number
+          is_running: boolean
+          last_heartbeat: string | null
+          total_hours_awarded: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          carried_seconds?: number
+          is_running?: boolean
+          last_heartbeat?: string | null
+          total_hours_awarded?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          carried_seconds?: number
+          is_running?: boolean
+          last_heartbeat?: string | null
+          total_hours_awarded?: number
+          updated_at?: string
           user_id?: string
         }
         Relationships: []
@@ -275,6 +470,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_list_coin_wallets: {
+        Args: never
+        Returns: {
+          balance: number
+          email: string
+          full_name: string
+          updated_at: string
+          user_id: string
+        }[]
+      }
       admin_list_pending_subscriptions: {
         Args: never
         Returns: {
@@ -312,7 +517,18 @@ export type Database = {
         Args: { _decision: string; _subscription_id: string }
         Returns: boolean
       }
+      admin_send_coins: {
+        Args: {
+          _amount: number
+          _reason: string
+          _request_id: string
+          _target_user_id: string
+        }
+        Returns: Json
+      }
       admin_stats: { Args: never; Returns: Json }
+      apply_study_coin_progress: { Args: { _user_id: string }; Returns: number }
+      claim_daily_coin_reward: { Args: never; Returns: boolean }
       consume_chat_credits: {
         Args: { _characters: number; _request_id: string; _user_id: string }
         Returns: Json
@@ -326,6 +542,8 @@ export type Database = {
         Returns: boolean
       }
       is_super_admin: { Args: never; Returns: boolean }
+      pause_study_coin_timer: { Args: never; Returns: number }
+      record_study_coin_heartbeat: { Args: never; Returns: number }
       request_premium_subscription: {
         Args: {
           _payment_method: string
@@ -339,6 +557,7 @@ export type Database = {
         Args: { p_batch: string; p_full_name: string }
         Returns: string
       }
+      start_study_coin_timer: { Args: never; Returns: boolean }
       verify_admin_username: { Args: { _username: string }; Returns: boolean }
     }
     Enums: {

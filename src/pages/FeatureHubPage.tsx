@@ -5,6 +5,7 @@ import { ArrowLeft, Search, ChevronRight } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { useTrial } from "@/contexts/TrialContext";
 import { FEATURE_GROUPS, featurePrompt } from "@/data/futureSkills";
+import { getSkillByName, skillPath } from "@/data/skillRegistry";
 
 /** Feature name → existing in-app route (others open an AI-powered session). */
 const ROUTES: Record<string, string> = {
@@ -40,6 +41,12 @@ const FeatureHubPage = () => {
   }, [q, group]);
 
   const open = (name: string) => {
+    const skill = getSkillByName(name);
+    if (skill) {
+      if (!requireAccess()) return;
+      navigate(skillPath(skill));
+      return;
+    }
     const route = ROUTES[name];
     if (route) { navigate(route); return; }
     if (!requireAccess()) return;

@@ -10,3 +10,5 @@
 - Keep the chat credit summary separate from the command catalogue so balance presentation stays independent of menu definitions.
 - Enforce chat credits, request deduplication, and subscription approval through server-side database procedures; only authenticated server functions may consume credits or activate paid access.
 - Serve Admin user and payment data only through procedures that verify the server-stored Super Admin role; never return passwords or password hashes.
+- Keep all Skill catalogues and Learn/Create navigation in one shared registry so Home, topic lists, and the Future Skills Hub cannot diverge.
+- Keep student videos in private owner-scoped storage with owner-scoped metadata; never expose Reels uploads through public URLs.
