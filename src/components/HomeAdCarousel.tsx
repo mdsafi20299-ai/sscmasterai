@@ -1,0 +1,187 @@
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { ArrowRight, Volume2, VolumeX } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import appLogo from "@/assets/app-logo.png";
+import { HOME_ICONS } from "@/data/homeIcons";
+
+const SLIDES = [
+  {
+    title: "SSC প্রস্তুতি, আরও সহজ",
+    kicker: "প্রতিদিন একটু এগিয়ে যাও",
+    description: "বই, অনুশীলন আর AI সহায়তা—সব এক জায়গায়।",
+    image: HOME_ICONS.allBooks,
+    route: "/all-books",
+  },
+  {
+    title: "নিজেকে যাচাই করো",
+    kicker: "পরীক্ষার আগে প্রস্তুতি",
+    description: "মডেল টেস্ট ও কুইজে নিজের প্রস্তুতি বুঝে নাও।",
+    image: HOME_ICONS.modelTest,
+    route: "/exam",
+  },
+  {
+    title: "প্রশ্নে আটকে গেলে",
+    kicker: "সহজ করে বুঝে নাও",
+    description: "পড়াশোনার প্রশ্নে SSC Master AI-এর সাহায্য নাও।",
+    image: HOME_ICONS.askAi,
+    route: "/chat?mode=ask",
+  },
+  {
+    title: "নতুন দক্ষতা শিখো",
+    kicker: "ভবিষ্যতের জন্য",
+    description: "ডিজাইন, ওয়েব, ফ্রিল্যান্সিংসহ নানা দক্ষতা অনুশীলন করো।",
+    image: HOME_ICONS.webApp,
+    route: "/skills-hub",
+  },
+  {
+    title: "নিজের আইডিয়া তৈরি করো",
+    kicker: "সৃজনশীলতার নতুন পথ",
+    description: "AI Image Create দিয়ে কল্পনাকে ছবিতে রূপ দাও।",
+    image: HOME_ICONS.imageCreate,
+    route: "/image-create",
+  },
+  {
+    title: "পড়া আর দক্ষতা—একসাথে",
+    kicker: "SSC Master AI",
+    description: "আজই তোমার শেখার পরের ধাপটি বেছে নাও।",
+    image: HOME_ICONS.performance,
+    route: "/ranking",
+  },
+];
+
+type HomeAdCarouselProps = {
+  onOpen: (route: string, label: string) => void;
+};
+
+const playSoftCue = () => {
+  try {
+    const AudioContextConstructor = window.AudioContext;
+    if (!AudioContextConstructor) return;
+    const context = new AudioContextConstructor();
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    const startAt = context.currentTime;
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(660, startAt);
+    oscillator.frequency.setValueAtTime(880, startAt + 0.08);
+    gain.gain.setValueAtTime(0.0001, startAt);
+    gain.gain.exponentialRampToValueAtTime(0.035, startAt + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.2);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start(startAt);
+    oscillator.stop(startAt + 0.2);
+    oscillator.onended = () => { void context.close(); };
+  } catch {
+    // Audio is optional; the banner remains usable if the device blocks it.
+  }
+};
+
+const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [soundOn, setSoundOn] = useState(false);
+  const previousIndex = useRef(activeIndex);
+  const prefersReducedMotion = useReducedMotion();
+  const slide = SLIDES[activeIndex];
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((current) => (current + 1) % SLIDES.length);
+    }, 5600);
+    return () => window.clearInterval(timer);
+  }, [prefersReducedMotion]);
+
+  useEffect(() => {
+    if (previousIndex.current !== activeIndex && soundOn) playSoftCue();
+    previousIndex.current = activeIndex;
+  }, [activeIndex, soundOn]);
+
+  return (
+    <section aria-label="SSC Master AI বিজ্ঞাপন" className="home-ad-canvas relative isolate aspect-square w-full overflow-hidden rounded-xl border border-border shadow-elevated">
+      <div className="absolute inset-0 home-ad-shimmer" aria-hidden="true" />
+      <div className="absolute inset-0 flex flex-col p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <img src={appLogo} alt="" className="h-9 w-9 shrink-0 rounded-lg" />
+            <div className="min-w-0">
+              <p className="truncate text-xs font-black">SSC Master AI</p>
+              <p className="text-[10px] opacity-75">{String(activeIndex + 1).padStart(2, "0")} / {String(SLIDES.length).padStart(2, "0")}</p>
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={soundOn ? "শব্দ বন্ধ করো" : "হালকা শব্দ চালু করো"}
+            aria-pressed={soundOn}
+            title={soundOn ? "শব্দ বন্ধ করো" : "হালকা শব্দ চালু করো"}
+            onClick={() => setSoundOn((enabled) => !enabled)}
+            className="h-9 w-9 shrink-0 rounded-full bg-background/50"
+          >
+            {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+          </Button>
+        </div>
+
+        <div className="relative flex min-h-0 flex-1 items-center justify-center py-2">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.img
+              key={slide.image}
+              src={slide.image}
+              alt={slide.title}
+              initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.94, y: -8 }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.35 }}
+              className="h-36 w-36 object-contain drop-shadow-lg sm:h-44 sm:w-44"
+            />
+          </AnimatePresence>
+        </div>
+
+        <div className="space-y-2">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={slide.title}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 7 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, y: -7 }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.28 }}
+              className="min-h-[82px]"
+            >
+              <p className="text-[10px] font-bold uppercase">{slide.kicker}</p>
+              <h2 className="mt-0.5 text-lg font-black leading-tight sm:text-xl">{slide.title}</h2>
+              <p className="mt-1 text-[11px] leading-relaxed opacity-85">{slide.description}</p>
+            </motion.div>
+          </AnimatePresence>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1" aria-label={`${activeIndex + 1} of ${SLIDES.length}`}>
+              {SLIDES.map((item, index) => (
+                <Button
+                  key={item.title}
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`${index + 1} নম্বর বিজ্ঞাপন দেখো`}
+                  aria-current={index === activeIndex ? "true" : undefined}
+                  onClick={() => setActiveIndex(index)}
+                  className={`h-7 w-4 min-w-0 rounded-full p-0 ${index === activeIndex ? "bg-primary" : "bg-foreground/30"}`}
+                />
+              ))}
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => onOpen(slide.route, slide.title)}
+              className="h-9 shrink-0 rounded-lg px-3 text-xs"
+            >
+              খুলে দেখো <ArrowRight className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default HomeAdCarousel;

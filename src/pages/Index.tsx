@@ -1,16 +1,18 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Bell, Search, Edit2 } from "lucide-react";
+import { ArrowUpRight, Bell, Edit2, ExternalLink, Search, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTrial } from "@/contexts/TrialContext";
 import AppLayout from "@/components/AppLayout";
 import HomeMenuDrawer from "@/components/HomeMenuDrawer";
+import HomeAdCarousel from "@/components/HomeAdCarousel";
 import StudyTimer from "@/components/StudyTimer";
 import appLogo from "@/assets/app-logo.png";
 import { HOME_ICONS } from "@/data/homeIcons";
 import { useLang } from "@/contexts/LanguageContext";
 import { fetchNotifications, unreadCount } from "@/lib/notifications";
+import { Button } from "@/components/ui/button";
 
 const SSC_EXAM_DATE = new Date("2026-02-15");
 
@@ -26,42 +28,53 @@ const FILTERS = [
   { key: "mcq", label: "MCQ", emoji: "✅", route: "/questions?type=mcq" },
 ];
 
-const OPTIONS = [
-  { n: 1, label: "Ask AI", icon: HOME_ICONS.askAi, route: "/chat?mode=ask" },
-  { n: 2, label: "✍️ দরখাস্ত লিখ", icon: HOME_ICONS.testPaper, route: "/application-writer" },
-  { n: 3, label: "SSC দাগানো বই", icon: HOME_ICONS.markedBook, route: "/group-select?next=marked" },
-  { n: 4, label: "Question Bank", icon: HOME_ICONS.questionBank, route: "/questions" },
-  { n: 5, label: "Model Test", icon: HOME_ICONS.modelTest, route: "/exam" },
-  { n: 6, label: "🌐 Languages Learning", icon: HOME_ICONS.groups, route: "/language-learning" },
-  { n: 6.1, label: "Exam & Quiz", icon: HOME_ICONS.examQuiz, route: "/exam?mode=daily" },
-  { n: 6.2, label: "Test Paper", icon: HOME_ICONS.testPaper, route: "/group-select?next=test-paper" },
-  { n: 7, label: "Graphics Design শেখো", icon: HOME_ICONS.design, route: "/skill?type=graphics" },
-  { n: 8, label: "Freelancing শেখো", icon: HOME_ICONS.freelancing, route: "/skill?type=freelancing" },
-  { n: 9, label: "Web & Apps Development", icon: HOME_ICONS.webApp, route: "/skill?type=webapp" },
-  { n: 10, label: "🎮 Fun & Game AI", icon: HOME_ICONS.funnyGame, route: "/chat?mode=funny-game" },
-  { n: 11, label: "🪄 Do-Anything AI", icon: HOME_ICONS.doAnything, route: "/chat?mode=do-anything" },
-  { n: 12, label: "Performance", icon: HOME_ICONS.performance, route: "/profile" },
-  { n: 13, label: "All Books (25টি)", icon: HOME_ICONS.allBooks, route: "/all-books" },
-  { n: 14, label: "🎙️ Voice Chat", icon: HOME_ICONS.askAi, route: "/chat?mode=ask&action=voice" },
-  { n: 15, label: "🧠 Mistake & Tracker", icon: HOME_ICONS.tracker, route: "/tracker" },
-  { n: 16, label: "📈 Trading শিখো", icon: HOME_ICONS.trading, route: "/trading" },
-  { n: 17, label: "🎨 AI Image Create", icon: HOME_ICONS.imageCreate, route: "/image-create" },
-  { n: 18, label: "👨‍💻 AI Coder", icon: HOME_ICONS.aiCoder, route: "/coder" },
-  { n: 19, label: "🛒 Dropshipping", icon: HOME_ICONS.dropshipping, route: "/dropshipping" },
-  { n: 20, label: "🚀 Future Skills Hub", icon: HOME_ICONS.webApp, route: "/skills-hub" },
-  { n: 21, label: "🌐 Feature Universe", icon: HOME_ICONS.doAnything, route: "/features" },
-  { n: 22, label: "📄 Admin Model Test", icon: HOME_ICONS.modelTest, route: "/model-tests" },
+type HomeCategory = "Education" | "Skill" | "Other";
+type HomeOption = {
+  n: number;
+  label: string;
+  icon: string;
+  route: string;
+  category: HomeCategory;
+  description: string;
+};
+
+const OPTIONS: HomeOption[] = [
+  { n: 1, label: "Ask AI", icon: HOME_ICONS.askAi, route: "/chat?mode=ask", category: "Other", description: "পড়াশোনা ও সাধারণ প্রশ্নে AI সহায়তা" },
+  { n: 2, label: "✍️ দরখাস্ত লিখ", icon: HOME_ICONS.testPaper, route: "/application-writer", category: "Education", description: "স্কুলের আবেদন ও দরখাস্ত তৈরি করো" },
+  { n: 3, label: "SSC দাগানো বই", icon: HOME_ICONS.markedBook, route: "/group-select?next=marked", category: "Education", description: "গুরুত্বপূর্ণ অংশ চিহ্নিত করে পড়ো" },
+  { n: 4, label: "Question Bank", icon: HOME_ICONS.questionBank, route: "/questions", category: "Education", description: "বোর্ড ও বিষয়ভিত্তিক প্রশ্ন অনুশীলন" },
+  { n: 5, label: "Model Test", icon: HOME_ICONS.modelTest, route: "/exam", category: "Education", description: "সময় ধরে পরীক্ষার অনুশীলন" },
+  { n: 6, label: "🌐 Languages Learning", icon: HOME_ICONS.groups, route: "/language-learning", category: "Skill", description: "নতুন ভাষা শেখার অনুশীলন" },
+  { n: 6.1, label: "Exam & Quiz", icon: HOME_ICONS.examQuiz, route: "/exam?mode=daily", category: "Education", description: "দৈনিক কুইজ ও পরীক্ষা" },
+  { n: 6.2, label: "Test Paper", icon: HOME_ICONS.testPaper, route: "/group-select?next=test-paper", category: "Education", description: "পরীক্ষার জন্য প্রশ্নপত্র" },
+  { n: 7, label: "Graphics Design শেখো", icon: HOME_ICONS.design, route: "/skill?type=graphics", category: "Skill", description: "গ্রাফিক ডিজাইনের দক্ষতা শিখো" },
+  { n: 8, label: "Freelancing শেখো", icon: HOME_ICONS.freelancing, route: "/skill?type=freelancing", category: "Skill", description: "ফ্রিল্যান্সিং ও কাজের দক্ষতা" },
+  { n: 9, label: "Web & Apps Development", icon: HOME_ICONS.webApp, route: "/skill?type=webapp", category: "Skill", description: "ওয়েবসাইট ও অ্যাপ তৈরি শেখো" },
+  { n: 10, label: "🎮 Fun & Game AI", icon: HOME_ICONS.funnyGame, route: "/chat?mode=funny-game", category: "Other", description: "AI-এর সঙ্গে মজার গেম খেলো" },
+  { n: 11, label: "🪄 Do-Anything AI", icon: HOME_ICONS.doAnything, route: "/chat?mode=do-anything", category: "Other", description: "বিভিন্ন কাজে AI সহায়তা নাও" },
+  { n: 12, label: "Performance", icon: HOME_ICONS.performance, route: "/profile", category: "Other", description: "নিজের অগ্রগতি ও পারফরম্যান্স দেখো" },
+  { n: 13, label: "All Books (25টি)", icon: HOME_ICONS.allBooks, route: "/all-books", category: "Education", description: "সব বিষয়ের বই একসাথে দেখো" },
+  { n: 14, label: "🎙️ Voice Chat", icon: HOME_ICONS.askAi, route: "/chat?mode=ask&action=voice", category: "Other", description: "কথা বলে AI-এর সঙ্গে যোগাযোগ করো" },
+  { n: 15, label: "🧠 Mistake & Tracker", icon: HOME_ICONS.tracker, route: "/tracker", category: "Education", description: "ভুল ও পড়ার অগ্রগতি ট্র্যাক করো" },
+  { n: 16, label: "📈 Trading শিখো", icon: HOME_ICONS.trading, route: "/trading", category: "Skill", description: "ট্রেডিংয়ের ভিত্তি ও কৌশল শিখো" },
+  { n: 17, label: "🎨 AI Image Create", icon: HOME_ICONS.imageCreate, route: "/image-create", category: "Skill", description: "AI দিয়ে ছবি তৈরি করো" },
+  { n: 18, label: "👨‍💻 AI Coder", icon: HOME_ICONS.aiCoder, route: "/coder", category: "Skill", description: "কোড লেখা ও প্রোগ্রামিং শেখো" },
+  { n: 19, label: "🛒 Dropshipping", icon: HOME_ICONS.dropshipping, route: "/dropshipping", category: "Skill", description: "ড্রপশিপিং ব্যবসার ধারণা নাও" },
+  { n: 20, label: "🚀 Future Skills Hub", icon: HOME_ICONS.webApp, route: "/skills-hub", category: "Skill", description: "ভবিষ্যতের কাজের দক্ষতা আবিষ্কার করো" },
+  { n: 21, label: "🌐 Feature Universe", icon: HOME_ICONS.doAnything, route: "/features", category: "Other", description: "অ্যাপের আরও সুবিধা ও টুল দেখো" },
+  { n: 22, label: "📄 Admin Model Test", icon: HOME_ICONS.modelTest, route: "/model-tests", category: "Education", description: "মডেল টেস্টের অতিরিক্ত বিকল্প" },
 ];
 
-
-const HOME_OPTIONS = [
-  { n: 0, label: "🏆 Student Ranking", icon: HOME_ICONS.performance, route: "/ranking" },
+const HOME_OPTIONS: HomeOption[] = [
+  { n: 0, label: "🏆 Student Ranking", icon: HOME_ICONS.performance, route: "/ranking", category: "Education", description: "শিক্ষার্থীদের র‍্যাঙ্ক ও অগ্রগতি দেখো" },
   ...OPTIONS,
-  { n: 23, label: "📘 LEARN", icon: HOME_ICONS.allBooks, route: "/generate?topic=LEARN" },
-  { n: 24, label: "🤖 AI", icon: HOME_ICONS.askAi, route: "/generate?topic=AI" },
-  { n: 25, label: "👥 SSC COMMUNITY", icon: HOME_ICONS.groups, route: "/generate?topic=SSC%20COMMUNITY" },
-  { n: 26, label: "🎵 SONG & MEDIA", icon: HOME_ICONS.funnyGame, route: "/generate?topic=SONG%20%26%20MEDIA" },
+  { n: 23, label: "📘 LEARN", icon: HOME_ICONS.allBooks, route: "/generate?topic=LEARN", category: "Education", description: "পড়াশোনার বিষয়বস্তু তৈরি করো" },
+  { n: 24, label: "🤖 AI", icon: HOME_ICONS.askAi, route: "/generate?topic=AI", category: "Other", description: "AI সম্পর্কে জানতে ও কাজ করতে সাহায্য" },
+  { n: 25, label: "👥 SSC COMMUNITY", icon: HOME_ICONS.groups, route: "/generate?topic=SSC%20COMMUNITY", category: "Education", description: "SSC শিক্ষার্থীদের কমিউনিটি" },
+  { n: 26, label: "🎵 SONG & MEDIA", icon: HOME_ICONS.funnyGame, route: "/generate?topic=SONG%20%26%20MEDIA", category: "Other", description: "গান ও মিডিয়া বিষয়ক কনটেন্ট" },
 ];
+
+const HOME_CATEGORIES: HomeCategory[] = ["Education", "Skill", "Other"];
 
 const Index = () => {
   const navigate = useNavigate();
@@ -78,6 +91,10 @@ const Index = () => {
   const sscDaysLeft = Math.max(0, Math.ceil((SSC_EXAM_DATE.getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
   const userName = user?.user_metadata?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "Student";
   const avatarUrl = user?.user_metadata?.avatar_url;
+  const searchQuery = search.trim();
+  const matchingOptions = searchQuery
+    ? HOME_OPTIONS.filter((option) => `${option.label} ${option.category} ${option.description}`.toLocaleLowerCase().includes(searchQuery.toLocaleLowerCase())).slice(0, 5)
+    : [];
 
   // Home options never open the Ask chat; chat-style options generate in place.
   const go = (route: string, label?: string) => {
@@ -87,7 +104,7 @@ const Index = () => {
   };
 
   const handleSearch = () => {
-    if (search.trim() && requireAccess()) navigate(`/generate?topic=${encodeURIComponent(search)}&search=1`);
+    if (searchQuery && requireAccess()) navigate(`/generate?topic=${encodeURIComponent(searchQuery)}&search=1`);
   };
 
   return (
@@ -155,6 +172,64 @@ const Index = () => {
       </div>
 
       <div className="px-5 -mt-10 space-y-5 pb-2 relative z-10">
+        {searchQuery && (
+          <div className="overflow-hidden rounded-xl border border-border bg-popover shadow-elevated" aria-live="polite" aria-label="সার্চ ফলাফল">
+            <div className="flex items-center justify-between border-b border-border px-3 py-2">
+              <p className="text-xs font-bold text-foreground">“{searchQuery}” — ফলাফল</p>
+              <Button type="button" variant="ghost" size="icon" aria-label="সার্চ মুছো" onClick={() => setSearch("")} className="h-8 w-8">
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            {matchingOptions.length > 0 ? matchingOptions.map((option) => (
+              <Button
+                key={option.label}
+                type="button"
+                variant="ghost"
+                onClick={() => go(option.route, option.label)}
+                className="h-auto w-full justify-start gap-3 rounded-none border-b border-border px-3 py-2.5 text-left whitespace-normal"
+              >
+                <img src={option.icon} alt="" width={38} height={38} className="h-10 w-10 shrink-0 object-contain" />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-bold text-foreground">{option.label}</span>
+                  <span className="mt-0.5 block text-[10px] font-normal leading-relaxed text-muted-foreground">{option.description}</span>
+                  <span className="mt-0.5 block text-[9px] font-medium text-primary">{option.category} · SSC Master AI</span>
+                </span>
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </Button>
+            )) : (
+              <p className="px-3 py-3 text-xs text-muted-foreground">এই নামে কোনো ফিচার মেলেনি—ওয়েবে খুঁজে দেখো।</p>
+            )}
+            <Button
+              asChild
+              type="button"
+              variant="ghost"
+              onClick={(event) => { if (!requireAccess()) event.preventDefault(); }}
+              className="h-auto w-full justify-start gap-3 rounded-none border-b border-border px-3 py-2.5 text-left whitespace-normal"
+            >
+              <a href={`https://www.google.com/search?q=${encodeURIComponent(searchQuery)}`} target="_blank" rel="noreferrer noopener">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground"><Search className="h-5 w-5" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-bold text-foreground">Google-এ ওয়েব অনুসন্ধান</span>
+                  <span className="mt-0.5 block truncate text-[10px] font-normal text-muted-foreground">www.google.com · “{searchQuery}”</span>
+                </span>
+                <ExternalLink className="h-4 w-4 shrink-0 text-muted-foreground" />
+              </a>
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={handleSearch}
+              className="h-auto w-full justify-start gap-3 rounded-none px-3 py-2.5 text-left whitespace-normal"
+            >
+              <img src={appLogo} alt="" className="h-10 w-10 shrink-0 rounded-lg" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-bold text-foreground">SSC Master AI সারাংশ</span>
+                <span className="mt-0.5 block text-[10px] font-normal text-muted-foreground">বিষয়টি নিয়ে সাজানো AI উত্তর দেখো</span>
+              </span>
+              <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+            </Button>
+          </div>
+        )}
         <StudyTimer />
         {/* TOP FILTER CHIPS: Sub / Topic / Year / Board / Revision / Basic / CQ / SQ / MCQ */}
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}
@@ -169,30 +244,46 @@ const Index = () => {
           </div>
         </motion.div>
 
-        {/* 10 MAIN OPTIONS */}
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22 }}>
-          <h3 className="text-sm font-bold text-foreground mb-3 px-1">⚡ মূল ফিচারসমূহ</h3>
-          <div className="grid grid-cols-2 gap-3">
-            {HOME_OPTIONS.map((opt, i) => (
-              <motion.button
-                key={i + 1}
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.24 + i * 0.03 }}
-                whileTap={{ scale: 0.95 }}
-                onClick={() => go(opt.route, opt.label)}
-                className="rainbow-border rounded-2xl p-3 flex flex-col items-center text-center active:scale-[0.97] transition-all"
+        <div className="space-y-5">
+          <h3 className="px-1 text-sm font-bold text-foreground">⚡ মূল ফিচারসমূহ</h3>
+          {HOME_CATEGORIES.map((category, sectionIndex) => {
+            const options = HOME_OPTIONS.filter((option) => option.category === category);
+            return (
+              <motion.section
+                key={category}
+                aria-labelledby={`home-category-${sectionIndex}`}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.2 + sectionIndex * 0.08 }}
               >
-                <div className="absolute top-1.5 left-2 text-[9px] font-bold text-muted-foreground bg-muted/70 rounded-full w-4 h-4 flex items-center justify-center">
-                  {i + 1}
+                <div className="mb-3 rounded-md border border-primary/30 bg-primary/5 px-3 py-1.5">
+                  <h4 id={`home-category-${sectionIndex}`} className="text-xs font-bold text-primary">{category}</h4>
                 </div>
-                <img src={opt.icon} alt={opt.label} loading="lazy" width={72} height={72}
-                  className="w-16 h-16 object-contain drop-shadow-md" />
-                <p className="text-[11px] font-bold text-foreground mt-1.5 leading-tight">{opt.label}</p>
-              </motion.button>
-            ))}
-          </div>
-        </motion.div>
+                <div className="grid grid-cols-2 gap-3">
+                  {options.map((option, index) => (
+                    <motion.button
+                      key={option.n}
+                      initial={{ opacity: 0, scale: 0.94 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: 0.24 + index * 0.018 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => go(option.route, option.label)}
+                      className="rainbow-border relative flex flex-col items-center rounded-xl p-3 text-center transition-all active:scale-[0.97]"
+                    >
+                      <span className="absolute left-2 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-muted/70 text-[9px] font-bold text-muted-foreground">
+                        {index + 1}
+                      </span>
+                      <img src={option.icon} alt={option.label} loading="lazy" width={72} height={72} className="h-16 w-16 object-contain drop-shadow-md" />
+                      <span className="mt-1.5 text-[11px] font-bold leading-tight text-foreground">{option.label}</span>
+                    </motion.button>
+                  ))}
+                </div>
+              </motion.section>
+            );
+          })}
+        </div>
+
+        <HomeAdCarousel onOpen={go} />
 
       </div>
     </AppLayout>

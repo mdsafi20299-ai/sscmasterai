@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import {
-  Mail, Lock, Eye, EyeOff, User, Phone, GraduationCap, ChevronDown, Check,
+  Mail, Lock, Eye, EyeOff, User, Phone, GraduationCap, ChevronDown, Check, LoaderCircle,
 } from "lucide-react";
 import appLogo from "@/assets/app-logo.png";
 import ParticleText from "@/components/ParticleText";
@@ -280,9 +280,10 @@ const AuthPage = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 rounded-xl font-semibold text-sm gradient-primary text-primary-foreground shadow-elevated disabled:opacity-50 transition-all active:scale-[0.98]"
+              aria-busy={loading}
+              className={`w-full py-3.5 rounded-xl font-semibold text-sm gradient-primary text-primary-foreground shadow-elevated disabled:opacity-100 transition-all active:scale-[0.98] ${loading ? "auth-aurora-loading" : ""}`}
             >
-              {loading ? "অপেক্ষা করো..." : "Registration"}
+              {loading ? <><LoaderCircle className="mr-2 inline h-4 w-4 animate-spin" />অপেক্ষা করো...</> : "Registration"}
             </button>
 
             <p className="text-center text-xs text-muted-foreground pt-1">
@@ -331,9 +332,10 @@ const AuthPage = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 rounded-xl font-semibold text-sm gradient-primary text-primary-foreground shadow-elevated disabled:opacity-50 transition-all active:scale-[0.98]"
+              aria-busy={loading}
+              className={`w-full py-3.5 rounded-xl font-semibold text-sm gradient-primary text-primary-foreground shadow-elevated disabled:opacity-100 transition-all active:scale-[0.98] ${loading ? "auth-aurora-loading" : ""}`}
             >
-              {loading ? "অপেক্ষা করো..." : "Login"}
+              {loading ? <><LoaderCircle className="mr-2 inline h-4 w-4 animate-spin" />অপেক্ষা করো...</> : "Login"}
             </button>
 
             <p className="text-center text-xs text-muted-foreground pt-1">

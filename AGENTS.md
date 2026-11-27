@@ -3,3 +3,4 @@
 - Keep the large AI Chat command catalogue in `ChatCommandMenu`; this prevents the main chat screen from becoming an unmaintainable menu definition.
 - Store coin balances and coin-purchased premium access server-side; client storage may cache display only.
 - Use Capacitor as the native Android shell; native-only overlay behavior must be implemented as an Android plugin, not Python.
+- Keep Home promotion rotation and optional audio isolated in `HomeAdCarousel` so the Home screen stays focused on navigation and categories.

@@ -5,6 +5,7 @@
 - [x] Connect menu and Ask Bar actions to existing pages, uploads, chat modes, exports, and settings.
 - [x] Verify the AI Chat experience in desktop and mobile-sized layouts.
 - [x] Finish Home prompt generation, notifications, ranking/coins, study timer, and four pricing plans.
+- [x] Group Home options into Education, Skill, and Other; add rotating promotions, search results, and Aurora auth loading.
 - [ ] Finish Profile AI/settings additions and Admin control-center additions.
 - [ ] Verify all new flows on mobile and desktop.
 
