@@ -4,6 +4,7 @@ import { PRICING, YEARLY_SAVING, priceBn, toBn } from "@/lib/pricing";
 describe("pricing", () => {
   it("uses the production prices everywhere", () => {
     expect(PRICING.monthly.price).toBe(122);
+    expect(PRICING.threeMonth.price).toBe(320);
     expect(PRICING.yearly.price).toBe(1199);
   });
 
@@ -18,6 +19,7 @@ describe("pricing", () => {
 
   it("maps plan durations", () => {
     expect(PRICING.monthly.days).toBe(30);
+    expect(PRICING.threeMonth.days).toBe(90);
     expect(PRICING.yearly.days).toBe(365);
   });
 });

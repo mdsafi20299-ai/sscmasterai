@@ -16,6 +16,7 @@ const NAGAD_NUMBER = "01867143323";
 
 const PLANS = {
   monthly: PRICING.monthly,
+  three_month: PRICING.threeMonth,
   halfYearly: PRICING.halfYearly,
   yearly: { ...PRICING.yearly, save: `${toBn(YEARLY_SAVING)} টাকা সেভ` },
   lifetime: PRICING.lifetime,
@@ -171,7 +172,7 @@ const SubscriptionPage = () => {
             {/* Plan Toggle */}
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
               className="grid grid-cols-2 gap-3">
-              {(["monthly", "halfYearly", "yearly", "lifetime"] as const).map(p => {
+              {(["monthly", "three_month", "halfYearly", "yearly", "lifetime"] as const).map(p => {
                 const sel = planType === p;
                 const pl: { label: string; price: number; sub: string; save?: string } = PLANS[p];
                 return (

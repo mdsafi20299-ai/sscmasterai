@@ -4,7 +4,7 @@
 - [x] Give every AI Chat category, option, and footer shortcut a unique route with task-specific behavior or an explicit unavailable state; verify all 333 destinations and responsive navigation.
 - [ ] Implement the 41 menu actions still marked unavailable; see `AI_CHAT_MENU_TEST_REPORT.md` for the affected groups and test limits.
 - [x] Add server-validated 50-character daily chat credits, Admin-reviewed Premium activation, rich Markdown, natural greetings, three follow-ups, and a protected Admin user directory; verify deductions, blocked over-limit messages, follow-up sends, and non-admin access.
-- [ ] Add a three-month purchase option after the owner chooses its price.
+- [x] Add the ৳320 three-month Premium option with server-validated payment review and 90-day access.
 - [x] Upgrade the Ask Bar with compact model, thinking, web, image, file, voice, camera, and More controls.
 - [x] Connect menu and Ask Bar actions to existing pages, uploads, chat modes, exports, and settings.
 - [x] Verify the AI Chat experience in desktop and mobile-sized layouts.

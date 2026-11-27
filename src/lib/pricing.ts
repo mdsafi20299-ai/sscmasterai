@@ -4,6 +4,7 @@
  */
 export const PRICING = {
   monthly: { id: "monthly" as const, label: "মাসিক", labelEn: "Monthly", price: 122, days: 30, sub: "/মাস" },
+  threeMonth: { id: "three_month" as const, label: "৩ মাস", labelEn: "3 Months", price: 320, days: 90, sub: "/৩ মাস" },
   halfYearly: { id: "halfYearly" as const, label: "৬ মাস", labelEn: "6 Months", price: 650, days: 182, sub: "/৬ মাস" },
   yearly: { id: "yearly" as const, label: "বার্ষিক", labelEn: "Yearly", price: 1199, days: 365, sub: "/বছর" },
   lifetime: { id: "lifetime" as const, label: "লাইফটাইম", labelEn: "Lifetime", price: 11999, days: 36500, sub: "/একবার" },

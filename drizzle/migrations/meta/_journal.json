@@ -29,6 +29,13 @@
       "when": 1795793419488,
       "tag": "0003_prevent_duplicate_premium_transactions",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795795707908,
+      "tag": "0004_add_three_month_premium",
+      "breakpoints": true
     }
   ]
 }
