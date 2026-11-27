@@ -7,6 +7,7 @@ import {
 } from "@lovable.dev/ai-gateway";
 import { createClient } from "@supabase/supabase-js";
 import type {} from "../../../src/generated/ai-gateway/models.d.ts";
+import { validateSolverPayload } from "../_shared/question-solver-validation.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -17,12 +18,6 @@ const corsHeaders = {
 
 const jsonResponse = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: corsHeaders });
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const IMAGE_DATA_PATTERN = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
-const MAX_IMAGE_DATA_LENGTH = 4_200_000;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -49,18 +44,9 @@ Deno.serve(async (req) => {
     }
 
     const body: unknown = await req.json();
-    if (!isRecord(body)) return jsonResponse({ error: "invalid_request" }, 400);
-
-    const question = typeof body.question === "string" ? body.question.trim() : "";
-    const imageData = typeof body.imageData === "string" ? body.imageData : "";
-    if (!question && !imageData) return jsonResponse({ error: "question_required" }, 400);
-    if (question.length > 8_000) return jsonResponse({ error: "question_too_long" }, 400);
-    if (body.imageData !== undefined && body.imageData !== null && typeof body.imageData !== "string") {
-      return jsonResponse({ error: "invalid_image" }, 400);
-    }
-    if (imageData && (imageData.length > MAX_IMAGE_DATA_LENGTH || !IMAGE_DATA_PATTERN.test(imageData))) {
-      return jsonResponse({ error: "invalid_or_large_image" }, 413);
-    }
+    const validation = validateSolverPayload(body);
+    if (!validation.valid) return jsonResponse({ error: validation.error }, validation.status);
+    const { question, imageData } = validation.payload;
 
     const content: Array<
       | { type: "input_text"; text: string }

@@ -14,6 +14,9 @@ const AdminHomePage = () => {
   const { user } = useAuth();
   const [q, setQ] = useState("");
   const [stats, setStats] = useState<Stats | null>(null);
+  const displayName = typeof user?.user_metadata?.full_name === "string"
+    ? user.user_metadata.full_name
+    : user?.email?.split("@")[0] ?? "Admin";
 
   useEffect(() => {
     let active = true;
@@ -25,13 +28,14 @@ const AdminHomePage = () => {
   }, []);
 
   const quickStats = useMemo(() => {
-    const n = (k: string) => (stats ? stats[k] ?? 0 : null);
+    const n = (k: string) => (stats && typeof stats[k] === "number" ? stats[k] : null);
     const fmt = (v: number | null) => (v === null ? "—" : String(v));
+    const revenue = n("revenue");
     return [
       { label: "Users", value: fmt(n("users")) },
       { label: "Students", value: fmt(n("students")) },
       { label: "Premium", value: fmt(n("premium_users")) },
-      { label: "Revenue", value: stats ? `৳${stats.revenue ?? 0}` : "—" },
+      { label: "Revenue", value: revenue === null ? "—" : `৳${revenue}` },
       { label: "Model Tests", value: fmt(n("model_tests")) },
       { label: "Content", value: fmt(n("content")) },
       { label: "New (7d)", value: fmt(n("new_users_7d")) },
@@ -60,7 +64,6 @@ const AdminHomePage = () => {
           </div>
           <div className="relative mr-3">
             <Bell className="w-5 h-5 text-primary-foreground/90" />
-            <span className="absolute -top-1.5 -right-1.5 text-[9px] bg-destructive text-destructive-foreground rounded-full px-1">0</span>
           </div>
           <div className="w-8 h-8 rounded-full bg-primary-foreground/20 flex items-center justify-center text-primary-foreground text-xs font-bold">
             {(user?.email ?? "A")[0].toUpperCase()}
@@ -70,7 +73,7 @@ const AdminHomePage = () => {
         <div className="mt-4">
           <p className="text-[11px] text-primary-foreground/80">Welcome back,</p>
           <div className="flex items-end justify-between">
-            <h1 className="text-lg font-black text-primary-foreground">Safi Shekh 👋</h1>
+            <h1 className="text-lg font-black text-primary-foreground">{displayName}</h1>
             <p className="text-[10px] text-primary-foreground/80">{today}</p>
           </div>
           <span className="inline-block mt-1.5 text-[9px] font-bold px-2 py-0.5 rounded-full bg-primary-foreground/20 text-primary-foreground">

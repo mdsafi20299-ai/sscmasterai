@@ -8,9 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTrial } from "@/contexts/TrialContext";
 import { supabase } from "@/integrations/supabase/client";
-
-const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+import { validateQuestionImage } from "@/lib/questionSolver";
 
 const readAsDataUrl = (file: File) => new Promise<string>((resolve, reject) => {
   const reader = new FileReader();
@@ -46,12 +44,9 @@ const QuestionSolverPage = () => {
     const selected = event.currentTarget.files?.[0] ?? null;
     event.currentTarget.value = "";
     if (!selected) return;
-    if (!ALLOWED_IMAGE_TYPES.includes(selected.type)) {
-      setError("JPG, PNG বা WebP ছবি বেছে নাও।");
-      return;
-    }
-    if (selected.size > MAX_IMAGE_BYTES) {
-      setError("ছবিটি ৩ MB-এর কম হতে হবে।");
+    const validation = validateQuestionImage(selected);
+    if (validation.valid === false) {
+      setError(validation.reason === "unsupported_type" ? "JPG, PNG বা WebP ছবি বেছে নাও।" : "ছবিটি ৩ MB-এর কম হতে হবে।");
       return;
     }
     setError("");

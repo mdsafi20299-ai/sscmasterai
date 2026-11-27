@@ -1,0 +1,48 @@
+export type ProfilePreferences = {
+  language: "bn" | "en";
+  darkMode: boolean;
+  aiMode: "fast" | "smart" | "advanced";
+  answerStyle: "short" | "detailed" | "board";
+  fontSize: "mini" | "sm" | "md" | "lg";
+  notifications: boolean;
+  sound: boolean;
+  studyGoal: number;
+  appLock: boolean;
+  offlineMode: boolean;
+};
+
+export const DEFAULT_PROFILE_PREFERENCES: ProfilePreferences = {
+  language: "bn",
+  darkMode: false,
+  aiMode: "smart",
+  answerStyle: "detailed",
+  fontSize: "md",
+  notifications: true,
+  sound: true,
+  studyGoal: 60,
+  appLock: false,
+  offlineMode: false,
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+export const parseProfilePreferences = (value: unknown): ProfilePreferences => {
+  const saved = isRecord(value) ? value : {};
+  const studyGoal = typeof saved.studyGoal === "number" && Number.isFinite(saved.studyGoal)
+    ? Math.min(240, Math.max(15, Math.round(saved.studyGoal / 15) * 15))
+    : DEFAULT_PROFILE_PREFERENCES.studyGoal;
+
+  return {
+    language: saved.language === "en" ? "en" : "bn",
+    darkMode: saved.darkMode === true,
+    aiMode: saved.aiMode === "fast" || saved.aiMode === "advanced" ? saved.aiMode : "smart",
+    answerStyle: saved.answerStyle === "short" || saved.answerStyle === "board" ? saved.answerStyle : "detailed",
+    fontSize: saved.fontSize === "mini" || saved.fontSize === "sm" || saved.fontSize === "lg" ? saved.fontSize : "md",
+    notifications: saved.notifications !== false,
+    sound: saved.sound !== false,
+    studyGoal,
+    appLock: saved.appLock === true,
+    offlineMode: saved.offlineMode === true,
+  };
+};

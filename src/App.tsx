@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import SplashScreen from "@/components/SplashScreen";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -42,6 +42,8 @@ import PromptGeneratorPage from "./pages/PromptGeneratorPage";
 import NotificationsPage from "./pages/NotificationsPage";
 import RankingPage from "./pages/RankingPage";
 import QuestionSolverPage from "./pages/QuestionSolverPage";
+import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import ResetPasswordPage from "./pages/ResetPasswordPage";
 import LifetimeFreeBanner from "./components/LifetimeFreeBanner";
 import AdminVerifyPage from "./pages/admin/AdminVerifyPage";
 import AdminHomePage from "./pages/admin/AdminHomePage";
@@ -58,10 +60,14 @@ import { LanguageProvider } from "@/contexts/LanguageContext";
 const queryClient = new QueryClient();
 
 const AppRoutes = () => {
+  const { pathname } = useLocation();
   const { user, loading, isGuest } = useAuth();
   const { isSuperAdmin, checking, verified, mainAppMode } = useAdmin();
 
   if (loading) return null;
+
+  if (pathname === "/forgot-password") return <ForgotPasswordPage />;
+  if (pathname === "/reset-password") return <ResetPasswordPage />;
 
   if (!user && !isGuest) {
     return <AuthPage />;
@@ -74,6 +80,7 @@ const AppRoutes = () => {
     return (
       <Routes>
         <Route path="/admin" element={<AdminHomePage />} />
+        <Route path="/admin/dashboard" element={<AdminHomePage />} />
         <Route path="/admin/c/:key" element={<AdminCategoryPage />} />
         <Route path="/admin/c/:key/:idx" element={<AdminOptionPage />} />
         <Route path="/admin/chat" element={<AdminAiChatPage />} />

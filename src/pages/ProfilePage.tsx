@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useLang, LANGUAGES, type Lang } from "@/contexts/LanguageContext";
+import { parseProfilePreferences, type ProfilePreferences } from "@/lib/profilePreferences";
 import { fetchNotifications, unreadCount } from "@/lib/notifications";
 import FancyToggle from "@/components/FancyToggle";
 import appLogo from "@/assets/app-logo.png";
@@ -47,16 +48,89 @@ const ProfilePage = () => {
   const [studyGoal, setStudyGoal] = useState(() => parseInt(localStorage.getItem("ssc-goal") || "60"));
   const [appLock, setAppLock] = useState(() => localStorage.getItem("ssc-applock") === "1");
   const [offlineMode, setOfflineMode] = useState(() => localStorage.getItem("ssc-offline") === "1");
+  const [profileName, setProfileName] = useState("");
+  const [profileBatch, setProfileBatch] = useState("");
+  const [profilePhone, setProfilePhone] = useState("");
+  const [profileAvatar, setProfileAvatar] = useState<string | null>(null);
+  const [profileUserId, setProfileUserId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<ProfileDialogKind>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [editName, setEditName] = useState("");
+  const [editBatch, setEditBatch] = useState("");
+  const [editPhone, setEditPhone] = useState("");
   const [editAvatar, setEditAvatar] = useState<string | null>(null);
   const [rawImage, setRawImage] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [savingProfile, setSavingProfile] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
   const fileRef = useRef<HTMLInputElement>(null);
   const open = (k: ProfileDialogKind) => { if (k) navigate(`/profile/${k}`); };
+
+  useEffect(() => {
+    if (!user) {
+      setProfileUserId(null);
+      setProfileName("");
+      setProfileBatch("");
+      setProfilePhone("");
+      setProfileAvatar(null);
+      return;
+    }
+
+    let active = true;
+    setProfileUserId(null);
+    setProfileName("");
+    setProfileBatch("");
+    setProfilePhone("");
+    setProfileAvatar(null);
+
+    supabase
+      .from("profiles")
+      .select("full_name, ssc_batch, phone, avatar_url, preferences")
+      .eq("user_id", user.id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!active || error || !data) return;
+        setProfileName(data.full_name ?? "");
+        setProfileBatch(data.ssc_batch ?? "");
+        setProfilePhone(data.phone ?? "");
+        setProfileAvatar(data.avatar_url);
+        const saved = parseProfilePreferences(data.preferences);
+        setLang(saved.language);
+        setDarkMode(saved.darkMode);
+        setAiMode(saved.aiMode);
+        setAnswerStyle(saved.answerStyle);
+        setFontSize(saved.fontSize);
+        setNotif(saved.notifications);
+        setSound(saved.sound);
+        setStudyGoal(saved.studyGoal);
+        setAppLock(saved.appLock);
+        setOfflineMode(saved.offlineMode);
+        setProfileUserId(user.id);
+      });
+
+    return () => { active = false; };
+  }, [user, setLang]);
+
+  useEffect(() => {
+    if (!user || profileUserId !== user.id) return;
+    const preferences: ProfilePreferences = {
+      language: lang,
+      darkMode,
+      aiMode,
+      answerStyle,
+      fontSize,
+      notifications: notif,
+      sound,
+      studyGoal,
+      appLock,
+      offlineMode,
+    };
+    const timer = window.setTimeout(() => {
+      void supabase.from("profiles").update({ preferences }).eq("user_id", user.id).then(({ error }) => {
+        if (error) toast({ title: "পছন্দ সেভ হয়নি", description: "আবার চেষ্টা করো।", variant: "destructive" });
+      });
+    }, 450);
+    return () => window.clearTimeout(timer);
+  }, [user, profileUserId, lang, darkMode, aiMode, answerStyle, fontSize, notif, sound, studyGoal, appLock, offlineMode, toast]);
 
   useEffect(() => { localStorage.setItem("ssc-ai-mode", aiMode); }, [aiMode]);
   useEffect(() => { localStorage.setItem("ssc-answer-style", answerStyle); }, [answerStyle]);
@@ -102,8 +176,10 @@ const ProfilePage = () => {
   // dark mode toggled directly via FancyToggle → setDarkMode
 
   const openEdit = () => {
-    setEditName(user?.user_metadata?.full_name || "");
-    setEditAvatar(user?.user_metadata?.avatar_url || null);
+    setEditName(profileName || user?.user_metadata?.full_name || "");
+    setEditBatch(profileBatch);
+    setEditPhone(profilePhone);
+    setEditAvatar(profileAvatar || user?.user_metadata?.avatar_url || null);
     setEditOpen(true);
   };
 
@@ -154,38 +230,37 @@ const ProfilePage = () => {
   };
 
   const saveProfile = async () => {
+    if (!user || profileUserId !== user.id) return;
     setSavingProfile(true);
-    setUploadProgress(5);
-    const tick = setInterval(() => {
-      setUploadProgress((p) => (p < 90 ? p + Math.random() * 12 : p));
-    }, 180);
     try {
-      const { error } = await supabase.auth.updateUser({
-        data: { full_name: editName, avatar_url: editAvatar },
-      });
+      const { error } = await supabase.from("profiles").update({
+        full_name: editName.trim() || null,
+        ssc_batch: editBatch.trim() || null,
+        phone: editPhone.trim() || null,
+        avatar_url: editAvatar,
+      }).eq("user_id", user.id);
       if (error) throw error;
-      clearInterval(tick);
-      setUploadProgress(100);
+      setProfileName(editName.trim());
+      setProfileBatch(editBatch.trim());
+      setProfilePhone(editPhone.trim());
+      setProfileAvatar(editAvatar);
+      setEditOpen(false);
       toast({ title: "✅ প্রোফাইল আপডেট হয়েছে" });
-      setTimeout(() => {
-        setEditOpen(false);
-        setUploadProgress(0);
-      }, 400);
-    } catch (e: any) {
-      clearInterval(tick);
-      setUploadProgress(0);
-      toast({ title: "ত্রুটি", description: e?.message || "সংরক্ষণ ব্যর্থ", variant: "destructive" });
+    } catch {
+      toast({ title: "ত্রুটি", description: "প্রোফাইল সেভ হয়নি। আবার চেষ্টা করো।", variant: "destructive" });
     } finally {
       setSavingProfile(false);
     }
   };
 
-  const displayName = user?.user_metadata?.full_name || user?.email?.split("@")[0] || "SSC শিক্ষার্থী";
+  const displayName = profileUserId === user?.id
+    ? profileName || user?.email?.split("@")[0] || "SSC শিক্ষার্থী"
+    : user?.user_metadata?.full_name || user?.email?.split("@")[0] || "SSC শিক্ষার্থী";
   const userIdShort = (user?.id || "GUEST-MODE").slice(0, 8).toUpperCase();
   const joinedDate = user?.created_at
     ? new Date(user.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
     : "—";
-  const avatarUrl = user?.user_metadata?.avatar_url;
+  const avatarUrl = profileUserId === user?.id ? profileAvatar : user?.user_metadata?.avatar_url;
   const email = user?.email || (isGuest ? "Guest Mode" : "");
   const isPremium = subscription && new Date(subscription.expires_at) > new Date();
   const daysLeft = isPremium ? Math.ceil((new Date(subscription.expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : 0;
@@ -267,6 +342,9 @@ const ProfilePage = () => {
                 <p className="mt-0.5 text-xs sm:text-base font-bold text-muted-foreground truncate">
                   User ID · {userIdShort}
                 </p>
+                <p className="mt-1 text-[10px] sm:text-xs text-muted-foreground truncate">
+                  SSC Batch {profileBatch || "—"} · {profilePhone || "ফোন যোগ করা হয়নি"}
+                </p>
                 <span className="mt-2 inline-flex items-center gap-2 neo-pill rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-bold text-primary">
                   <Users className="w-4 h-4" /> Student
                 </span>
@@ -274,8 +352,9 @@ const ProfilePage = () => {
 
               <button
                 onClick={openEdit}
+                disabled={!user || profileUserId !== user.id}
                 aria-label="Edit Profile"
-                className="neo-pill shrink-0 rounded-full px-2.5 py-2 min-[420px]:px-4 min-[420px]:py-2.5 flex items-center gap-1.5 text-primary text-xs sm:text-sm font-bold active:scale-95 transition-transform"
+                className="neo-pill shrink-0 rounded-full px-2.5 py-2 min-[420px]:px-4 min-[420px]:py-2.5 flex items-center gap-1.5 text-primary text-xs sm:text-sm font-bold active:scale-95 transition-transform disabled:opacity-50"
               >
                 <Edit2 className="w-4 h-4" />
                 <span className="hidden min-[420px]:inline">Edit Profile</span>
@@ -685,26 +764,17 @@ const ProfilePage = () => {
                     placeholder="তোমার পুরো নাম"
                   />
                 </div>
-                {savingProfile && (
-                  <div>
-                    <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-                      <div
-                        className="h-full transition-all duration-150"
-                        style={{
-                          width: `${Math.floor(uploadProgress)}%`,
-                          background:
-                            "linear-gradient(90deg,#ff0000,#ff8a00,#ffe600,#00d26a,#00b8ff,#4b3bff,#c026d3)",
-                        }}
-                      />
-                    </div>
-                    <p className="text-[11px] text-center text-muted-foreground mt-1 tabular-nums">
-                      আপলোড হচ্ছে... {Math.floor(uploadProgress)}%
-                    </p>
-                  </div>
-                )}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground">SSC Batch</label>
+                  <Input value={editBatch} onChange={(e) => setEditBatch(e.target.value)} placeholder="যেমন 2027" />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground">ফোন নম্বর</label>
+                  <Input type="tel" autoComplete="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} placeholder="ফোন নম্বর" />
+                </div>
                 <Button
                   onClick={saveProfile}
-                  disabled={savingProfile}
+                  disabled={savingProfile || !user || profileUserId !== user.id}
                   className="w-full gradient-primary text-primary-foreground"
                 >
                   <Save className="w-4 h-4 mr-2" />

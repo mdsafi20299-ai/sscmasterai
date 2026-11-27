@@ -1,98 +1,98 @@
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { ShieldCheck, Loader2, GraduationCap } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Camera, CameraOff, GraduationCap, LogOut, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useAdmin } from "@/contexts/AdminContext";
 import { useAuth } from "@/contexts/AuthContext";
 
 const AdminVerifyPage = () => {
-  const { verifyUsername, setMainAppMode } = useAdmin();
+  const navigate = useNavigate();
+  const { completeVerification, setMainAppMode } = useAdmin();
   const { signOut } = useAuth();
-  const [username, setUsername] = useState("");
-  const [busy, setBusy] = useState(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const [cameraReady, setCameraReady] = useState(false);
+  const [cameraUnavailable, setCameraUnavailable] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [error, setError] = useState("");
-  const [loadingScreen, setLoadingScreen] = useState(false);
-  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
-    if (!loadingScreen) return;
-    const start = Date.now();
-    const id = setInterval(() => {
-      const p = Math.min(100, Math.round(((Date.now() - start) / 5000) * 100));
-      setProgress(p);
-      if (p >= 100) clearInterval(id);
-    }, 60);
-    return () => clearInterval(id);
-  }, [loadingScreen]);
+    return () => streamRef.current?.getTracks().forEach((track) => track.stop());
+  }, []);
 
-  const submit = async () => {
-    if (!username.trim() || busy) return;
-    setBusy(true);
-    setError("");
-    const ok = await verifyUsername(username);
-    if (!ok) {
-      setError("Admin Verification Failed");
-      setBusy(false);
+  const startCamera = async () => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraUnavailable(true);
       return;
     }
-    setLoadingScreen(true);
+    setError("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: false });
+      streamRef.current = stream;
+      if (videoRef.current) videoRef.current.srcObject = stream;
+      setCameraReady(true);
+      setCameraUnavailable(false);
+    } catch {
+      setCameraUnavailable(true);
+    }
   };
 
-  if (loadingScreen) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center gradient-hero px-8">
-        <motion.div animate={{ scale: [1, 1.08, 1] }} transition={{ repeat: Infinity, duration: 2 }}
-          className="w-24 h-24 rounded-3xl bg-primary-foreground/15 backdrop-blur flex items-center justify-center shadow-2xl">
-          <GraduationCap className="w-12 h-12 text-primary-foreground" />
-        </motion.div>
-        <h1 className="mt-5 text-xl font-black text-primary-foreground tracking-wide">SSC MASTER AI</h1>
-        <p className="text-[11px] font-bold text-primary-foreground/80 tracking-[0.3em] mt-1">ADMIN ACCESS</p>
+  const stopCamera = () => {
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setCameraReady(false);
+  };
 
-        <div className="w-full max-w-xs mt-7">
-          <div className="h-2 rounded-full bg-primary-foreground/20 overflow-hidden">
-            <div className="h-full rounded-full transition-all duration-100"
-              style={{ width: `${progress}%`, background: "linear-gradient(90deg,#ff004d,#ff8a00,#ffe600,#22e06a,#00c2ff,#6a5cff,#ff44d1)" }} />
-          </div>
-          <p className="text-center text-2xl font-black text-primary-foreground mt-3">{progress}%</p>
-          <p className="text-center text-[11px] text-primary-foreground/80 mt-1">
-            {progress >= 100 ? "✓ ADMIN ACCESS GRANTED" : "Preparing Admin Center..."}
-          </p>
-        </div>
-      </div>
-    );
-  }
+  const continueToAdmin = () => {
+    if (!ageConfirmed) {
+      setError("চালিয়ে যেতে বয়সের নিশ্চয়তায় টিক দাও।");
+      return;
+    }
+    stopCamera();
+    completeVerification();
+  };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 bg-background">
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-sm rainbow-border rounded-3xl p-6 bg-card">
-        <div className="w-14 h-14 rounded-2xl gradient-primary flex items-center justify-center mx-auto">
-          <ShieldCheck className="w-7 h-7 text-primary-foreground" />
+    <div className="min-h-screen bg-background px-4 py-8">
+      <div className="mx-auto w-full max-w-sm space-y-4 rounded-xl border border-border bg-card p-5 shadow-card">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <ShieldCheck className="h-6 w-6" />
         </div>
-        <h1 className="text-center text-lg font-black text-foreground mt-4">🔐 ADMIN VERIFICATION</h1>
-        <p className="text-center text-[11px] text-muted-foreground mt-1">Identity Verification</p>
+        <div className="text-center">
+          <h1 className="text-lg font-black text-foreground">Admin access check</h1>
+          <p className="mt-1 text-xs leading-relaxed text-muted-foreground">Admin access comes from your account permission. This optional camera preview does not identify you or estimate your age.</p>
+        </div>
 
-        <label className="block text-[11px] font-bold text-foreground mt-5 mb-1.5">Enter Admin Username</label>
-        <input value={username} onChange={(e) => setUsername(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && submit()}
-          placeholder="Admin username"
-          className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm outline-none focus:ring-2 focus:ring-primary/30" />
+        {cameraReady ? (
+          <video ref={videoRef} autoPlay muted playsInline aria-label="Local camera preview" className="aspect-video w-full rounded-lg bg-muted object-cover" />
+        ) : (
+          <div className="flex aspect-video items-center justify-center rounded-lg bg-muted text-muted-foreground">
+            {cameraUnavailable ? <CameraOff className="h-7 w-7" /> : <Camera className="h-7 w-7" />}
+          </div>
+        )}
 
-        {error && <p className="text-[11px] text-destructive font-semibold mt-2">{error}</p>}
+        <Button type="button" variant="outline" onClick={cameraReady ? stopCamera : startCamera} className="w-full rounded-lg">
+          <Camera className="h-4 w-4" />{cameraReady ? "ক্যামেরা বন্ধ করো" : "ঐচ্ছিক camera preview"}
+        </Button>
+        <p className="text-[11px] leading-relaxed text-muted-foreground">Preview শুধু এই device-এ থাকে; ছবি তোলা, আপলোড বা সংরক্ষণ করা হয় না। ক্যামেরা ছাড়াও চালিয়ে যেতে পারো।</p>
 
-        <button onClick={submit} disabled={busy || !username.trim()}
-          className="w-full mt-4 py-3 rounded-xl gradient-primary text-primary-foreground text-sm font-bold disabled:opacity-50 flex items-center justify-center gap-2">
-          {busy && <Loader2 className="w-4 h-4 animate-spin" />} SUPER ADMIN
-        </button>
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border p-3 text-xs leading-relaxed text-foreground">
+          <input type="checkbox" checked={ageConfirmed} onChange={(event) => setAgeConfirmed(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-primary" />
+          <span>আমি নিশ্চিত করছি যে আমার বয়স ১৮ বছর বা তার বেশি।</span>
+        </label>
 
-        <button onClick={() => { setMainAppMode(true); window.location.assign("/"); }}
-          className="w-full mt-2 py-2.5 rounded-xl border border-border text-[12px] font-bold text-foreground">
-          SSC Master AI (Student App) এ যাও
-        </button>
-
-        <button onClick={signOut} className="w-full mt-3 text-[11px] text-muted-foreground">
-          Log out
-        </button>
-      </motion.div>
+        {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+        <Button type="button" disabled={!ageConfirmed} onClick={continueToAdmin} className="w-full rounded-lg">
+          <GraduationCap className="h-4 w-4" />Admin panel-এ যাও
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => { setMainAppMode(true); navigate("/"); }} className="w-full rounded-lg">
+          Student app খোলো
+        </Button>
+        <Button type="button" variant="ghost" onClick={signOut} className="w-full rounded-lg text-muted-foreground">
+          <LogOut className="h-4 w-4" />Log out
+        </Button>
+      </div>
     </div>
   );
 };

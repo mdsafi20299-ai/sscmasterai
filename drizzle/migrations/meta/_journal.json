@@ -1,5 +1,20 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795789112652,
+      "tag": "0000_secure_profiles_and_admin_bootstrap",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795789488693,
+      "tag": "0001_tighten_private_profile_and_role_grants",
+      "breakpoints": true
+    }
+  ]
 }

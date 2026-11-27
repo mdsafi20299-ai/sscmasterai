@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 import {
   Mail, Lock, Eye, EyeOff, User, Phone, GraduationCap, ChevronDown, Check, LoaderCircle,
 } from "lucide-react";
@@ -8,6 +9,7 @@ import ParticleText from "@/components/ParticleText";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
 
 const BATCHES = ["2024", "2025", "2026", "2027", "2028", "2029", "2030", "2031"];
 
@@ -49,6 +51,7 @@ const BatchSelect = ({ value, onChange }: { value: string; onChange: (v: string)
 };
 
 const AuthPage = () => {
+  const navigate = useNavigate();
   const { setIsGuest } = useAuth();
   const { toast } = useToast();
   const [isLogin, setIsLogin] = useState(false);
@@ -83,8 +86,8 @@ const AuthPage = () => {
     }
     setLoading(true);
     try {
-      const { error } = await supabase.auth.signUp({
-        email,
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim().toLowerCase(),
         password,
         options: {
           emailRedirectTo: window.location.origin,
@@ -92,40 +95,27 @@ const AuthPage = () => {
         },
       });
       if (error) throw error;
-      toast({ title: "স্বাগতম!", description: "অ্যাকাউন্ট তৈরি হয়েছে — অ্যাপে ঢুকে যাচ্ছো" });
-    } catch (err: any) {
-      toast({ title: "ত্রুটি", description: err.message, variant: "destructive" });
+      if (!data.session) {
+        setIsLogin(true);
+        toast({ title: "ইমেইল যাচাই করো", description: "নিবন্ধন সম্পন্ন করতে ইমেইলের confirmation link খোলো।" });
+      } else {
+        toast({ title: "স্বাগতম!", description: "অ্যাকাউন্ট তৈরি হয়েছে।" });
+      }
+    } catch (err) {
+      toast({ title: "ত্রুটি", description: err instanceof Error ? err.message : "নিবন্ধন সম্পন্ন হয়নি। আবার চেষ্টা করো।", variant: "destructive" });
     }
     setLoading(false);
   };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (loading || !password || !fullName.trim() || !batch) return;
+    if (loading || !password || !email.trim()) return;
     setLoading(true);
     try {
-      // Typed an email into the name field? Use it directly.
-      let loginEmail = fullName.trim().includes("@") ? fullName.trim() : "";
-      if (!loginEmail) {
-        const { data: resolved, error: rpcError } = await supabase.rpc("resolve_login_email", {
-          p_full_name: fullName.trim(),
-          p_batch: batch,
-        });
-        if (rpcError) throw rpcError;
-        if (!resolved) {
-          toast({
-            title: "অ্যাকাউন্ট পাওয়া যায়নি",
-            description: "এই নাম আর SSC Batch-এ কোনো অ্যাকাউন্ট মেলেনি — বানান দেখে আবার চেষ্টা করো",
-            variant: "destructive",
-          });
-          return;
-        }
-        loginEmail = resolved as string;
-      }
-      const { error } = await supabase.auth.signInWithPassword({ email: loginEmail, password });
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
       if (error) throw error;
-    } catch (err: any) {
-      toast({ title: "ত্রুটি", description: err.message, variant: "destructive" });
+    } catch {
+      toast({ title: "Login হয়নি", description: "ইমেইল বা পাসওয়ার্ড ঠিক আছে কি না দেখে আবার চেষ্টা করো।", variant: "destructive" });
     }
     setLoading(false);
   };
@@ -303,17 +293,16 @@ const AuthPage = () => {
             className="mt-4 bg-card rounded-3xl p-4 shadow-card space-y-3"
           >
             <div className="relative">
-              <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Full Name"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email Address"
                 className={inputClass}
               />
             </div>
-
-            <BatchSelect value={batch} onChange={setBatch} />
 
             <div className="relative">
               <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -327,6 +316,12 @@ const AuthPage = () => {
               <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3.5 top-1/2 -translate-y-1/2">
                 {showPassword ? <EyeOff className="w-4 h-4 text-muted-foreground" /> : <Eye className="w-4 h-4 text-muted-foreground" />}
               </button>
+            </div>
+
+            <div className="flex justify-end">
+              <Button type="button" variant="link" onClick={() => navigate("/forgot-password")} className="h-auto px-0 py-1 text-xs">
+                পাসওয়ার্ড ভুলে গেছ?
+              </Button>
             </div>
 
             <button

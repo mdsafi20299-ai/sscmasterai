@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_PROFILE_PREFERENCES, parseProfilePreferences } from "@/lib/profilePreferences";
+
+describe("profile preferences", () => {
+  it("uses safe app defaults for a new profile", () => {
+    expect(parseProfilePreferences(null)).toEqual(DEFAULT_PROFILE_PREFERENCES);
+  });
+
+  it("restores a saved language and AI response preference", () => {
+    const preferences = parseProfilePreferences({ language: "en", aiMode: "fast", answerStyle: "board" });
+    expect(preferences.language).toBe("en");
+    expect(preferences.aiMode).toBe("fast");
+    expect(preferences.answerStyle).toBe("board");
+  });
+
+  it("keeps the existing 15-to-240-minute study goal range", () => {
+    expect(parseProfilePreferences({ studyGoal: 15 }).studyGoal).toBe(15);
+    expect(parseProfilePreferences({ studyGoal: 240 }).studyGoal).toBe(240);
+    expect(parseProfilePreferences({ studyGoal: 300 }).studyGoal).toBe(240);
+    expect(parseProfilePreferences({ studyGoal: 0 }).studyGoal).toBe(15);
+  });
+});

@@ -60,7 +60,7 @@ const AdminCategoryPage = () => {
               <span className={`w-9 h-9 rounded-xl bg-gradient-to-br ${cat.gradient} flex items-center justify-center text-sm shrink-0`}>{cat.emoji}</span>
               <span className="flex-1">
                 <span className="block text-[12.5px] font-bold text-foreground leading-tight">{it}</span>
-                <span className="block text-[9.5px] text-muted-foreground">Tap to open control screen</span>
+                <span className="block text-[9.5px] text-muted-foreground">{cat.subtitle}</span>
               </span>
                             <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
             </motion.button>

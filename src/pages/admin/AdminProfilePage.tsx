@@ -12,6 +12,9 @@ const AdminProfilePage = () => {
   const { setMainAppMode, resetVerification } = useAdmin();
   const navigate = useNavigate();
   const [open, setOpen] = useState<string | null>("information");
+  const displayName = typeof user?.user_metadata?.full_name === "string"
+    ? user.user_metadata.full_name
+    : user?.email?.split("@")[0] ?? "Admin";
 
   return (
     <AdminLayout>
@@ -19,10 +22,10 @@ const AdminProfilePage = () => {
         <div className="w-20 h-20 rounded-2xl bg-primary-foreground/20 flex items-center justify-center mx-auto text-2xl font-black text-primary-foreground">
           {(user?.email ?? "A")[0].toUpperCase()}
         </div>
-        <h1 className="text-lg font-black text-primary-foreground mt-3">Safi Shekh</h1>
+        <h1 className="text-lg font-black text-primary-foreground mt-3">{displayName}</h1>
         <p className="text-[11px] text-primary-foreground/85">{user?.email}</p>
         <span className="inline-flex items-center gap-1 mt-2 text-[9px] font-bold px-2.5 py-1 rounded-full bg-primary-foreground/20 text-primary-foreground">
-          <ShieldCheck className="w-3 h-3" /> SUPER ADMIN • VERIFIED
+          <ShieldCheck className="w-3 h-3" /> SUPER ADMIN ACCESS
         </span>
       </div>
 
