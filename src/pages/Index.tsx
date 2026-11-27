@@ -256,8 +256,8 @@ const Index = () => {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2 + sectionIndex * 0.08 }}
               >
-                <div className="mb-3 rounded-md border border-primary/30 bg-primary/5 px-3 py-1.5">
-                  <h4 id={`home-category-${sectionIndex}`} className="text-xs font-bold text-primary">{category}</h4>
+                <div className="home-category-label mb-3 rounded-md border border-primary/30 px-3 py-2">
+                  <h4 id={`home-category-${sectionIndex}`} className="text-base font-extrabold text-primary">{category}</h4>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   {options.map((option, index) => (
@@ -268,7 +268,7 @@ const Index = () => {
                       transition={{ delay: 0.24 + index * 0.018 }}
                       whileTap={{ scale: 0.95 }}
                       onClick={() => go(option.route, option.label)}
-                      className="rainbow-border relative flex flex-col items-center rounded-xl p-3 text-center transition-all active:scale-[0.97]"
+                      className="home-neo-tile relative flex flex-col items-center rounded-xl p-3 text-center transition-all active:scale-[0.97]"
                     >
                       <span className="absolute left-2 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-muted/70 text-[9px] font-bold text-muted-foreground">
                         {index + 1}

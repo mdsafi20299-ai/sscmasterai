@@ -43,6 +43,8 @@
     --gradient-advert: linear-gradient(135deg, hsl(195, 75%, 88%), hsl(158, 70%, 82%) 36%, hsl(276, 75%, 89%) 68%, hsl(350, 85%, 88%));
     --shadow-card: 0 4px 20px -4px hsl(217 91% 55% / 0.12);
     --shadow-elevated: 0 8px 32px -8px hsl(217 91% 55% / 0.2);
+    --shadow-neomorphic: 7px 7px 16px hsl(215, 20%, 80%, 0.62), -7px -7px 16px hsl(0, 0%, 100%, 0.88);
+    --shadow-neomorphic-inset: inset 3px 3px 8px hsl(215, 22%, 82%, 0.62), inset -3px -3px 8px hsl(0, 0%, 100%, 0.84);
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
@@ -93,6 +95,8 @@
     --gradient-advert: linear-gradient(135deg, hsl(198, 58%, 25%), hsl(168, 52%, 24%) 36%, hsl(273, 52%, 29%) 68%, hsl(340, 55%, 28%));
     --shadow-card: 0 4px 20px -4px hsl(0 0% 0% / 0.5);
     --shadow-elevated: 0 8px 32px -8px hsl(0 0% 0% / 0.7);
+    --shadow-neomorphic: 7px 7px 16px hsl(222, 28%, 4%, 0.78), -5px -5px 13px hsl(222, 18%, 19%, 0.55);
+    --shadow-neomorphic-inset: inset 3px 3px 8px hsl(222, 28%, 4%, 0.72), inset -3px -3px 8px hsl(222, 18%, 19%, 0.55);
 
     --sidebar-background: 222 28% 10%;
     --sidebar-foreground: 210 20% 90%;
@@ -146,6 +150,18 @@
   .home-ad-shimmer {
     background-image: repeating-linear-gradient(135deg, hsl(var(--foreground) / 0.035) 0 1px, transparent 1px 18px);
     pointer-events: none;
+  }
+  .home-neo-tile {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    box-shadow: var(--shadow-neomorphic);
+  }
+  .home-neo-tile:active {
+    box-shadow: var(--shadow-neomorphic-inset);
+  }
+  .home-category-label {
+    background: hsl(var(--card));
+    box-shadow: var(--shadow-neomorphic-inset);
   }
   /* Deep navy admin/app header (matches brand mockup) */
   .header-dark {

@@ -54,11 +54,9 @@ type HomeAdCarouselProps = {
   onOpen: (route: string, label: string) => void;
 };
 
-const playSoftCue = () => {
+const playSoftCue = (context: AudioContext) => {
   try {
-    const AudioContextConstructor = window.AudioContext;
-    if (!AudioContextConstructor) return;
-    const context = new AudioContextConstructor();
+    if (context.state !== "running") return;
     const oscillator = context.createOscillator();
     const gain = context.createGain();
     const startAt = context.currentTime;
@@ -72,7 +70,6 @@ const playSoftCue = () => {
     gain.connect(context.destination);
     oscillator.start(startAt);
     oscillator.stop(startAt + 0.2);
-    oscillator.onended = () => { void context.close(); };
   } catch {
     // Audio is optional; the banner remains usable if the device blocks it.
   }
@@ -82,6 +79,7 @@ const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [soundOn, setSoundOn] = useState(false);
   const previousIndex = useRef(activeIndex);
+  const audioContext = useRef<AudioContext | null>(null);
   const prefersReducedMotion = useReducedMotion();
   const slide = SLIDES[activeIndex];
 
@@ -94,12 +92,38 @@ const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
   }, [prefersReducedMotion]);
 
   useEffect(() => {
-    if (previousIndex.current !== activeIndex && soundOn) playSoftCue();
+    const context = audioContext.current;
+    if (previousIndex.current !== activeIndex && soundOn && context?.state === "running") playSoftCue(context);
     previousIndex.current = activeIndex;
   }, [activeIndex, soundOn]);
 
+  useEffect(() => () => {
+    const context = audioContext.current;
+    audioContext.current = null;
+    if (context && context.state !== "closed") void context.close();
+  }, []);
+
+  const toggleSound = () => {
+    if (soundOn) {
+      setSoundOn(false);
+      return;
+    }
+    const AudioContextConstructor = window.AudioContext;
+    if (!AudioContextConstructor) return;
+    try {
+      const context = audioContext.current ?? new AudioContextConstructor();
+      audioContext.current = context;
+      void context.resume().then(() => {
+        setSoundOn(true);
+        playSoftCue(context);
+      }).catch(() => setSoundOn(false));
+    } catch {
+      setSoundOn(false);
+    }
+  };
+
   return (
-    <section aria-label="SSC Master AI বিজ্ঞাপন" className="home-ad-canvas relative isolate aspect-square w-full overflow-hidden rounded-xl border border-border shadow-elevated">
+    <section aria-label="SSC Master AI বিজ্ঞাপন" className="home-ad-canvas relative isolate mx-auto aspect-square w-full max-w-64 overflow-hidden rounded-xl border border-border shadow-elevated">
       <div className="absolute inset-0 home-ad-shimmer" aria-hidden="true" />
       <div className="absolute inset-0 flex flex-col p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3">
@@ -117,7 +141,7 @@ const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
             aria-label={soundOn ? "শব্দ বন্ধ করো" : "হালকা শব্দ চালু করো"}
             aria-pressed={soundOn}
             title={soundOn ? "শব্দ বন্ধ করো" : "হালকা শব্দ চালু করো"}
-            onClick={() => setSoundOn((enabled) => !enabled)}
+            onClick={toggleSound}
             className="h-9 w-9 shrink-0 rounded-full bg-background/50"
           >
             {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}

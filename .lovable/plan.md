@@ -1,46 +1,24 @@
-কাজের scope অনেক বড় — তাই আমি ৪টা phase-এ ভাগ করে করবো। প্রতি phase শেষে preview দেখে পরের phase শুরু করবো।
+# SSC Master AI: Question Solver and Secure Admin
 
-## Phase 1 — Feature Logos (এই turn-এ)
-নতুন Flat 3D গোল gradient লোগো বানাবো (transparent PNG):
-1. Model Test (📝 পরীক্ষা প্যাড)
-2. Question Bank (📚 প্রশ্ন স্ট্যাক)
-3. Daily Quiz (🧠 কুইজ বাল্ব)
-4. Performance (📊 চার্ট/গ্রাফ)
-5. Freelancing (💼 ল্যাপটপ + ডলার)
-6. Graphics Design (🎨 প্যালেট/পেন)
-7. Continue Learning (📖 বুকমার্ক বই)
-8. Board Questions (🏛️ বোর্ড সিল)
-9. Revision (🔄 রিভিশন আইকন)
-10. Video Class (🎥 প্লে বাটন)
-11. Study Planner (📅 ক্যালেন্ডার + AI)
-12. Leaderboard (🏆 ট্রফি)
-13. Premium (👑 ক্রাউন)
-14. AI Tutor (🤖 রোবট হেড)
+The current `src/lib/utils.ts` has only six lines, so the reported line-8 type error is not present in this checkout. The Home refinements from the uploaded instructions are already implemented and verified on a mobile viewport.
 
-ফাইল: `src/assets/features/*.png`, একটা `featureIcons.ts` index।
+## Work to build
 
-## Phase 2 — Home Page সম্পূর্ণ Rebuild
-আপনার দেওয়া structure অনুযায়ী section-by-section:
-- Top Header (Logo + SSC MASTER AI + Notification + Profile)
-- Smart Search Bar
-- Welcome + Daily Goal + Exam Countdown
-- AI Assistant বড় কার্ড (Ask/Scan/Voice/Quick Solve)
-- Feature Grid: Model Test, Question Bank, Daily Quiz, Performance, Freelancing, Graphics — সবগুলো ছোট ঘর হিসেবে (নতুন লোগো সহ)
-- Continue Learning
-- Board Questions, Revision, Video & PDF, Study Planner, Leaderboard, Premium banner
+1. **Question solver:** Add a student-facing page that accepts typed questions or a selected image, then returns a clear Bengali, step-by-step solution. Keep image handling temporary, validate file type and size, and show retry/error states without losing the question.
+2. **Registration and login:** Preserve the existing registration fields, route successful registration to Login or email-confirmation guidance, and use the registered email as the authentication credential. Remove public name-and-batch email lookup, which currently lets anonymous callers request an account email. Add a public password-recovery page and keep passwords only in the authentication provider.
+3. **Super Admin security:** Remove hard-coded identity checks and client-storage authorization. Gate every Admin route and operation with the protected `user_roles` table and server-side checks. The current database has no `super_admin` role rows, so provision the initial role only for an existing, verified account; never grant it from a browser form or uploaded password.
+4. **Camera and age flow:** If retained, make camera interaction local and temporary, stop tracks immediately, save or transmit no images, and provide an alternative. Camera movement, blinking, and age confirmation must never grant Admin privileges; the server role remains authoritative.
+5. **Admin dashboard:** Route the authorized account to `/admin/dashboard`, expand the existing catalogue toward the requested modules, and make each shown metric/action use existing real data or a clearly unavailable state. Do not invent counts or use browser storage as a source of authority.
+6. **Verification:** Validate unauthorized access, password recovery, account flows, the question solver with text and image, Admin route protection, existing Home flows, and mobile/desktop layouts. Do not claim real account sign-in until a verified session is available.
 
-Graphics/Freelancing-এর বড় hero সরিয়ে ছোট grid টাইলে আনবো।
+## Technical details
 
-## Phase 3 — Page wiring
-- /model-test, /daily-quiz, /performance, /freelancing, /graphics, /board-questions, /revision, /planner, /leaderboard route stubs (basic UI, পরে detail expand করবো)
-- Bottom Nav update: Home / AI Tutor / Questions / Exams / Profile
+- Use `@lovable.dev/ai-gateway` from a server-side Edge Function for the solver. Install and verify the SDK, discover an eligible workspace model, generate its types, and follow the model's typed request contract before the first inference. Never expose private keys in browser code.
+- Store profile fields only after the pending profile-data answer. If approved, use a `public.profiles` table with owner-scoped RLS; keep administrator roles in `public.user_roles`.
+- Apply schema changes through Lovable Database migrations, with grants before RLS policies. Regenerate database types after migrations.
+- Use real account credentials only in the user's own browser; do not reuse or store the private values included in the upload.
 
-## Phase 4 — AI Update
-- supabase/functions/chat — system prompt আরও SSC-specific করা, বাংলা explanation default
-- Voice + Scan flows refine
-- Admin AI auto-reply tighten
+## Waiting on
 
-## এই turn (Phase 1 শুরু)
-শুধু ১৪টা feature লোগো generate করে index file বানাবো — Home rebuild পরের turn-এ।
-
-Confirm করলে শুরু করি? নাকি Phase 2-ও একই turn-এ চান?
+- The profile-data question is open; profile schema changes depend on that answer.
+- Initial Admin access depends on the designated account existing and being verified. The current database has no Super Admin role row, so the Admin flow cannot be truthfully tested before that account is provisioned.
