@@ -5,16 +5,25 @@ export type ChatSession = {
   title: string;
   updatedAt: number;
   saved: boolean;
+  pinned?: boolean;
+  favorite?: boolean;
+  archived?: boolean;
+  deletedAt?: number;
   messages: StoredMsg[];
 };
+
+export type ChatListOptions = { includeArchived?: boolean; includeDeleted?: boolean };
 
 const KEY = "ssc_chat_sessions_v1";
 const MAX = 200;
 
-export const listChats = (): ChatSession[] => {
+export const listChats = (options: ChatListOptions = {}): ChatSession[] => {
   try {
     const all = JSON.parse(localStorage.getItem(KEY) || "[]") as ChatSession[];
-    return all.sort((a, b) => b.updatedAt - a.updatedAt);
+    return all
+      .filter((chat) => options.includeDeleted || !chat.deletedAt)
+      .filter((chat) => options.includeArchived || !chat.archived)
+      .sort((a, b) => b.updatedAt - a.updatedAt);
   } catch {
     return [];
   }
@@ -31,11 +40,17 @@ const write = (all: ChatSession[]) => {
   window.dispatchEvent(new Event("ssc-chats"));
 };
 
-export const getChat = (id: string) => listChats().find((c) => c.id === id) || null;
+export const getChat = (id: string) => listChats({ includeArchived: true }).find((c) => c.id === id) || null;
+
+const updateChat = (id: string, update: (chat: ChatSession) => ChatSession) => {
+  const all = listChats({ includeArchived: true, includeDeleted: true });
+  const updated = all.map((chat) => chat.id === id ? update(chat) : chat);
+  if (updated.some((chat, index) => chat !== all[index])) write(updated);
+};
 
 export const upsertChat = (id: string, messages: StoredMsg[]) => {
   if (!messages.length) return;
-  const all = listChats();
+  const all = listChats({ includeArchived: true, includeDeleted: true });
   const firstUser = messages.find((m) => m.role === "user")?.content || "নতুন চ্যাট";
   const existing = all.find((c) => c.id === id);
   const next: ChatSession = {
@@ -48,10 +63,42 @@ export const upsertChat = (id: string, messages: StoredMsg[]) => {
   write([next, ...all.filter((c) => c.id !== id)]);
 };
 
-export const deleteChat = (id: string) => write(listChats().filter((c) => c.id !== id));
+export const deleteChat = (id: string) => write(listChats({ includeArchived: true, includeDeleted: true }).filter((c) => c.id !== id));
 
-export const toggleSaved = (id: string) =>
-  write(listChats().map((c) => (c.id === id ? { ...c, saved: !c.saved } : c)));
+export const toggleSaved = (id: string) => updateChat(id, (chat) => ({ ...chat, saved: !chat.saved }));
+export const togglePinned = (id: string) => updateChat(id, (chat) => ({ ...chat, pinned: !chat.pinned }));
+export const toggleFavorite = (id: string) => updateChat(id, (chat) => ({ ...chat, favorite: !chat.favorite }));
+export const toggleArchived = (id: string) => updateChat(id, (chat) => ({ ...chat, archived: !chat.archived }));
+export const moveChatToDeleted = (id: string) => updateChat(id, (chat) => ({ ...chat, deletedAt: Date.now() }));
+export const restoreChat = (id: string) => updateChat(id, (chat) => ({ ...chat, deletedAt: undefined, archived: false }));
+export const renameChat = (id: string, title: string) => {
+  const nextTitle = title.trim();
+  if (nextTitle) updateChat(id, (chat) => ({ ...chat, title: nextTitle }));
+};
+
+export const duplicateChat = (id: string) => {
+  const original = getChat(id);
+  if (!original) return null;
+  const copy: ChatSession = {
+    ...original,
+    id: crypto.randomUUID(),
+    title: `${original.title} (copy)`,
+    updatedAt: Date.now(),
+    saved: false,
+    pinned: false,
+    favorite: false,
+    archived: false,
+    deletedAt: undefined,
+    messages: original.messages.map((message) => ({ ...message })),
+  };
+  write([copy, ...listChats({ includeArchived: true, includeDeleted: true }).filter((chat) => chat.id !== copy.id)]);
+  return copy;
+};
+
+export const permanentlyDeleteChat = (id: string) => {
+  const all = listChats({ includeArchived: true, includeDeleted: true });
+  write(all.filter((chat) => chat.id !== id));
+};
 
 export const exportChat = (c: ChatSession) => {
   const body = `# ${c.title}\n${new Date(c.updatedAt).toLocaleString("bn-BD")}\n\n` +

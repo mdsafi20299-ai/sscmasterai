@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, Code2, Sparkles, ChevronRight, Search } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
@@ -102,11 +102,18 @@ const SAMPLES: string[] = [
 
 const AiCoderPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const builder = searchParams.get("builder") || "";
+  const sessionId = searchParams.get("session") || "";
   const { requireAccess } = useTrial();
-  const [tab, setTab] = useState<"learn" | "build">("learn");
+  const [tab, setTab] = useState<"learn" | "build">(builder ? "build" : "learn");
   const [q, setQ] = useState("");
   const [topic, setTopic] = useState<(typeof CODE_TOPICS)[number]>("All");
   const [level, setLevel] = useState<(typeof CODE_LEVELS)[number]>("All");
+
+  useEffect(() => {
+    if (builder) setTab("build");
+  }, [builder]);
 
   const libPrompts = useMemo(
     () =>
@@ -121,8 +128,27 @@ const AiCoderPage = () => {
 
   const ask = (text: string) => {
     if (!requireAccess()) return;
-    navigate(`/chat?mode=coder&q=${encodeURIComponent(text)}`);
+    const builderPrefix = builder === "website"
+      ? "Build a complete website from this brief. Include runnable code and explain the structure."
+      : builder === "app"
+        ? "Design and implement an app from this brief. Explain the screens, data flow, and runnable code."
+        : builder === "project"
+          ? "Help me plan and build a complete software project from this brief, including features, architecture, and runnable code."
+          : "";
+    const prompt = builderPrefix ? `${builderPrefix}\n\n${text}` : text;
+    const params = new URLSearchParams({ mode: "coder", q: prompt });
+    if (sessionId) params.set("session", sessionId);
+    navigate(`/chat?${params.toString()}`);
   };
+
+  const builderLabels: Record<string, string> = { project: "Project Builder", website: "Website Builder", app: "App Builder" };
+  const scopedBuilds = builder === "website"
+    ? BUILD.filter((item) => item.title === "Website বানাও")
+    : builder === "app"
+      ? BUILD.filter((item) => item.title === "App বানাও")
+      : builder === "project"
+        ? BUILD.filter((item) => ["কোড লিখে দাও", "Database Design", "Project Idea"].includes(item.title))
+        : BUILD;
 
   return (
     <AppLayout>
@@ -130,8 +156,8 @@ const AiCoderPage = () => {
         <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-primary-foreground/90 text-xs mb-3">
           <ArrowLeft className="w-4 h-4" /> ফিরে যাও
         </button>
-        <h1 className="text-lg font-bold text-primary-foreground">👨‍💻 AI Coder</h1>
-        <p className="text-[11px] text-primary-foreground/85 mt-1">কোডিং শেখো ও AI দিয়ে কোড বানাও — একদম A থেকে Z</p>
+        <h1 className="text-lg font-bold text-primary-foreground">👨‍💻 {builderLabels[builder] || "AI Coder"}</h1>
+        <p className="text-[11px] text-primary-foreground/85 mt-1">{builder ? "Describe your build and continue with the existing AI coding chat." : "কোডিং শেখো ও AI দিয়ে কোড বানাও — একদম A থেকে Z"}</p>
       </div>
 
       <div className="px-5 -mt-4 space-y-4">
@@ -164,7 +190,7 @@ const AiCoderPage = () => {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && q.trim() && ask(q)}
-            placeholder="যেকোনো কোডিং প্রশ্ন লিখো..."
+            placeholder={builder ? `Describe your ${builder}...` : "যেকোনো কোডিং প্রশ্ন লিখো..."}
             className="flex-1 bg-transparent text-sm outline-none text-foreground"
           />
         </div>
@@ -241,7 +267,7 @@ const AiCoderPage = () => {
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3 pb-4">
-            {BUILD.map((b, i) => (
+            {scopedBuilds.map((b, i) => (
               <motion.button key={b.title} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: i * 0.04 }} onClick={() => ask(b.prompt)}
                 className="rainbow-border rounded-2xl p-3 text-left">

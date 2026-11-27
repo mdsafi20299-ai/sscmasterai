@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Check } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
+import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { LANGUAGES, useLang } from "@/contexts/LanguageContext";
 import { WALLPAPERS, getWallpaper, applyWallpaper } from "@/lib/wallpaper";
 import {
   HistoryView, SavedListView, ProgressView, GoalView, AIRecView,
@@ -24,6 +26,68 @@ const TITLES: Record<string, string> = {
   privacy: "🛡️ প্রাইভেসি পলিসি",
   terms: "📄 শর্তাবলী",
   "ui-change": "🎨 UI Change",
+  language: "🌐 Language",
+  about: "About SSC Master AI",
+};
+
+const VIEW_TITLES: Record<string, Record<string, string>> = {
+  privacy: { chat: "Chat Privacy", files: "File Privacy", data: "Data Controls", sessions: "Active Sessions", login: "Login Security", permissions: "Permission Settings", account: "Account Security", policy: "Privacy Policy" },
+  faq: { help: "Help Center", "how-to": "How to Use", "ai-guide": "AI Guide", troubleshooting: "Troubleshooting" },
+  contact: { report: "Report a Problem", feedback: "Send Feedback", support: "Contact Support" },
+  about: { version: "Version", "whats-new": "What’s New", credits: "Credits" },
+};
+
+const LanguageView = () => {
+  const { lang, setLang } = useLang();
+  return (
+    <div className="space-y-2">
+      <p className="text-xs text-muted-foreground">Choose the language used across supported app labels.</p>
+      {LANGUAGES.map((language) => (
+        <Button key={language.code} variant={lang === language.code ? "default" : "outline"} onClick={() => setLang(language.code)} className="w-full justify-between">
+          <span>{language.flag} {language.name}</span>
+          {lang === language.code && <Check className="w-4 h-4" />}
+        </Button>
+      ))}
+    </div>
+  );
+};
+
+const PrivacyContextPanel = ({ view, onNavigate }: { view: string; onNavigate: (path: string) => void }) => {
+  if (view === "privacy" || view === "policy" || !view) return <PrivacyView />;
+  const details: Record<string, { text: string; path?: string; label?: string }> = {
+    chat: { text: "Chat history is stored in this browser. You can review, archive, or delete conversations from Chat History.", path: "/chat-history", label: "Open Chat History" },
+    files: { text: "Uploads are selected in the browser and sent only when you submit them for AI processing. A separate saved-file library is not connected.", path: "/chat", label: "Open AI Chat" },
+    data: { text: "Profile fields are saved to your private account profile; chat history and notes are stored in this browser.", path: "/profile", label: "Open Profile" },
+    sessions: { text: "An active-session management screen is not connected, so this page cannot list or revoke other sessions." },
+    login: { text: "Email-based password recovery is available. Device-level login security controls are managed by your browser and account provider.", path: "/forgot-password", label: "Open Password Recovery" },
+    permissions: { text: "Camera and microphone access is controlled by the browser or device settings. This app does not override those permissions." },
+    account: { text: "Account profile information is private to the signed-in account. Use Profile to review the saved details.", path: "/profile", label: "Open Profile" },
+  };
+  const detail = details[view];
+  if (!detail) return <PrivacyView />;
+  return (
+    <div className="space-y-3">
+      <p className="text-sm leading-relaxed text-foreground">{detail.text}</p>
+      {detail.label && detail.path && <Button variant="outline" onClick={() => onNavigate(detail.path)} className="w-full">{detail.label}</Button>}
+    </div>
+  );
+};
+
+const AboutPanel = ({ view, onNavigate }: { view: string; onNavigate: (path: string) => void }) => {
+  const content = view === "version"
+    ? "This build does not publish a version string."
+    : view === "whats-new"
+      ? "Release notes are not published in the app yet."
+      : view === "credits"
+        ? "Model profiles and current model descriptions are listed on the AI Models page."
+        : "SSC Master AI brings study chat, notes, exams, language learning, and coding tools into one application.";
+  return (
+    <div className="space-y-3">
+      <p className="text-sm leading-relaxed text-foreground">{content}</p>
+      {(view === "credits" || !view) && <Button variant="outline" onClick={() => onNavigate("/profile/ai-models?view=information")} className="w-full">View AI model information</Button>}
+      {!view && <Button onClick={() => onNavigate("/features")} className="w-full">Open Features</Button>}
+    </div>
+  );
 };
 
 const UIChangeView = ({ toast }: { toast: any }) => {
@@ -57,9 +121,11 @@ const UIChangeView = ({ toast }: { toast: any }) => {
 
 const ProfileSectionPage = () => {
   const { section = "" } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
+  const view = searchParams.get("view") || "";
 
   const render = () => {
     switch (section) {
@@ -71,11 +137,13 @@ const ProfileSectionPage = () => {
       case "ai-rec": return <AIRecView />;
       case "password": return <PasswordView toast={toast} email={user?.email || ""} />;
       case "notif": return <NotifView />;
-      case "contact": return <ContactView />;
-      case "faq": return <FaqView />;
-      case "privacy": return <PrivacyView />;
+      case "contact": return <ContactView purpose={view || "support"} />;
+      case "faq": return <FaqView topic={view || "help"} />;
+      case "privacy": return <PrivacyContextPanel view={view || "privacy"} onNavigate={navigate} />;
       case "terms": return <TermsView />;
       case "ui-change": return <UIChangeView toast={toast} />;
+      case "language": return <LanguageView />;
+      case "about": return <AboutPanel view={view} onNavigate={navigate} />;
       default: return <p className="text-sm text-muted-foreground text-center py-8">পেজ পাওয়া যায়নি</p>;
     }
   };
@@ -87,7 +155,7 @@ const ProfileSectionPage = () => {
           className="w-9 h-9 rounded-xl bg-primary-foreground/15 backdrop-blur flex items-center justify-center mb-3">
           <ArrowLeft className="w-4 h-4 text-primary-foreground" />
         </button>
-        <h1 className="text-lg font-bold text-primary-foreground">{TITLES[section] || "প্রোফাইল"}</h1>
+        <h1 className="text-lg font-bold text-primary-foreground">{VIEW_TITLES[section]?.[view] || TITLES[section] || "প্রোফাইল"}</h1>
       </div>
       <div className="px-4 -mt-4 pb-8">
         <div className="bg-card rounded-2xl shadow-card p-4 border border-border">

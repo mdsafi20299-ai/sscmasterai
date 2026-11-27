@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
@@ -8,8 +8,30 @@ import { useToast } from "@/hooks/use-toast";
 
 const AiModelsPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const [active, setActive] = useState(() => getActiveModel().id);
+  const view = searchParams.get("view") || "all";
+
+  const visibleModels = view === "current"
+    ? AI_MODELS.filter((model) => model.id === active)
+    : view === "free"
+      ? AI_MODELS.filter((model) => !model.premium)
+      : view === "premium"
+        ? AI_MODELS.filter((model) => model.premium)
+      : view === "usage" || view === "experimental"
+        ? []
+        : AI_MODELS;
+  const headings: Record<string, string> = {
+    all: "All Models",
+    current: "Current Model",
+    free: "Free Models",
+    premium: "Premium Models",
+    comparison: "Model Comparison",
+    information: "Model Information",
+    usage: "Model Usage",
+    experimental: "Experimental Models",
+  };
 
   return (
     <AppLayout>
@@ -17,12 +39,15 @@ const AiModelsPage = () => {
         <button onClick={() => navigate("/profile")} className="flex items-center gap-1 text-primary-foreground/85 text-xs mb-3">
           <ArrowLeft className="w-4 h-4" /> Profile
         </button>
-        <h1 className="text-base font-black text-primary-foreground">🤖 AI Model</h1>
-        <p className="text-[10px] text-primary-foreground/70">৬টি মডেল — প্রত্যেকের আলাদা বিশেষ ক্ষমতা</p>
+        <h1 className="text-base font-black text-primary-foreground">🤖 {headings[view] || "AI Models"}</h1>
+        <p className="text-[10px] text-primary-foreground/70">{visibleModels.length} available model profiles</p>
       </div>
 
       <div className="px-5 -mt-3 pb-8 space-y-2.5">
-        {AI_MODELS.map((m, i) => (
+        {view === "usage" && <p className="border-l-2 border-primary pl-3 py-1 text-sm text-muted-foreground">Per-model usage totals are not currently recorded, so this report is unavailable.</p>}
+        {view === "experimental" && <p className="border-l-2 border-primary pl-3 py-1 text-sm text-muted-foreground">No separate experimental model catalogue is configured.</p>}
+        {view === "comparison" && <p className="text-xs text-muted-foreground">Compare each model’s listed strength, speed, and description below.</p>}
+        {visibleModels.map((m, i) => (
           <motion.button key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
             onClick={() => { setActiveModel(m.id); setActive(m.id); toast({ title: `${m.emoji} ${m.name} চালু হলো`, description: m.power }); }}
             className={`w-full rainbow-border rounded-2xl bg-card p-3.5 flex items-start gap-3 text-left active:scale-[0.99] ${active === m.id ? "ring-2 ring-primary" : ""}`}>

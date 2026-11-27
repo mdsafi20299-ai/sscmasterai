@@ -17,6 +17,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import ChatCommandMenu, { type ChatCommandAction } from "@/components/ChatCommandMenu";
+import { takePendingChatUpload } from "@/lib/chatUploadTransfer";
 import { getChat, upsertChat } from "@/lib/chatHistory";
 
 
@@ -136,6 +137,7 @@ const ChatPage = () => {
   const queryQ = searchParams.get("q");
 
   const sessionParam = searchParams.get("session");
+  const commandRunId = searchParams.get("run");
   const [sessionId, setSessionId] = useState<string>(() => sessionParam || crypto.randomUUID());
   const [messages, setMessages] = useState<Message[]>(() =>
     sessionParam ? ((getChat(sessionParam)?.messages as Message[]) ?? []) : []);
@@ -159,6 +161,7 @@ const ChatPage = () => {
   const docRef = useRef<HTMLInputElement>(null);
   const recogRef = useRef<any>(null);
   const autoStartedRef = useRef(false);
+  const readAloudHandledRef = useRef(false);
   const voiceModeRef = useRef(false);
   const lastSpokenRef = useRef<string>("");
   const [mediaMenu, setMediaMenu] = useState(false);
@@ -167,7 +170,7 @@ const ChatPage = () => {
   const [headerMenu, setHeaderMenu] = useState(false);
   const [aiModel, setAiModel] = useState(() => getActiveModel());
   const navigate = useNavigate();
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const [webSearch, setWebSearch] = useState(false);
   const [codeMode, setCodeMode] = useState(mode === "coder");
   const [thinkingMode, setThinkingMode] = useState(false);
@@ -178,8 +181,21 @@ const ChatPage = () => {
   useEffect(() => {
     if (autoStartedRef.current) return;
     autoStartedRef.current = true;
-    if (queryQ && messages.length === 0) {
-      sendMessage(queryQ);
+    if (queryQ && (messages.length === 0 || commandRunId)) {
+      const requestKey = commandRunId ? `ssc_chat_command_run_${commandRunId}` : "";
+      let alreadySent = false;
+      if (requestKey) {
+        try {
+          alreadySent = sessionStorage.getItem(requestKey) === "1";
+          if (!alreadySent) sessionStorage.setItem(requestKey, "1");
+        } catch { /* Continue without the browser's optional duplicate-submit cache. */ }
+      }
+      if (!alreadySent) {
+        const upload = action === "attach-upload" ? takePendingChatUpload() : null;
+        if (upload?.kind === "image") sendMessage(queryQ, upload.dataUrl);
+        else if (upload?.kind === "file") sendMessage(`${queryQ}\n\n[File: ${upload.name}]\n${upload.text}`);
+        else sendMessage(queryQ);
+      }
     } else if (mode === "funny-game" && messages.length === 0) {
       sendMessage(buildGamePrompt());
     } else if (mode === "trading" && messages.length === 0) {
@@ -223,6 +239,21 @@ const ChatPage = () => {
       sendMessage(prompt);
     } else if (action === "scan") {
       setTimeout(() => fileRef.current?.click(), 300);
+    } else if (action === "camera") {
+      setTimeout(() => cameraRef.current?.click(), 300);
+    } else if (action === "file") {
+      setTimeout(() => docRef.current?.click(), 300);
+    } else if (action === "attach-upload") {
+      const upload = takePendingChatUpload();
+      if (!upload) toast({ title: "Upload expired", description: "Choose the file again from the tool screen.", variant: "destructive" });
+      else if (upload.kind === "image") setCropSrc(upload.dataUrl);
+      else setInput((value) => `${value}\n\n[File: ${upload.name}]\n${upload.text}`.trim());
+    } else if (action === "web") {
+      setWebSearch(true);
+    } else if (action === "code") {
+      setCodeMode(true);
+    } else if (action === "model") {
+      setModelOpen(true);
     } else if (action === "voice") {
       setTimeout(() => { setVoiceMode(true); startVoice(true); }, 300);
     }
@@ -311,6 +342,14 @@ const ChatPage = () => {
       window.speechSynthesis.speak(u);
     } catch { onEnd?.(); }
   }, []);
+
+  useEffect(() => {
+    if (action !== "read-aloud" || readAloudHandledRef.current) return;
+    readAloudHandledRef.current = true;
+    const latestAnswer = [...messages].reverse().find((message) => message.role === "assistant")?.content;
+    if (latestAnswer) speak(latestAnswer);
+    else toast({ title: "No answer to read aloud yet", variant: "destructive" });
+  }, [action, messages, speak, toast]);
 
   const startVoice = (auto = false) => {
     const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -484,53 +523,8 @@ const ChatPage = () => {
     }
   };
 
-  const latestAssistant = () => [...messages].reverse().find((message) => message.role === "assistant");
-  const chatText = () => messages.map((message) => `${message.role === "user" ? "You" : aiModel.name}:\n${message.content}`).join("\n\n");
-
   const handleCommand = (action: ChatCommandAction) => {
-    if (action.type === "new-chat") return newChat();
-    if (action.type === "navigate") return navigate(action.path);
-    if (action.type === "prompt") return sendMessage(action.prompt);
-    if (action.type === "upload") {
-      if (action.kind === "camera") cameraRef.current?.click();
-      else if (action.kind === "image") fileRef.current?.click();
-      else docRef.current?.click();
-      return;
-    }
-    if (action.type === "toggle") {
-      if (action.key === "web") setWebSearch((value) => !value);
-      if (action.key === "code") setCodeMode((value) => !value);
-      if (action.key === "voice") toggleVoiceMode();
-      if (action.key === "model") setModelOpen(true);
-      return;
-    }
-    if (action.type === "download") {
-      const last = latestAssistant();
-      if (last) downloadNote({ id: "chat", title: "SSC Master AI Chat", content: chatText(), source: aiModel.name, createdAt: Date.now() });
-      else toast({ title: "ডাউনলোড করার মতো চ্যাট নেই" });
-      return;
-    }
-    if (action.type === "copy") {
-      navigator.clipboard.writeText(chatText());
-      toast({ title: "চ্যাট কপি হয়েছে" });
-      return;
-    }
-    if (action.type === "share") {
-      navigator.share?.({ title: "SSC Master AI Chat", text: chatText() }).catch(() => undefined);
-      return;
-    }
-    if (action.type === "logout") {
-      signOut().then(() => navigate("/"));
-      return;
-    }
-    if (action.type === "theme") {
-      const dark = action.value === "dark" || (action.value === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
-      document.documentElement.classList.toggle("dark", dark);
-      localStorage.setItem("ssc-dark-mode", dark ? "1" : "0");
-      toast({ title: `${action.value} theme চালু হয়েছে` });
-      return;
-    }
-    toast({ title: action.label, description: "এই সেটিংসটি খোলা হয়েছে" });
+    if (action.type === "navigate") navigate(action.path);
   };
 
   return (
@@ -554,7 +548,7 @@ const ChatPage = () => {
         </div>
       </div>
 
-      <ChatCommandMenu open={headerMenu} onOpenChange={setHeaderMenu} onAction={handleCommand} />
+      <ChatCommandMenu open={headerMenu} onOpenChange={setHeaderMenu} onAction={handleCommand} sessionId={sessionId} />
 
       <div ref={scrollRef} onScroll={(event) => {
         const element = event.currentTarget;

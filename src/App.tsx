@@ -11,6 +11,8 @@ import { TrialProvider } from "@/contexts/TrialContext";
 import PaywallModal from "@/components/PaywallModal";
 import Index from "./pages/Index";
 import ChatPage from "./pages/ChatPage";
+import ChatCommandCategoryPage from "./pages/ChatCommandCategoryPage";
+import ChatCommandDestinationPage from "./pages/ChatCommandDestinationPage";
 import QuestionsPage from "./pages/QuestionsPage";
 import ProfilePage from "./pages/ProfilePage";
 import ProfileSectionPage from "./pages/ProfileSectionPage";
@@ -96,6 +98,8 @@ const AppRoutes = () => {
       <Routes>
         <Route path="/" element={<Index />} />
         <Route path="/chat" element={<ChatPage />} />
+        <Route path="/chat/commands/category/:groupId" element={<ChatCommandCategoryPage />} />
+        <Route path="/chat/commands/item/:groupId/:itemId" element={<ChatCommandDestinationPage />} />
         <Route path="/questions" element={<QuestionsPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/profile/:section" element={<ProfileSectionPage />} />

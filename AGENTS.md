@@ -6,3 +6,4 @@
 - Keep Home promotion rotation and optional audio isolated in `HomeAdCarousel` so the Home screen stays focused on navigation and categories.
 - Keep private account fields in owner-scoped `public.profiles`, created by Auth lifecycle triggers; keep roles in server-validated `public.user_roles` so client state cannot grant privileges.
 - Keep the student question solver in its own page and authenticated Edge Function so image handling and AI requests stay out of general chat and client code.
+- Derive AI Chat category, option, and shortcut destinations from the `ChatCommandMenu` catalogue so navigation cannot drift; reuse shared UI primitives while keeping each destination's behavior task-specific.

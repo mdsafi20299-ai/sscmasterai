@@ -317,8 +317,10 @@ export const NotifView = () => {
   );
 };
 
-export const ContactView = () => (
+export const ContactView = ({ purpose = "support" }: { purpose?: string }) => (
   <div className="space-y-3 text-sm">
+    {purpose !== "support" && <p className="text-xs text-muted-foreground">{purpose === "report" ? "Report a problem by email; this app does not submit reports to a ticket system." : "Send feedback using your email app; feedback is not stored in the app."}</p>}
+    <a href={`mailto:support@sscmaster.ai?subject=${encodeURIComponent(purpose === "report" ? "Problem report" : purpose === "feedback" ? "App feedback" : "Support request")}`} className="block bg-secondary rounded-xl p-3 hover:bg-secondary/80 transition">✉️ Send {purpose === "report" ? "problem report" : purpose === "feedback" ? "feedback" : "support request"}</a>
     <div className="bg-secondary rounded-xl p-3">📧 support@sscmaster.ai</div>
     <a href="tel:01867143323" className="block bg-secondary rounded-xl p-3 hover:bg-secondary/80 transition">
       📞 <span className="font-semibold">01867143323</span>
@@ -331,16 +333,24 @@ export const ContactView = () => (
   </div>
 );
 
-export const FaqView = () => {
+export const FaqView = ({ topic = "help" }: { topic?: string } = {}) => {
   const faqs = [
     { q: "Free Trial কতদিনের?", a: "৩ দিন ফ্রি ট্রায়াল। তারপর প্রিমিয়াম দরকার।" },
     { q: "AI প্রশ্ন সলভ কীভাবে?", a: "Ask AI পেজে গিয়ে প্রশ্ন লেখো বা ছবি দাও।" },
     { q: "PDF কীভাবে ডাউনলোড করি?", a: "পরীক্ষা দিয়ে রেজাল্ট পেজে PDF বাটন আছে।" },
     { q: "প্রিমিয়াম দাম?", a: "মাসিক ৳১২২ অথবা বার্ষিক ৳১১৯৯।" },
   ];
+  const visibleFaqs = topic === "how-to"
+    ? faqs.filter((faq) => faq.q.includes("কীভাবে") || faq.q.includes("কীভাবে"))
+    : topic === "ai-guide"
+      ? faqs.filter((faq) => faq.q.includes("AI প্রশ্ন"))
+      : topic === "troubleshooting"
+        ? []
+        : faqs;
   return (
     <div className="space-y-2">
-      {faqs.map((f, i) => (
+      {topic === "troubleshooting" && <p className="text-xs text-muted-foreground">No troubleshooting guides are published yet. Use Contact Support to reach the listed support channels.</p>}
+      {visibleFaqs.map((f, i) => (
         <details key={i} className="bg-secondary rounded-xl p-3">
           <summary className="text-sm font-semibold cursor-pointer">{f.q}</summary>
           <p className="text-xs text-muted-foreground mt-2">{f.a}</p>

@@ -1,69 +1,112 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Bookmark, BookmarkCheck, Download, Trash2, MessageSquare } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { Archive, ArrowLeft, Bookmark, BookmarkCheck, Download, Pin, RotateCcw, Star, Trash2, MessageSquare } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
-import { listChats, deleteChat, toggleSaved, exportChat, type ChatSession } from "@/lib/chatHistory";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { listChats, moveChatToDeleted, permanentlyDeleteChat, restoreChat, toggleArchived, toggleFavorite, togglePinned, toggleSaved, exportChat, type ChatSession } from "@/lib/chatHistory";
 
 const ChatHistoryPage = () => {
   const navigate = useNavigate();
-  const [tab, setTab] = useState<"all" | "saved">("all");
-  const [chats, setChats] = useState<ChatSession[]>(listChats);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [query, setQuery] = useState(searchParams.get("q") || "");
+  const sessionId = searchParams.get("session") || "";
+  const [chats, setChats] = useState<ChatSession[]>(() => listChats({ includeArchived: true, includeDeleted: true }));
+  const view = searchParams.get("view") || "all";
 
   useEffect(() => {
-    const r = () => setChats(listChats());
+    const r = () => setChats(listChats({ includeArchived: true, includeDeleted: true }));
     window.addEventListener("ssc-chats", r);
     return () => window.removeEventListener("ssc-chats", r);
   }, []);
 
-  const shown = tab === "saved" ? chats.filter((c) => c.saved) : chats;
+  const filterOptions = [
+    ["all", "All"], ["recent", "Recent"], ["search", "Search"], ["pinned", "Pinned"],
+    ["saved", "Saved"], ["archived", "Archived"], ["deleted", "Deleted"], ["favorites", "Favorites"],
+  ] as const;
+  const shown = useMemo(() => {
+    let rows = chats;
+    if (view === "deleted") rows = rows.filter((chat) => Boolean(chat.deletedAt));
+    else if (view === "archived") rows = rows.filter((chat) => chat.archived && !chat.deletedAt);
+    else {
+      rows = rows.filter((chat) => !chat.archived && !chat.deletedAt);
+      if (view === "pinned") rows = rows.filter((chat) => chat.pinned);
+      if (view === "saved") rows = rows.filter((chat) => chat.saved);
+      if (view === "favorites") rows = rows.filter((chat) => chat.favorite);
+      if (view === "recent") rows = rows.slice(0, 10);
+      if (view === "search" && query.trim()) {
+        const term = query.trim().toLowerCase();
+        rows = rows.filter((chat) => chat.title.toLowerCase().includes(term) || chat.messages.some((message) => message.content.toLowerCase().includes(term)));
+      }
+    }
+    return rows;
+  }, [chats, query, view]);
+
+  const setView = (nextView: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("view", nextView);
+    setSearchParams(next);
+  };
+  const updateQuery = (value: string) => {
+    setQuery(value);
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set("q", value);
+    else next.delete("q");
+    setSearchParams(next, { replace: true });
+  };
+  const heading = filterOptions.find(([key]) => key === view)?.[1] || "All";
 
   return (
     <AppLayout>
-      <div className="header-dark px-4 pt-6 pb-5 rounded-b-3xl flex items-center gap-3">
-        <button onClick={() => navigate(-1)} aria-label="Back" className="w-9 h-9 rounded-xl bg-primary-foreground/15 flex items-center justify-center text-primary-foreground">
+      <header className="header-dark px-4 pt-6 pb-5 flex items-center gap-3">
+        <Button variant="ghost" size="icon" onClick={() => navigate(sessionId ? `/chat?session=${encodeURIComponent(sessionId)}` : "/chat")} aria-label="Back to AI Chat" className="h-9 w-9 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
           <ArrowLeft className="w-5 h-5" />
-        </button>
-        <div>
-          <h1 className="text-lg font-black text-primary-foreground">Chat History</h1>
-          <p className="text-[11px] text-primary-foreground/80">{chats.length}টি চ্যাট সেভ আছে</p>
+        </Button>
+        <div className="min-w-0">
+          <h1 className="text-lg font-black text-primary-foreground">{heading} Chats</h1>
+          <p className="text-[11px] text-primary-foreground/80">{shown.length} conversations · stored in this browser</p>
         </div>
+      </header>
+
+      <div className="px-4 pt-4 space-y-3">
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          {filterOptions.map(([key, label]) => (
+            <Button key={key} size="sm" variant={view === key ? "default" : "outline"} onClick={() => setView(key)} className="shrink-0 h-8 px-3 text-xs">{label}</Button>
+          ))}
+        </div>
+        {view === "search" && <Input value={query} onChange={(event) => updateQuery(event.target.value)} placeholder="Search chat titles and messages" aria-label="Search chats" />}
       </div>
 
-      <div className="px-4 mt-4 flex gap-2">
-        {(["all", "saved"] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)}
-            className={`flex-1 py-2 rounded-xl text-xs font-bold border ${tab === t ? "gradient-primary text-primary-foreground border-transparent" : "border-border text-foreground"}`}>
-            {t === "all" ? "সব চ্যাট" : "Saved Chats"}
-          </button>
-        ))}
-      </div>
-
-      <div className="px-4 mt-4 space-y-2.5">
+      <div className="px-4 py-4 divide-y divide-border">
         {shown.length === 0 && (
-          <p className="text-center text-sm text-muted-foreground py-12">এখনো কোনো চ্যাট নেই।</p>
+          <p className="text-center text-sm text-muted-foreground py-12">No conversations in this view.</p>
         )}
         {shown.map((c) => (
-          <div key={c.id} className="rounded-2xl border border-border bg-card p-3 flex items-center gap-3">
-            <button onClick={() => navigate(`/chat?session=${c.id}`)} className="flex-1 min-w-0 flex items-center gap-3 text-left">
-              <div className="w-9 h-9 rounded-xl gradient-primary flex items-center justify-center shrink-0">
-                <MessageSquare className="w-4 h-4 text-primary-foreground" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-sm font-bold text-foreground truncate">{c.title}</p>
-                <p className="text-[10px] text-muted-foreground">
-                  {c.messages.length}টি মেসেজ · {new Date(c.updatedAt).toLocaleString("bn-BD")}
-                </p>
-              </div>
-            </button>
-            <button onClick={() => toggleSaved(c.id)} aria-label="Save" className="p-1.5 text-primary">
-              {c.saved ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
-            </button>
-            <button onClick={() => exportChat(c)} aria-label="Export" className="p-1.5 text-foreground">
-              <Download className="w-4 h-4" />
-            </button>
-            <button onClick={() => window.confirm("এই চ্যাট মুছে ফেলবে?") && deleteChat(c.id)} aria-label="Delete" className="p-1.5 text-destructive">
-              <Trash2 className="w-4 h-4" />
-            </button>
+          <div key={c.id} className="py-3 flex items-center gap-2">
+            <Button variant="ghost" disabled={Boolean(c.deletedAt)} onClick={() => navigate(`/chat?session=${encodeURIComponent(c.id)}`)} className="flex-1 min-w-0 h-auto justify-start px-1 py-2 text-left">
+              <span className="w-9 h-9 rounded-md bg-primary/10 flex items-center justify-center shrink-0">
+                <MessageSquare className="w-4 h-4 text-primary" />
+              </span>
+              <span className="min-w-0 text-left">
+                <span className="block text-sm font-bold text-foreground truncate">{c.title}</span>
+                <span className="block text-[10px] text-muted-foreground">{c.messages.length} messages · {new Date(c.updatedAt).toLocaleString()}</span>
+              </span>
+            </Button>
+            {view === "deleted" ? (
+              <>
+                <Button variant="ghost" size="icon" aria-label={`Restore ${c.title}`} title="Restore" onClick={() => restoreChat(c.id)}><RotateCcw className="w-4 h-4" /></Button>
+                <Button variant="ghost" size="icon" aria-label={`Delete ${c.title} permanently`} title="Delete permanently" onClick={() => window.confirm("Permanently remove this conversation?") && permanentlyDeleteChat(c.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+              </>
+            ) : (
+              <>
+                <Button variant="ghost" size="icon" aria-label={c.saved ? `Unsave ${c.title}` : `Save ${c.title}`} title="Save" onClick={() => toggleSaved(c.id)}>{c.saved ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}</Button>
+                <Button variant="ghost" size="icon" aria-label={c.pinned ? `Unpin ${c.title}` : `Pin ${c.title}`} title="Pin" onClick={() => togglePinned(c.id)}><Pin className={`w-4 h-4 ${c.pinned ? "text-primary" : "text-muted-foreground"}`} /></Button>
+                <Button variant="ghost" size="icon" aria-label={c.favorite ? `Unfavorite ${c.title}` : `Favorite ${c.title}`} title="Favorite" onClick={() => toggleFavorite(c.id)}><Star className={`w-4 h-4 ${c.favorite ? "fill-current text-primary" : "text-muted-foreground"}`} /></Button>
+                <Button variant="ghost" size="icon" aria-label={c.archived ? `Unarchive ${c.title}` : `Archive ${c.title}`} title="Archive" onClick={() => toggleArchived(c.id)}><Archive className="w-4 h-4" /></Button>
+                <Button variant="ghost" size="icon" aria-label={`Export ${c.title}`} title="Export as text" onClick={() => exportChat(c)}><Download className="w-4 h-4" /></Button>
+                <Button variant="ghost" size="icon" aria-label={`Move ${c.title} to deleted`} title="Move to deleted" onClick={() => window.confirm("Move this conversation to Deleted Chats?") && moveChatToDeleted(c.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+              </>
+            )}
           </div>
         ))}
       </div>

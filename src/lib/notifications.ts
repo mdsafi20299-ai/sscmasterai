@@ -13,4 +13,8 @@ export const unreadCount = (list: Notif[]) => {
   const seen = Number(localStorage.getItem(SEEN) || 0);
   return list.filter((n) => new Date(n.created_at).getTime() > seen).length;
 };
+export const getUnreadNotifications = (list: Notif[]) => {
+  const seen = Number(localStorage.getItem(SEEN) || 0);
+  return list.filter((notification) => new Date(notification.created_at).getTime() > seen);
+};
 export const markAllSeen = () => localStorage.setItem(SEEN, String(Date.now()));

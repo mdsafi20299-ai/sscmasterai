@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  Archive, Bell, Bot, Brain, CalendarDays, ChevronDown, CircleHelp, Code2,
+  Archive, ArrowRight, Bell, Bot, Brain, CalendarDays, ChevronDown, CircleHelp, Code2,
   FileText, FlaskConical, FolderOpen, Globe2, History, Image, Languages,
   LockKeyhole, Menu, MessageSquare, Mic2, Palette, Pin, Search, Settings,
   Share2, Sparkles, User, Wand2, Wrench, X, Zap,
@@ -19,11 +19,12 @@ export type ChatCommandAction =
   | { type: "copy" }
   | { type: "share" }
   | { type: "logout" }
+  | { type: "chat-operation"; operation: "save" | "pin" | "favorite" | "archive" | "duplicate" | "delete" | "rename" | "clear" }
   | { type: "theme"; value: "light" | "dark" | "auto" }
   | { type: "toast"; label: string };
 
-type MenuItem = { label: string; action: ChatCommandAction };
-type MenuGroup = { label: string; icon: typeof Menu; items: MenuItem[]; featured?: boolean };
+export type MenuItem = { label: string; action: ChatCommandAction };
+export type MenuGroup = { label: string; icon: typeof Menu; items: MenuItem[]; featured?: boolean };
 
 const p = (label: string, prompt?: string): MenuItem => ({
   label,
@@ -32,57 +33,123 @@ const p = (label: string, prompt?: string): MenuItem => ({
 const n = (label: string, path: string): MenuItem => ({ label, action: { type: "navigate", path } });
 const t = (label: string): MenuItem => ({ label, action: { type: "toast", label } });
 
-const GROUPS: MenuGroup[] = [
+export const CHAT_COMMAND_GROUPS: MenuGroup[] = [
   { label: "New Chat", icon: MessageSquare, featured: true, items: [
-    { label: "New Chat", action: { type: "new-chat" } }, p("Temporary Chat"), p("New Incognito Chat"), { label: "Clear Current Chat", action: { type: "new-chat" } }, p("Start from Template"),
+    { label: "New Chat", action: { type: "new-chat" } }, p("Temporary Chat"), p("New Incognito Chat"), { label: "Clear Current Chat", action: { type: "chat-operation", operation: "clear" } }, p("Start from Template"),
   ]},
-  { label: "Chat History", icon: History, featured: true, items: [n("All Chats", "/notes"), n("Recent Chats", "/notes"), n("Search Chats", "/notes"), n("Pinned Chats", "/notes"), n("Saved Chats", "/notes"), t("Archived Chats"), t("Deleted Chats"), n("Favorites", "/profile/favorites")]},
+  { label: "Chat History", icon: History, featured: true, items: [n("All Chats", "/chat-history?view=all"), n("Recent Chats", "/chat-history?view=recent"), n("Search Chats", "/chat-history?view=search"), n("Pinned Chats", "/chat-history?view=pinned"), n("Saved Chats", "/chat-history?view=saved"), n("Archived Chats", "/chat-history?view=archived"), n("Deleted Chats", "/chat-history?view=deleted"), n("Favorites", "/chat-history?view=favorites")]},
   { label: "Universal Search", icon: Search, items: [p("Search Chats"), p("Search Messages"), p("Search Files"), p("Search Images"), { label: "Search Web", action: { type: "toggle", key: "web" } }, p("Search Sources"), p("Search Saved Items")]},
   { label: "AI Modes", icon: Brain, featured: true, items: [p("Auto Mode"), p("Fast Answer", "অতি সংক্ষিপ্ত এবং দ্রুত উত্তর দাও।"), p("Thinking"), p("Deep Thinking"), p("Deep Research"), p("Creative"), p("Precise"), p("Study Mode"), { label: "Coding Mode", action: { type: "toggle", key: "code" } }, p("Analysis Mode")]},
-  { label: "AI Models", icon: Bot, featured: true, items: [t("Current Model"), { label: "All Models", action: { type: "toggle", key: "model" } }, { label: "Free Models", action: { type: "toggle", key: "model" } }, { label: "Premium Models", action: { type: "toggle", key: "model" } }, n("Model Comparison", "/profile/ai-models"), n("Model Information", "/profile/ai-models"), n("Model Usage", "/profile/ai-models")]},
+  { label: "AI Models", icon: Bot, featured: true, items: [n("Current Model", "/profile/ai-models?view=current"), n("All Models", "/profile/ai-models?view=all"), n("Free Models", "/profile/ai-models?view=free"), n("Premium Models", "/profile/ai-models?view=premium"), n("Model Comparison", "/profile/ai-models?view=comparison"), n("Model Information", "/profile/ai-models?view=information"), n("Model Usage", "/profile/ai-models?view=usage")]},
   { label: "Web & Research", icon: Globe2, featured: true, items: [{ label: "Web Search", action: { type: "toggle", key: "web" } }, p("Deep Research"), p("Website Visit"), p("Website Summary"), p("Multi-Website Research"), p("Source Verification"), p("Fact Check"), p("Compare Sources"), p("Latest Information"), p("Research Report")]},
   { label: "Image & Creative", icon: Image, featured: true, items: [n("Generate Image", "/image-create"), p("Edit Image"), p("Image Variations"), p("Image Upscale"), p("Remove Background"), p("Change Background"), p("Image Understanding"), p("Image Description"), p("Logo Creator"), p("Poster Creator"), p("Banner Creator"), p("UI Image Creator")]},
   { label: "Files & Documents", icon: FolderOpen, featured: true, items: [{ label: "Upload File", action: { type: "upload", kind: "file" } }, t("Recent Files"), p("PDF Reader"), p("PDF Summary"), p("Document Analysis"), { label: "Image Analysis", action: { type: "upload", kind: "image" } }, p("File Search"), p("Multiple File Analysis"), p("Compare Documents"), p("Extract Information")]},
-  { label: "Coding & Development", icon: Code2, items: [{ label: "Code", action: { type: "toggle", key: "code" } }, p("Debug Code"), p("Explain Code"), p("Refactor Code"), n("Generate Project", "/coder"), n("Generate Website", "/coder"), n("Generate App", "/coder"), p("API Design"), p("Database Design"), p("Security Review"), p("Performance Review"), p("Testing"), p("Documentation")]},
-  { label: "Study Tools", icon: Sparkles, featured: true, items: [p("Explain Topic"), p("Summary"), n("Notes", "/notes"), p("Quiz"), p("MCQ"), p("Practice Test"), p("Revision"), p("Flashcards"), p("Homework Help"), p("Study Plan"), p("Exam Preparation"), n("Mistake Analysis", "/tracker")]},
+  { label: "Coding & Development", icon: Code2, items: [{ label: "Code", action: { type: "toggle", key: "code" } }, p("Debug Code"), p("Explain Code"), p("Refactor Code"), n("Generate Project", "/coder?builder=project"), n("Generate Website", "/coder?builder=website"), n("Generate App", "/coder?builder=app"), p("API Design"), p("Database Design"), p("Security Review"), p("Performance Review"), p("Testing"), p("Documentation")]},
+  { label: "Study Tools", icon: Sparkles, featured: true, items: [p("Explain Topic"), p("Summary"), n("Notes", "/notes?view=all"), p("Quiz"), p("MCQ"), p("Practice Test"), p("Revision"), p("Flashcards"), p("Homework Help"), p("Study Plan"), p("Exam Preparation"), n("Mistake Analysis", "/tracker")]},
   { label: "Writing Tools", icon: FileText, items: [p("Write"), p("Rewrite"), p("Summarize"), p("Expand"), p("Shorten"), p("Grammar Check"), p("Spelling Check"), p("Formal Writing"), p("Creative Writing"), n("Application/Letter", "/application-writer"), p("Essay"), p("Report")]},
   { label: "Language Tools", icon: Languages, items: [p("Translate"), p("Detect Language"), p("Grammar"), p("Pronunciation"), p("Vocabulary"), p("Learn English"), n("Learn Languages", "/language-learning"), p("Sentence Practice"), p("Conversation Practice")]},
-  { label: "Voice & Audio", icon: Mic2, items: [{ label: "Voice Chat", action: { type: "toggle", key: "voice" } }, { label: "Voice Input", action: { type: "toggle", key: "voice" } }, t("Speaker Mode"), t("Read Aloud"), t("Voice Language"), t("Voice Speed"), t("Voice Settings"), t("Conversation Mode")]},
+  { label: "Voice & Audio", icon: Mic2, items: [{ label: "Voice Chat", action: { type: "toggle", key: "voice" } }, { label: "Voice Input", action: { type: "toggle", key: "voice" } }, n("Speaker Mode", "/chat?action=read-aloud"), n("Read Aloud", "/chat?action=read-aloud"), t("Voice Language"), t("Voice Speed"), t("Voice Settings"), t("Conversation Mode")]},
   { label: "Camera & Vision", icon: Image, items: [{ label: "Camera", action: { type: "upload", kind: "camera" } }, { label: "Gallery", action: { type: "upload", kind: "image" } }, { label: "Screenshot", action: { type: "upload", kind: "image" } }, p("Image Understanding"), p("OCR"), p("Read Text"), p("Translate Image"), p("Solve from Image"), p("Explain Image")]},
   { label: "Screen Assistant", icon: Zap, items: [t("Screen Assistance"), t("Explain Screen"), t("Read Screen"), t("Translate Screen"), t("Analyze UI"), t("Analyze Code"), t("Analyze Chart"), t("Analyze PDF"), t("Navigation Guidance")]},
   { label: "Data & Analysis", icon: Archive, items: [p("Data Analysis"), p("Spreadsheet Analysis"), p("Create Table"), p("Create Chart"), p("Analyze Chart"), p("Statistics"), p("Calculator"), p("Compare Data"), p("Generate Report")]},
   { label: "Quick AI Tools", icon: Wrench, items: [p("Calculator"), p("Converter"), p("Translator"), p("Summarizer"), p("Grammar"), p("Text Formatter"), p("JSON Formatter"), p("Code Formatter"), p("Date/Time Tools"), p("Unit Converter")]},
   { label: "AI Agents", icon: Bot, items: [p("Personal Assistant"), p("Research Agent"), p("Coding Agent"), p("Study Agent"), p("Writing Agent"), p("Data Agent"), p("Project Agent"), p("Multi-Agent Mode"), p("Custom Agent")]},
   { label: "Automation", icon: Zap, items: [p("Create Task"), p("Create Reminder"), p("Schedule Task"), p("Recurring Task"), p("Workflow"), p("Auto Research"), p("Auto Summary"), p("Follow-up Task"), p("Notification Task")]},
-  { label: "Productivity", icon: CalendarDays, items: [p("Calendar"), p("Tasks"), p("Reminders"), n("Notes", "/notes"), p("Goals"), p("Daily Plan"), p("Weekly Plan"), p("Focus Mode"), p("Productivity Report")]},
-  { label: "Current Chat", icon: MessageSquare, items: [p("Rename"), t("Pin"), n("Save", "/notes"), t("Favorite"), { label: "Share", action: { type: "share" } }, { label: "Download", action: { type: "download" } }, { label: "Export", action: { type: "download" } }, p("Archive"), p("Duplicate"), { label: "Delete", action: { type: "new-chat" } }]},
-  { label: "Saved Items", icon: Pin, items: [n("Saved Chats", "/notes"), n("Saved Messages", "/notes"), n("Saved Prompts", "/notes"), n("Saved Images", "/image-create"), t("Saved Files"), n("Saved Answers", "/notes"), n("Favorites", "/profile/favorites")]},
+  { label: "Productivity", icon: CalendarDays, items: [p("Calendar"), p("Tasks"), p("Reminders"), n("Notes", "/notes?view=all"), p("Goals"), p("Daily Plan"), p("Weekly Plan"), p("Focus Mode"), p("Productivity Report")]},
+  { label: "Current Chat", icon: MessageSquare, items: [{ label: "Rename", action: { type: "chat-operation", operation: "rename" } }, { label: "Pin", action: { type: "chat-operation", operation: "pin" } }, { label: "Save", action: { type: "chat-operation", operation: "save" } }, { label: "Favorite", action: { type: "chat-operation", operation: "favorite" } }, { label: "Share", action: { type: "share" } }, { label: "Download", action: { type: "download" } }, { label: "Export", action: { type: "download" } }, { label: "Archive", action: { type: "chat-operation", operation: "archive" } }, { label: "Duplicate", action: { type: "chat-operation", operation: "duplicate" } }, { label: "Delete", action: { type: "chat-operation", operation: "delete" } }]},
+  { label: "Saved Items", icon: Pin, items: [n("Saved Chats", "/chat-history?view=saved"), n("Saved Messages", "/notes?view=saved-messages"), n("Saved Prompts", "/notes?view=saved-prompts"), t("Saved Images"), t("Saved Files"), n("Saved Answers", "/profile/saved"), n("Favorites", "/profile/favorites")]},
   { label: "Export & Share", icon: Share2, items: [{ label: "Copy Chat", action: { type: "copy" } }, { label: "Download Chat", action: { type: "download" } }, { label: "Export PDF", action: { type: "download" } }, { label: "Export Text", action: { type: "download" } }, { label: "Export Document", action: { type: "download" } }, { label: "Share Chat", action: { type: "share" } }, { label: "Share Answer", action: { type: "share" } }, { label: "Share Image", action: { type: "share" } }]},
-  { label: "Prompt Tools", icon: Wand2, items: [p("Prompt Library"), n("Saved Prompts", "/notes"), p("Prompt Templates"), p("Improve Prompt"), p("Shorten Prompt"), p("Expand Prompt"), p("Translate Prompt"), p("Create Prompt")]},
-  { label: "Notifications", icon: Bell, items: [t("All Notifications"), t("Unread"), t("AI Updates"), t("Study Reminders"), t("System Notifications"), t("Admin Notifications")]},
+  { label: "Prompt Tools", icon: Wand2, items: [p("Prompt Library"), n("Saved Prompts", "/notes?view=saved-prompts"), p("Prompt Templates"), p("Improve Prompt"), p("Shorten Prompt"), p("Expand Prompt"), p("Translate Prompt"), p("Create Prompt")]},
+  { label: "Notifications", icon: Bell, items: [n("All Notifications", "/notifications?filter=all"), n("Unread", "/notifications?filter=unread"), n("AI Updates", "/notifications?filter=ai"), n("Study Reminders", "/notifications?filter=study"), n("System Notifications", "/notifications?filter=system"), n("Admin Notifications", "/notifications?filter=admin")]},
   { label: "Chat Appearance", icon: Palette, items: [{ label: "Light Mode", action: { type: "theme", value: "light" } }, { label: "Dark Mode", action: { type: "theme", value: "dark" } }, { label: "Auto Theme", action: { type: "theme", value: "auto" } }, t("Message Style"), t("Font Size"), n("Chat Background", "/profile/ui-change"), t("Animation"), t("Bubble Style"), t("Ask Bar Style")]},
-  { label: "Response Settings", icon: Settings, items: [t("Response Language"), p("Response Length"), t("Reading Voice"), t("Read Aloud"), t("Streaming Effect"), t("Auto Speak"), t("Speaker Settings")]},
-  { label: "Privacy & Security", icon: LockKeyhole, items: [n("Privacy", "/profile/privacy"), n("Chat Privacy", "/profile/privacy"), n("File Privacy", "/profile/privacy"), n("Data Controls", "/profile/privacy"), t("Active Sessions"), t("Login Security"), t("Permission Settings"), t("Account Security")]},
+  { label: "Response Settings", icon: Settings, items: [t("Response Language"), p("Response Length"), t("Reading Voice"), n("Read Aloud", "/chat?action=read-aloud"), t("Streaming Effect"), t("Auto Speak"), t("Speaker Settings")]},
+  { label: "Privacy & Security", icon: LockKeyhole, items: [n("Privacy", "/profile/privacy?view=privacy"), n("Chat Privacy", "/profile/privacy?view=chat"), n("File Privacy", "/profile/privacy?view=files"), n("Data Controls", "/profile/privacy?view=data"), n("Active Sessions", "/profile/privacy?view=sessions"), n("Login Security", "/profile/privacy?view=login"), n("Permission Settings", "/profile/privacy?view=permissions"), n("Account Security", "/profile/privacy?view=account")]},
   { label: "Memory", icon: Brain, items: [t("Saved Preferences"), t("Conversation Context"), t("Saved Information"), t("Memory Settings"), p("Temporary Chat")]},
-  { label: "Premium", icon: Sparkles, items: [n("Premium Models", "/profile/ai-models"), n("Premium Tools", "/subscription"), n("Image Generation", "/image-create"), p("Deep Research"), t("Usage"), n("Subscription", "/subscription"), n("Plans", "/subscription")]},
+  { label: "Premium", icon: Sparkles, items: [n("Premium Models", "/profile/ai-models?view=premium"), n("Premium Tools", "/subscription"), n("Image Generation", "/image-create"), p("Deep Research"), t("Usage"), n("Subscription", "/subscription"), n("Plans", "/subscription")]},
   { label: "Usage & Activity", icon: Archive, items: [t("AI Usage"), t("Message Count"), t("Image Count"), t("Research Count"), t("File Usage"), t("Daily Activity"), t("Monthly Activity")]},
-  { label: "Experimental Features", icon: FlaskConical, items: [t("Beta Features"), t("New AI Tools"), n("Experimental Models", "/profile/ai-models"), t("Early Access"), n("Feature Labs", "/features")]},
-  { label: "Help & Support", icon: CircleHelp, items: [n("Help Center", "/profile/faq"), n("How to Use", "/profile/faq"), n("AI Guide", "/profile/faq"), n("Troubleshooting", "/profile/faq"), n("Report Problem", "/profile/contact"), n("Feedback", "/profile/contact"), n("Contact Support", "/profile/contact")]},
-  { label: "About", icon: CircleHelp, items: [t("About SSC Master AI"), n("Features", "/features"), t("Version"), t("What's New"), n("Terms", "/profile/terms"), n("Privacy Policy", "/profile/privacy"), t("Credits")]},
-  { label: "Account", icon: User, items: [n("Profile", "/profile"), n("Account Settings", "/profile"), n("Language", "/profile/language"), n("Subscription", "/subscription"), n("Security", "/profile/privacy"), { label: "Logout", action: { type: "logout" } }]},
+  { label: "Experimental Features", icon: FlaskConical, items: [t("Beta Features"), t("New AI Tools"), n("Experimental Models", "/profile/ai-models?view=experimental"), t("Early Access"), n("Feature Labs", "/features")]},
+  { label: "Help & Support", icon: CircleHelp, items: [n("Help Center", "/profile/faq?view=help"), n("How to Use", "/profile/faq?view=how-to"), n("AI Guide", "/profile/faq?view=ai-guide"), n("Troubleshooting", "/profile/faq?view=troubleshooting"), n("Report Problem", "/profile/contact?view=report"), n("Feedback", "/profile/contact?view=feedback"), n("Contact Support", "/profile/contact?view=support")]},
+  { label: "About", icon: CircleHelp, items: [n("About SSC Master AI", "/profile/about"), n("Features", "/features"), n("Version", "/profile/about?view=version"), n("What's New", "/profile/about?view=whats-new"), n("Terms", "/profile/terms"), n("Privacy Policy", "/profile/privacy?view=policy"), n("Credits", "/profile/about?view=credits")]},
+  { label: "Account", icon: User, items: [n("Profile", "/profile"), n("Account Settings", "/profile?view=settings"), n("Language", "/profile/language"), n("Subscription", "/subscription"), n("Security", "/profile/privacy?view=account"), { label: "Logout", action: { type: "logout" } }]},
 ];
 
-export default function ChatCommandMenu({ open, onOpenChange, onAction }: {
+export const CHAT_COMMAND_SHORTCUTS: MenuItem[] = [
+  n("Settings", "/profile?view=settings"),
+  n("Profile", "/profile"),
+  n("Premium", "/subscription"),
+  n("Help & Support", "/profile/faq?view=help"),
+];
+
+const slugify = (value: string) => value.toLowerCase().normalize("NFD")
+  .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "option";
+
+export const getChatCommandGroupId = (index: number) => `g${index + 1}-${slugify(CHAT_COMMAND_GROUPS[index]?.label || "group")}`;
+export const getChatCommandItemId = (index: number, item: MenuItem) => `i${index + 1}-${slugify(item.label)}`;
+
+const appendQuery = (path: string, values: Record<string, string>) => {
+  const [pathname, rawSearch = ""] = path.split("?");
+  const params = new URLSearchParams(rawSearch);
+  Object.entries(values).forEach(([key, value]) => params.set(key, value));
+  const query = params.toString();
+  return query ? `${pathname}?${query}` : pathname;
+};
+
+export type ChatCommandDestination = {
+  id: string;
+  groupId: string;
+  itemId: string;
+  groupLabel: string;
+  item: MenuItem;
+  route: string;
+  groupIndex: number;
+  itemIndex: number;
+  shortcut: boolean;
+};
+
+export const CHAT_COMMAND_DESTINATIONS: ChatCommandDestination[] = [
+  ...CHAT_COMMAND_GROUPS.flatMap((group, groupIndex) => group.items.map((item, itemIndex) => {
+    const groupId = getChatCommandGroupId(groupIndex);
+    const itemId = getChatCommandItemId(itemIndex, item);
+    const id = `${groupId}/${itemId}`;
+    const route = item.action.type === "navigate" ? item.action.path : `/chat/commands/item/${groupId}/${itemId}`;
+    return { id, groupId, itemId, groupLabel: group.label, item, route, groupIndex, itemIndex, shortcut: false };
+  })),
+  ...CHAT_COMMAND_SHORTCUTS.map((item, itemIndex) => {
+    const itemId = getChatCommandItemId(itemIndex, item);
+    const id = `shortcuts/${itemId}`;
+    return { id, groupId: "shortcuts", itemId, groupLabel: "Quick shortcuts", item, route: item.action.type === "navigate" ? item.action.path : `/chat/commands/item/shortcuts/${itemId}`, groupIndex: -1, itemIndex, shortcut: true };
+  }),
+];
+
+export const getChatCommandDestination = (groupId: string, itemId: string) =>
+  CHAT_COMMAND_DESTINATIONS.find((entry) => entry.groupId === groupId && entry.itemId === itemId);
+
+export const getChatCommandCategory = (groupId: string) => {
+  const groupIndex = CHAT_COMMAND_GROUPS.findIndex((_, index) => getChatCommandGroupId(index) === groupId);
+  const group = CHAT_COMMAND_GROUPS[groupIndex];
+  return group && groupIndex >= 0 ? { group, groupIndex } : undefined;
+};
+
+export const getChatCommandCategoryPath = (groupIndex: number, sessionId?: string) => {
+  const path = `/chat/commands/category/${getChatCommandGroupId(groupIndex)}`;
+  return sessionId ? appendQuery(path, { session: sessionId }) : path;
+};
+
+export const getChatCommandDestinationPath = (entry: ChatCommandDestination, sessionId?: string) =>
+  appendQuery(entry.route, { menuEntry: entry.id, ...(sessionId ? { session: sessionId } : {}) });
+
+export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionId }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAction: (action: ChatCommandAction) => void;
+  sessionId?: string;
 }) {
   const [expanded, setExpanded] = useState<string | null>("New Chat");
   const [showAll, setShowAll] = useState(false);
-  const visibleGroups = useMemo(() => showAll ? GROUPS : GROUPS.filter((group) => group.featured), [showAll]);
+  const visibleGroups = useMemo(() => showAll ? CHAT_COMMAND_GROUPS : CHAT_COMMAND_GROUPS.filter((group) => group.featured), [showAll]);
 
-  const choose = (action: ChatCommandAction) => {
-    onAction(action);
+  const choose = (path: string) => {
+    onAction({ type: "navigate", path });
     onOpenChange(false);
   };
 
@@ -101,23 +168,32 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction }: {
         <ScrollArea className="h-[calc(100vh-72px)]">
           <div className="p-3 space-y-1.5">
             {visibleGroups.map((group) => {
+              const groupIndex = CHAT_COMMAND_GROUPS.indexOf(group);
               const active = expanded === group.label;
               const Icon = group.icon;
               return (
                 <div key={group.label} className="border border-border rounded-md overflow-hidden bg-card">
-                  <Button variant="ghost" onClick={() => setExpanded(active ? null : group.label)} className="w-full h-11 justify-start rounded-none px-3 hover:bg-muted">
-                    <Icon className="text-primary" />
-                    <span className="flex-1 text-left text-xs font-semibold">{group.label}</span>
-                    <ChevronDown className={`text-muted-foreground transition-transform ${active ? "rotate-180" : ""}`} />
-                  </Button>
+                  <div className="flex items-center">
+                    <Button variant="ghost" onClick={() => setExpanded(active ? null : group.label)} className="flex-1 h-11 justify-start rounded-none px-3 hover:bg-muted">
+                      <Icon className="text-primary" />
+                      <span className="flex-1 text-left text-xs font-semibold">{group.label}</span>
+                      <ChevronDown className={`text-muted-foreground transition-transform ${active ? "rotate-180" : ""}`} />
+                    </Button>
+                    <Button variant="ghost" size="icon" title={`Open ${group.label}`} aria-label={`Open ${group.label} category`} onClick={() => choose(getChatCommandCategoryPath(groupIndex, sessionId))} className="h-9 w-9 mr-1">
+                      <ArrowRight className="w-4 h-4 text-primary" />
+                    </Button>
+                  </div>
                   <div className={`grid transition-[grid-template-rows] duration-200 ${active ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
                     <div className="overflow-hidden">
                       <div className="border-t border-border bg-muted/30 p-1.5 grid grid-cols-2 gap-1">
-                        {group.items.map((item) => (
-                          <Button key={item.label} variant="ghost" onClick={() => choose(item.action)} className="h-auto min-h-9 justify-start whitespace-normal text-left text-[11px] leading-snug px-2 py-2 rounded-md">
-                            {item.label}
-                          </Button>
-                        ))}
+                        {group.items.map((item, itemIndex) => {
+                          const entry = CHAT_COMMAND_DESTINATIONS.find((destination) => destination.groupIndex === groupIndex && destination.itemIndex === itemIndex);
+                          return (
+                            <Button key={entry?.id || item.label} variant="ghost" onClick={() => entry && choose(getChatCommandDestinationPath(entry, sessionId))} className="h-auto min-h-9 justify-start whitespace-normal text-left text-[11px] leading-snug px-2 py-2 rounded-md">
+                              {item.label}
+                            </Button>
+                          );
+                        })}
                       </div>
                     </div>
                   </div>
@@ -131,9 +207,14 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction }: {
             </Button>
 
             <div className="grid grid-cols-2 gap-2 pt-2">
-              {[n("Settings", "/profile"), n("Profile", "/profile"), n("Premium", "/subscription"), n("Help & Support", "/profile/faq")].map((item) => (
-                <Button key={item.label} variant="secondary" onClick={() => choose(item.action)} className="text-[11px]">{item.label}</Button>
-              ))}
+              {CHAT_COMMAND_SHORTCUTS.map((item, itemIndex) => {
+                const entry = CHAT_COMMAND_DESTINATIONS.find((destination) => destination.shortcut && destination.itemIndex === itemIndex);
+                return (
+                  <Button key={entry?.id || item.label} variant="secondary" onClick={() => entry && choose(getChatCommandDestinationPath(entry, sessionId))} className="text-[11px]">
+                    {item.label}
+                  </Button>
+                );
+              })}
             </div>
           </div>
         </ScrollArea>
