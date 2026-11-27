@@ -28,6 +28,7 @@ const SubscriptionPage = () => {
   const { refreshPremium } = useTrial();
 
   const [subscription, setSubscription] = useState<any>(null);
+  const [pendingSubscription, setPendingSubscription] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [purchasing, setPurchasing] = useState(false);
   const [planType, setPlanType] = useState<PlanType>("yearly");
@@ -46,12 +47,17 @@ const SubscriptionPage = () => {
 
   const fetchSubscription = async () => {
     if (!user) return;
-    const { data } = await supabase
-      .from("subscriptions").select("*")
-      .eq("user_id", user.id).eq("status", "active")
-      .gte("expires_at", new Date().toISOString())
-      .order("created_at", { ascending: false }).limit(1).maybeSingle();
-    setSubscription(data);
+    const [activeResult, pendingResult] = await Promise.all([
+      supabase.from("subscriptions").select("*")
+        .eq("user_id", user.id).eq("status", "active")
+        .gte("expires_at", new Date().toISOString())
+        .order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      supabase.from("subscriptions").select("id,plan_type,transaction_id,created_at")
+        .eq("user_id", user.id).eq("status", "pending")
+        .order("created_at", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    setSubscription(activeResult.data);
+    setPendingSubscription(pendingResult.data);
     setLoading(false);
   };
 
@@ -98,26 +104,19 @@ const SubscriptionPage = () => {
       }
     }
 
-    const expiresAt = new Date(Date.now() + plan.days * 24 * 60 * 60 * 1000).toISOString();
-    const { error } = await supabase.from("subscriptions").insert({
-      user_id: user.id,
-      plan: "premium",
-      plan_type: planType,
-      status: "active",
-      amount: plan.price,
-      payment_method: selectedMethod,
-      transaction_id: transactionId.trim(),
-      screenshot_url: screenshotUrl,
-      expires_at: expiresAt,
-    } as any);
+    const { error } = await supabase.rpc("request_premium_subscription", {
+      _plan_type: planType,
+      _payment_method: selectedMethod,
+      _transaction_id: transactionId.trim(),
+      _screenshot_url: screenshotUrl,
+    });
 
     if (error) {
       console.error("subscription insert failed:", error);
-      toast({ title: "ত্রুটি", description: error.message, variant: "destructive" });
+      toast({ title: "পেমেন্ট অনুরোধ জমা হয়নি", description: "Transaction ID আগে ব্যবহার করা হয়েছে বা তথ্য যাচাই করা যায়নি।", variant: "destructive" });
     } else {
-      toast({ title: "🎉 সফল!", description: `Premium ${plan.label} প্ল্যান অ্যাক্টিভ (৳${plan.price})` });
+      toast({ title: "পেমেন্ট অনুরোধ জমা হয়েছে", description: "Admin পেমেন্ট যাচাই করার পর Premium চালু হবে।" });
       await fetchSubscription();
-      await refreshPremium();
       setSelectedMethod(null);
       setTransactionId("");
       setScreenshot(null);
@@ -150,6 +149,20 @@ const SubscriptionPage = () => {
             <p className="text-xs text-muted-foreground mt-1">
               মেয়াদ: {new Date(subscription.expires_at).toLocaleDateString("bn-BD")}
             </p>
+          </motion.div>
+        )}
+
+        {pendingSubscription && !isActive && (
+          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+            className="rounded-lg border border-accent/30 bg-accent/10 p-4">
+            <p className="text-xs font-bold text-foreground">PAYMENT UNDER REVIEW</p>
+            <p className="mt-1 text-sm font-semibold text-foreground">
+              {PLANS[pendingSubscription.plan_type as PlanType]?.label ?? pendingSubscription.plan_type}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              Transaction ID যাচাই হলে Premium চালু হবে। যাচাই না হওয়া পর্যন্ত কোনো Premium সুবিধা সক্রিয় নয়।
+            </p>
+            <p className="mt-2 break-all text-[10px] text-muted-foreground">{pendingSubscription.transaction_id}</p>
           </motion.div>
         )}
 

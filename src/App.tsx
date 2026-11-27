@@ -53,6 +53,8 @@ import AdminCategoryPage from "./pages/admin/AdminCategoryPage";
 import AdminOptionPage from "./pages/admin/AdminOptionPage";
 import AdminAiChatPage from "./pages/admin/AdminAiChatPage";
 import AdminProfilePage from "./pages/admin/AdminProfilePage";
+import AdminUsersPage from "./pages/admin/AdminUsersPage";
+import AdminPaymentsPage from "./pages/admin/AdminPaymentsPage";
 import { AdminProvider, useAdmin } from "@/contexts/AdminContext";
 
 import FloatingAiBubble from "./components/FloatingAiBubble";
@@ -87,6 +89,8 @@ const AppRoutes = () => {
         <Route path="/admin/c/:key/:idx" element={<AdminOptionPage />} />
         <Route path="/admin/chat" element={<AdminAiChatPage />} />
         <Route path="/admin/profile" element={<AdminProfilePage />} />
+        <Route path="/admin/users" element={<AdminUsersPage />} />
+        <Route path="/admin/payments" element={<AdminPaymentsPage />} />
         <Route path="*" element={<AdminHomePage />} />
       </Routes>
     );

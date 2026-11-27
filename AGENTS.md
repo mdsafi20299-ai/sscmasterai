@@ -7,3 +7,6 @@
 - Keep private account fields in owner-scoped `public.profiles`, created by Auth lifecycle triggers; keep roles in server-validated `public.user_roles` so client state cannot grant privileges.
 - Keep the student question solver in its own page and authenticated Edge Function so image handling and AI requests stay out of general chat and client code.
 - Derive AI Chat category, option, and shortcut destinations from the `ChatCommandMenu` catalogue so navigation cannot drift; reuse shared UI primitives while keeping each destination's behavior task-specific.
+- Keep the chat credit summary separate from the command catalogue so balance presentation stays independent of menu definitions.
+- Enforce chat credits, request deduplication, and subscription approval through server-side database procedures; only authenticated server functions may consume credits or activate paid access.
+- Serve Admin user and payment data only through procedures that verify the server-stored Super Admin role; never return passwords or password hashes.

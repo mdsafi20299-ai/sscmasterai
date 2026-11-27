@@ -15,6 +15,20 @@
       "when": 1795789488693,
       "tag": "0001_tighten_private_profile_and_role_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795793321425,
+      "tag": "0002_secure_chat_credits_and_premium_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795793419488,
+      "tag": "0003_prevent_duplicate_premium_transactions",
+      "breakpoints": true
     }
   ]
 }

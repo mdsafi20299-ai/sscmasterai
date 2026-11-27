@@ -16,6 +16,13 @@ import { Menu as MenuIcon, ChevronDown, History as HistoryIcon } from "lucide-re
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
+import { supabase } from "@/integrations/supabase/client";
+import { parseChatCreditHeader, parseChatCreditStatus, type ChatCreditStatus } from "@/lib/chatCredits";
+import { parseAssistantStream } from "@/lib/chatResponse";
 import ChatCommandMenu, { type ChatCommandAction } from "@/components/ChatCommandMenu";
 import { takePendingChatUpload } from "@/lib/chatUploadTransfer";
 import { getChat, upsertChat } from "@/lib/chatHistory";
@@ -23,7 +30,7 @@ import { getChat, upsertChat } from "@/lib/chatHistory";
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 
-type Message = { role: "user" | "assistant"; content: string; image?: string; version?: number; reviewLabel?: string };
+type Message = { role: "user" | "assistant"; content: string; image?: string; version?: number; reviewLabel?: string; followUps?: string[] };
 
 
 // Strip markdown for TTS
@@ -168,13 +175,37 @@ const ChatPage = () => {
   const [askMenu, setAskMenu] = useState(false);
   const [modelOpen, setModelOpen] = useState(false);
   const [headerMenu, setHeaderMenu] = useState(false);
+  const [creditStatus, setCreditStatus] = useState<ChatCreditStatus | null>(null);
+  const [creditLoading, setCreditLoading] = useState(false);
   const [aiModel, setAiModel] = useState(() => getActiveModel());
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, session } = useAuth();
   const [webSearch, setWebSearch] = useState(false);
   const [codeMode, setCodeMode] = useState(mode === "coder");
   const [thinkingMode, setThinkingMode] = useState(false);
   const shouldAutoScrollRef = useRef(true);
+  const submittingRef = useRef(false);
+
+  const refreshCreditStatus = useCallback(async () => {
+    if (!user || !session?.access_token) {
+      setCreditStatus(null);
+      setCreditLoading(false);
+      return;
+    }
+    setCreditLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("chat", { body: { action: "credit-status" } });
+      setCreditStatus(error ? null : parseChatCreditStatus(data));
+    } catch {
+      setCreditStatus(null);
+    } finally {
+      setCreditLoading(false);
+    }
+  }, [session?.access_token, user]);
+
+  useEffect(() => {
+    if (headerMenu) void refreshCreditStatus();
+  }, [headerMenu, refreshCreditStatus]);
 
   useEffect(() => { voiceModeRef.current = voiceMode; }, [voiceMode]);
 
@@ -427,15 +458,19 @@ const ChatPage = () => {
 
   const sendMessage = async (text: string, imageData?: string) => {
     const img = imageData ?? pendingImage;
-    if ((!text.trim() && !img) || isLoading) return;
-    const prefix = [
-      webSearch ? "[Web Search Mode: সর্বশেষ তথ্য ও রেফারেন্স লিংকসহ উত্তর দাও]" : "",
-      codeMode ? "[Code Mode: সম্পূর্ণ রানেবল কোড + বাংলা ব্যাখ্যা দাও]" : "",
-      thinkingMode ? "[Thinking Mode: উত্তর দেওয়ার আগে প্রশ্নটি গভীরভাবে বিশ্লেষণ করো, কিন্তু কেবল পরিষ্কার চূড়ান্ত উত্তর দেখাও]" : "",
-    ].filter(Boolean).join(" ");
+    if ((!text.trim() && !img) || submittingRef.current) return;
+    if (!user || !session?.access_token) {
+      setInput(text);
+      toast({ title: "লগইন করো", description: "দৈনিক ক্রেডিট নিরাপদে গণনার জন্য অ্যাকাউন্ট দরকার।", variant: "destructive" });
+      return;
+    }
+
+    submittingRef.current = true;
+    const messageText = text.trim();
+    const requestId = crypto.randomUUID();
     const userMsg: Message = {
       role: "user",
-      content: (prefix ? prefix + "\n" : "") + (text.trim() || "এই প্রশ্নটা সলভ করে দাও 📷"),
+      content: messageText || (img ? "এই প্রশ্নটা সলভ করে দাও 📷" : ""),
       image: img || undefined,
     };
     const newMessages = [...messages, userMsg];
@@ -445,36 +480,71 @@ const ChatPage = () => {
     setPendingImage(null);
     setIsLoading(true);
 
-    // Build payload — if image, use multimodal content
-    const payloadMessages = newMessages.map(m => {
-      if (m.image) {
-        return {
-          role: m.role,
-          content: [
-            { type: "text", text: m.content },
-            { type: "image_url", image_url: { url: m.image } },
-          ],
-        };
+    const payloadMessages = newMessages.map((message) => message.image
+      ? {
+        role: message.role,
+        content: [
+          { type: "text", text: message.content },
+          { type: "image_url", image_url: { url: message.image } },
+        ],
       }
-      return { role: m.role, content: m.content };
-    });
+      : { role: message.role, content: message.content });
 
-    let assistantContent = "";
+    let assistantRaw = "";
+    let streamFailure = "";
     try {
-      const resp = await fetch(CHAT_URL, {
+      const response = await fetch(CHAT_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ messages: payloadMessages, mode, aiModel: aiModel.id }),
+        body: JSON.stringify({
+          messages: payloadMessages,
+          message: messageText,
+          requestId,
+          mode,
+          aiModel: aiModel.id,
+          modes: { webSearch, codeMode, thinkingMode },
+        }),
       });
 
-      if (resp.status === 429) { toast({ title: "Rate limit", description: "একটু পরে চেষ্টা করো", variant: "destructive" }); throw new Error("rate"); }
-      if (resp.status === 402) { toast({ title: "ক্রেডিট শেষ", description: "Premium কিনো", variant: "destructive" }); throw new Error("pay"); }
-      if (!resp.ok || !resp.body) throw new Error("Failed");
+      const responseStatus = parseChatCreditHeader(response.headers);
+      if (responseStatus) setCreditStatus(responseStatus);
 
-      const reader = resp.body.getReader();
+      if (response.status === 401) {
+        setMessages(messages);
+        setInput(text);
+        setPendingImage(img || null);
+        toast({ title: "আবার লগইন করো", description: "তোমার সেশন যাচাই করা যায়নি।", variant: "destructive" });
+        return;
+      }
+
+      if (response.status === 402) {
+        const body: unknown = await response.json().catch(() => null);
+        const updatedStatus = parseChatCreditStatus(body);
+        if (updatedStatus) setCreditStatus(updatedStatus);
+        const errorCode = typeof body === "object" && body !== null && "error" in body
+          ? String((body as Record<string, unknown>).error)
+          : "";
+        if (errorCode === "insufficient_credits") {
+          setMessages(messages);
+          setInput(text);
+          setPendingImage(img || null);
+          toast({ title: "আজকের Free credits শেষ", description: `বাকি: ${updatedStatus?.remaining ?? 0}/50. Premium পরিকল্পনা দেখে নিতে পারো।`, variant: "destructive" });
+          return;
+        }
+        throw new Error(errorCode || "ai_payment_required");
+      }
+
+      if (response.status === 409) {
+        toast({ title: "এই অনুরোধটি আগে গ্রহণ করা হয়েছে", description: "একই অনুরোধ দ্বিতীয়বার পাঠানো হয়নি।", variant: "destructive" });
+        return;
+      }
+      if (response.status === 429) throw new Error("rate_limited");
+      if (!response.ok || !response.body) throw new Error("ai_unavailable");
+
+      const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let textBuffer = "";
 
@@ -482,42 +552,85 @@ const ChatPage = () => {
         const { done, value } = await reader.read();
         if (done) break;
         textBuffer += decoder.decode(value, { stream: true });
-        let nl: number;
-        while ((nl = textBuffer.indexOf("\n")) !== -1) {
-          let line = textBuffer.slice(0, nl);
-          textBuffer = textBuffer.slice(nl + 1);
+        let newlineIndex: number;
+        while ((newlineIndex = textBuffer.indexOf("\n")) !== -1) {
+          let line = textBuffer.slice(0, newlineIndex);
+          textBuffer = textBuffer.slice(newlineIndex + 1);
           if (line.endsWith("\r")) line = line.slice(0, -1);
           if (!line.startsWith("data: ")) continue;
-          const j = line.slice(6).trim();
-          if (j === "[DONE]") break;
+          const data = line.slice(6).trim();
+          if (data === "[DONE]") break;
           try {
-            const p = JSON.parse(j);
-            const c = p.choices?.[0]?.delta?.content;
-            if (c) {
-              assistantContent += c;
-              setMessages(prev => {
-                const last = prev[prev.length - 1];
-                if (last?.role === "assistant") {
-                  return prev.map((m, i) => i === prev.length - 1 ? { ...m, content: assistantContent } : m);
-                }
-                const rv = pendingReviewRef.current;
-                pendingReviewRef.current = null;
-                return [...prev, { role: "assistant", content: assistantContent, version: rv?.version, reviewLabel: rv?.label }];
-
-              });
+            const parsedEvent: unknown = JSON.parse(data);
+            if (typeof parsedEvent !== "object" || parsedEvent === null) continue;
+            const event = parsedEvent as Record<string, unknown>;
+            if (event.error || event.type === "error" || event.type === "response.failed") {
+              streamFailure = "ai_unavailable";
+              continue;
             }
-          } catch {}
+            const choices = event.choices;
+            const firstChoice = Array.isArray(choices) ? choices[0] : null;
+            const delta = typeof firstChoice === "object" && firstChoice !== null && "delta" in firstChoice
+              ? (firstChoice as Record<string, unknown>).delta
+              : null;
+            const content = typeof delta === "object" && delta !== null && "content" in delta
+              ? (delta as Record<string, unknown>).content
+              : null;
+            if (typeof content !== "string" || !content) continue;
+
+            assistantRaw += content;
+            const parsedResponse = parseAssistantStream(assistantRaw);
+            setMessages((previous) => {
+              const last = previous[previous.length - 1];
+              if (last?.role === "assistant") {
+                return previous.map((message, index) => index === previous.length - 1
+                  ? { ...message, content: parsedResponse.content, followUps: parsedResponse.followUps }
+                  : message);
+              }
+              const review = pendingReviewRef.current;
+              pendingReviewRef.current = null;
+              return [...previous, {
+                role: "assistant",
+                content: parsedResponse.content,
+                followUps: parsedResponse.followUps,
+                version: review?.version,
+                reviewLabel: review?.label,
+              }];
+            });
+          } catch {
+            streamFailure = "ai_unavailable";
+          }
         }
       }
-    } catch (err) {
-      console.error(err);
-      setMessages(prev => [...prev, { role: "assistant", content: "দুঃখিত, কিছু সমস্যা হয়েছে। আবার চেষ্টা করো। 😔" }]);
+
+      if (assistantRaw) {
+        const parsedResponse = parseAssistantStream(assistantRaw);
+        setMessages((previous) => previous.map((message, index) =>
+          index === previous.length - 1 && message.role === "assistant"
+            ? { ...message, content: parsedResponse.content, followUps: parsedResponse.followUps }
+            : message));
+      }
+      if (streamFailure) {
+        toast({ title: "উত্তরটি সম্পূর্ণ হয়নি", description: assistantRaw ? "আংশিক উত্তর রাখা হয়েছে; স্বয়ংক্রিয়ভাবে আবার পাঠানো হয়নি।" : "AI পরিষেবাটি এখন উত্তর দিতে পারেনি।", variant: "destructive" });
+        if (!assistantRaw) setMessages((previous) => [...previous, { role: "assistant", content: "দুঃখিত, এখন উত্তর তৈরি করা যায়নি। ক্রেডিটের অবস্থা দেখে পরে নিজে আবার চেষ্টা করো।" }]);
+      } else if (!assistantRaw) {
+        setMessages((previous) => [...previous, { role: "assistant", content: "এবার কোনো উত্তর পাওয়া যায়নি। পরে আবার চেষ্টা করো।" }]);
+      }
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "ai_unavailable";
+      if (reason === "rate_limited") toast({ title: "অনুরোধের সীমা পূর্ণ", description: "কিছুক্ষণ পর নিজে আবার চেষ্টা করো।", variant: "destructive" });
+      else if (reason === "workspace_credits_exhausted" || reason === "ai_payment_required") toast({ title: "AI পরিষেবার ক্রেডিট শেষ", description: "এটি দৈনিক SSC Master AI অক্ষর-ক্রেডিট নয়।", variant: "destructive" });
+      else toast({ title: "AI উত্তর সম্পূর্ণ হয়নি", description: assistantRaw ? "আংশিক উত্তর রাখা হয়েছে; স্বয়ংক্রিয়ভাবে আবার পাঠানো হয়নি।" : "ক্রেডিটের অবস্থা দেখে পরে নিজে আবার চেষ্টা করো।", variant: "destructive" });
+      if (!assistantRaw) setMessages((previous) => [...previous, { role: "assistant", content: "দুঃখিত, এখন উত্তর তৈরি করা যায়নি।" }]);
+    } finally {
+      setIsLoading(false);
+      submittingRef.current = false;
     }
-    setIsLoading(false);
-    // Voice mode: speak the answer, then auto-listen again
-    if (voiceModeRef.current && assistantContent && assistantContent !== lastSpokenRef.current) {
-      lastSpokenRef.current = assistantContent;
-      speak(assistantContent, () => {
+
+    const spokenAnswer = parseAssistantStream(assistantRaw).content;
+    if (voiceModeRef.current && spokenAnswer && spokenAnswer !== lastSpokenRef.current) {
+      lastSpokenRef.current = spokenAnswer;
+      speak(spokenAnswer, () => {
         if (voiceModeRef.current) setTimeout(() => startVoice(true), 250);
       });
     }
@@ -548,12 +661,19 @@ const ChatPage = () => {
         </div>
       </div>
 
-      <ChatCommandMenu open={headerMenu} onOpenChange={setHeaderMenu} onAction={handleCommand} sessionId={sessionId} />
+      <ChatCommandMenu
+        open={headerMenu}
+        onOpenChange={setHeaderMenu}
+        onAction={handleCommand}
+        sessionId={sessionId}
+        creditStatus={creditStatus}
+        creditLoading={creditLoading}
+      />
 
       <div ref={scrollRef} onScroll={(event) => {
         const element = event.currentTarget;
         shouldAutoScrollRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 140;
-      }} className="flex-1 overflow-y-auto px-4 py-4 space-y-3" style={{ height: "calc(100vh - 250px)" }}>
+      }} className="flex-1 overflow-y-auto px-4 pt-4 pb-40 space-y-3" style={{ height: "calc(100vh - 250px)" }}>
         {messages.length === 0 && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
             className="flex flex-col items-center justify-center h-full text-center py-12">
@@ -588,7 +708,29 @@ const ChatPage = () => {
                         </span>
                       )}
                       <div className={`prose prose-sm dark:prose-invert max-w-none ${streaming ? "caret" : ""}`}>
-                        <ReactMarkdown>{msg.content || " "}</ReactMarkdown>
+                        <ReactMarkdown
+                          remarkPlugins={[remarkGfm, remarkMath]}
+                          rehypePlugins={[rehypeKatex]}
+                          components={{
+                            a: ({ href, children }) => (
+                              <a href={href} target="_blank" rel="noopener noreferrer" className="break-all text-primary underline underline-offset-2">
+                                {children}
+                              </a>
+                            ),
+                            img: ({ src, alt }) => src
+                              ? <img src={src} alt={alt ?? ""} loading="lazy" referrerPolicy="no-referrer" className="my-2 max-h-80 max-w-full rounded-lg object-contain" />
+                              : null,
+                            table: ({ children }) => (
+                              <div className="my-3 max-w-full overflow-x-auto">
+                                <table className="w-full border-collapse text-left">{children}</table>
+                              </div>
+                            ),
+                            th: ({ children }) => <th className="border border-border bg-muted px-2 py-1 text-left font-semibold">{children}</th>,
+                            td: ({ children }) => <td className="border border-border px-2 py-1 align-top">{children}</td>,
+                          }}
+                        >
+                          {msg.content || " "}
+                        </ReactMarkdown>
                       </div>
                       {!streaming && msg.content && (
                         <MessageActions
@@ -597,6 +739,27 @@ const ChatPage = () => {
                           onReview={reviewResult}
                           onCompare={versionRef.current > 0 ? () => setCompareOpen(true) : undefined}
                         />
+                      )}
+                      {!streaming && msg.followUps?.length === 3 && (
+                        <section aria-label="Related questions" className="mt-4 border-t border-border/70 pt-3">
+                          <p className="mb-2 text-[10px] font-bold text-muted-foreground">RELATED QUESTIONS</p>
+                          <div className="grid gap-1.5">
+                            {msg.followUps.map((question) => (
+                              <Button
+                                key={question}
+                                type="button"
+                                variant="outline"
+                                onClick={() => sendMessage(question)}
+                                className="h-auto min-h-9 justify-start whitespace-normal rounded-md px-2.5 py-2 text-left text-xs leading-relaxed"
+                              >
+                                {question}
+                              </Button>
+                            ))}
+                          </div>
+                          <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
+                            আপনি কি এগুলো জানতে চান? কোনটি জানতে চান? তাহলে হ্যাঁ বলুন।
+                          </p>
+                        </section>
                       )}
                     </>
 

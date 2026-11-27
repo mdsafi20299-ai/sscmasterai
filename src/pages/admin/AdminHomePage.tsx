@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Search, Bell, ChevronRight, Menu } from "lucide-react";
+import { Search, Bell, ChevronRight, Menu, Users, CreditCard } from "lucide-react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { ADMIN_CATEGORIES } from "@/data/adminCategories";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
 
 type Stats = Record<string, number>;
 
@@ -96,6 +97,15 @@ const AdminHomePage = () => {
               <p className="text-[9px] text-muted-foreground leading-tight">{s.label}</p>
             </div>
           ))}
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <Button type="button" variant="outline" onClick={() => navigate("/admin/users")} className="h-10 justify-start rounded-lg px-3 text-xs">
+            <Users className="h-4 w-4 text-primary" /> ব্যবহারকারী
+          </Button>
+          <Button type="button" variant="outline" onClick={() => navigate("/admin/payments")} className="h-10 justify-start rounded-lg px-3 text-xs">
+            <CreditCard className="h-4 w-4 text-primary" /> Payment review
+          </Button>
         </div>
 
         <div>

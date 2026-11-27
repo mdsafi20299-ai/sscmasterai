@@ -53,6 +53,76 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_credit_daily_usage: {
+        Row: {
+          characters_used: number
+          updated_at: string
+          usage_date: string
+          user_id: string
+        }
+        Insert: {
+          characters_used?: number
+          updated_at?: string
+          usage_date: string
+          user_id: string
+        }
+        Update: {
+          characters_used?: number
+          updated_at?: string
+          usage_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_credit_daily_usage_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      chat_credit_transactions: {
+        Row: {
+          charged_characters: number
+          created_at: string
+          id: string
+          message_characters: number
+          premium_at_send: boolean
+          request_id: string
+          usage_date: string
+          user_id: string
+        }
+        Insert: {
+          charged_characters?: number
+          created_at?: string
+          id?: string
+          message_characters: number
+          premium_at_send?: boolean
+          request_id: string
+          usage_date: string
+          user_id: string
+        }
+        Update: {
+          charged_characters?: number
+          created_at?: string
+          id?: string
+          message_characters?: number
+          premium_at_send?: boolean
+          request_id?: string
+          usage_date?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_credit_transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           body: string | null
@@ -205,6 +275,32 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_list_pending_subscriptions: {
+        Args: never
+        Returns: {
+          amount: number
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          payment_method: string
+          plan_type: string
+          screenshot_url: string
+          transaction_id: string
+        }[]
+      }
+      admin_list_user_profiles: {
+        Args: never
+        Returns: {
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          last_sign_in_at: string
+          phone: string
+          ssc_batch: string
+        }[]
+      }
       admin_list_users: {
         Args: never
         Returns: {
@@ -212,7 +308,16 @@ export type Database = {
           id: string
         }[]
       }
+      admin_review_subscription: {
+        Args: { _decision: string; _subscription_id: string }
+        Returns: boolean
+      }
       admin_stats: { Args: never; Returns: Json }
+      consume_chat_credits: {
+        Args: { _characters: number; _request_id: string; _user_id: string }
+        Returns: Json
+      }
+      get_chat_credit_status: { Args: { _user_id: string }; Returns: Json }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -221,6 +326,15 @@ export type Database = {
         Returns: boolean
       }
       is_super_admin: { Args: never; Returns: boolean }
+      request_premium_subscription: {
+        Args: {
+          _payment_method: string
+          _plan_type: string
+          _screenshot_url?: string
+          _transaction_id: string
+        }
+        Returns: string
+      }
       resolve_login_email: {
         Args: { p_batch: string; p_full_name: string }
         Returns: string
