@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import ReactMarkdown from "react-markdown";
+import SafeMarkdown from "@/components/SafeMarkdown";
 import { ArrowLeft, ImagePlus, LoaderCircle, Sparkles, X } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -168,9 +168,7 @@ const QuestionSolverPage = () => {
               <h2 className="text-sm font-bold text-foreground">ধাপে ধাপে সমাধান</h2>
             </div>
             {incomplete && <p className="mb-3 text-xs text-muted-foreground">উত্তরটি আংশিক হতে পারে। প্রয়োজনে আবার চেষ্টা করো।</p>}
-            <div className="prose prose-sm max-w-none break-words text-foreground dark:prose-invert">
-              <ReactMarkdown>{answer}</ReactMarkdown>
-            </div>
+            <SafeMarkdown className="prose prose-sm max-w-none break-words text-foreground dark:prose-invert">{answer}</SafeMarkdown>
           </section>
         )}
       </div>

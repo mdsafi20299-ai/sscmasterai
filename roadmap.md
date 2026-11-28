@@ -1,20 +1,20 @@
 # Roadmap
 
 ## SSC Master AI Platform Upgrade — Uploaded Brief
-- [ ] Complete Admin user management, account-security actions, permission tiers, and immutable audit history; never expose passwords.
-- [ ] Complete server-authoritative coin redemption and Premium trials: 500 coins for 30 minutes, 1,000 coins for 1 hour, with automatic expiry.
-- [ ] Complete live Admin dashboard, real-data management screens, and dynamic banner/ad scheduling and analytics; avoid mock actions or statistics.
-- [ ] Turn Admin AI into an allowlisted action assistant with previews, confirmation for sensitive actions, and verified outcomes.
-- [ ] Unify Profile shortcuts and account settings with existing functional screens and saved preferences.
-- [ ] Align daily AI use with 10 free messages at 10 credits each (100 credits/day), with server-side idempotent usage and Premium limits.
-- [ ] Add an Admin-configured, genuinely parallel multi-model AI workflow with independent status/results and optional synthesis; show unconfigured providers as disconnected.
-- [ ] Apply safe, consistent Markdown, code, math, and HTTP/HTTPS link rendering to AI responses.
-- [ ] Verify backend permissions, billing and privacy rules, real user flows, responsive layouts, and relevant tests for each phase.
+- [ ] Complete Admin user management and account security. Search/details, password-reset email, suspend/restore, and append-only audit logging are implemented; staff-role access awaits the user's choice, account deletion awaits the user's data-retention choice, and all-session logout is unavailable through the current Auth admin API.
+- [x] Complete server-authoritative coin redemption: 500 coins for 30 minutes and 1,000 coins for 1 hour, with expiry checks; the 500-coin redemption was verified end-to-end.
+- [ ] Complete live Admin dashboard and banner/ad scheduling and analytics. Real tables, private media, signed links, unique signed-in event counts, and a responsive 1024×1024 Home banner are implemented; Super Admin UI verification awaits the nominated account becoming registered and confirmed.
+- [x] Constrain Admin AI writes to allowlisted learning-content drafts with preview, explicit publish confirmation, server-side Super Admin validation, atomic audit entry, and read-back verification; other privileged changes stay in their dedicated Admin pages.
+- [x] Route Profile shortcuts to their existing pages, load saved preferences, and make AI recommendations user-triggered with the daily credit cost shown; active-session revocation remains unavailable.
+- [x] Align AI Chat with 10 free messages at 10 credits each (100 credits/day), server-side idempotency, Premium/lifetime access, and Dhaka reset; the real chat flow verified the balance deduction.
+- [x] Add seven Admin-configured parallel models with independent results, actual latency/outcome metrics, and optional synthesis; all seven completed in a signed-in test flow, and synthesis was verified.
+- [x] Apply safe Markdown and HTTP/HTTPS link handling to AI chat, solver, prompt, and Admin responses.
+- [ ] Finish end-to-end Admin verification and responsive review; protected Admin screens cannot be exercised until the nominated Super Admin account is registered and email-confirmed.
 
 - [x] Add the expandable AI Chat command center with all requested categories and sub-options.
 - [x] Give every AI Chat category, option, and footer shortcut a unique route with task-specific behavior or an explicit unavailable state; verify all 333 destinations and responsive navigation.
 - [ ] Implement the 41 menu actions still marked unavailable; see `AI_CHAT_MENU_TEST_REPORT.md` for the affected groups and test limits.
-- [x] Add server-validated 50-character daily chat credits, Admin-reviewed Premium activation, rich Markdown, natural greetings, three follow-ups, and a protected Admin user directory; verify deductions, blocked over-limit messages, follow-up sends, and non-admin access.
+- [x] Replace the legacy character quota with server-validated daily message credits; retain Admin-reviewed Premium activation, rich Markdown, natural greetings, three follow-ups, and a protected Admin user directory.
 - [x] Add the ৳320 three-month Premium option with server-validated payment review and 90-day access.
 - [x] Upgrade the Ask Bar with compact model, thinking, web, image, file, voice, camera, and More controls.
 - [x] Connect menu and Ask Bar actions to existing pages, uploads, chat modes, exports, and settings.
@@ -34,7 +34,7 @@
 - [x] Connect all 259 detected Skill entries to Learn/Create with owner-only progress/projects and verify phone/desktop layouts.
 - [x] Add six Skill-focused lessons to every registry entry, 30 category-specific course paths, 24 curated core tracks, and per-Skill workspace profiles; keep code execution and financial actions safely simulated.
 - [x] Add protected Admin coin transfers, server-held balances, an audit history, and recipient notifications.
-- [x] Expand the 15 current Admin sections to 16 with a Coin Operations section that opens the existing secure transfer screen.
+- [x] Expand Admin to 20 data-backed categories, including Coin Operations, Banner & Ads, Payment Review, Admin AI, and Analytics.
 - [x] Repair Admin sign-in/session routing with server-verified role checks, clear denial messaging, and role state reset on account changes; do not grant access before account confirmation.
 - [x] Verify 54 project tests, the preview build, mobile Admin/Skill screens, and the wide desktop workspace; no browser runtime errors were observed.
 - [x] Add private SSC Reels uploads (MP4/WebM/QuickTime up to 100 MB), a notes-based mind map, playlist ordering, and metadata analytics.

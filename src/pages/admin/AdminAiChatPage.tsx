@@ -2,31 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Send, Bot, Loader2, UploadCloud, Check } from "lucide-react";
-import ReactMarkdown from "react-markdown";
+import SafeMarkdown from "@/components/SafeMarkdown";
 import AdminLayout from "@/components/admin/AdminLayout";
+import { Button } from "@/components/ui/button";
 import { extractDraft, publishContent } from "@/lib/adminContent";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 
-const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
+const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-ai-chat`;
 const STORAGE_KEY = "ssc_admin_ai_history";
 
 type Msg = { role: "user" | "assistant"; content: string; ts: number };
-
-const SYSTEM_PROMPT = `তুমি "SSC Master AI Admin Assistant" — একটি সুপার অ্যাডমিন কন্ট্রোল অ্যাসিস্ট্যান্ট।
-তোমার কাজ অ্যাডমিনকে অ্যাপ পরিচালনায় সাহায্য করা: ইউজার ম্যানেজমেন্ট, কোর্স/কনটেন্ট, পরীক্ষা ও প্রশ্ন, AI সেন্টার, স্কিল, ক্যারিয়ার, কমিউনিটি, পেমেন্ট ও রেভিনিউ, সার্টিফিকেট, নোটিফিকেশন, সিকিউরিটি, ডেটাবেস/ব্যাকআপ এবং সাপোর্ট।
-
-তুমি Main App (SSC Master AI student app) এ সরাসরি কনটেন্ট প্রকাশ করতে পারো।
-যখন অ্যাডমিন Model Test / Quiz / Note / Announcement / Question Bank / Lesson বানাতে বলে, তখন সংক্ষিপ্ত বাংলা বর্ণনার পরে ঠিক একটি \`\`\`json কোড ব্লক দাও এই স্কিমায়:
-{"kind":"model_test","title":"...","subject":"...","description":"...","questions":[{"q":"প্রশ্ন","options":["ক","খ","গ","ঘ"],"answer":"সঠিক অপশনের হুবহু টেক্সট","explanation":"সংক্ষিপ্ত ব্যাখ্যা"}]}
-kind হতে পারে: model_test | quiz | note | announcement | question_bank | lesson।
-JSON valid হতে হবে, কোনো comment বা trailing comma থাকবে না। ব্লকের নিচে লিখো: "নিচের Publish বাটনে চাপলে এটি Main App-এ চলে যাবে।"
-
-নিয়ম:
-1. সবসময় বাংলায়, পরিষ্কার ও পেশাদার ভঙ্গিতে উত্তর দাও।
-2. অ্যাকশন চাইলে ধাপে ধাপে (১, ২, ৩) নির্দেশনা দাও।
-3. রিপোর্ট/সামারি চাইলে টেবিল বা বুলেট আকারে সাজিয়ে দাও।
-4. ডেস্ট্রাক্টিভ কাজ (ডিলিট, রিসেট, ব্রডকাস্ট) হলে আগে কনফার্মেশন চাও।
-5. অ্যাপের নিরাপত্তা ও নিয়ম কখনো ভাঙবে না — অন্য ইউজারের ব্যক্তিগত ডেটা, পাসওয়ার্ড বা API key কখনো প্রকাশ করবে না।`;
 
 const QUICK = [
   "আজকের সারসংক্ষেপ দাও",
@@ -43,6 +29,7 @@ const PublishBar = ({ content }: { content: string }) => {
   if (!draft) return null;
 
   const publish = async () => {
+    if (!window.confirm(`“${draft.title}” SSC Master AI-তে প্রকাশ করবে?`)) return;
     setBusy(true);
     try {
       await publishContent(draft);
@@ -55,15 +42,19 @@ const PublishBar = ({ content }: { content: string }) => {
   };
 
   return (
-    <button onClick={publish} disabled={busy || done}
-      className="mt-2 w-full py-2 rounded-xl gradient-primary text-primary-foreground text-[11px] font-bold flex items-center justify-center gap-1.5 disabled:opacity-60">
-      {done ? <Check className="w-3.5 h-3.5" /> : busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UploadCloud className="w-3.5 h-3.5" />}
-      {done ? "Main App-এ প্রকাশিত" : `Main App-এ Publish করো (${draft.kind})`}
-    </button>
+    <div className="mt-2 border-t border-border pt-2">
+      <p className="mb-2 text-[10px] text-muted-foreground">Preview: <span className="font-semibold text-foreground">{draft.title}</span> · {draft.kind}</p>
+      <Button type="button" onClick={publish} disabled={busy || done}
+        className="w-full rounded-md text-[11px] font-bold">
+        {done ? <Check className="w-3.5 h-3.5" /> : busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UploadCloud className="w-3.5 h-3.5" />}
+        {done ? "Main App-এ প্রকাশিত" : `Main App-এ Publish করো (${draft.kind})`}
+      </Button>
+    </div>
   );
 };
 
 const AdminAiChatPage = () => {
+  const { session } = useAuth();
   const [params] = useSearchParams();
   const [messages, setMessages] = useState<Msg[]>(() => {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { return []; }
@@ -89,10 +80,11 @@ const AdminAiChatPage = () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          Authorization: `Bearer ${session?.access_token ?? ""}`,
         },
         body: JSON.stringify({
-          messages: [{ role: "system", content: SYSTEM_PROMPT }, ...next.map((m) => ({ role: m.role, content: m.content }))],
+          requestId: crypto.randomUUID(),
+          messages: next.map((m) => ({ role: m.role, content: m.content })),
         }),
       });
       if (!resp.ok || !resp.body) throw new Error(String(resp.status));
@@ -175,10 +167,10 @@ const AdminAiChatPage = () => {
               <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                 m.role === "user" ? "gradient-primary text-primary-foreground rounded-br-md" : "bg-card shadow-card text-foreground rounded-bl-md"}`}>
                 {m.role === "assistant" ? (
-                  <div className="prose prose-sm max-w-none">
-                    <ReactMarkdown>{m.content}</ReactMarkdown>
+                  <>
+                    <SafeMarkdown className="prose prose-sm max-w-none">{m.content}</SafeMarkdown>
                     <PublishBar content={m.content} />
-                  </div>
+                  </>
                 ) : m.content}
               </div>
             </motion.div>

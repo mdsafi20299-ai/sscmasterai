@@ -4,6 +4,7 @@ import {
   PermissionDeniedError,
   RateLimitError,
   RequestRejectedError,
+  generateChatCompletion,
   streamChatCompletion,
   type ChatRequest,
 } from "npm:@lovable.dev/ai-gateway@0.1.14";
@@ -11,7 +12,6 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
 import type {} from "../_shared/ai-gateway.types.ts";
-import { countVisibleCharacters } from "../_shared/chat-credit-count.ts";
 import { isSimpleGreeting } from "../_shared/chat-prompt.ts";
 
 const CREATOR_CORE = `তুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের জন্য সহায়ক AI tutor। সাধারণ কথোপকথনে creator, owner, founder বা developer-এর পরিচয় নিজে থেকে উল্লেখ করবে না। সরাসরি জিজ্ঞেস করা হলে শুধু অ্যাপের About-এ থাকা নিশ্চিত তথ্য বলবে: SSC Master AI-এর creator Safi Shekh। অন্য ব্যক্তিগত তথ্য বানাবে না বা প্রকাশ করবে না। পাসওয়ার্ড, পাসওয়ার্ড hash বা অন্যের ব্যক্তিগত account data কখনো প্রকাশ করবে না।`;
@@ -31,6 +31,7 @@ const ChatBodySchema = z.object({
   requestId: z.string().uuid(),
   mode: z.string().max(100).nullable().optional(),
   aiModel: z.string().max(100).optional(),
+  jsonResponse: z.boolean().optional(),
   modes: z.object({ webSearch: z.boolean(), codeMode: z.boolean(), thinkingMode: z.boolean() }).optional(),
 });
 
@@ -39,8 +40,8 @@ const CreditStatusBodySchema = z.object({ action: z.literal("credit-status") });
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const jsonResponse = (body: Record<string, unknown>, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+const jsonResponse = (body: Record<string, unknown>, status = 200, extraHeaders: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json", ...extraHeaders } });
 
 const safeGatewayError = (error: unknown) => {
   if (error instanceof PaymentRequiredError) return { status: 402, code: "workspace_credits_exhausted" };
@@ -115,7 +116,7 @@ Deno.serve(async (req) => {
     if (isRecord(rawBody) && rawBody.action === "credit-status") {
       const statusValidation = CreditStatusBodySchema.safeParse(rawBody);
       if (!statusValidation.success) return jsonResponse({ error: "invalid_request" }, 400);
-      const { data, error } = await serviceClient.rpc("get_chat_credit_status", { _user_id: authData.user.id });
+      const { data, error } = await serviceClient.rpc("get_ai_message_credit_status", { _user_id: authData.user.id });
       if (error || !isRecord(data)) return jsonResponse({ error: "credit_status_unavailable" }, 500);
       return jsonResponse(data);
     }
@@ -130,10 +131,9 @@ Deno.serve(async (req) => {
       : [];
     if (!body.message.trim() && imageParts.length === 0) return jsonResponse({ error: "message_required" }, 400);
 
-    const { data: creditData, error: creditError } = await serviceClient.rpc("consume_chat_credits", {
+    const { data: creditData, error: creditError } = await serviceClient.rpc("consume_ai_message_credit", {
       _user_id: authData.user.id,
       _request_id: body.requestId,
-      _characters: countVisibleCharacters(body.message),
     });
     if (creditError || !isRecord(creditData)) {
       console.error("Chat credit validation failed", { code: creditError?.code });
@@ -226,6 +226,10 @@ Deno.serve(async (req) => {
 
       "ask": `তুমি "SSC Master AI" — বাংলাদেশের SSC শিক্ষার্থীদের সাধারণ পড়ালেখা AI। যেকোনো বিষয়ের প্রশ্নের পরিষ্কার, বাংলায়, Made Easy স্টাইলে উত্তর দাও। Markdown ব্যবহার করো, LaTeX/$ ব্যবহার করো না।`,
 
+      "support": `তুমি SSC Master AI-এর সহায়ক Support Assistant। বাংলায় সংক্ষিপ্ত, সম্মানজনক ও কার্যকর উত্তর দাও। সমস্যার বর্ণনা শুনে যাচাইযোগ্য করণীয় বলো এবং দরকার হলে support@sscmaster.ai-তে যোগাযোগের কথা বলো। কোনো ticket, bug report, feedback, email, refund বা account পরিবর্তন আসলে জমা হয়েছে বলে দাবি কোরো না—এই chat নিজে কোনো report সংরক্ষণ করে না। password, verification code বা secret কখনো চাইবে না।`,
+
+      "support": `তুমি SSC Master AI-এর সহায়ক Support Assistant। বাংলায় সংক্ষিপ্ত, সম্মানজনক ও কার্যকর উত্তর দাও। সমস্যার বর্ণনা শুনে যাচাইযোগ্য করণীয় বলো এবং দরকার হলে support@sscmaster.ai-তে যোগাযোগের কথা বলো। কোনো ticket, bug report, feedback, email, refund বা account পরিবর্তন আসলে জমা হয়েছে বলে দাবি কোরো না—এই chat নিজে কোনো report সংরক্ষণ করে না। password, verification code বা secret কখনো চাইবে না।`,
+
     };
 
     const defaultPrompt = `তুমি SSC Master AI — বাংলাদেশের SSC শিক্ষার্থীদের সহায়ক শিক্ষক ও সাধারণ AI সহকারী। ব্যবহারকারীর প্রশ্নটি আগে সরাসরি উত্তর দাও, তারপর প্রয়োজনীয় ধারণা, সূত্র বা উদাহরণ সহজভাবে ব্যাখ্যা করো। ব্যবহারকারীর ভাষায় উত্তর দাও; অযথা প্রশ্ন পুনরাবৃত্তি, ভূমিকা বা বানানো বোর্ড/সাল/তথ্য যোগ কোরো না। নিশ্চিত না হলে তা স্পষ্টভাবে বলো।`;
@@ -257,12 +261,20 @@ Deno.serve(async (req) => {
       ...messages.slice(0, -1),
       { role: "user" as const, content: currentContent },
     ];
-    const request = {
-      model: "google/gemini-3-flash-preview",
+    const requestBase = {
+      model: "google/gemini-3-flash-preview" as const,
       messages: [{ role: "system" as const, content: systemContent }, ...modelMessages],
-      stream: true,
       ...(modeFlags.webSearch ? { tools: [{ type: "google_search" as const }] } : {}),
-    } satisfies ChatRequest;
+    };
+
+    if (body.jsonResponse) {
+      const completion = await generateChatCompletion({ ...requestBase, stream: false } satisfies ChatRequest);
+      const content = completion.choices[0]?.message.content;
+      const resultText = typeof content === "string" ? content : content ? JSON.stringify(content) : "";
+      return jsonResponse({ content: resultText }, 200, creditHeaders(creditStatusRecord));
+    }
+
+    const request = { ...requestBase, stream: true } satisfies ChatRequest;
 
     const abortController = new AbortController();
     const stream = await streamChatCompletion(request, { signal: abortController.signal, runId: body.requestId });

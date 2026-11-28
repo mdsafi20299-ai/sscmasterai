@@ -16,6 +16,9 @@ import { generateExamReportPDF } from "@/lib/pdfReport";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import SafeMarkdown from "@/components/SafeMarkdown";
+import { parseChatCreditHeader, parseChatCreditStatus, type ChatCreditStatus } from "@/lib/chatCredits";
+import { parseAssistantStream } from "@/lib/chatResponse";
 import {
   LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid
 } from "recharts";
@@ -217,9 +220,29 @@ export const GoalView = ({ toast }: { toast: any }) => {
 };
 
 export const AIRecView = () => {
+  const { session } = useAuth();
   const [text, setText] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [creditStatus, setCreditStatus] = useState<ChatCreditStatus | null>(null);
+  const [statusLoading, setStatusLoading] = useState(true);
   useEffect(() => {
+    if (!session?.access_token) {
+      setCreditStatus(null);
+      setStatusLoading(false);
+      return;
+    }
+    let active = true;
+    void supabase.functions.invoke("chat", { body: { action: "credit-status" } })
+      .then(({ data, error }) => {
+        if (active) setCreditStatus(error ? null : parseChatCreditStatus(data));
+      })
+      .catch(() => { if (active) setCreditStatus(null); })
+      .finally(() => { if (active) setStatusLoading(false); });
+    return () => { active = false; };
+  }, [session?.access_token]);
+
+  const generate = async () => {
+    if (!session?.access_token || !creditStatus) return;
     const records = getExamHistory().slice(0, 5);
     const summary = records.length === 0
       ? "ব্যবহারকারী এখনো কোনো পরীক্ষা দেয়নি।"
@@ -231,16 +254,27 @@ ${summary}
 
 এই ডেটার ভিত্তিতে ৫টি ব্যক্তিগত পড়ার সুপারিশ দাও — কোন বিষয়ে বেশি ফোকাস দরকার, পরবর্তী পদক্ষেপ কী, এবং motivation।  
 সংক্ষিপ্ত, বুলেট পয়েন্টে, বাংলায়।`;
-
-    fetch(CHAT_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-      },
-      body: JSON.stringify({ messages: [{ role: "user", content: prompt }] }),
-    }).then(async (resp) => {
-      if (!resp.ok || !resp.body) throw new Error();
+    setText("");
+    setLoading(true);
+    try {
+      const resp = await fetch(CHAT_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ mode: "ask", messages: [{ role: "user", content: prompt }], message: prompt, requestId: crypto.randomUUID() }),
+      });
+      const updatedStatus = parseChatCreditHeader(resp.headers);
+      if (updatedStatus) setCreditStatus(updatedStatus);
+      if (resp.status === 402) {
+        const body: unknown = await resp.json().catch(() => null);
+        const parsedStatus = parseChatCreditStatus(body);
+        if (parsedStatus) setCreditStatus(parsedStatus);
+        setText("আজকের ১০টি AI message ব্যবহার হয়েছে। পরের দিন আবার চেষ্টা করো বা Premium দেখো।");
+        return;
+      }
+      if (!resp.ok || !resp.body) throw new Error("request_failed");
       const reader = resp.body.getReader();
       const decoder = new TextDecoder();
       let acc = "", buf = "";
@@ -257,19 +291,38 @@ ${summary}
           const j = line.slice(6).trim();
           if (j === "[DONE]") break;
           try {
-            const c = JSON.parse(j).choices?.[0]?.delta?.content;
-            if (c) { acc += c; setText(acc); }
+            const parsedEvent: unknown = JSON.parse(j);
+            if (typeof parsedEvent !== "object" || parsedEvent === null || !("choices" in parsedEvent)) continue;
+            const choices = (parsedEvent as { choices?: unknown }).choices;
+            const first = Array.isArray(choices) ? choices[0] : null;
+            if (typeof first !== "object" || first === null || !("delta" in first)) continue;
+            const delta = (first as { delta?: unknown }).delta;
+            if (typeof delta !== "object" || delta === null || !("content" in delta)) continue;
+            const content = (delta as { content?: unknown }).content;
+            if (typeof content === "string" && content) {
+              acc += content;
+              setText(parseAssistantStream(acc).content);
+            }
           } catch {}
         }
       }
-    }).catch(() => setText("⚠️ AI সুপারিশ লোড করতে ব্যর্থ। ইন্টারনেট চেক করো।"))
-      .finally(() => setLoading(false));
-  }, []);
+    } catch {
+      setText("AI সুপারিশ তৈরি হয়নি। Credit খরচ নিশ্চিত না হলে আবার নিজে চেষ্টা করো।");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="space-y-2">
-      {loading && !text && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> AI বিশ্লেষণ করছে...</div>}
-      <div className="bg-secondary rounded-xl p-3 text-sm text-foreground whitespace-pre-wrap leading-relaxed">{text}</div>
+      {statusLoading && <p className="text-xs text-muted-foreground">AI credit status দেখা হচ্ছে…</p>}
+      {!statusLoading && creditStatus && <p className="text-xs text-muted-foreground">{creditStatus.premium ? "Premium-এ অতিরিক্ত credit লাগবে না।" : `এই অনুরোধে ১০ credits ও ১টি দৈনিক message ব্যবহার হবে; আজ ${creditStatus.messages_remaining ?? 0}টি বাকি।`}</p>}
+      {!statusLoading && !creditStatus && <p className="text-xs text-muted-foreground">AI সুপারিশের জন্য আগে লগইন করো।</p>}
+      {text && <SafeMarkdown className="rounded-md bg-secondary p-3 text-sm leading-relaxed text-foreground">{text}</SafeMarkdown>}
+      <Button type="button" onClick={() => void generate()} disabled={loading || statusLoading || !creditStatus || (!creditStatus.premium && (creditStatus.messages_remaining ?? 0) < 1)} className="w-full rounded-md">
+        {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+        {loading ? "AI বিশ্লেষণ করছে…" : creditStatus?.premium ? "AI সুপারিশ তৈরি করো" : "AI সুপারিশ · ১০ credits"}
+      </Button>
     </div>
   );
 };

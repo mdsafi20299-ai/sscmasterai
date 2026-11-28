@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 import { ADMIN_CATEGORIES, adminCategoryOptionPath } from "@/data/adminCategories";
 
 describe("Admin Control Center categories", () => {
-  it("shows the requested 16 sections including Coin Operations", () => {
-    expect(ADMIN_CATEGORIES).toHaveLength(16);
+  it("shows all 20 requested Admin sections with the new management centers", () => {
+    expect(ADMIN_CATEGORIES).toHaveLength(20);
     expect(ADMIN_CATEGORIES.some((category) => category.key === "coin-operations")).toBe(true);
+    expect(ADMIN_CATEGORIES.some((category) => category.key === "banner-ads")).toBe(true);
+    expect(ADMIN_CATEGORIES.some((category) => category.key === "payment-review")).toBe(true);
+    expect(ADMIN_CATEGORIES.some((category) => category.key === "admin-ai")).toBe(true);
+    expect(ADMIN_CATEGORIES.some((category) => category.key === "analytics")).toBe(true);
   });
 
   it("opens the Coin Operations choice in the existing secure coin-sending screen", () => {
@@ -15,5 +19,11 @@ describe("Admin Control Center categories", () => {
 
   it("keeps all other Admin options on their existing destinations", () => {
     expect(adminCategoryOptionPath("users", 2)).toBe("/admin/c/users/2");
+    expect(adminCategoryOptionPath("users", 0)).toBe("/admin/users");
+    expect(adminCategoryOptionPath("ai-center", 24)).toBe("/admin/models");
+    expect(adminCategoryOptionPath("banner-ads", 0)).toBe("/admin/banners");
+    expect(adminCategoryOptionPath("payment-review", 0)).toBe("/admin/payments");
+    expect(adminCategoryOptionPath("admin-ai", 0)).toBe("/admin/chat");
+    expect(adminCategoryOptionPath("analytics", 0)).toBe("/admin/c/analytics");
   });
 });

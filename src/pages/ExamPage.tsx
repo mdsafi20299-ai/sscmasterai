@@ -8,6 +8,7 @@ import { saveExamRecord, type ExamRecord } from "@/lib/examHistory";
 import { generateExamReportPDF } from "@/lib/pdfReport";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/integrations/supabase/client";
 
 type Question = {
   question: string;
@@ -15,8 +16,6 @@ type Question = {
   correctIndex: number;
   explanation: string;
 };
-
-const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 
 const ExamPage = () => {
   const [searchParams] = useSearchParams();
@@ -53,6 +52,10 @@ const ExamPage = () => {
 
   const startExam = async () => {
     if (!selectedSubject) return;
+    if (!user) {
+      toast({ title: "Login দরকার", description: "AI-generated পরীক্ষা তৈরি করতে আগে লগইন করো।", variant: "destructive" });
+      return;
+    }
     setStage("loading");
 
     const prompt = `তুমি একটা SSC MCQ পরীক্ষার প্রশ্ন তৈরি করবে। বিষয়: ${selectedSubject}${selectedChapter ? `, অধ্যায়: ${selectedChapter}` : ""}। মোট ${count}টা MCQ দাও।
@@ -70,41 +73,17 @@ const ExamPage = () => {
 correctIndex 0-3 এর মধ্যে। প্রতিটা প্রশ্ন SSC বোর্ড লেভেলের, ভিন্ন ভিন্ন কঠিনতার।`;
 
     try {
-      const resp = await fetch(CHAT_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+      const { data, error } = await supabase.functions.invoke<unknown>("chat", {
+        body: {
+          mode: "ask",
+          messages: [{ role: "user", content: prompt }],
+          message: prompt,
+          requestId: crypto.randomUUID(),
+          jsonResponse: true,
         },
-        body: JSON.stringify({ messages: [{ role: "user", content: prompt }], json: true }),
       });
-
-      if (!resp.ok || !resp.body) throw new Error("Failed");
-
-      // Read full stream
-      const reader = resp.body.getReader();
-      const decoder = new TextDecoder();
-      let fullText = "";
-      let buffer = "";
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        let nl: number;
-        while ((nl = buffer.indexOf("\n")) !== -1) {
-          let line = buffer.slice(0, nl);
-          buffer = buffer.slice(nl + 1);
-          if (line.endsWith("\r")) line = line.slice(0, -1);
-          if (!line.startsWith("data: ")) continue;
-          const j = line.slice(6).trim();
-          if (j === "[DONE]") break;
-          try {
-            const p = JSON.parse(j);
-            const c = p.choices?.[0]?.delta?.content;
-            if (c) fullText += c;
-          } catch {}
-        }
-      }
+      if (error) throw error;
+      const fullText = typeof data === "object" && data !== null && "content" in data && typeof data.content === "string" ? data.content : "";
 
       // Extract JSON array
       const match = fullText.match(/\[[\s\S]*\]/);

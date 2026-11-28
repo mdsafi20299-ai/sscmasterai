@@ -37,15 +37,16 @@ const LanguageLearningPage = () => {
     setResult("");
     const started = Date.now();
     const langLabel = LANGS.find((l) => l.id === lang)?.label ?? "English";
+    const prompt = `আমি একজন SSC শিক্ষার্থী। ${langLabel} ভাষার "${topic}" বিষয়টি ${level} লেভেলে বাংলায় শেখাও। উদাহরণ, উচ্চারণ (বাংলা হরফে), অর্থ ও ছোট প্র্যাকটিস দাও।` + (extra ? `\nঅতিরিক্ত নির্দেশনা: ${extra}` : "");
     try {
       const { data, error } = await supabase.functions.invoke("chat", {
         body: {
           mode: "ask",
           aiModel: getActiveModel().id,
-          messages: [{
-            role: "user",
-            content: `আমি একজন SSC শিক্ষার্থী। ${langLabel} ভাষার "${topic}" বিষয়টি ${level} লেভেলে বাংলায় শেখাও। উদাহরণ, উচ্চারণ (বাংলা হরফে), অর্থ ও ছোট প্র্যাকটিস দাও।` + (extra ? `\nঅতিরিক্ত নির্দেশনা: ${extra}` : ""),
-          }],
+          messages: [{ role: "user", content: prompt }],
+          message: prompt,
+          requestId: crypto.randomUUID(),
+          jsonResponse: true,
         },
       });
       if (error) throw error;

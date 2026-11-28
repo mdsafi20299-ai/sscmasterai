@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 
 export type ContentQuestion = {
   q: string;
@@ -45,17 +46,26 @@ export const extractDraft = (text: string): AdminContentDraft | null => {
 };
 
 export const publishContent = async (draft: AdminContentDraft) => {
-  const { data: userRes } = await supabase.auth.getUser();
-  const { error } = await supabase.from("app_content").insert({
-    kind: draft.kind,
-    title: draft.title,
-    subject: draft.subject ?? null,
-    description: draft.description ?? null,
-    payload: draft as never,
-    published: true,
-    created_by: userRes.user?.id ?? null,
+  const serializedDraft = JSON.stringify(draft);
+  if (!serializedDraft) throw new Error("Content draft could not be serialized.");
+  const payload = JSON.parse(serializedDraft) as Json;
+  const { data: contentId, error } = await supabase.rpc("admin_publish_content", {
+    _kind: draft.kind,
+    _title: draft.title,
+    _subject: draft.subject ?? null,
+    _description: draft.description ?? null,
+    _payload: payload,
   });
   if (error) throw error;
+  if (!contentId) throw new Error("Published content ID was not returned.");
+  const { data: published, error: verifyError } = await supabase.from("app_content")
+    .select("id,published")
+    .eq("id", contentId)
+    .maybeSingle();
+  if (verifyError || !published || published.published !== true) {
+    throw new Error("Published content could not be verified.");
+  }
+  return contentId;
 };
 
 export const fetchContent = async (kind?: string): Promise<AppContentRow[]> => {

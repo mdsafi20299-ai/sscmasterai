@@ -8,8 +8,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import ChatCreditBox from "@/components/ChatCreditBox";
-import type { ChatCreditStatus } from "@/lib/chatCredits";
 
 export type ChatCommandAction =
   | { type: "new-chat" }
@@ -140,13 +138,11 @@ export const getChatCommandCategoryPath = (groupIndex: number, sessionId?: strin
 export const getChatCommandDestinationPath = (entry: ChatCommandDestination, sessionId?: string) =>
   appendQuery(entry.route, { menuEntry: entry.id, ...(sessionId ? { session: sessionId } : {}) });
 
-export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionId, creditStatus, creditLoading = false }: {
+export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionId }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAction: (action: ChatCommandAction) => void;
   sessionId?: string;
-  creditStatus?: ChatCreditStatus | null;
-  creditLoading?: boolean;
 }) {
   const [expanded, setExpanded] = useState<string | null>("New Chat");
   const [showAll, setShowAll] = useState(false);
@@ -171,11 +167,6 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
 
         <ScrollArea className="h-[calc(100vh-72px)]">
           <div className="p-3 space-y-1.5">
-            <ChatCreditBox
-              status={creditStatus ?? null}
-              loading={creditLoading}
-              onUpgrade={() => choose("/subscription")}
-            />
             {visibleGroups.map((group) => {
               const groupIndex = CHAT_COMMAND_GROUPS.indexOf(group);
               const active = expanded === group.label;

@@ -8,6 +8,55 @@
       "when": 1795863890302,
       "tag": "0000_skill_graphics_asset_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795874693588,
+      "tag": "0001_credits_coin_trials_models_audit",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795874835353,
+      "tag": "0002_guard_coin_trials_and_lock_legacy_credit_rpc",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795875040003,
+      "tag": "0003_secure_admin_ai_model_configuration",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795875237767,
+      "tag": "0004_dynamic_banner_manager_and_metrics",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795875751946,
+      "tag": "0005_lifetime_credits_and_model_execution_metrics",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795876460501,
+      "tag": "0006_support_coin_premium_trial_redemptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795877331186,
+      "tag": "0007_audit_confirmed_content_publication",
+      "breakpoints": true
     }
   ]
 }

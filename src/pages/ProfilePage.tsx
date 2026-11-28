@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useLang, LANGUAGES, type Lang } from "@/contexts/LanguageContext";
 import { parseProfilePreferences, type ProfilePreferences } from "@/lib/profilePreferences";
+import { useTrial } from "@/contexts/TrialContext";
 import { fetchNotifications, unreadCount } from "@/lib/notifications";
 import FancyToggle from "@/components/FancyToggle";
 import appLogo from "@/assets/app-logo.png";
@@ -31,6 +32,7 @@ type FontSize = "mini" | "sm" | "md" | "lg";
 
 const ProfilePage = () => {
   const { user, isGuest, signOut } = useAuth();
+  const { isPremium: premiumAccess, premiumExpiresAt } = useTrial();
   const navigate = useNavigate();
   const { toast } = useToast();
   const { lang, setLang, t } = useLang();
@@ -262,8 +264,9 @@ const ProfilePage = () => {
     : "—";
   const avatarUrl = profileUserId === user?.id ? profileAvatar : user?.user_metadata?.avatar_url;
   const email = user?.email || (isGuest ? "Guest Mode" : "");
-  const isPremium = subscription && new Date(subscription.expires_at) > new Date();
-  const daysLeft = isPremium ? Math.ceil((new Date(subscription.expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : 0;
+  const isPremium = premiumAccess || Boolean(subscription && new Date(subscription.expires_at) > new Date());
+  const activeExpiry = premiumExpiresAt ?? subscription?.expires_at ?? null;
+  const daysLeft = isPremium && activeExpiry ? Math.ceil((new Date(activeExpiry).getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : 0;
 
   const anim = (delay = 0) => ({ initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { delay } });
 
@@ -489,7 +492,7 @@ const ProfilePage = () => {
                 <p className="text-sm font-medium text-foreground">{isPremium ? "Premium Plan" : "Free Plan"}</p>
                 {isPremium && (
                   <p className="text-xs text-muted-foreground">
-                    মেয়াদ: {new Date(subscription.expires_at).toLocaleDateString("bn-BD")}
+                    মেয়াদ: {activeExpiry ? new Date(activeExpiry).toLocaleDateString("bn-BD") : "চলমান"}
                   </p>
                 )}
               </div>

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Copy, Download, RefreshCw, Send, ThumbsDown, ThumbsUp, Share2 } from "lucide-react";
-import ReactMarkdown from "react-markdown";
+import SafeMarkdown from "@/components/SafeMarkdown";
+import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import AppLayout from "@/components/AppLayout";
 
@@ -10,6 +11,7 @@ const FN = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 /** Home options open here: a ready answer/prompt is generated in place, never sent to the Ask page. */
 const PromptGeneratorPage = () => {
   const navigate = useNavigate();
+  const { user, session } = useAuth();
   const [params] = useSearchParams();
   const topic = params.get("topic") || "SSC";
   const mode = params.get("mode") || "ask";
@@ -27,16 +29,14 @@ const PromptGeneratorPage = () => {
       ? `"${topic}" — এই বিষয়ে Google সার্চের মতো সব গুরুত্বপূর্ণ তথ্য সংক্ষেপে গুছিয়ে বলো।`
       : `"${topic}" অপশনের জন্য একটি সম্পূর্ণ, ব্যবহার উপযোগী কনটেন্ট/প্রম্পট তৈরি করো।`;
     const content = extra ? `${ask}\n\nআগের ফলাফল:\n${result}\n\nএভাবে উন্নত করো: ${extra}` : ask;
-    const wait = new Promise((r) => setTimeout(r, 1000 + Math.random() * 2000));
     try {
+      if (!user || !session?.access_token) throw new Error("login_required");
       const res = await fetch(FN, {
         method: "POST",
-        headers: { Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ mode, messages: [{ role: "user", content }] }),
+        headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ mode, messages: [{ role: "user", content }], message: content, requestId: crypto.randomUUID() }),
       });
       if (!res.ok || !res.body) throw new Error(String(res.status));
-      await wait;
-      setLoading(false);
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       let buf = "", full = "";
@@ -55,8 +55,9 @@ const PromptGeneratorPage = () => {
         }
       }
     } catch (e) {
+      setResult(e instanceof Error && e.message === "login_required" ? "এই AI উত্তর তৈরি করতে আগে Login করো।" : e instanceof Error && e.message === "402" ? "AI ক্রেডিট শেষ। পরে চেষ্টা করো।" : "ফলাফল তৈরি করা যায়নি। আবার চেষ্টা করো।");
+    } finally {
       setLoading(false);
-      setResult(e instanceof Error && e.message === "402" ? "AI ক্রেডিট শেষ। পরে চেষ্টা করো।" : "ফলাফল তৈরি করা যায়নি। আবার চেষ্টা করো।");
     }
   };
 
@@ -83,7 +84,7 @@ const PromptGeneratorPage = () => {
               <p className="text-xs text-muted-foreground">তৈরি হচ্ছে...</p>
             </div>
           ) : (
-            <div className="prose prose-sm max-w-none dark:prose-invert text-foreground"><ReactMarkdown>{result}</ReactMarkdown></div>
+            <SafeMarkdown className="prose prose-sm max-w-none dark:prose-invert text-foreground">{result}</SafeMarkdown>
           )}
         </div>
         {!loading && result && (

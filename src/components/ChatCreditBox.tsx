@@ -26,6 +26,9 @@ const ChatCreditBox = ({ status, loading, onUpgrade }: {
   const limit = status?.limit ?? 0;
   const remaining = status?.remaining ?? 0;
   const used = status?.used ?? 0;
+  const messagesUsed = status?.messages_used ?? 0;
+  const messageLimit = status?.message_limit ?? 0;
+  const messagesRemaining = status?.messages_remaining ?? 0;
   const percentage = limit > 0 ? Math.min(100, Math.max(0, (used / limit) * 100)) : 0;
   const resetSeconds = status?.reset_at
     ? Math.max(0, Math.floor((new Date(status.reset_at).getTime() - now) / 1000))
@@ -62,14 +65,14 @@ const ChatCreditBox = ({ status, loading, onUpgrade }: {
         <>
           <div className="mt-3 flex items-end justify-between gap-2">
             <div>
-              <p className="text-[9px] font-bold text-muted-foreground">DAILY FREE CHARACTER CREDITS</p>
+              <p className="text-[9px] font-bold text-muted-foreground">DAILY FREE AI CREDITS</p>
               <p className="mt-0.5 text-xl font-black leading-none text-foreground">
-                {remaining} <span className="text-sm font-semibold text-muted-foreground">/ {limit}</span>
+                {remaining} <span className="text-sm font-semibold text-muted-foreground">/ {limit} credits</span>
               </p>
             </div>
             <div className="text-right text-[10px] text-muted-foreground">
-              <p>ব্যবহৃত: <span className="font-semibold text-foreground">{used}</span></p>
-              <p>বাকি: <span className="font-semibold text-foreground">{remaining}</span></p>
+              <p>{messagesRemaining} / {messageLimit} মেসেজ বাকি</p>
+              <p>প্রতি মেসেজে {status?.credits_per_message ?? 10} ক্রেডিট</p>
             </div>
           </div>
           <div
@@ -80,13 +83,14 @@ const ChatCreditBox = ({ status, loading, onUpgrade }: {
             aria-valuenow={used}
             className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"
           >
-            <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${percentage}%` }} />
+            <div className="rainbow-credit-progress h-full rounded-full transition-[width] duration-300" style={{ width: `${percentage}%` }} />
           </div>
           <div className="mt-2 flex items-center justify-between gap-2">
             <p className="flex items-center gap-1 text-[9px] text-muted-foreground">
               <Clock3 className="h-3 w-3" />
               রিসেট: {status.reset_at ? `${formatCountdown(resetSeconds)} (BDT)` : "—"}
             </p>
+            <p className="text-[9px] text-muted-foreground">আজ ব্যবহৃত: {messagesUsed} / {messageLimit}</p>
             <Button type="button" variant="outline" size="sm" onClick={onUpgrade} className="h-7 rounded-md px-2 text-[10px]">
               Premium
             </Button>

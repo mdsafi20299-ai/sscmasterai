@@ -100,6 +100,10 @@ const Index = () => {
 
   // Home options never open the Ask chat; chat-style options generate in place.
   const go = (route: string, label?: string) => {
+    if (/^https?:\/\//i.test(route)) {
+      window.open(route, "_blank", "noopener,noreferrer");
+      return;
+    }
     if (!requireAccess()) return;
     if (route.startsWith("/chat")) navigate(`/generate?topic=${encodeURIComponent(label || "SSC")}`);
     else navigate(route);

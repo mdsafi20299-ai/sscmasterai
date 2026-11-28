@@ -2,31 +2,17 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Send, ArrowLeft, Headphones, Loader2, CheckCircle2 } from "lucide-react";
-import ReactMarkdown from "react-markdown";
+import SafeMarkdown from "@/components/SafeMarkdown";
 import AppLayout from "@/components/AppLayout";
+import { useAuth } from "@/contexts/AuthContext";
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 const STORAGE_KEY = "ssc_admin_chat_history";
 
 type Msg = { role: "user" | "assistant"; content: string; ts: number };
 
-const SYSTEM_PROMPT = `তুমি SSC Master AI অ্যাপের অফিসিয়াল Admin Support এজেন্ট।  
-ব্যবহারকারীরা তোমাকে নিচের যেকোনো বিষয়ে মেসেজ করতে পারে:
-- 🐞 সমস্যা / Bug রিপোর্ট
-- 💡 নতুন ফিচার সাজেশন
-- 🆕 আপডেট / নতুন কনটেন্ট অ্যাড করার অনুরোধ
-- ❓ অ্যাপ ব্যবহারের সাহায্য
-- 💬 সাধারণ প্রশ্ন
-
-তোমার কাজ:
-1. সবসময় বাংলায়, বন্ধুত্বপূর্ণ ও পেশাদার ভঙ্গিতে উত্তর দাও।
-2. সমস্যা হলে — কারণ অনুমান করে সমাধান দাও, এবং বল "এই বিষয়টা টিমের কাছে নোট করে রাখা হলো ✅"।
-3. ফিচার রিকোয়েস্ট হলে — "✨ সুন্দর আইডিয়া! আমি এটা ডেভেলপমেন্ট queue এ যোগ করে দিলাম।" বলে কনফার্ম দাও।
-4. কনটেন্ট/আপডেট রিকোয়েস্ট — "📝 আপডেটের জন্য কিউতে নেওয়া হয়েছে — শীঘ্রই add হবে।" বলো।
-5. কখনোই "আমি AI, আমি কিছু করতে পারি না" বলবে না — সবসময় সমাধানমুখী থাকো।
-6. সংক্ষিপ্ত কিন্তু কাজের উত্তর দাও (২-৪ লাইন আদর্শ)।`;
-
 const AdminChatPage = () => {
+  const { session } = useAuth();
   const navigate = useNavigate();
   const [messages, setMessages] = useState<Msg[]>(() => {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { return []; }
@@ -42,6 +28,10 @@ const AdminChatPage = () => {
 
   const send = async (text: string) => {
     if (!text.trim() || loading) return;
+    if (!session?.access_token) {
+      setMessages((previous) => [...previous, { role: "assistant", content: "এই Support chat ব্যবহার করতে আগে Login করো।", ts: Date.now() }]);
+      return;
+    }
     const userMsg: Msg = { role: "user", content: text.trim(), ts: Date.now() };
     const next = [...messages, userMsg];
     setMessages(next);
@@ -53,13 +43,13 @@ const AdminChatPage = () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({
-          messages: [
-            { role: "system", content: SYSTEM_PROMPT },
-            ...next.map(m => ({ role: m.role, content: m.content })),
-          ],
+          mode: "support",
+          requestId: crypto.randomUUID(),
+          message: userMsg.content,
+          messages: next.map((m) => ({ role: m.role, content: m.content })),
         }),
       });
       if (!resp.ok || !resp.body) throw new Error();
@@ -158,9 +148,7 @@ const AdminChatPage = () => {
                   : "bg-card shadow-card text-foreground rounded-bl-md"
               }`}>
                 {m.role === "assistant" ? (
-                  <div className="prose prose-sm max-w-none">
-                    <ReactMarkdown>{m.content}</ReactMarkdown>
-                  </div>
+                  <SafeMarkdown className="prose prose-sm max-w-none">{m.content}</SafeMarkdown>
                 ) : m.content}
               </div>
             </motion.div>

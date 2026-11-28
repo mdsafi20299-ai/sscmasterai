@@ -7,8 +7,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import AppLayout from "@/components/AppLayout";
+import { Button } from "@/components/ui/button";
 import { useTrial } from "@/contexts/TrialContext";
 import { PRICING, YEARLY_SAVING, toBn } from "@/lib/pricing";
+import { fetchCoinWallet, signedCoinTransactionAmount } from "@/lib/coins";
+import { COIN_PREMIUM_TRIALS, type CoinPremiumTrialPackage } from "@/lib/coinPremiumTrials";
 
 
 const BKASH_NUMBER = "01826080348";
@@ -26,7 +29,7 @@ type PlanType = keyof typeof PLANS;
 const SubscriptionPage = () => {
   const { user, isGuest } = useAuth();
   const { toast } = useToast();
-  const { refreshPremium } = useTrial();
+  const { refreshPremium, isPremium } = useTrial();
 
   const [subscription, setSubscription] = useState<any>(null);
   const [pendingSubscription, setPendingSubscription] = useState<any>(null);
@@ -38,8 +41,70 @@ const SubscriptionPage = () => {
   const [screenshot, setScreenshot] = useState<File | null>(null);
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
   const [copiedNumber, setCopiedNumber] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"money" | "coins">("money");
+  const [coinBalance, setCoinBalance] = useState<number | null>(null);
+  const [coinHistory, setCoinHistory] = useState<{ id: string; amount: number; reason: string; created_at: string; transaction_type: string }[]>([]);
+  const [loadingCoins, setLoadingCoins] = useState(false);
+  const [coinLoadError, setCoinLoadError] = useState("");
+  const [redeemingCoins, setRedeemingCoins] = useState<number | null>(null);
 
   const plan = PLANS[planType];
+
+  const loadCoinWallet = async () => {
+    setLoadingCoins(true);
+    setCoinLoadError("");
+    const wallet = await fetchCoinWallet();
+    if (!wallet) {
+      setCoinBalance(null);
+      setCoinHistory([]);
+      setCoinLoadError("কয়েনের হিসাব এখন আনা যাচ্ছে না। আবার চেষ্টা করো।");
+    } else {
+      setCoinBalance(wallet.balance);
+      setCoinHistory(wallet.history);
+    }
+    setLoadingCoins(false);
+  };
+
+  const redeemCoinTrial = async (item: CoinPremiumTrialPackage) => {
+    if (!user) {
+      toast({ title: "লগইন করো", description: "Coins ব্যবহার করতে অ্যাকাউন্ট দরকার।", variant: "destructive" });
+      return;
+    }
+    if (isPremium) {
+      toast({ title: "Premium ইতিমধ্যে চালু আছে", description: "চলমান Premium থাকলে নতুন Trial খরচ করা যাবে না।" });
+      return;
+    }
+    if (coinBalance === null || coinBalance < item.coins) {
+      toast({ title: "পর্যাপ্ত Coins নেই", description: `${item.label} দরকার।`, variant: "destructive" });
+      return;
+    }
+    if (!window.confirm(`${item.coins.toLocaleString("bn-BD")} Coins দিয়ে ${item.durationMinutes} মিনিটের Premium Trial চালু করবে?`)) return;
+
+    setRedeemingCoins(item.coins);
+    const { data, error } = await supabase.rpc("redeem_coin_premium_trial", {
+      _request_id: crypto.randomUUID(),
+      _coins: item.coins,
+    });
+    if (error) {
+      const description = error.message.includes("insufficient_coin_balance")
+        ? "তোমার বর্তমান Coin balance কম।"
+        : error.message.includes("premium_already_active")
+          ? "Premium আগে থেকেই চালু আছে।"
+          : "Trial চালু হয়নি। Balance আবার যাচাই করো।";
+      toast({ title: "Redeem করা যায়নি", description, variant: "destructive" });
+    } else if (typeof data === "object" && data !== null && !Array.isArray(data) && data.redeemed === true) {
+      toast({ title: "Premium Trial চালু হয়েছে", description: `${item.durationMinutes} মিনিটের জন্য Premium সুবিধা পাবে।` });
+      await Promise.all([refreshPremium(), loadCoinWallet()]);
+    } else {
+      toast({ title: "এই Redeem অনুরোধটি আগেই সম্পন্ন হয়েছে" });
+      await loadCoinWallet();
+    }
+    setRedeemingCoins(null);
+  };
+
+  useEffect(() => {
+    if (activeTab === "coins" && user) void loadCoinWallet();
+  }, [activeTab, user]);
 
   useEffect(() => {
     if (user) fetchSubscription();
@@ -138,7 +203,12 @@ const SubscriptionPage = () => {
         <p className="text-sm text-primary-foreground/80 mt-1">সব ফিচার আনলক করো</p>
       </div>
 
-      <div className="px-5 -mt-4 space-y-4 pb-4">
+      <div className="mx-5 mt-4 grid grid-cols-2 gap-2" role="tablist" aria-label="Premium payment type">
+        <Button type="button" role="tab" aria-selected={activeTab === "money"} variant={activeTab === "money" ? "default" : "outline"} onClick={() => setActiveTab("money")} className="rounded-lg">Money</Button>
+        <Button type="button" role="tab" aria-selected={activeTab === "coins"} variant={activeTab === "coins" ? "default" : "outline"} onClick={() => setActiveTab("coins")} className="rounded-lg">Coins</Button>
+      </div>
+
+      {activeTab === "money" && <div className="px-5 pt-4 space-y-4 pb-4">
         {isActive && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
             className="bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-5">
@@ -286,7 +356,57 @@ const SubscriptionPage = () => {
             )}
           </>
         )}
-      </div>
+      </div>}
+
+      {activeTab === "coins" && (
+        <div className="space-y-4 px-5 pb-6 pt-4">
+          <section className="border-y border-border py-4" aria-label="Coin Premium trial packages">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold text-muted-foreground">AVAILABLE COINS</p>
+                <h2 className="mt-1 text-2xl font-black text-foreground">
+                  {loadingCoins ? "…" : coinBalance === null ? "—" : coinBalance.toLocaleString("bn-BD")}
+                </h2>
+              </div>
+              <Button type="button" variant="outline" size="icon" aria-label="Coin balance refresh" onClick={() => void loadCoinWallet()} disabled={loadingCoins}>
+                <Loader2 className={`h-4 w-4 ${loadingCoins ? "animate-spin" : ""}`} />
+              </Button>
+            </div>
+            {coinLoadError && <p role="alert" className="mt-2 text-xs text-destructive">{coinLoadError}</p>}
+            {isPremium && <p className="mt-3 text-xs leading-relaxed text-muted-foreground">তোমার Premium এখন চালু আছে। চলমান Premium-এ Coins খরচ করে নতুন Trial চালু করা যাবে না।</p>}
+            <div className="mt-4 space-y-3">
+              {COIN_PREMIUM_TRIALS.map((item) => (
+                <article key={item.coins} className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+                  <div className="min-w-0">
+                    <h3 className="text-sm font-bold text-foreground">{item.title}</h3>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{item.label} · Trial শেষে Premium নিজে থেকেই বন্ধ হবে</p>
+                  </div>
+                  <Button type="button" onClick={() => void redeemCoinTrial(item)} disabled={loadingCoins || coinBalance === null || coinBalance < item.coins || isPremium || redeemingCoins !== null} className="h-9 shrink-0 rounded-lg">
+                    {redeemingCoins === item.coins ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                    Redeem
+                  </Button>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <section aria-label="Coin transaction history" className="space-y-2">
+            <h2 className="text-sm font-bold text-foreground">Coin History</h2>
+            {coinHistory.length === 0 && !loadingCoins && <p className="py-4 text-center text-xs text-muted-foreground">এখনও কোনো Coin transaction নেই।</p>}
+            {coinHistory.map((transaction) => (
+              <div key={transaction.id} className="flex items-center justify-between gap-3 border-b border-border py-2 text-xs">
+                <div className="min-w-0">
+                  <p className="truncate font-medium text-foreground">{transaction.reason}</p>
+                  <p className="mt-0.5 text-[10px] text-muted-foreground">{new Date(transaction.created_at).toLocaleString("bn-BD")}</p>
+                </div>
+                <span className={`shrink-0 font-bold ${signedCoinTransactionAmount(transaction) < 0 ? "text-destructive" : "text-primary"}`}>
+                  {signedCoinTransactionAmount(transaction) > 0 ? "+" : "−"}{Math.abs(signedCoinTransactionAmount(transaction)).toLocaleString("bn-BD")}
+                </span>
+              </div>
+            ))}
+          </section>
+        </div>
+      )}
     </AppLayout>
   );
 };

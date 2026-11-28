@@ -1,8 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
 
 /** Server-owned SSC Coin wallet summary. */
-export type CoinTx = { id: string; created_at: string; amount: number; reason: string };
+export type CoinTx = { id: string; created_at: string; amount: number; reason: string; transaction_type: string };
 export type CoinWallet = { balance: number; history: CoinTx[]; transactionCount: number };
+
+export const signedCoinTransactionAmount = (transaction: Pick<CoinTx, "amount" | "transaction_type">) =>
+  transaction.transaction_type === "premium_trial" ? -Math.abs(transaction.amount) : transaction.amount;
 
 export const LEVELS = [
   { min: 0, mult: 1.0, name: "🥉 Beginner" },
@@ -20,7 +23,7 @@ export const levelFor = (coins: number) => [...LEVELS].reverse().find((level) =>
 export const fetchCoinWallet = async (): Promise<CoinWallet | null> => {
   const [wallet, transactions] = await Promise.all([
     supabase.from("coin_wallets").select("balance").maybeSingle(),
-    supabase.from("coin_transactions").select("id,amount,reason,created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(15),
+    supabase.from("coin_transactions").select("id,amount,reason,created_at,transaction_type", { count: "exact" }).order("created_at", { ascending: false }).limit(15),
   ]);
   if (wallet.error || transactions.error) return null;
   return {

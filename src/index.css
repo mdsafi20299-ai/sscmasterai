@@ -139,6 +139,11 @@
     background-size: 300% 300%;
     animation: aurora-flow 2.8s ease-in-out infinite;
   }
+  .rainbow-credit-progress {
+    background-image: var(--gradient-aurora);
+    background-size: 220% 100%;
+    animation: aurora-flow 2.8s ease-in-out infinite;
+  }
   @keyframes ad-gradient-drift {
     0% { background-position: 0% 50%; }
     50% { background-position: 100% 50%; }
@@ -273,7 +278,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .auth-aurora-loading,
-  .home-ad-canvas {
+  .home-ad-canvas,
+  .rainbow-credit-progress {
     animation: none;
   }
 }
@@ -332,3 +338,18 @@
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.38), rgba(255, 255, 255, 0));
   pointer-events: none;
 }
+
+.markdown-code {
+  color: hsl(var(--foreground));
+  background-color: hsl(var(--muted) / 0.55);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.markdown-code .hljs-comment,
+.markdown-code .hljs-quote { color: hsl(var(--muted-foreground)); }
+.markdown-code .hljs-keyword,
+.markdown-code .hljs-literal,
+.markdown-code .hljs-title { color: hsl(var(--primary)); }
+.markdown-code .hljs-string,
+.markdown-code .hljs-attr { color: hsl(var(--accent)); }
+.markdown-code .hljs-number,
+.markdown-code .hljs-symbol { color: hsl(var(--skill-cyan)); }

@@ -46,7 +46,7 @@ export const ADMIN_CATEGORIES: AdminCategory[] = [
     emoji: "🤖",
     subtitle: "AI Tools & Agents",
     gradient: "from-fuchsia-500 to-pink-600",
-    items: ["AI Personal Tutor", "AI Voice Assistant", "AI Camera Learning", "AI Homework Solver", "AI Research Assistant", "AI Study Planner", "AI Exam Coach", "AI Career Coach", "AI Skill Coach", "AI Language Partner", "AI Translator", "AI PDF Summary", "AI Note Generator", "AI Question Generator", "AI Flashcard Generator", "AI Writing Assistant", "AI Grammar Checker", "AI Coding Assistant", "AI Image Solver", "AI Agents", "AI Digital Twin", "AI Life Coach", "AI Configuration", "AI Usage Analytics"],
+    items: ["AI Personal Tutor", "AI Voice Assistant", "AI Camera Learning", "AI Homework Solver", "AI Research Assistant", "AI Study Planner", "AI Exam Coach", "AI Career Coach", "AI Skill Coach", "AI Language Partner", "AI Translator", "AI PDF Summary", "AI Note Generator", "AI Question Generator", "AI Flashcard Generator", "AI Writing Assistant", "AI Grammar Checker", "AI Coding Assistant", "AI Image Solver", "AI Agents", "AI Digital Twin", "AI Life Coach", "AI Configuration", "AI Usage Analytics", "Multi-Model Control"],
   },
   {
     key: "skills",
@@ -130,16 +130,59 @@ export const ADMIN_CATEGORIES: AdminCategory[] = [
   },
   {
     key: "coin-operations",
-    title: "Coin Operations",
+    title: "Coin Management",
     emoji: "🪙",
-    subtitle: "Wallets & secure transfers",
+    subtitle: "Wallets & secure coin trials",
     gradient: "from-lime-500 to-emerald-600",
     items: ["Wallets & send coins"],
   },
+  {
+    key: "banner-ads",
+    title: "Banner & Ads",
+    emoji: "📣",
+    subtitle: "Campaign management",
+    gradient: "from-cyan-500 to-sky-600",
+    items: ["Banner Manager"],
+  },
+  {
+    key: "payment-review",
+    title: "Payment Review",
+    emoji: "🧾",
+    subtitle: "Review submitted payments",
+    gradient: "from-orange-500 to-rose-600",
+    items: ["Pending payment review"],
+  },
+  {
+    key: "admin-ai",
+    title: "Admin AI",
+    emoji: "🧠",
+    subtitle: "Authorized command center",
+    gradient: "from-indigo-500 to-blue-700",
+    items: ["Admin AI Assistant"],
+  },
+  {
+    key: "analytics",
+    title: "Analytics",
+    emoji: "📈",
+    subtitle: "Live application statistics",
+    gradient: "from-teal-500 to-cyan-600",
+    items: ["Live Analytics"],
+  },
 ];
 
-export const adminCategoryOptionPath = (categoryKey: string, optionIndex: number) =>
-  categoryKey === "coin-operations" ? "/admin/coins" : `/admin/c/${categoryKey}/${optionIndex}`;
+export const adminCategoryOptionPath = (categoryKey: string, optionIndex: number) => {
+  const selectedOption = ADMIN_CATEGORIES.find((category) => category.key === categoryKey)?.items[optionIndex];
+  if (categoryKey === "coin-operations") return "/admin/coins";
+  if (categoryKey === "banner-ads") return "/admin/banners";
+  if (categoryKey === "payment-review") return "/admin/payments";
+  if (categoryKey === "admin-ai") return "/admin/chat";
+  if (categoryKey === "analytics") return "/admin/c/analytics";
+  if (categoryKey === "ai-center" && ["Multi-Model Control", "AI Configuration"].includes(selectedOption ?? "")) return "/admin/models";
+  if (categoryKey === "users" && optionIndex === 0) return "/admin/users";
+  if (categoryKey === "security" && selectedOption === "Audit Logs") return "/admin/audit";
+  if (categoryKey === "finance" && selectedOption === "Payments") return "/admin/payments";
+  return `/admin/c/${categoryKey}/${optionIndex}`;
+};
 
 export const ADMIN_STATS = [
   { label: "Total Users", key: "users" },

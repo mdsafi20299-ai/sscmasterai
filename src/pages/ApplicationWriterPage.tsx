@@ -28,21 +28,20 @@ const ApplicationWriterPage = () => {
     setResult("");
     const started = Date.now();
     const kindLabel = KINDS.find((k) => k.id === kind)?.label ?? "দরখাস্ত";
+    const prompt =
+      `নিচের সমস্যা অনুযায়ী একটি পূর্ণাঙ্গ বাংলা ${kindLabel} লেখো। ` +
+      `সঠিক ফরম্যাট (তারিখ, বরাবর, বিষয়, সম্বোধন, মূল বক্তব্য, বিনীত নিবেদক) ব্যবহার করো।\n\n` +
+      `সমস্যা: ${desc}` +
+      (extra ? `\n\nঅতিরিক্ত নির্দেশনা: ${extra}` : "");
     try {
       const { data, error } = await supabase.functions.invoke("chat", {
         body: {
           mode: "ask",
           aiModel: getActiveModel().id,
-          messages: [
-            {
-              role: "user",
-              content:
-                `নিচের সমস্যা অনুযায়ী একটি পূর্ণাঙ্গ বাংলা ${kindLabel} লেখো। ` +
-                `সঠিক ফরম্যাট (তারিখ, বরাবর, বিষয়, সম্বোধন, মূল বক্তব্য, বিনীত নিবেদক) ব্যবহার করো।\n\n` +
-                `সমস্যা: ${desc}` +
-                (extra ? `\n\nঅতিরিক্ত নির্দেশনা: ${extra}` : ""),
-            },
-          ],
+          messages: [{ role: "user", content: prompt }],
+          message: prompt,
+          requestId: crypto.randomUUID(),
+          jsonResponse: true,
         },
       });
       if (error) throw error;

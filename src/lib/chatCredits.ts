@@ -1,4 +1,6 @@
-export const DAILY_FREE_CHARACTER_LIMIT = 50;
+export const DAILY_FREE_MESSAGE_LIMIT = 10;
+export const DAILY_FREE_CREDIT_LIMIT = 100;
+export const CREDITS_PER_MESSAGE = 10;
 
 export type ChatCreditStatus = {
   premium: boolean;
@@ -7,6 +9,11 @@ export type ChatCreditStatus = {
   limit: number | null;
   used: number;
   remaining: number | null;
+  messages_used: number;
+  message_limit: number | null;
+  messages_remaining: number | null;
+  credits_per_message: number;
+  credits_used: number;
   reset_at: string | null;
   allowed?: boolean;
   error?: string | null;
@@ -15,7 +22,7 @@ export type ChatCreditStatus = {
 
 const nullableNumber = (value: unknown): number | null => {
   if (value === null) return null;
-  return typeof value === "number" ? value : null;
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 };
 
 export const parseChatCreditStatus = (value: unknown): ChatCreditStatus | null => {
@@ -24,13 +31,20 @@ export const parseChatCreditStatus = (value: unknown): ChatCreditStatus | null =
   if (typeof record.premium !== "boolean" || typeof record.plan_label !== "string") return null;
   if (typeof record.used !== "number") return null;
 
+  const used = record.used;
+  const creditsUsed = typeof record.credits_used === "number" ? record.credits_used : used;
   return {
     premium: record.premium,
     plan_type: typeof record.plan_type === "string" ? record.plan_type : null,
     plan_label: record.plan_label,
     limit: nullableNumber(record.limit),
-    used: record.used,
+    used,
     remaining: nullableNumber(record.remaining),
+    messages_used: typeof record.messages_used === "number" ? record.messages_used : 0,
+    message_limit: nullableNumber(record.message_limit),
+    messages_remaining: nullableNumber(record.messages_remaining),
+    credits_per_message: typeof record.credits_per_message === "number" ? record.credits_per_message : CREDITS_PER_MESSAGE,
+    credits_used: creditsUsed,
     reset_at: typeof record.reset_at === "string" ? record.reset_at : null,
     allowed: typeof record.allowed === "boolean" ? record.allowed : undefined,
     error: typeof record.error === "string" ? record.error : null,

@@ -50,17 +50,21 @@ export const TrialProvider = ({ children }: { children: ReactNode }) => {
       setPremiumExpiresAt(null);
       return;
     }
-    const { data } = await supabase
-      .from("subscriptions")
-      .select("expires_at")
-      .eq("user_id", user.id)
-      .eq("status", "active")
-      .gte("expires_at", new Date().toISOString())
-      .order("expires_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    setIsPremium(!!data);
-    setPremiumExpiresAt(data?.expires_at ?? null);
+    const now = new Date().toISOString();
+    const [subscriptionResult, coinTrialResult] = await Promise.all([
+      supabase.from("subscriptions").select("expires_at")
+        .eq("user_id", user.id).eq("status", "active")
+        .gte("expires_at", now).order("expires_at", { ascending: false }).limit(1).maybeSingle(),
+      supabase.from("premium_coin_trials").select("expires_at")
+        .eq("user_id", user.id).gt("expires_at", now)
+        .order("expires_at", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    const expiries = [subscriptionResult.data?.expires_at, coinTrialResult.data?.expires_at]
+      .filter((value): value is string => typeof value === "string")
+      .sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
+    const active = expiries[0] ?? null;
+    setIsPremium(active !== null);
+    setPremiumExpiresAt(active);
   }, [user]);
 
 

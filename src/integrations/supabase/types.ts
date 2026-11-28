@@ -14,6 +14,200 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_audit_logs: {
+        Row: {
+          action: string
+          actor_user_id: string
+          created_at: string
+          details: Json
+          id: string
+          reason: string | null
+          resource_id: string | null
+          resource_type: string
+          target_user_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_user_id: string
+          created_at?: string
+          details?: Json
+          id?: string
+          reason?: string | null
+          resource_id?: string | null
+          resource_type: string
+          target_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_user_id?: string
+          created_at?: string
+          details?: Json
+          id?: string
+          reason?: string | null
+          resource_id?: string | null
+          resource_type?: string
+          target_user_id?: string | null
+        }
+        Relationships: []
+      }
+      ai_model_execution_logs: {
+        Row: {
+          created_at: string
+          error_code: string | null
+          id: string
+          latency_ms: number | null
+          model_id: string
+          model_slot_id: string
+          request_id: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          error_code?: string | null
+          id?: string
+          latency_ms?: number | null
+          model_id: string
+          model_slot_id: string
+          request_id: string
+          status: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          error_code?: string | null
+          id?: string
+          latency_ms?: number | null
+          model_id?: string
+          model_slot_id?: string
+          request_id?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ai_model_slots: {
+        Row: {
+          display_name: string
+          id: string
+          is_enabled: boolean
+          model_id: string
+          provider: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          display_name: string
+          id: string
+          is_enabled?: boolean
+          model_id: string
+          provider: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          display_name?: string
+          id?: string
+          is_enabled?: boolean
+          model_id?: string
+          provider?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      app_banner_events: {
+        Row: {
+          banner_id: string
+          created_at: string
+          event_date: string
+          event_type: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          banner_id: string
+          created_at?: string
+          event_date?: string
+          event_type: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          banner_id?: string
+          created_at?: string
+          event_date?: string
+          event_type?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_banner_events_banner_id_fkey"
+            columns: ["banner_id"]
+            isOneToOne: false
+            referencedRelation: "app_banners"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      app_banners: {
+        Row: {
+          clicks: number
+          created_at: string
+          created_by: string | null
+          cta_text: string | null
+          description: string
+          display_order: number
+          expires_at: string | null
+          id: string
+          image_path: string | null
+          impressions: number
+          is_active: boolean
+          starts_at: string
+          target_url: string | null
+          title: string
+          updated_at: string
+          video_path: string | null
+        }
+        Insert: {
+          clicks?: number
+          created_at?: string
+          created_by?: string | null
+          cta_text?: string | null
+          description?: string
+          display_order?: number
+          expires_at?: string | null
+          id?: string
+          image_path?: string | null
+          impressions?: number
+          is_active?: boolean
+          starts_at?: string
+          target_url?: string | null
+          title: string
+          updated_at?: string
+          video_path?: string | null
+        }
+        Update: {
+          clicks?: number
+          created_at?: string
+          created_by?: string | null
+          cta_text?: string | null
+          description?: string
+          display_order?: number
+          expires_at?: string | null
+          id?: string
+          image_path?: string | null
+          impressions?: number
+          is_active?: boolean
+          starts_at?: string
+          target_url?: string | null
+          title?: string
+          updated_at?: string
+          video_path?: string | null
+        }
+        Relationships: []
+      }
       app_content: {
         Row: {
           created_at: string
@@ -123,6 +317,60 @@ export type Database = {
           },
         ]
       }
+      chat_message_daily_usage: {
+        Row: {
+          credits_used: number
+          messages_used: number
+          updated_at: string
+          usage_date: string
+          user_id: string
+        }
+        Insert: {
+          credits_used?: number
+          messages_used?: number
+          updated_at?: string
+          usage_date: string
+          user_id: string
+        }
+        Update: {
+          credits_used?: number
+          messages_used?: number
+          updated_at?: string
+          usage_date?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      chat_message_transactions: {
+        Row: {
+          charged_credits: number
+          created_at: string
+          id: string
+          premium_at_send: boolean
+          request_id: string
+          usage_date: string
+          user_id: string
+        }
+        Insert: {
+          charged_credits?: number
+          created_at?: string
+          id?: string
+          premium_at_send?: boolean
+          request_id: string
+          usage_date: string
+          user_id: string
+        }
+        Update: {
+          charged_credits?: number
+          created_at?: string
+          id?: string
+          premium_at_send?: boolean
+          request_id?: string
+          usage_date?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       coin_transactions: {
         Row: {
           amount: number
@@ -198,6 +446,39 @@ export type Database = {
           id?: string
           title?: string
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      premium_coin_trials: {
+        Row: {
+          coins_spent: number
+          created_at: string
+          duration_minutes: number
+          expires_at: string
+          id: string
+          request_id: string
+          started_at: string
+          user_id: string
+        }
+        Insert: {
+          coins_spent: number
+          created_at?: string
+          duration_minutes: number
+          expires_at: string
+          id?: string
+          request_id: string
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          coins_spent?: number
+          created_at?: string
+          duration_minutes?: number
+          expires_at?: string
+          id?: string
+          request_id?: string
+          started_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -470,6 +751,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_delete_banner: { Args: { _id: string }; Returns: boolean }
+      admin_get_user_details: { Args: { _user_id: string }; Returns: Json }
+      admin_list_audit_logs: {
+        Args: { _limit: number; _offset: number }
+        Returns: {
+          action: string
+          actor_user_id: string
+          created_at: string
+          details: Json
+          id: string
+          reason: string
+          resource_id: string
+          resource_type: string
+          target_user_id: string
+        }[]
+      }
       admin_list_coin_wallets: {
         Args: never
         Returns: {
@@ -513,9 +810,35 @@ export type Database = {
           id: string
         }[]
       }
+      admin_publish_content: {
+        Args: {
+          _description: string
+          _kind: string
+          _payload: Json
+          _subject: string
+          _title: string
+        }
+        Returns: string
+      }
       admin_review_subscription: {
         Args: { _decision: string; _subscription_id: string }
         Returns: boolean
+      }
+      admin_search_user_profiles: {
+        Args: { _limit: number; _offset: number; _query: string }
+        Returns: {
+          coin_balance: number
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          is_suspended: boolean
+          last_sign_in_at: string
+          phone: string
+          premium_status: string
+          ssc_batch: string
+          total_count: number
+        }[]
       }
       admin_send_coins: {
         Args: {
@@ -526,11 +849,39 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_set_ai_model_slot: {
+        Args: { _display_name: string; _id: string; _is_enabled: boolean }
+        Returns: boolean
+      }
       admin_stats: { Args: never; Returns: Json }
+      admin_upsert_banner: {
+        Args: {
+          _cta_text: string
+          _description: string
+          _display_order: number
+          _expires_at: string
+          _id: string
+          _image_path: string
+          _is_active: boolean
+          _starts_at: string
+          _target_url: string
+          _title: string
+          _video_path: string
+        }
+        Returns: string
+      }
       apply_study_coin_progress: { Args: { _user_id: string }; Returns: number }
       claim_daily_coin_reward: { Args: never; Returns: boolean }
+      consume_ai_message_credit: {
+        Args: { _request_id: string; _user_id: string }
+        Returns: Json
+      }
       consume_chat_credits: {
         Args: { _characters: number; _request_id: string; _user_id: string }
+        Returns: Json
+      }
+      get_ai_message_credit_status: {
+        Args: { _user_id: string }
         Returns: Json
       }
       get_chat_credit_status: { Args: { _user_id: string }; Returns: Json }
@@ -541,9 +892,18 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_lifetime_free_account: { Args: { _user_id: string }; Returns: boolean }
       is_super_admin: { Args: never; Returns: boolean }
       pause_study_coin_timer: { Args: never; Returns: number }
+      record_app_banner_event: {
+        Args: { _banner_id: string; _event_type: string }
+        Returns: boolean
+      }
       record_study_coin_heartbeat: { Args: never; Returns: number }
+      redeem_coin_premium_trial: {
+        Args: { _coins: number; _request_id: string }
+        Returns: Json
+      }
       request_premium_subscription: {
         Args: {
           _payment_method: string

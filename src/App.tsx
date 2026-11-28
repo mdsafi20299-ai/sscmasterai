@@ -60,6 +60,10 @@ import AdminProfilePage from "./pages/admin/AdminProfilePage";
 import AdminUsersPage from "./pages/admin/AdminUsersPage";
 import AdminCoinsPage from "./pages/admin/AdminCoinsPage";
 import AdminPaymentsPage from "./pages/admin/AdminPaymentsPage";
+import AdminUserDetailsPage from "./pages/admin/AdminUserDetailsPage";
+import AdminAuditPage from "./pages/admin/AdminAuditPage";
+import AdminModelsPage from "./pages/admin/AdminModelsPage";
+import AdminBannersPage from "./pages/admin/AdminBannersPage";
 import { AdminProvider, useAdmin } from "@/contexts/AdminContext";
 
 import FloatingAiBubble from "./components/FloatingAiBubble";
@@ -98,8 +102,12 @@ const AppRoutes = () => {
         <Route path="/admin/chat" element={<AdminAiChatPage />} />
         <Route path="/admin/profile" element={<AdminProfilePage />} />
         <Route path="/admin/users" element={<AdminUsersPage />} />
+        <Route path="/admin/users/:userId" element={<AdminUserDetailsPage />} />
         <Route path="/admin/coins" element={<AdminCoinsPage />} />
         <Route path="/admin/payments" element={<AdminPaymentsPage />} />
+        <Route path="/admin/audit" element={<AdminAuditPage />} />
+        <Route path="/admin/models" element={<AdminModelsPage />} />
+        <Route path="/admin/banners" element={<AdminBannersPage />} />
         <Route path="*" element={<AdminHomePage />} />
       </Routes>
     );
@@ -124,8 +132,12 @@ const AppRoutes = () => {
         <Route path="/admin/chat" element={<AdminAiChatPage />} />
         <Route path="/admin/profile" element={<AdminProfilePage />} />
         <Route path="/admin/users" element={<AdminUsersPage />} />
+        <Route path="/admin/users/:userId" element={<AdminUserDetailsPage />} />
         <Route path="/admin/coins" element={<AdminCoinsPage />} />
         <Route path="/admin/payments" element={<AdminPaymentsPage />} />
+        <Route path="/admin/audit" element={<AdminAuditPage />} />
+        <Route path="/admin/models" element={<AdminModelsPage />} />
+        <Route path="/admin/banners" element={<AdminBannersPage />} />
         <Route path="*" element={<AdminHomePage />} />
       </Routes>
     );
