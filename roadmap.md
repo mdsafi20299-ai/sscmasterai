@@ -1,5 +1,16 @@
 # Roadmap
 
+## SSC Master AI Platform Upgrade — Uploaded Brief
+- [ ] Complete Admin user management, account-security actions, permission tiers, and immutable audit history; never expose passwords.
+- [ ] Complete server-authoritative coin redemption and Premium trials: 500 coins for 30 minutes, 1,000 coins for 1 hour, with automatic expiry.
+- [ ] Complete live Admin dashboard, real-data management screens, and dynamic banner/ad scheduling and analytics; avoid mock actions or statistics.
+- [ ] Turn Admin AI into an allowlisted action assistant with previews, confirmation for sensitive actions, and verified outcomes.
+- [ ] Unify Profile shortcuts and account settings with existing functional screens and saved preferences.
+- [ ] Align daily AI use with 10 free messages at 10 credits each (100 credits/day), with server-side idempotent usage and Premium limits.
+- [ ] Add an Admin-configured, genuinely parallel multi-model AI workflow with independent status/results and optional synthesis; show unconfigured providers as disconnected.
+- [ ] Apply safe, consistent Markdown, code, math, and HTTP/HTTPS link rendering to AI responses.
+- [ ] Verify backend permissions, billing and privacy rules, real user flows, responsive layouts, and relevant tests for each phase.
+
 - [x] Add the expandable AI Chat command center with all requested categories and sub-options.
 - [x] Give every AI Chat category, option, and footer shortcut a unique route with task-specific behavior or an explicit unavailable state; verify all 333 destinations and responsive navigation.
 - [ ] Implement the 41 menu actions still marked unavailable; see `AI_CHAT_MENU_TEST_REPORT.md` for the affected groups and test limits.
