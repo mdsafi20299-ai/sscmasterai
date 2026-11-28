@@ -151,7 +151,7 @@ const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
   };
 
   return (
-    <section aria-label="SSC Master AI বিজ্ঞাপন" className="home-ad-canvas relative isolate left-1/2 aspect-square w-screen max-w-[1024px] -translate-x-1/2 overflow-hidden rounded-lg border border-border shadow-elevated">
+    <section aria-label="SSC Master AI বিজ্ঞাপন" className="home-ad-canvas relative isolate left-1/2 aspect-[2.4/1] md:aspect-[3.2/1] min-h-[9rem] max-h-[34vh] w-screen max-w-7xl -translate-x-1/2 overflow-hidden rounded-lg border border-border shadow-elevated">
       {slide.remote && slide.image && <img src={slide.image} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" referrerPolicy="no-referrer" />}
       {slide.remote && slide.video && <video src={slide.video} className="absolute inset-0 h-full w-full object-cover" autoPlay loop playsInline muted={!soundOn} aria-label={slide.title} />}
       {slide.remote && <div className="absolute inset-0 bg-background/55" aria-hidden="true" />}

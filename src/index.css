@@ -3,6 +3,63 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/inter-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./assets/fonts/inter-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./assets/fonts/inter-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./assets/fonts/inter-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Noto Sans Bengali";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/noto-sans-bengali-bengali-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Noto Sans Bengali";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("./assets/fonts/noto-sans-bengali-bengali-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Noto Sans Bengali";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./assets/fonts/noto-sans-bengali-bengali-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Noto Sans Bengali";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./assets/fonts/noto-sans-bengali-bengali-700-normal.woff2") format("woff2");
+}
+
 @layer base {
   :root {
     --background: 210 30% 98%;
@@ -34,7 +91,23 @@
     --input: 214 25% 90%;
     --ring: 217 91% 55%;
 
+    --shell-screen: 204 42% 98%;
+    --shell-header: 220 52% 18%;
+    --shell-header-alt: 197 80% 31%;
+    --shell-footer: 0 0% 100%;
+    --edu-scene: 222 35% 9%;
+    --edu-sun: 45 93% 58%;
+    --edu-earth: 199 78% 53%;
+    --edu-moon: 210 14% 82%;
+    --edu-orbit: 190 90% 70%;
+
     --radius: 0.75rem;
+    --chat-font-size: 16px;
+    --chat-line-height: 1.75;
+    --chat-h1-size: 30px;
+    --chat-h2-size: 25px;
+    --chat-h3-size: 21px;
+    --chat-caption-size: 13px;
 
     --gradient-primary: linear-gradient(135deg, hsl(217, 91%, 55%), hsl(230, 85%, 60%));
     --gradient-hero: linear-gradient(135deg, hsl(217, 91%, 50%), hsl(240, 80%, 55%), hsl(260, 70%, 50%));
@@ -86,6 +159,12 @@
     --border: 222 20% 22%;
     --input: 222 20% 22%;
     --ring: 217 91% 62%;
+
+    --shell-screen: 222 28% 8%;
+    --shell-header: 220 52% 14%;
+    --shell-header-alt: 197 72% 25%;
+    --shell-footer: 222 25% 12%;
+    --edu-scene: 222 35% 7%;
 
     --gradient-primary: linear-gradient(135deg, hsl(217, 91%, 55%), hsl(260, 80%, 60%));
     /* Dark mode: keep top hero light/white per user request; rest of app stays dark */
@@ -172,9 +251,61 @@
   }
   /* Deep navy admin/app header (matches brand mockup) */
   .header-dark {
-    background: linear-gradient(135deg, hsl(230, 60%, 10%), hsl(235, 55%, 16%) 55%, hsl(255, 60%, 22%));
+    background: linear-gradient(135deg, hsl(var(--shell-header)), hsl(var(--shell-header-alt)));
     --primary-foreground: 0 0% 100%;
   }
+
+  .app-shell { background-color: hsl(var(--shell-screen)); }
+  .shell-footer { background-color: hsl(var(--shell-footer)); }
+  .edu-scene { background-color: hsl(var(--edu-scene)); }
+  .theme-shell-preview-header { background: linear-gradient(135deg, hsl(var(--shell-header)), hsl(var(--shell-header-alt))); }
+  .theme-shell-preview-screen { background-color: hsl(var(--shell-screen)); }
+  .theme-shell-preview-footer { background-color: hsl(var(--shell-footer)); }
+  .theme-palette-swatches { --swatch-1: var(--primary); --swatch-2: var(--secondary); --swatch-3: var(--accent); --swatch-4: var(--skill-cyan); }
+  .theme-palette-swatches span { aspect-ratio: 1; border-radius: 0.25rem; background: hsl(var(--swatch-1)); }
+  .theme-palette-swatches span:nth-child(2) { background: hsl(var(--swatch-2)); }
+  .theme-palette-swatches span:nth-child(3) { background: hsl(var(--swatch-3)); }
+  .theme-palette-swatches span:nth-child(4) { background: hsl(var(--swatch-4)); }
+  .theme-palette-swatches[data-theme-palette="ocean"] { --swatch-1: 217 88% 48%; --swatch-2: 190 78% 74%; --swatch-3: 32 91% 57%; --swatch-4: 170 64% 48%; }
+  .theme-palette-swatches[data-theme-palette="forest"] { --swatch-1: 151 52% 31%; --swatch-2: 165 49% 73%; --swatch-3: 44 87% 59%; --swatch-4: 196 70% 55%; }
+  .theme-palette-swatches[data-theme-palette="sunset"] { --swatch-1: 349 72% 57%; --swatch-2: 17 86% 68%; --swatch-3: 43 92% 61%; --swatch-4: 207 60% 48%; }
+  .theme-palette-swatches[data-theme-palette="citrus"] { --swatch-1: 105 54% 39%; --swatch-2: 82 66% 70%; --swatch-3: 46 92% 59%; --swatch-4: 190 68% 53%; }
+  .theme-palette-swatches[data-theme-palette="arctic"] { --swatch-1: 211 72% 42%; --swatch-2: 199 72% 76%; --swatch-3: 16 73% 62%; --swatch-4: 172 57% 51%; }
+  .theme-palette-swatches[data-theme-palette="meadow"] { --swatch-1: 143 44% 38%; --swatch-2: 335 67% 77%; --swatch-3: 54 86% 62%; --swatch-4: 201 66% 54%; }
+  .theme-palette-swatches[data-theme-palette="coral-reef"] { --swatch-1: 185 70% 35%; --swatch-2: 13 83% 67%; --swatch-3: 50 91% 60%; --swatch-4: 224 54% 57%; }
+  .theme-palette-swatches[data-theme-palette="night-sky"] { --swatch-1: 225 48% 18%; --swatch-2: 190 77% 55%; --swatch-3: 337 74% 61%; --swatch-4: 48 87% 62%; }
+  .theme-palette-swatches[data-theme-palette="berry"] { --swatch-1: 343 64% 43%; --swatch-2: 157 52% 69%; --swatch-3: 35 89% 61%; --swatch-4: 206 63% 55%; }
+  .theme-palette-swatches[data-theme-palette="wildlife"] { --swatch-1: 129 47% 29%; --swatch-2: 32 83% 61%; --swatch-3: 187 68% 56%; --swatch-4: 68 65% 62%; }
+  :root[data-shell-header="deep-blue"] { --shell-header: 220 52% 18%; --shell-header-alt: 197 80% 31%; }
+  :root[data-shell-header="forest"] { --shell-header: 151 52% 24%; --shell-header-alt: 178 59% 34%; }
+  :root[data-shell-header="coral"] { --shell-header: 344 52% 31%; --shell-header-alt: 18 76% 48%; }
+  :root[data-shell-header="citrus"] { --shell-header: 99 53% 22%; --shell-header-alt: 47 77% 37%; }
+  :root[data-shell-header="arctic"] { --shell-header: 211 60% 24%; --shell-header-alt: 192 76% 39%; }
+  :root[data-shell-header="meadow"] { --shell-header: 144 47% 24%; --shell-header-alt: 331 50% 39%; }
+  :root[data-shell-header="reef"] { --shell-header: 186 66% 20%; --shell-header-alt: 13 71% 43%; }
+  :root[data-shell-header="night"] { --shell-header: 226 42% 13%; --shell-header-alt: 192 83% 34%; }
+  :root[data-shell-header="berry"] { --shell-header: 343 55% 25%; --shell-header-alt: 159 50% 32%; }
+  :root[data-shell-header="jungle"] { --shell-header: 130 47% 19%; --shell-header-alt: 34 71% 39%; }
+  :root[data-shell-footer="mist"] { --shell-footer: 204 45% 96%; }
+  :root[data-shell-footer="leaf"] { --shell-footer: 148 45% 94%; }
+  :root[data-shell-footer="rose"] { --shell-footer: 350 57% 96%; }
+  :root[data-shell-footer="lemon"] { --shell-footer: 52 77% 94%; }
+  :root[data-shell-footer="ice"] { --shell-footer: 194 59% 95%; }
+  :root[data-shell-footer="petal"] { --shell-footer: 328 52% 96%; }
+  :root[data-shell-footer="shell"] { --shell-footer: 24 68% 96%; }
+  :root[data-shell-footer="night"] { --shell-footer: 222 25% 12%; }
+  :root[data-shell-footer="mint"] { --shell-footer: 158 44% 94%; }
+  :root[data-shell-footer="river"] { --shell-footer: 191 49% 93%; }
+  :root[data-shell-screen="sky"] { --shell-screen: 204 42% 98%; }
+  :root[data-shell-screen="mint"] { --shell-screen: 160 31% 97%; }
+  :root[data-shell-screen="blush"] { --shell-screen: 345 38% 98%; }
+  :root[data-shell-screen="lime"] { --shell-screen: 74 40% 97%; }
+  :root[data-shell-screen="frost"] { --shell-screen: 197 38% 98%; }
+  :root[data-shell-screen="meadow"] { --shell-screen: 137 32% 97%; }
+  :root[data-shell-screen="lagoon"] { --shell-screen: 180 33% 97%; }
+  :root[data-shell-screen="deep"] { --shell-screen: 225 28% 12%; }
+  :root[data-shell-screen="berry"] { --shell-screen: 342 32% 97%; }
+  :root[data-shell-screen="field"] { --shell-screen: 96 28% 96%; }
 
 
   .gradient-accent {
@@ -248,6 +379,27 @@
 
   @keyframes caret-blink { 50% { opacity: 0; } }
   .caret::after { content: "▍"; margin-left: 2px; animation: caret-blink 1s steps(1) infinite; color: hsl(var(--primary)); }
+
+  .ai-answer-markdown {
+    color: hsl(var(--foreground));
+    font-size: var(--chat-font-size);
+    font-weight: 400;
+    line-height: var(--chat-line-height);
+    overflow-wrap: anywhere;
+  }
+  .ai-answer-markdown p,
+  .ai-answer-markdown li { font-size: inherit; line-height: inherit; }
+  .ai-answer-markdown p { margin-block: 0.85em; }
+  .ai-answer-markdown h1 { font-size: var(--chat-h1-size); line-height: 1.2; font-weight: 700; }
+  .ai-answer-markdown h2 { font-size: var(--chat-h2-size); line-height: 1.25; font-weight: 600; }
+  .ai-answer-markdown h3 { font-size: var(--chat-h3-size); line-height: 1.3; font-weight: 600; }
+  .ai-answer-markdown small,
+  .ai-answer-markdown figcaption { font-size: var(--chat-caption-size); }
+  .ai-answer-markdown pre,
+  .ai-answer-markdown code { max-width: 100%; overflow-wrap: anywhere; }
+  .ai-answer-markdown pre { overflow-x: auto; font-size: 14px; }
+  .ai-answer-markdown table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+  .ai-answer-markdown blockquote { border-inline-start: 3px solid hsl(var(--primary)); padding-inline-start: 1rem; color: hsl(var(--muted-foreground)); }
 
   /* Circuit chip electron orbits (Ask bar backdrop) */
   @keyframes electron-orbit-1 {

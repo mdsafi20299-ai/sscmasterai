@@ -1,9 +1,10 @@
-/** Per-browser chat history: every conversation is saved & reloadable. */
-export type StoredMsg = { role: "user" | "assistant"; content: string; image?: string };
+/** Local chat cache; account-owned threads are also stored in Lovable Cloud. */
+export type StoredMsg = { role: "user" | "assistant"; content: string; image?: string; imagePath?: string };
 export type ChatSession = {
   id: string;
   title: string;
   updatedAt: number;
+  ownerId?: string;
   saved: boolean;
   pinned?: boolean;
   favorite?: boolean;
@@ -16,6 +17,9 @@ export type ChatListOptions = { includeArchived?: boolean; includeDeleted?: bool
 
 const KEY = "ssc_chat_sessions_v1";
 const MAX = 200;
+const cacheMessages = (messages: StoredMsg[]) => messages.map((message) =>
+  message.imagePath ? { ...message, image: undefined } : message,
+);
 
 export const listChats = (options: ChatListOptions = {}): ChatSession[] => {
   try {
@@ -42,13 +46,18 @@ const write = (all: ChatSession[]) => {
 
 export const getChat = (id: string) => listChats({ includeArchived: true }).find((c) => c.id === id) || null;
 
+export const replaceChatSession = (chat: ChatSession) => {
+  const all = listChats({ includeArchived: true, includeDeleted: true });
+  write([{ ...chat, messages: cacheMessages(chat.messages) }, ...all.filter((item) => item.id !== chat.id)]);
+};
+
 const updateChat = (id: string, update: (chat: ChatSession) => ChatSession) => {
   const all = listChats({ includeArchived: true, includeDeleted: true });
   const updated = all.map((chat) => chat.id === id ? update(chat) : chat);
   if (updated.some((chat, index) => chat !== all[index])) write(updated);
 };
 
-export const upsertChat = (id: string, messages: StoredMsg[]) => {
+export const upsertChat = (id: string, messages: StoredMsg[], ownerId?: string) => {
   if (!messages.length) return;
   const all = listChats({ includeArchived: true, includeDeleted: true });
   const firstUser = messages.find((m) => m.role === "user")?.content || "নতুন চ্যাট";
@@ -56,9 +65,10 @@ export const upsertChat = (id: string, messages: StoredMsg[]) => {
   const next: ChatSession = {
     id,
     title: existing?.title || firstUser.replace(/\s+/g, " ").slice(0, 60),
+    ownerId: ownerId ?? existing?.ownerId,
     saved: existing?.saved ?? false,
     updatedAt: Date.now(),
-    messages,
+    messages: cacheMessages(messages),
   };
   write([next, ...all.filter((c) => c.id !== id)]);
 };

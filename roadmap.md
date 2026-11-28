@@ -1,7 +1,16 @@
 # Roadmap
 
 ## Natural AI, Adaptive UI & Education Expansion
-- [ ] Implement the uploaded brief across natural AI answers, cross-device chat history, mobile/tablet/desktop layouts, Profile feature directory, theme customization, Word Mining, interactive 3D learning, authorized music, compact Home banner, and Android preparation. Music tracks await official links; V1–V6 grammar awaits the owner's definitions; production signing remains external.
+- [x] Replace forced short-answer/follow-up prompts with natural model-consistent responses; render safe Markdown with the requested chat typography and locally served Inter/Noto Sans Bengali fonts.
+- [x] Store new chat threads and private image attachments in owner-scoped cloud history; keep legacy browser chats local until the user explicitly saves them to an account.
+- [x] Expand the shared app shell for desktop/tablet, keep phone navigation compact, and add the requested Profile shortcuts plus a searchable feature directory.
+- [x] Add Theme Studio with ten palettes and separate header/screen/footer colors; save theme choices on the device.
+- [x] Add Basic vocabulary collection and Pro recall practice in Word Mining, scoped to the signed-in account on that device.
+- [x] Add an interactive Three.js Sun–Earth–Moon orbital simulation and change the Home banner to a wide, short layout.
+- [x] Scaffold the Capacitor Android project; Java, Android SDK, and a production `dist` build are unavailable here, so no APK was built or signed.
+- [ ] Build and verify an Android APK after Java, Android Studio/SDK, and a local production web build are available.
+- [ ] Add authorized music playback after the user supplies official track or playlist links.
+- [ ] Implement V1–V6 grammar after the user defines what each form means in this project.
 
 ## Uploaded Skill Center, Video Studio, Master Coin & Ranking Brief
 - [x] Implement the uploaded Skill Center brief: four modes for every Skill, 46 Video Editing lessons, private practice submissions, Master Coin and profile screens, opt-in XP-based Bangladesh rankings, and Super Admin reward review controls. Browser export was verified; it supports selected source-video segments in browser-supported MP4/WebM only. Captions, stickers, transitions, keyframes, crop/rotate, visual AI analysis, and 1440p/4K export remain unsupported.
@@ -20,7 +29,7 @@
 - [x] Add the expandable AI Chat command center with all requested categories and sub-options.
 - [x] Give every AI Chat category, option, and footer shortcut a unique route with task-specific behavior or an explicit unavailable state; verify all 333 destinations and responsive navigation.
 - [ ] Implement the 41 menu actions still marked unavailable; see `AI_CHAT_MENU_TEST_REPORT.md` for the affected groups and test limits.
-- [x] Replace the legacy character quota with server-validated daily message credits; retain Admin-reviewed Premium activation, rich Markdown, natural greetings, three follow-ups, and a protected Admin user directory.
+- [x] Replace the legacy character quota with server-validated daily message credits; retain Admin-reviewed Premium activation, rich Markdown, natural greetings, optional related questions, and a protected Admin user directory.
 - [x] Add the ৳320 three-month Premium option with server-validated payment review and 90-day access.
 - [x] Upgrade the Ask Bar with compact model, thinking, web, image, file, voice, camera, and More controls.
 - [x] Connect menu and Ask Bar actions to existing pages, uploads, chat modes, exports, and settings.

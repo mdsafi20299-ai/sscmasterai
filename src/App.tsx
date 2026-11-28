@@ -45,6 +45,9 @@ import PremiumDebugPage from "./pages/PremiumDebugPage";
 import AiModelsPage from "./pages/AiModelsPage";
 import ApplicationWriterPage from "./pages/ApplicationWriterPage";
 import LanguageLearningPage from "./pages/LanguageLearningPage";
+import ThemeStudioPage from "./pages/ThemeStudioPage";
+import WordMiningPage from "./pages/WordMiningPage";
+import EducationLabPage from "./pages/EducationLabPage";
 import ChatHistoryPage from "./pages/ChatHistoryPage";
 import PromptGeneratorPage from "./pages/PromptGeneratorPage";
 import NotificationsPage from "./pages/NotificationsPage";
@@ -192,6 +195,9 @@ const AppRoutes = () => {
         <Route path="/profile/ai-models" element={<AiModelsPage />} />
         <Route path="/application-writer" element={<ApplicationWriterPage />} />
         <Route path="/language-learning" element={<LanguageLearningPage />} />
+        <Route path="/theme-studio" element={<ThemeStudioPage />} />
+        <Route path="/word-mining" element={<WordMiningPage />} />
+        <Route path="/learning-lab" element={<EducationLabPage />} />
         <Route path="/chat-history" element={<ChatHistoryPage />} />
         <Route path="/generate" element={<PromptGeneratorPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />

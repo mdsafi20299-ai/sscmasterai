@@ -5,7 +5,7 @@ import {
   History, Heart, Bookmark, MessageSquare, Moon, Globe, Bell,
   KeyRound, Link2, Phone, HelpCircle, FileText, Shield,
   BarChart3, Target, Brain, Edit2, CheckCircle2, Headphones, Camera, Save, ShieldCheck,
-  BadgeCheck, Users, Sparkles
+  BadgeCheck, Users, Sparkles, Search
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -24,7 +24,6 @@ import { fetchNotifications, unreadCount } from "@/lib/notifications";
 import FancyToggle from "@/components/FancyToggle";
 import appLogo from "@/assets/app-logo.png";
 import avatarPlaceholder from "@/assets/avatar-placeholder.png";
-import coinArt from "@/assets/ssc-master-coin.png.asset.json";
 import { BANGLADESH_DIVISIONS, DISTRICTS_BY_DIVISION } from "@/lib/studentRanking";
 import { fetchMasterCoinSummary } from "@/lib/masterCoins";
 // wallpaper picker moved to /profile/ui-change
@@ -33,12 +32,46 @@ type AiMode = "fast" | "smart" | "advanced";
 type AnswerStyle = "short" | "detailed" | "board";
 type FontSize = "mini" | "sm" | "md" | "lg";
 
+const PROFILE_SHORTCUTS = [
+  { label: "Master Coin", icon: Sparkles, route: "/coins" },
+  { label: "All-in-One AI", icon: Brain, route: "/chat?mode=omni-assistant" },
+  { label: "All Chat", icon: MessageSquare, route: "/chat-history" },
+  { label: "Premium", icon: Crown, route: "/subscription" },
+] as const;
+
+const PROFILE_FEATURES = [
+  { label: "AI Chat", route: "/chat", icon: MessageSquare },
+  { label: "All AI & Study Tools", route: "/features", icon: Search },
+  { label: "Question Solver", route: "/solve-question", icon: BookOpen },
+  { label: "Skills Hub", route: "/skills-hub", icon: Sparkles },
+  { label: "Word Mining", route: "/word-mining", icon: BookOpen },
+  { label: "Theme Studio", route: "/theme-studio", icon: Camera },
+  { label: "3D Learning Lab", route: "/learning-lab", icon: Brain },
+  { label: "Chat History", route: "/chat-history", icon: History },
+  { label: "Master Coin", route: "/coins", icon: Sparkles },
+  { label: "Ranking", route: "/ranking", icon: Star },
+  { label: "Books & Resources", route: "/all-books", icon: BookOpen },
+  { label: "Practice Exams", route: "/exam", icon: Target },
+  { label: "Notes", route: "/notes", icon: FileText },
+  { label: "Image Creator", route: "/image-create", icon: Camera },
+  { label: "Reels", route: "/reels", icon: MessageSquare },
+  { label: "Language Learning", route: "/language-learning", icon: Globe },
+  { label: "Freelancing", route: "/freelancing", icon: Sparkles },
+  { label: "Trading", route: "/trading", icon: BarChart3 },
+  { label: "Coding", route: "/coder", icon: Brain },
+  { label: "Notifications", route: "/notifications", icon: Bell },
+] as const;
+
 const ProfilePage = () => {
   const { user, isGuest, signOut } = useAuth();
   const { isPremium: premiumAccess, premiumExpiresAt } = useTrial();
   const navigate = useNavigate();
   const { toast } = useToast();
   const { lang, setLang, t } = useLang();
+  const [featureQuery, setFeatureQuery] = useState("");
+  const visibleProfileFeatures = PROFILE_FEATURES.filter((feature) =>
+    feature.label.toLowerCase().includes(featureQuery.trim().toLowerCase()),
+  );
   const [subscription, setSubscription] = useState<any>(null);
   const [darkMode, setDarkMode] = useState(() => {
     const saved = localStorage.getItem("ssc-dark-mode");
@@ -400,10 +433,6 @@ const ProfilePage = () => {
                 <p className="mt-1 text-[10px] sm:text-xs text-muted-foreground truncate">
                   SSC Batch {profileBatch || "—"} · {profilePhone || "ফোন যোগ করা হয়নি"}
                 </p>
-                <Button type="button" variant="outline" onClick={() => navigate("/coins")} className="mt-2 h-7 gap-1.5 px-2 text-[10px] font-semibold">
-                  <motion.img src={coinArt.url} alt="" className="h-5 w-5 rounded-full object-cover" animate={{ rotateY: [0, 12, 0, -12, 0] }} transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }} />
-                  Master Coin · {coinBalance.toLocaleString("bn-BD")}
-                </Button>
                 <span className="mt-2 inline-flex items-center gap-2 neo-pill rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-bold text-primary">
                   <Users className="w-4 h-4" /> Student
                 </span>
@@ -452,6 +481,34 @@ const ProfilePage = () => {
           </div>
         </motion.div>
       </div>
+
+      <section className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-2 px-3 pt-3 sm:grid-cols-4" aria-label="Profile shortcuts">
+        {PROFILE_SHORTCUTS.map((item, index) => (
+          <Button key={item.label} type="button" variant="outline" onClick={() => navigate(item.route)} className="h-auto min-h-[76px] flex-col gap-1.5 rounded-md px-2 py-3 text-center">
+            <item.icon className="h-5 w-5 text-primary" />
+            <span className="whitespace-normal text-xs font-bold leading-tight">{index === 0 ? `${item.label} · ${coinBalance.toLocaleString("bn-BD")}` : item.label}</span>
+          </Button>
+        ))}
+      </section>
+
+      <section className="mx-auto w-full max-w-6xl space-y-3 px-5 pt-5" aria-label="Search all features">
+        <div>
+          <h2 className="text-base font-bold text-foreground">Feature Control Center</h2>
+        </div>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input value={featureQuery} onChange={(event) => setFeatureQuery(event.target.value)} placeholder="Search features" aria-label="Search features" className="pl-9" />
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {visibleProfileFeatures.map((feature) => (
+            <Button key={feature.label} type="button" variant="outline" onClick={() => navigate(feature.route)} className="h-auto min-h-12 justify-start gap-2 whitespace-normal rounded-md px-3 py-2 text-left">
+              <feature.icon className="h-4 w-4 shrink-0 text-primary" />
+              <span className="text-xs font-semibold leading-tight">{feature.label}</span>
+            </Button>
+          ))}
+          {visibleProfileFeatures.length === 0 && <p className="col-span-full py-4 text-center text-sm text-muted-foreground">No matching features.</p>}
+        </div>
+      </section>
 
       <div className="px-5 mt-3 space-y-3 pb-6">
         <nav className="flex gap-2 overflow-x-auto border-b border-border pb-3" aria-label="Profile sections">

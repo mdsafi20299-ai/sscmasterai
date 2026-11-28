@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Send, Brain, Loader2, Image as ImageIcon, Mic, X, MicOff, VolumeX, Radio, Heart, Bookmark, Download, MoreHorizontal, Copy, Share2, Volume2, Camera, FolderOpen, Plus, Globe, Code2, Settings2, Paperclip, CheckCircle2, GitCompare, Headphones, FileUp, Search, UserRound } from "lucide-react";
-import SafeMarkdown from "@/components/SafeMarkdown";
+import AIMessageRenderer from "@/components/AIMessageRenderer";
 import AppLayout from "@/components/AppLayout";
 import { useToast } from "@/hooks/use-toast";
 import { saveNote, downloadNote } from "@/lib/notes";
@@ -22,7 +22,8 @@ import ChatCreditBox from "@/components/ChatCreditBox";
 import { parseAssistantStream } from "@/lib/chatResponse";
 import ChatCommandMenu, { type ChatCommandAction } from "@/components/ChatCommandMenu";
 import { takePendingChatUpload } from "@/lib/chatUploadTransfer";
-import { getChat, upsertChat } from "@/lib/chatHistory";
+import { getChat, replaceChatSession, upsertChat } from "@/lib/chatHistory";
+import { loadCloudChat, saveChatToCloud } from "@/lib/chatCloudHistory";
 import { applyParallelAiEvent, type MultiModelResponse } from "@/lib/parallelAi";
 
 
@@ -206,6 +207,22 @@ const ChatPage = () => {
   useEffect(() => { void refreshCreditStatus(); }, [refreshCreditStatus]);
 
   useEffect(() => {
+    if (!sessionParam || !user?.id) return;
+    let active = true;
+    void loadCloudChat(user.id, sessionParam)
+      .then((chat) => {
+        if (!active || !chat) return;
+        replaceChatSession(chat);
+        setSessionId(chat.id);
+        setMessages(chat.messages as Message[]);
+      })
+      .catch(() => {
+        if (active) toast({ title: "চ্যাট লোড হয়নি", description: "ইন্টারনেট যাচাই করে আবার চেষ্টা করো।", variant: "destructive" });
+      });
+    return () => { active = false; };
+  }, [sessionParam, user?.id, toast]);
+
+  useEffect(() => {
     if (headerMenu) void refreshCreditStatus();
   }, [headerMenu, refreshCreditStatus]);
 
@@ -323,8 +340,18 @@ const ChatPage = () => {
   };
 
   useEffect(() => {
-    if (!isLoading && messages.length) upsertChat(sessionId, messages);
-  }, [messages, isLoading, sessionId]);
+    if (isLoading || !messages.length) return;
+    const existing = getChat(sessionId);
+    const canSync = !existing || existing.ownerId === user?.id;
+    upsertChat(sessionId, messages, canSync ? user?.id : undefined);
+    if (!user?.id || !canSync) return;
+    const chat = getChat(sessionId);
+    if (chat) {
+      void saveChatToCloud(user.id, chat).catch(() => {
+        toast({ title: "চ্যাট এই ডিভাইসে রাখা হয়েছে", description: "ইন্টারনেট ফিরলে আবার সিঙ্ক করার চেষ্টা করো।" });
+      });
+    }
+  }, [messages, isLoading, sessionId, user?.id, toast]);
 
   const newChat = () => {
     setAskMenu(false);
@@ -770,7 +797,7 @@ const ChatPage = () => {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-md px-4 pt-3">
+      <div className="mx-auto w-full max-w-5xl px-4 pt-3">
         <ChatCreditBox status={creditStatus} loading={creditLoading} onUpgrade={() => navigate("/subscription")} />
       </div>
 
@@ -784,7 +811,7 @@ const ChatPage = () => {
       <div ref={scrollRef} onScroll={(event) => {
         const element = event.currentTarget;
         shouldAutoScrollRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 140;
-      }} className="flex-1 overflow-y-auto px-4 pt-4 pb-40 space-y-3" style={{ height: "calc(100vh - 350px)" }}>
+      }} className="mx-auto w-full max-w-5xl flex-1 overflow-y-auto px-4 pt-4 pb-40 space-y-3" style={{ height: "calc(100vh - 350px)" }}>
         {messages.length === 0 && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
             className="flex flex-col items-center justify-center h-full text-center py-12">
@@ -805,7 +832,7 @@ const ChatPage = () => {
             return (
               <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                 className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[92%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+                <div className={`max-w-[92%] rounded-2xl px-4 py-3 text-base leading-[1.75] ${
                   msg.role === "user" ? "gradient-primary text-primary-foreground rounded-br-md" : "bg-card shadow-card text-foreground rounded-bl-md w-full"
                 }`}>
                   {msg.image && (
@@ -831,7 +858,7 @@ const ChatPage = () => {
                                   {response.latencyMs !== undefined && <span className="text-[9px] text-muted-foreground">{(response.latencyMs / 1000).toFixed(1)}s</span>}
                                 </summary>
                                 <div className="border-t border-border px-3 py-2.5">
-                                  {response.content ? <SafeMarkdown className="prose prose-sm dark:prose-invert max-w-none">{response.content}</SafeMarkdown> : response.error ? <p className="text-xs text-destructive">{response.error}</p> : <p className="text-xs text-muted-foreground">উত্তরের অপেক্ষায়…</p>}
+                                  {response.content ? <AIMessageRenderer>{response.content}</AIMessageRenderer> : response.error ? <p className="text-xs text-destructive">{response.error}</p> : <p className="text-xs text-muted-foreground">উত্তরের অপেক্ষায়…</p>}
                                 </div>
                               </details>
                             ))}
@@ -852,9 +879,9 @@ const ChatPage = () => {
                             )}
                           </div>
                         ) : (
-                          <SafeMarkdown className={`prose prose-sm dark:prose-invert max-w-none ${streaming ? "caret" : ""}`}>
+                          <AIMessageRenderer mode={streaming ? "streaming" : "static"} className={streaming ? "caret" : ""}>
                             {msg.content || " "}
-                          </SafeMarkdown>
+                          </AIMessageRenderer>
                         )}
                       {!streaming && msg.content && (
                         <MessageActions
@@ -905,7 +932,7 @@ const ChatPage = () => {
       </div>
 
       <div className="fixed bottom-16 left-0 right-0 px-3 py-3">
-        <div className="max-w-md mx-auto relative">
+        <div className="max-w-5xl mx-auto relative">
           {/* Ask bar backdrop removed — RGB glow does the work */}
           {pendingImage && (
             <div className="relative inline-block mb-2">

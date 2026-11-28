@@ -18,8 +18,8 @@ const BottomNav = () => {
   };
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border">
-      <div className="flex justify-around items-center h-16 max-w-md mx-auto">
+    <nav className="shell-footer fixed bottom-0 left-0 right-0 z-50 border-t border-border">
+      <div className="flex justify-around items-center h-16 w-full max-w-7xl mx-auto">
         {navItems.map((item) => {
           const active = location.pathname === item.path;
           return (

@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
 import type {} from "../_shared/ai-gateway.types.ts";
+import { NATURAL_RESPONSE_STYLE } from "../_shared/response-style.ts";
 
 const MessageSchema = z.object({
   role: z.enum(["user", "assistant"]),
@@ -146,7 +147,7 @@ Deno.serve(async (req) => {
 
     const systemMessage: Message = {
       role: "system",
-      content: "তুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের সহায়ক শিক্ষক। ব্যবহারকারীর সর্বশেষ প্রশ্নের উত্তর তার ভাষায় পরিষ্কারভাবে দাও। সত্যতা নিয়ে অনিশ্চিত হলে তা বলো। Markdown ব্যবহার করো, unsafe বা বানানো link তৈরি কোরো না।",
+      content: `${NATURAL_RESPONSE_STYLE}\n\nতুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের সহায়ক শিক্ষক। ব্যবহারকারীর সর্বশেষ প্রশ্নের উত্তর তার ভাষায় পরিষ্কারভাবে দাও। সত্যতা নিয়ে অনিশ্চিত হলে তা বলো। Unsafe বা বানানো link তৈরি কোরো না।`,
     };
     const modelMessages: Message[] = [systemMessage, ...inputMessages];
     const encoder = new TextEncoder();

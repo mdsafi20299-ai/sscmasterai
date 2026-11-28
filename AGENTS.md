@@ -15,3 +15,6 @@
 - Keep student videos in private owner-scoped storage with owner-scoped metadata; never expose Reels uploads through public URLs.
 - Keep the Graphics Skill editor in a dedicated Fabric workspace and store imported images in a private user-prefixed bucket; this isolates canvas behavior and protects student assets.
 - Keep the Video Editing studio separate from the generic Skill Create form and store its media in private owner-prefixed storage; this keeps editor behavior specialized without exposing student files.
+- Store cross-device chats in owner-scoped tables and attachments in private owner-prefixed storage; issue short-lived signed URLs only on demand and never cache them, preventing cross-account access and token persistence.
+- Use `AppLayout` as the shared responsive shell so mobile keeps compact navigation while desktop pages can use wider content.
+- Keep Theme Studio colors in global semantic tokens, Word Mining in its own user-scoped workflow, and interactive Three.js lessons in dedicated pages so they do not alter Skill curricula or AI Chat behavior.
