@@ -1,5 +1,8 @@
 # Roadmap
 
+## Uploaded Skill Center, Video Studio, Master Coin & Ranking Brief
+- [ ] Implement the uploaded A–Z brief across the existing Skill Center: four modes for every Skill, the 46-lesson Video Editing path and real browser editor, secure Master Coin rewards and redemptions, profile integration, and privacy-safe Bangladesh rankings with Admin controls. Keep the existing authentication, data, navigation, and server-authoritative coin rules; report partial work and unsupported browser capabilities honestly.
+
 ## SSC Master AI Platform Upgrade — Uploaded Brief
 - [ ] Complete Admin user management and account security. Search/details, password-reset email, suspend/restore, and append-only audit logging are implemented; staff-role access awaits the user's choice, account deletion awaits the user's data-retention choice, and all-session logout is unavailable through the current Auth admin API.
 - [x] Complete server-authoritative coin redemption: 500 coins for 30 minutes and 1,000 coins for 1 hour, with expiry checks; the 500-coin redemption was verified end-to-end.
