@@ -1,5 +1,8 @@
 # Roadmap
 
+## Natural AI, Adaptive UI & Education Expansion
+- [ ] Implement the uploaded brief across natural AI answers, cross-device chat history, mobile/tablet/desktop layouts, Profile feature directory, theme customization, Word Mining, interactive 3D learning, authorized music, compact Home banner, and Android preparation. Music tracks await official links; V1–V6 grammar awaits the owner's definitions; production signing remains external.
+
 ## Uploaded Skill Center, Video Studio, Master Coin & Ranking Brief
 - [x] Implement the uploaded Skill Center brief: four modes for every Skill, 46 Video Editing lessons, private practice submissions, Master Coin and profile screens, opt-in XP-based Bangladesh rankings, and Super Admin reward review controls. Browser export was verified; it supports selected source-video segments in browser-supported MP4/WebM only. Captions, stickers, transitions, keyframes, crop/rotate, visual AI analysis, and 1440p/4K export remain unsupported.
 
