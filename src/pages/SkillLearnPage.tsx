@@ -7,7 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useTrial } from "@/contexts/TrialContext";
-import { getSkillById, type SkillLevel, type SkillLesson, skillPath } from "@/data/skillRegistry";
+import { getSkillById, getSkillResumeTarget, type SkillLevel, type SkillLesson, skillPath } from "@/data/skillRegistry";
 import { emptySkillProgress, loadSkillProgress, saveSkillProgress, type SkillProgressState } from "@/lib/skillWorkspace";
 
 const LEVELS: Array<{ key: SkillLevel; label: string }> = [
@@ -43,6 +43,8 @@ const SkillLearnPage = () => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
+      setLevel("beginner");
+      setActiveLessonId("");
       if (!user) {
         setProgress(emptySkillProgress());
         setLoading(false);
@@ -52,7 +54,9 @@ const SkillLearnPage = () => {
         const saved = await loadSkillProgress(user.id, skill.id);
         if (cancelled) return;
         setProgress(saved);
-        if (saved.lastLessonId) setActiveLessonId(saved.lastLessonId);
+        const resumeTarget = getSkillResumeTarget(skill, saved.lastLessonId);
+        setActiveLessonId(resumeTarget.lessonId);
+        setLevel(resumeTarget.level);
         await saveSkillProgress(user.id, skill.id, saved, "learn");
       } catch {
         if (!cancelled) toast({ title: "অগ্রগতি লোড হয়নি", description: "পরে আবার চেষ্টা করো।", variant: "destructive" });
@@ -137,7 +141,7 @@ const SkillLearnPage = () => {
   const lessonsInLevel = skill.lessons.filter((item) => item.level === level);
 
   return (
-    <AppLayout>
+    <AppLayout wide>
       <header className="gradient-hero rounded-b-2xl px-5 pb-7 pt-6">
         <Button type="button" variant="ghost" onClick={() => navigate(skillPath(skill))} className="mb-3 h-8 gap-1 px-2 text-primary-foreground/90">
           <ArrowLeft className="h-4 w-4" /> {skill.name}

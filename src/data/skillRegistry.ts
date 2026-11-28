@@ -29,6 +29,18 @@ export type SkillLesson = {
   quiz: SkillQuiz;
 };
 
+export type SkillWorkspaceProfile = {
+  label: string;
+  tools: string[];
+  primaryLabel: string;
+  secondaryLabel: string;
+  primaryStarter: string;
+  secondaryStarter: string;
+  checklist: string[];
+  previewMode: "html" | "notes";
+  exportExtension: string;
+};
+
 export type SkillDefinition = {
   id: string;
   name: string;
@@ -37,6 +49,7 @@ export type SkillDefinition = {
   icon: string;
   workspaceKind: WorkspaceKind;
   workspaceLabel: string;
+  workspaceProfile: SkillWorkspaceProfile;
   introduction: string;
   tools: string[];
   lessons: SkillLesson[];
@@ -179,16 +192,61 @@ const lessonTemplates: Record<WorkspaceKind, Record<SkillLevel, LessonTemplate[]
   },
 };
 
-const workspaceInfo: Record<WorkspaceKind, { label: string; tools: string[] }> = {
-  code: { label: "Code Lab", tools: ["Project brief", "Safe HTML/CSS preview", "Test checklist", "Source export"] },
-  design: { label: "Design Board", tools: ["Design brief", "Layout canvas", "Palette tokens", "Design notes"] },
-  content: { label: "Content Studio", tools: ["Audience brief", "Outline editor", "Draft preview", "Editorial checklist"] },
-  finance: { label: "Practice Ledger", tools: ["Fictional budget", "Scenario calculator", "Risk notes", "CSV export"] },
-  cyber: { label: "Safety Lab", tools: ["Privacy checklist", "Phishing awareness sample", "MFA plan", "Defensive notes"] },
-  media: { label: "Media Storyboard", tools: ["Shot list", "Timeline notes", "Caption draft", "Playlist plan"] },
-  research: { label: "Research Desk", tools: ["Question brief", "Evidence table", "Source notes", "Findings summary"] },
-  prompt: { label: "Prompt Workshop", tools: ["Prompt builder", "Output rubric", "Test cases", "Privacy check"] },
-  planner: { label: "Project Planner", tools: ["Milestones", "Task checklist", "Progress notes", "Project export"] },
+const workspaceInfo: Record<WorkspaceKind, SkillWorkspaceProfile> = {
+  code: {
+    label: "Code Lab", tools: ["Project brief", "Code editor", "Test notes", "Source export"],
+    primaryLabel: "Code / project structure", secondaryLabel: "Expected output ও test notes",
+    primaryStarter: "", secondaryStarter: "", checklist: ["কাজের input ও output নির্দিষ্ট", "ছোট test case লেখা", "ভুল input পরীক্ষা", "পরের ধাপ নথিবদ্ধ"],
+    previewMode: "notes", exportExtension: "md",
+  },
+  design: {
+    label: "Design Board", tools: ["Design brief", "Layout canvas", "Palette tokens", "Design notes"],
+    primaryLabel: "প্রধান লেখা / design concept", secondaryLabel: "Layout ও visual direction",
+    primaryStarter: "", secondaryStarter: "", checklist: ["Audience ও উদ্দেশ্য লেখা", "তথ্যের hierarchy নির্ধারণ", "ছোট screen-এ review", "Feedback থেকে একটি পরিবর্তন"],
+    previewMode: "notes", exportExtension: "json",
+  },
+  content: {
+    label: "Content Studio", tools: ["Audience brief", "Outline editor", "Draft preview", "Editorial checklist"],
+    primaryLabel: "Draft / অনুশীলন", secondaryLabel: "Outline / পরিকল্পনা",
+    primaryStarter: "", secondaryStarter: "", checklist: ["পাঠক ও লক্ষ্য নির্দিষ্ট", "একটি মূল বার্তা রাখা", "তথ্য ও উৎস যাচাই", "ভাষা ও accessibility review"],
+    previewMode: "notes", exportExtension: "md",
+  },
+  finance: {
+    label: "Practice Ledger", tools: ["Fictional budget", "Scenario calculator", "Risk notes", "Practice export"],
+    primaryLabel: "কাল্পনিক scenario", secondaryLabel: "ঝুঁকি ও সিদ্ধান্তের নোট",
+    primaryStarter: "", secondaryStarter: "", checklist: ["শুধু নমুনা সংখ্যা ব্যবহার", "অনুমান আলাদা করে লেখা", "সম্ভাব্য ক্ষতি হিসাব", "ফলকে নিশ্চয়তা না বলা"],
+    previewMode: "notes", exportExtension: "json",
+  },
+  cyber: {
+    label: "Safety Lab", tools: ["Privacy checklist", "Phishing awareness sample", "MFA plan", "Defensive notes"],
+    primaryLabel: "প্রতিরক্ষামূলক নোট", secondaryLabel: "নিরাপত্তা checklist",
+    primaryStarter: "", secondaryStarter: "", checklist: ["MFA চালু আছে", "Recovery code নিরাপদ স্থানে", "Software update করা", "অপ্রয়োজনীয় permission বন্ধ"],
+    previewMode: "notes", exportExtension: "json",
+  },
+  media: {
+    label: "Media Storyboard", tools: ["Shot list", "Timeline notes", "Caption draft", "Playlist plan"],
+    primaryLabel: "Script / shot list", secondaryLabel: "Caption / timeline notes",
+    primaryStarter: "", secondaryStarter: "", checklist: ["শুরু-মাঝ-শেষের ক্রম", "Caption ও sound পরীক্ষা", "Aspect ratio নির্ধারণ", "Export-এর আগে preview"],
+    previewMode: "notes", exportExtension: "md",
+  },
+  research: {
+    label: "Research Desk", tools: ["Question brief", "Evidence table", "Source notes", "Findings summary"],
+    primaryLabel: "গবেষণা প্রশ্ন ও evidence", secondaryLabel: "Source notes / findings",
+    primaryStarter: "", secondaryStarter: "", checklist: ["প্রশ্ন সীমিত ও স্পষ্ট", "উৎসের তারিখ ও লেখক লেখা", "বিকল্প evidence খোঁজা", "সীমাবদ্ধতা উল্লেখ"],
+    previewMode: "notes", exportExtension: "md",
+  },
+  prompt: {
+    label: "Prompt Workshop", tools: ["Prompt builder", "Output rubric", "Test cases", "Privacy check"],
+    primaryLabel: "Prompt", secondaryLabel: "Test cases ও quality rubric",
+    primaryStarter: "", secondaryStarter: "", checklist: ["কাজ ও context স্পষ্ট", "সীমা ও format লেখা", "দুইটি test case রাখা", "গোপন তথ্য বাদ"],
+    previewMode: "notes", exportExtension: "md",
+  },
+  planner: {
+    label: "Project Planner", tools: ["Milestones", "Task checklist", "Progress notes", "Project export"],
+    primaryLabel: "Milestones / কাজের ধাপ", secondaryLabel: "Progress notes",
+    primaryStarter: "", secondaryStarter: "", checklist: ["লক্ষ্য নির্দিষ্ট", "প্রথম milestone ঠিক", "সময়সীমা যোগ", "পরের ধাপ লেখা"],
+    previewMode: "notes", exportExtension: "md",
+  },
 };
 
 const workspaceFor = (name: string, categoryKey: string, category: string): WorkspaceKind => {
@@ -199,46 +257,183 @@ const workspaceFor = (name: string, categoryKey: string, category: string): Work
   if (/coding|coder|program|software|web|app dev|database|html|css|javascript|python|react|api/.test(text)) return "code";
   if (/trading|finance|money|budget|banking|investment|market/.test(text)) return "finance";
   if (/language|english|grammar|speaking|writing|communication|presentation/.test(text)) return "content";
-  if (/prompt|ai tools|ai skills/.test(text)) return "prompt";
+  if (/prompt|artificial intelligence|ai basics|ai fundamentals|ai tools|ai skills/.test(text)) return "prompt";
   if (/research|analytics|data|robot|iot|technology|science|future|cloud/.test(text)) return "research";
   if (/content|marketing|social|copy|story/.test(text)) return "content";
   return "planner";
 };
 
-const specializedWorkspace = (name: string, kind: WorkspaceKind) => {
-  const text = name.toLowerCase();
-  if (/ai coder/.test(text)) return { label: "AI Coding Workspace", tools: ["Project prompt", "HTML/CSS editor", "Safe static preview", "Debug notes", "Project export"] };
-  if (/ai image create/.test(text)) return { label: "Image Creation Studio", tools: ["Image prompt editor", "Aspect-ratio notes", "Generation link", "Prompt history", "Image export"] };
-  if (/dropshipping/.test(text)) return { label: "Store Planning Workspace", tools: ["Product research board", "Listing editor", "Price and margin calculator", "Order plan", "Store preview"] };
-  if (/trading/.test(text)) return { label: "Paper Trading Lab", tools: ["Historical chart notes", "Paper trade journal", "Risk calculator", "Scenario review", "Practice export"] };
-  if (/english|language|speaking|grammar/.test(text)) return { label: "Language Practice Studio", tools: ["Vocabulary cards", "Conversation practice", "Phrase notebook", "Self-review checklist"] };
-  if (/database/.test(text)) return { label: "Sample Database Lab", tools: ["Sample schema planner", "Query notes", "Fictional data preview", "Relationship map"] };
-  if (/video editing/.test(text)) return { label: "Video Editing Timeline", tools: ["Clip preview", "Shot timeline", "Caption draft", "Export checklist"] };
-  return workspaceInfo[kind];
+type WorkspaceOverride = {
+  match: RegExp;
+  label: string;
+  profile: Partial<Omit<SkillWorkspaceProfile, "label">>;
+};
+
+const workspaceOverrides: WorkspaceOverride[] = [
+  { match: /ai coder/i, label: "AI Coding Lab", profile: { tools: ["Project prompt", "HTML/CSS editor", "Safe static preview", "Debug notes", "Project export"], primaryLabel: "কাজের prompt ও project brief", secondaryLabel: "Code draft ও debugging notes", primaryStarter: "একটি ছোট feature কী করবে, কার জন্য, আর কোন input/output দরকার—লিখো।", secondaryStarter: "// এখানে নিজের code draft লিখো\n// এই workspace arbitrary code execute করে না", checklist: ["প্রয়োজন ও output স্পষ্ট", "ছোট code section লেখা", "expected behavior নথিবদ্ধ", "security review করা"], exportExtension: "md" } },
+  { match: /ai image create/i, label: "Image Creation Studio", profile: { tools: ["Image prompt editor", "Aspect-ratio selector", "Generation link", "Prompt history", "Image export"], primaryLabel: "ছবির ধারণা / image prompt", secondaryLabel: "Aspect ratio ও visual direction", checklist: ["Subject ও scene নির্দিষ্ট", "Style ও composition লেখা", "ব্যবহারের অধিকার যাচাই", "Export size বেছে নেওয়া"] } },
+  { match: /database/i, label: "Sample Database Lab", profile: { tools: ["Sample schema planner", "SQL editor", "Fictional data preview", "Relationship map"], primaryLabel: "Sample table ও SQL query", secondaryLabel: "Expected rows ও relationship notes", primaryStarter: "CREATE TABLE sample_items (\n  id INTEGER PRIMARY KEY,\n  title TEXT NOT NULL\n);", secondaryStarter: "-- শুধু fictional sample data-তে অনুশীলন করো", checklist: ["শুধু sample data ব্যবহার", "Primary key চিহ্নিত", "Query result যাচাই", "Access rule নোট করা"], exportExtension: "sql" } },
+  { match: /python/i, label: "Python Practice Lab", profile: { tools: ["Python editor", "Input/output examples", "Test notes", ".py export"], primaryLabel: "Python code", secondaryLabel: "Expected output ও test cases", primaryStarter: "def main():\n    message = \"Hello, Bangladesh!\"\n    print(message)\n\nmain()", secondaryStarter: "Expected output:\nHello, Bangladesh!\n\nএই workspace code execute করে না; output নিজে হিসাব করে লিখো।", checklist: ["Input ও output লিখে রাখা", "একটি normal case পরীক্ষা", "একটি boundary case পরীক্ষা", "Error message বোঝা"], exportExtension: "py" } },
+  { match: /javascript/i, label: "JavaScript Practice Lab", profile: { tools: ["JavaScript editor", "DOM notes", "Test cases", ".js export"], primaryLabel: "JavaScript code", secondaryLabel: "Expected behavior ও test notes", primaryStarter: "function greet(name) {\n  return `Hello, ${name}`;\n}\n\nconsole.log(greet(\"learner\"));", secondaryStarter: "Expected output ও edge case এখানে লিখো। Code এই page-এ execute হয় না।", checklist: ["Function-এর input/output স্পষ্ট", "Empty input বিবেচনা", "একটি test case লেখা", "Browser permission সীমা মানা"], exportExtension: "js" } },
+  { match: /react/i, label: "React Component Studio", profile: { tools: ["Component brief", "JSX editor", "State notes", ".jsx export"], primaryLabel: "React component / JSX", secondaryLabel: "Props, state ও test notes", primaryStarter: "function Welcome({ name }) {\n  return <h1>Welcome, {name}</h1>;\n}", secondaryStarter: "Props: name (string)\nExpected: name বদলালে heading বদলাবে।", checklist: ["Component-এর একটি দায়িত্ব", "Props-এর ধরন লেখা", "Empty state বিবেচনা", "Keyboard interaction নোট করা"], exportExtension: "jsx" } },
+  { match: /html\s*&\s*css|web development|web & apps development/i, label: "Website Builder", profile: { tools: ["HTML editor", "CSS editor", "Sandboxed preview", "HTML export"], primaryLabel: "HTML / page structure", secondaryLabel: "CSS / visual style", primaryStarter: "<main>\n  <h1>আমার প্রথম page</h1>\n  <p>নিজের content এখানে লিখো।</p>\n</main>", secondaryStarter: "body { font-family: system-ui; padding: 1rem; }\nh1 { color: inherit; }", checklist: ["Semantic HTML ব্যবহার", "Mobile width-এ পরীক্ষা", "Text contrast যাচাই", "External script বাদ"], previewMode: "html", exportExtension: "html" } },
+  { match: /programming|software development|app development/i, label: "Programming Project Lab", profile: { tools: ["Project brief", "Code editor", "Input/output examples", "Test notes", "Source export"], primaryLabel: "Program / app structure", secondaryLabel: "Expected output ও test cases", primaryStarter: "// সমস্যাটি ছোট ধাপে ভেঙে এখানে লিখো", secondaryStarter: "Input:\nExpected output:\nBoundary case:", checklist: ["সমস্যা ছোট ধাপে ভাগ", "Data structure বেছে নেওয়া", "Normal ও edge test", "Code execution-এর বদলে output হাতে যাচাই"], exportExtension: "md" } },
+  { match: /prompt engineering/i, label: "Prompt Engineering Bench", profile: { tools: ["Prompt editor", "Context builder", "Output schema", "Test cases", "Privacy check"], primaryLabel: "Instruction, context ও prompt", secondaryLabel: "Test cases ও output rubric", primaryStarter: "কাজ:\nContext:\nসীমা:\nOutput format:", secondaryStarter: "Test case 1:\nExpected quality:\n\nTest case 2:\nExpected quality:", checklist: ["কাজ এক বাক্যে বলা", "প্রয়োজনীয় context যোগ", "সীমাবদ্ধতা উল্লেখ", "Output test করে revise"] } },
+  { match: /ai tools/i, label: "AI Tool Evaluation Studio", profile: { tools: ["Task brief", "Tool comparison", "Prompt notes", "Output review", "Privacy checklist"], primaryLabel: "কাজ ও AI tool নির্বাচন", secondaryLabel: "দুই tool-এর ফল ও তুলনা", primaryStarter: "কাজটি কী এবং কোন ফলকে সফল বলব?", checklist: ["কাজের জন্য tool fit যাচাই", "একই input দিয়ে তুলনা", "Output fact-check", "Sensitive data বাদ"] } },
+  { match: /artificial intelligence|ai basics|ai fundamentals/i, label: "AI Experiment Workspace", profile: { tools: ["Experiment question", "Model behavior notes", "Prompt tests", "Output review", "Responsible-use checklist"], primaryLabel: "AI প্রশ্ন / experiment brief", secondaryLabel: "Input, output ও limitation notes", primaryStarter: "একটি নিরাপদ, ছোট AI task বেছে নাও।", checklist: ["AI-এর সীমা চিহ্নিত", "একই input-এ ফল পরীক্ষা", "ভুল বা bias খোঁজা", "মানুষের review রাখা"] } },
+  { match: /ui\/ux|user experience|user interface/i, label: "UI/UX Prototype Board", profile: { tools: ["User-flow map", "Wireframe brief", "Component notes", "Usability checklist"], primaryLabel: "User flow / screen concept", secondaryLabel: "Components ও usability notes", checklist: ["User task এক বাক্যে বলা", "Flow-এর সব state রাখা", "Keyboard path পরীক্ষা", "একটি ব্যবহারকারী-ভিত্তিক iteration"] } },
+  { match: /graphic(s)? design/i, label: "Graphic Design Canvas", profile: { tools: ["Design brief", "Poster layout", "Typography notes", "Palette tokens", "Export checklist"], primaryLabel: "Poster / visual headline", secondaryLabel: "Composition, type ও color notes", checklist: ["একটি visual goal", "Headline hierarchy", "Contrast ও spacing", "License ও export যাচাই"] } },
+  { match: /video editing/i, label: "Video Editing Timeline", profile: { tools: ["Local clip preview", "Shot timeline", "Caption draft", "Audio notes", "Export checklist"], primaryLabel: "Clip order / shot timeline", secondaryLabel: "Caption, sound ও export notes", checklist: ["Story order পরিষ্কার", "Dialogue ও music balance", "Caption timing পরীক্ষা", "Export preview দেখা"] } },
+  { match: /digital marketing/i, label: "Campaign Planning Studio", profile: { tools: ["Audience brief", "Campaign calendar", "SEO checklist", "Measurement plan"], primaryLabel: "Campaign goal ও audience", secondaryLabel: "Channel, content ও measurement", checklist: ["Audience নির্দিষ্ট", "একটি measurable goal", "Consent ও disclosure যাচাই", "ফল থেকে পরের test"] } },
+  { match: /content creation/i, label: "Content Creator Studio", profile: { tools: ["Script editor", "Post draft", "Content calendar", "Editorial checklist"], primaryLabel: "Content draft / script", secondaryLabel: "Hook, outline ও publishing notes", checklist: ["Audience ও format ঠিক", "নিজস্ব মূল বক্তব্য", "Caption ও source review", "Publish-এর আগে preview"] } },
+  { match: /freelancing|portfolio|proposal/i, label: "Freelance Portfolio Workspace", profile: { tools: ["Portfolio brief", "Proposal editor", "Client project planner", "Pricing notes"], primaryLabel: "Client brief / service offer", secondaryLabel: "Proposal, scope ও delivery plan", checklist: ["Client need স্পষ্ট", "Scope ও revision সীমা", "Delivery milestone লেখা", "Payment terms যাচাই"] } },
+  { match: /dropshipping|e-commerce|store planning/i, label: "Store Planning Workspace", profile: { tools: ["Product research board", "Listing editor", "Price and margin calculator", "Order plan", "Store preview"], primaryLabel: "Product research / listing", secondaryLabel: "Sample cost, margin ও fulfilment", checklist: ["Supplier ও source যাচাই", "সব খরচ হিসাব", "Return ও delivery terms", "শুধু simulated estimate"] } },
+  { match: /trading|investment|market|finance|money skill/i, label: "Paper Practice Lab", profile: { tools: ["Fictional chart notes", "Paper trade journal", "Risk calculator", "Scenario review", "Practice export"], primaryLabel: "কাল্পনিক market scenario", secondaryLabel: "Risk notes ও paper journal", checklist: ["শুধু historical/sample data", "Loss limit আগে লেখা", "একটি assumption বদল", "কোনো real-money action নয়"] } },
+  { match: /cyber safety|privacy|phishing|password security/i, label: "Defensive Cyber Safety Lab", profile: { tools: ["Privacy checklist", "Fictional phishing example", "MFA plan", "Defensive report notes"], primaryLabel: "Defensive scenario / observation", secondaryLabel: "Safe response checklist", checklist: ["শুধু অনুমোদিত sample", "বাস্তব password না লেখা", "Official recovery ব্যবহার", "সন্দেহজনক content report"] } },
+  { match: /technology & innovation|robotics|iot|cloud computing/i, label: "Technology Prototype Planner", profile: { tools: ["Innovation brief", "System diagram notes", "Prototype plan", "Risk checklist"], primaryLabel: "Technology question / concept", secondaryLabel: "Prototype steps ও constraints", checklist: ["User problem নির্দিষ্ট", "Input ও output map", "Safety ও privacy review", "Prototype-এর limitation লেখা"] } },
+];
+
+const specializedWorkspace = (name: string, kind: WorkspaceKind): SkillWorkspaceProfile => {
+  const base = workspaceInfo[kind];
+  const override = workspaceOverrides.find((rule) => rule.match.test(name));
+  const profile = override ? { ...base, ...override.profile } : base;
+  return { ...profile, label: `${name} · ${override?.label ?? base.label}` };
+};
+
+type SkillCurriculumTrack = { match: RegExp; topics: [string, string, string, string, string, string] };
+
+const skillCurriculumTracks: SkillCurriculumTrack[] = [
+  { match: /^artificial intelligence$|ai fundamentals/i, topics: ["AI কী পারে ও কী পারে না", "ডেটা, model ও prediction", "Machine learning-এর শেখার ধাপ", "Generative AI ও যাচাই", "AI application design", "Responsible AI ও সীমাবদ্ধতা"] },
+  { match: /ai tools usage|ai tools/i, topics: ["কাজ অনুযায়ী AI tool নির্বাচন", "Prompt ও context তৈরি", "Research tool দিয়ে উৎস যাচাই", "Automation-এর ছোট workflow", "দুই tool-এর output তুলনা", "Privacy ও quality review"] },
+  { match: /prompt engineering|prompt writing/i, topics: ["নির্দেশ ও প্রত্যাশিত ফল", "Context ও reference example", "সীমা ও negative instruction", "Structured output schema", "Test case দিয়ে prompt যাচাই", "Quality rubric দিয়ে iterate"] },
+  { match: /software development/i, topics: ["Requirement থেকে acceptance criteria", "Program data ও module design", "API boundary ও error handling", "Testing strategy তৈরি", "Deployment ও rollback plan", "Maintenance ও technical debt review"] },
+  { match: /web development|web & apps development/i, topics: ["Semantic HTML দিয়ে structure", "CSS layout ও responsive breakpoints", "JavaScript interaction ও state", "Accessibility ও form validation", "Component/API boundary", "Preview, test ও deployment checklist"] },
+  { match: /app development/i, topics: ["Mobile user flow ও screen map", "Navigation ও component structure", "Local state ও data lifecycle", "API integration-এর error state", "Device-size ও accessibility tests", "Build, privacy ও release checklist"] },
+  { match: /^programming$|programming fundamentals/i, topics: ["সমস্যা ভেঙে pseudocode", "Variable, type ও input/output", "Condition ও loop দিয়ে flow", "Function ও reusable logic", "Array ও data structure নির্বাচন", "Test case দিয়ে debugging"] },
+  { match: /html.*css|html elements|css selectors/i, topics: ["Semantic HTML ও document outline", "Form control ও label", "CSS selector ও cascade", "Flexbox/Grid দিয়ে layout", "Responsive type ও motion preference", "Keyboard ও contrast review"] },
+  { match: /javascript/i, topics: ["Variable, type ও scope", "Function, parameter ও return", "Array/object transform", "DOM event ও validation", "Promise ও async error", "Console test ও module structure"] },
+  { match: /python/i, topics: ["Python syntax ও input/output", "Condition, loop ও indentation", "List/dictionary transformation", "Function ও module boundary", "Exception handling ու test", "Object model ও small project"] },
+  { match: /react/i, topics: ["Component tree ও JSX", "Props দিয়ে data flow", "State ও event handling", "Effect ও API loading states", "Form, accessibility ও routing", "Component test ও production review"] },
+  { match: /database/i, topics: ["Table, row ও primary key", "Relationship ও foreign key", "SELECT/filter/sort query", "Constraint ও data validation", "Authorization ও least privilege", "Query review ও sample-data test"] },
+  { match: /ui\/ux|user experience|user interface/i, topics: ["Research question ও user need", "Journey map ও wireframe", "Layout hierarchy ও typography", "Interactive prototype ও states", "Usability test ও evidence", "Design system ও accessibility audit"] },
+  { match: /graphic(s)? design/i, topics: ["Brief, audience ও visual goal", "Composition ও alignment", "Typography pair ও hierarchy", "Color contrast ও palette", "Logo/poster iteration ও feedback", "Asset license ও export profile"] },
+  { match: /video editing/i, topics: ["Story beat ও shot list", "Timeline cut ও continuity", "Dialogue, music ও sound mix", "Color correction ও captions", "Aspect ratio ও export settings", "Retention review ও edit iteration"] },
+  { match: /digital marketing/i, topics: ["Audience ও campaign objective", "Keyword ও search intent", "Channel অনুযায়ী content plan", "Ad budget ও disclosure", "Analytics metric ও attribution", "Small experiment ও privacy review"] },
+  { match: /content creation/i, topics: ["Audience, format ও promise", "Hook, outline ও story arc", "Draft ও source attribution", "Platform অনুযায়ী edit", "Calendar ও publishing checklist", "Performance review ও revision"] },
+  { match: /freelancing basics|freelancing/i, topics: ["Service niche ও ideal client", "Portfolio case study", "Proposal ও scope boundary", "Pricing assumption ও revision", "Client communication ও handoff", "Invoice, record ও retrospective"] },
+  { match: /cyber safety|online safety/i, topics: ["Personal data ও privacy boundary", "Unique password ও MFA", "Fictional phishing signal চেনা", "Device update ও backup", "Incident হলে safe recovery", "Responsible reporting ও data minimization"] },
+  { match: /technology & innovation|innovation/i, topics: ["সমস্যা থেকে innovation brief", "System block diagram", "Prototype ও sensor/data flow", "Safety, privacy ও accessibility", "Testable success metric", "Limitation ও future iteration"] },
+  { match: /ai image create|image generation/i, topics: ["Subject ও scene নির্দিষ্ট করা", "Composition ও aspect ratio", "Style reference ও prompt structure", "Image output review ও edit", "Rights, likeness ও attribution", "Export ও prompt history"] },
+  { match: /ai coder|coding assistant/i, topics: ["Feature brief ও acceptance criteria", "Code suggestion-এর scope", "Generated code পড়ে বোঝা", "Test ও debugging evidence", "Security review ও dependency check", "Human review ও safe export"] },
+  { match: /dropshipping/i, topics: ["Product demand research", "Supplier ও delivery verification", "Listing facts ও product claims", "Cost, fee ও margin calculation", "Order, return ও customer service", "Store experiment ও compliance review"] },
+  { match: /trading education|trading/i, topics: ["Market terms ও historical chart", "Trend, range ও candle reading", "Risk per paper position", "Stop rule ও scenario test", "Trade journal ու bias review", "Backtest limitation ও financial safety"] },
+];
+
+const defaultCurriculumTopics: Record<WorkspaceKind, [string, string, string, string, string, string]> = {
+  code: ["Core concepts ও vocabulary", "Input, output ও data structure", "Workflow ও reusable steps", "Sample project structure", "Testing ও error review", "Release, safety ও improvement"],
+  design: ["Audience ও visual goal", "Layout hierarchy ও type", "Tools, assets ও composition", "Prototype ও iteration", "Accessibility ও consistency", "Export, review ու portfolio"],
+  content: ["Audience ও content goal", "Outline ও first draft", "Evidence, story ও clarity", "Revision ও accessibility", "Publishing workflow", "Measurement ও improvement"],
+  finance: ["Goal, baseline ও sample data", "Income/cost বা value map", "Risk ও uncertainty", "Scenario comparison", "Assumption ও evidence review", "Responsible decision record"],
+  cyber: ["Asset, privacy ও safe scope", "Account protection controls", "Threat signal ও safe response", "Device hygiene ও recovery", "Incident evidence ও support", "Responsible disclosure"],
+  media: ["Audience, premise ও storyboard", "Timeline, pacing ও sound", "Caption, visual quality ու access", "Export format ও asset care", "Series / playlist planning", "Analytics ও iteration"],
+  research: ["Research question ও scope", "Source quality ও evidence", "Data note ও comparison", "Analysis ও counterexample", "Limitations ও uncertainty", "Findings ও next question"],
+  prompt: ["Task ও output definition", "Context ও examples", "Constraints ও safety", "Output structure ও rubric", "Test case ও prompt iteration", "Quality, privacy ও handoff"],
+  planner: ["Outcome ও audience", "Milestone ও dependency", "Estimate, priority ও buffer", "Checklist ও progress signal", "Risk, feedback ও adjustment", "Delivery ও retrospective"],
+};
+
+const categoryCurriculumTopics: Record<string, [string, string, string, string, string, string]> = {
+  study: ["শেখার লক্ষ্য ও বর্তমান baseline", "Active recall ও মনোযোগ", "নোট, outline ও mind map", "Practice ও ভুলের ধরন", "Spaced revision schedule", "পরীক্ষার পর reflection"],
+  ai: ["কাজে AI-এর উপযোগিতা যাচাই", "Prompt ও প্রয়োজনীয় context", "Tool বেছে নেওয়া ও তুলনা", "Output-এর সত্যতা ও bias যাচাই", "নিরাপদ workflow তৈরি", "Privacy ও human review"],
+  digital: ["Device ও file organization", "Office/document workflow", "Search term ও source যাচাই", "Email ও digital communication", "Account security ও recovery", "Digital work sample export"],
+  money: ["Income, cost ও financial goal", "বাস্তবসম্মত budget", "Saving habit ও emergency buffer", "Payment channel ও fee যাচাই", "Risk ও scenario comparison", "Record keeping ও decision review"],
+  language: ["Vocabulary ও everyday phrase", "Listening ও pronunciation notes", "Grammar pattern in context", "Speaking বা writing practice", "Feedback থেকে correction", "Fluency plan ও progress review"],
+  thinking: ["প্রশ্ন ও প্রমাণ আলাদা করা", "সমস্যাকে ছোট অংশে ভাগ", "বিকল্প ও trade-off তালিকা", "যুক্তির ধাপ যাচাই", "Bias ও counterexample খোঁজা", "সিদ্ধান্তের ফল পর্যালোচনা"],
+  career: ["দক্ষতা ও লক্ষ্য নির্ধারণ", "Portfolio case study", "CV, profile ও truthful claims", "Interview practice ও STAR example", "Proposal ও client communication", "পরবর্তী career milestone"],
+  creative: ["Creative brief ও audience", "Composition ও information hierarchy", "Typography, color ও contrast", "Tool workflow ও asset organization", "Critique ও iteration", "License-aware export"],
+  coding: ["Requirement ও expected output", "Syntax, data ও algorithm", "Reusable function/component", "API, error ও state handling", "Test case ও debugging", "Safe release ও maintenance"],
+  future: ["Technology concept ও use case", "System block diagram", "Data, sensor বা cloud flow", "Prototype ও measurable test", "Safety, privacy ও limitation", "Documentation ও next iteration"],
+  life: ["ব্যক্তিগত লক্ষ্য ও baseline", "Habit cue ও ছোট routine", "Communication ও active listening", "Teamwork ও conflict response", "Emotion ও stress signal", "Sustainable reflection plan"],
+  daily: ["আজকের ছোট লক্ষ্য", "পাঁচ মিনিটের guided practice", "নিজে recall ও solve", "ভুল ধরো ও hint নাও", "একটি বাস্তব প্রয়োগ", "আগামী দিনের streak plan"],
+  premium: ["নিজের লক্ষ্য ও readiness", "Personal roadmap ও prerequisites", "Guided practice project", "Mentor/AI feedback যাচাই", "Evidence-based progress review", "Certificate ও next-step plan"],
+  aicore: ["Learner task ও AI fit", "Question/image input প্রস্তুত", "Tutor-এর explanation যাচাই", "Research citation যাচাই", "Practice plan থেকে action", "Limitations ও privacy check"],
+  immersive: ["Spatial learning objective", "Scene, scale ও navigation", "Interactive control design", "Accessibility ও motion comfort", "Learning outcome test", "Device/privacy limitation"],
+  analytics: ["প্রশ্ন ও metric নির্ধারণ", "Sample data ও data quality", "Chart ও comparison", "Trend, outlier ও uncertainty", "Actionable insight ও test", "Privacy ও interpretation audit"],
+  global: ["Audience, language ও context", "Translation ও source comparison", "Cross-cultural communication", "Listening ও response practice", "Remote collaboration norms", "Meaning ও attribution review"],
+  jobs: ["Role ও requirement research", "Skill evidence ও case study", "CV/application tailoring", "Interview story practice", "Offer ও scam-safety review", "Application tracker ও reflection"],
+  digitallife: ["Digital asset ও account inventory", "Profile/ID data minimization", "Backup, recovery ও access", "Wallet/certificate verification", "Export ও portability", "Privacy setting review"],
+  health: ["নিজের routine ও reminder goal", "Habit cue ও gentle schedule", "Consent ও device setting", "Accessibility ও interruption control", "Wellbeing reflection", "Medical claims এড়িয়ে safe review"],
+  social: ["Community goal ও participation", "Group roles ও facilitation", "Respectful discussion", "Moderation ও report flow", "Privacy ও conflict safety", "Feedback ও group reflection"],
+  futuretech: ["Emerging technology vocabulary", "System component ও data flow", "Simulation বা prototype design", "Security, energy ও privacy", "Evidence ও limitation review", "Responsible-use report"],
+  gamification: ["Outcome ও fair scoring", "Progress signal ও feedback", "Streak ও habit design", "Challenge difficulty ও inclusion", "Reward balance ও wellbeing", "Abuse case ও iteration"],
+  privacy: ["Personal data ও threat surface", "Password, MFA ও sessions", "Permission ও sharing review", "Private notes ও backup", "Recovery ও incident response", "Data deletion/report boundary"],
+  premiumf: ["Feature goal ও success measure", "Workflow configuration", "Input quality ও output review", "Time/cost constraint", "Privacy ও source check", "Human approval ও improvement"],
+  unique: ["User problem ও expected behavior", "Data/state flow map", "Fallback ও offline state", "Accessibility ও device checks", "Sync/privacy/permission review", "Release checklist ও feedback"],
+  webapp: ["Page structure ও semantic HTML", "Responsive style ও navigation", "Client/server responsibility", "API, data validation ও errors", "QA, performance ও accessibility", "Secure deployment checklist"],
+  graphics: ["Logo, brand ও brief", "Composition ও grid", "Typography ও visual hierarchy", "Color, contrast ও palette", "Asset/layer refinement", "Print/digital export checks"],
+  freelancing: ["Freelance scope ও expectations", "Niche ও sample demo", "Portfolio/profile proof", "Proposal, offer ও delivery", "Pricing, revision ও payment safety", "Client handoff ও case study"],
 };
 
 export const skillIdFor = (name: string) => name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-const buildLessons = (name: string, kind: WorkspaceKind): SkillLesson[] =>
-  (Object.keys(lessonTemplates[kind]) as SkillLevel[]).flatMap((level) =>
-    lessonTemplates[kind][level].map((template, index) => ({
-      id: `${skillIdFor(name)}-${level}-${index + 1}`,
-      level,
-      title: template.title,
-      objectives: template.objectives,
-      tools: template.tools,
-      steps: template.steps,
-      example: template.example(name),
-      practice: template.practice(name),
-      quiz: template.quiz(name),
-    })),
+const buildLessons = (name: string, kind: WorkspaceKind, categoryKey: string): SkillLesson[] => {
+  const curatedTopics = skillCurriculumTracks.find((track) => track.match.test(name))?.topics;
+  const categoryTopics = categoryCurriculumTopics[categoryKey];
+  const topics = curatedTopics
+    ?? categoryTopics?.map((topic) => `${name}: ${topic}`)
+    ?? defaultCurriculumTopics[kind].map((topic) => `${name}: ${topic}`);
+  let topicIndex = 0;
+
+  return (Object.keys(lessonTemplates[kind]) as SkillLevel[]).flatMap((level) =>
+    lessonTemplates[kind][level].map((template, index) => {
+      const topic = topics[topicIndex] ?? `${name}: ${template.title}`;
+      topicIndex += 1;
+      const baseQuiz = template.quiz(name);
+      return {
+        id: `${skillIdFor(name)}-${level}-${index + 1}`,
+        level,
+        title: topic,
+        objectives: [...template.objectives, `এই Skill-এর “${topic}” ধারণা দিয়ে একটি ছোট কাজ তৈরি করো।`],
+        tools: template.tools,
+        steps: [`“${topic}” বিষয়ে একটি বাস্তব উদাহরণ বা প্রশ্ন বেছে নাও।`, ...template.steps.slice(1)],
+        example: `${template.example(name)} এই পাঠের নির্দিষ্ট ফোকাস: ${topic}.`,
+        practice: `${template.practice(name)} তৈরি করা ফলে “${topic}” বিষয়টি স্পষ্টভাবে দেখাও.`,
+        quiz: { ...baseQuiz, question: `${topic} — ${baseQuiz.question}` },
+      };
+    }),
   );
+};
 
 const sourceEntries: Array<{ name: string; category: string; categoryKey: string; icon: string; source: string }> = [];
 
 SKILL_CATEGORIES.forEach((group) => group.items.forEach((name) => sourceEntries.push({ name, category: group.title, categoryKey: group.key, icon: group.emoji, source: "Future Skills Hub" })));
 Object.entries(SKILL_TOPIC_SECTIONS).forEach(([key, group]) => group.items.forEach((topic) => sourceEntries.push({ name: topic.title, category: group.title.replace(/^[^ ]+\s*/, ""), categoryKey: key, icon: topic.icon, source: "Skill Topics" })));
 FEATURE_GROUPS.forEach((group) => group.items.forEach((name) => sourceEntries.push({ name, category: group.title, categoryKey: group.key, icon: group.emoji, source: "Feature Universe" })));
+[
+  { name: "Artificial Intelligence", category: "AI Skills", categoryKey: "ai", icon: "🤖" },
+  { name: "AI Tools", category: "AI Skills", categoryKey: "ai", icon: "🧰" },
+  { name: "Prompt Engineering", category: "AI Skills", categoryKey: "ai", icon: "✍️" },
+  { name: "Software Development", category: "Coding Skills", categoryKey: "coding", icon: "💻" },
+  { name: "Web Development", category: "Coding Skills", categoryKey: "coding", icon: "🌐" },
+  { name: "App Development", category: "Coding Skills", categoryKey: "coding", icon: "📱" },
+  { name: "Programming", category: "Coding Skills", categoryKey: "coding", icon: "👨‍💻" },
+  { name: "HTML & CSS", category: "Coding Skills", categoryKey: "coding", icon: "🧩" },
+  { name: "JavaScript", category: "Coding Skills", categoryKey: "coding", icon: "🟨" },
+  { name: "Python", category: "Coding Skills", categoryKey: "coding", icon: "🐍" },
+  { name: "React", category: "Coding Skills", categoryKey: "coding", icon: "⚛️" },
+  { name: "Database", category: "Coding Skills", categoryKey: "coding", icon: "🗄️" },
+  { name: "UI/UX Design", category: "Creative Skills", categoryKey: "creative", icon: "🖌️" },
+  { name: "Graphic Design", category: "Creative Skills", categoryKey: "creative", icon: "🎨" },
+  { name: "Video Editing", category: "Creative Skills", categoryKey: "creative", icon: "🎬" },
+  { name: "Digital Marketing", category: "Career Skills", categoryKey: "career", icon: "📣" },
+  { name: "Content Creation", category: "Creative Skills", categoryKey: "creative", icon: "📝" },
+  { name: "Freelancing Basics", category: "Career Skills", categoryKey: "career", icon: "💼" },
+  { name: "Cyber Safety", category: "Digital Skills", categoryKey: "digital", icon: "🛡️" },
+  { name: "Technology & Innovation", category: "Future Skills", categoryKey: "future", icon: "🚀" },
+  { name: "AI Image Create", category: "AI Skills", categoryKey: "ai", icon: "🖼️" },
+  { name: "AI Coder", category: "Coding Skills", categoryKey: "coding", icon: "🤖" },
+  { name: "Dropshipping", category: "Career Skills", categoryKey: "career", icon: "📦" },
+  { name: "Trading Education", category: "Money Skills", categoryKey: "money", icon: "📈" },
+].forEach((item) => sourceEntries.push({ ...item, source: "Core Skill Brief" }));
 [
   { name: "Languages Learning", category: "Home Skills", categoryKey: "home", icon: "🌐" },
   { name: "Graphics Design", category: "Home Skills", categoryKey: "home", icon: "🎨" },
@@ -260,7 +455,7 @@ sourceEntries.forEach((entry) => {
     return;
   }
   const kind = workspaceFor(entry.name, entry.categoryKey, entry.category);
-  const workspace = specializedWorkspace(entry.name, kind);
+  const workspaceProfile = specializedWorkspace(entry.name, kind);
   skillMap.set(id, {
     id,
     name: entry.name,
@@ -268,10 +463,11 @@ sourceEntries.forEach((entry) => {
     categoryKey: entry.categoryKey,
     icon: entry.icon,
     workspaceKind: kind,
-    workspaceLabel: workspace.label,
+    workspaceLabel: workspaceProfile.label,
+    workspaceProfile,
     introduction: `${entry.name} শেখার জন্য বাস্তব ধাপ, নিরাপদ অনুশীলন এবং নিজের কাজ গড়ার আলাদা workspace।`,
-    tools: workspace.tools.map((tool) => `${entry.name}: ${tool}`),
-    lessons: buildLessons(entry.name, kind),
+    tools: workspaceProfile.tools.map((tool) => `${entry.name}: ${tool}`),
+    lessons: buildLessons(entry.name, kind, entry.categoryKey),
     sources: [entry.source],
   });
 });
@@ -285,6 +481,11 @@ export const getSkillById = (id: string | undefined) =>
 export const getSkillByName = (name: string) => {
   const exactId = skillIdFor(name);
   return getSkillById(exactId) ?? SKILL_REGISTRY.find((skill) => skill.name.toLowerCase() === name.trim().toLowerCase());
+};
+
+export const getSkillResumeTarget = (skill: SkillDefinition, lastLessonId: string | null) => {
+  const lesson = lastLessonId ? skill.lessons.find((item) => item.id === lastLessonId) : undefined;
+  return { lessonId: lesson?.id ?? "", level: lesson?.level ?? "beginner" } as const;
 };
 
 export const skillPath = (skill: SkillDefinition, action?: SkillAction) =>

@@ -65,6 +65,8 @@ import { AdminProvider, useAdmin } from "@/contexts/AdminContext";
 import FloatingAiBubble from "./components/FloatingAiBubble";
 import NotFound from "./pages/NotFound";
 import { LanguageProvider } from "@/contexts/LanguageContext";
+import { getAdminPathState } from "@/lib/adminAccess";
+import AdminAccessDeniedPage from "./pages/admin/AdminAccessDeniedPage";
 
 const queryClient = new QueryClient();
 
@@ -72,11 +74,38 @@ const AppRoutes = () => {
   const { pathname } = useLocation();
   const { user, loading, isGuest } = useAuth();
   const { isSuperAdmin, checking, verified, mainAppMode } = useAdmin();
-
-  if (loading) return null;
+  const adminPathState = getAdminPathState(pathname, {
+    authLoading: loading,
+    hasUser: Boolean(user),
+    roleChecking: checking,
+    isSuperAdmin,
+  });
 
   if (pathname === "/forgot-password") return <ForgotPasswordPage />;
   if (pathname === "/reset-password") return <ResetPasswordPage />;
+
+  if (adminPathState === "auth-loading" || adminPathState === "role-checking") return null;
+  if (adminPathState === "sign-in") return <AuthPage />;
+  if (adminPathState === "denied") return <AdminAccessDeniedPage />;
+  if (adminPathState === "allowed") {
+    if (!verified) return <AdminVerifyPage />;
+    return (
+      <Routes>
+        <Route path="/admin" element={<AdminHomePage />} />
+        <Route path="/admin/dashboard" element={<AdminHomePage />} />
+        <Route path="/admin/c/:key" element={<AdminCategoryPage />} />
+        <Route path="/admin/c/:key/:idx" element={<AdminOptionPage />} />
+        <Route path="/admin/chat" element={<AdminAiChatPage />} />
+        <Route path="/admin/profile" element={<AdminProfilePage />} />
+        <Route path="/admin/users" element={<AdminUsersPage />} />
+        <Route path="/admin/coins" element={<AdminCoinsPage />} />
+        <Route path="/admin/payments" element={<AdminPaymentsPage />} />
+        <Route path="*" element={<AdminHomePage />} />
+      </Routes>
+    );
+  }
+
+  if (loading) return null;
 
   if (!user && !isGuest) {
     return <AuthPage />;

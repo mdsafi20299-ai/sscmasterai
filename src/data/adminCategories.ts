@@ -128,7 +128,18 @@ export const ADMIN_CATEGORIES: AdminCategory[] = [
     gradient: "from-green-500 to-emerald-700",
     items: ["Support Dashboard", "Support Tickets", "Open Tickets", "Closed Tickets", "Help Center", "FAQ", "User Reports", "Bug Reports", "Feedback", "Contact Support"],
   },
+  {
+    key: "coin-operations",
+    title: "Coin Operations",
+    emoji: "🪙",
+    subtitle: "Wallets & secure transfers",
+    gradient: "from-lime-500 to-emerald-600",
+    items: ["Wallets & send coins"],
+  },
 ];
+
+export const adminCategoryOptionPath = (categoryKey: string, optionIndex: number) =>
+  categoryKey === "coin-operations" ? "/admin/coins" : `/admin/c/${categoryKey}/${optionIndex}`;
 
 export const ADMIN_STATS = [
   { label: "Total Users", key: "users" },

@@ -96,6 +96,20 @@ export const saveSkillProgress = async (
   if (error) throw error;
 };
 
+export const markSkillLastOpenedScreen = async (
+  userId: string,
+  skillId: string,
+  screen: "learn" | "create",
+) => {
+  const { error } = await supabase.from("skill_progress").upsert({
+    user_id: userId,
+    skill_id: skillId,
+    last_opened_screen: screen,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "user_id,skill_id" });
+  if (error) throw error;
+};
+
 export const loadSkillProjects = async (userId: string, skillId: string): Promise<SavedSkillProject[]> => {
   const { data, error } = await supabase
     .from("skill_projects")

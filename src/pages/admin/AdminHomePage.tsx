@@ -118,20 +118,18 @@ const AdminHomePage = () => {
 
         <div className="grid grid-cols-2 gap-2.5">
           {cats.map((c, i) => (
-            <motion.button key={c.key} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.02 }}
-              onClick={() => navigate(`/admin/c/${c.key}`)}
-              className="rainbow-border rounded-2xl p-3 text-left bg-card active:scale-[0.98] transition-transform">
-              <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${c.gradient} flex items-center justify-center text-xl shadow-md`}>
-                {c.emoji}
-              </div>
-              <p className="text-[12px] font-bold text-foreground mt-2 leading-tight">{c.title}</p>
-              <p className="text-[9.5px] text-muted-foreground leading-tight">{c.subtitle}</p>
-              <div className="flex items-center justify-between mt-1.5">
-                <span className="text-[9px] text-muted-foreground">{c.items.length} options</span>
-                <ChevronRight className="w-3.5 h-3.5 text-primary" />
-              </div>
-            </motion.button>
+            <motion.div key={c.key} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}>
+              <Button type="button" variant="outline" onClick={() => navigate(`/admin/c/${c.key}`)}
+                className="rainbow-border h-full min-h-32 w-full flex-col items-start rounded-xl bg-card p-3 text-left shadow-card">
+                <span className={`flex h-11 w-11 items-center justify-center rounded-lg bg-gradient-to-br ${c.gradient} text-xl`}>{c.emoji}</span>
+                <span className="mt-2 block text-[12px] font-bold leading-tight text-foreground">{c.title}</span>
+                <span className="block text-[9.5px] leading-tight text-muted-foreground">{c.subtitle}</span>
+                <span className="mt-1.5 flex w-full items-center justify-between">
+                  <span className="text-[9px] text-muted-foreground">{c.items.length} options</span>
+                  <ChevronRight className="h-3.5 w-3.5 text-primary" />
+                </span>
+              </Button>
+            </motion.div>
           ))}
         </div>
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Mail, Lock, Eye, EyeOff, User, Phone, GraduationCap, ChevronDown, Check, LoaderCircle,
 } from "lucide-react";
@@ -52,9 +52,10 @@ const BatchSelect = ({ value, onChange }: { value: string; onChange: (v: string)
 
 const AuthPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { setIsGuest } = useAuth();
   const { toast } = useToast();
-  const [isLogin, setIsLogin] = useState(false);
+  const [isLogin, setIsLogin] = useState(() => location.pathname === "/admin" || location.pathname.startsWith("/admin/"));
   const [loading, setLoading] = useState(false);
 
   // Registration fields
@@ -68,6 +69,7 @@ const AuthPage = () => {
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const isAdminSignIn = location.pathname === "/admin" || location.pathname.startsWith("/admin/");
 
   const handleRegistration = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -292,6 +294,7 @@ const AuthPage = () => {
             onSubmit={handleLogin}
             className="mt-4 bg-card rounded-3xl p-4 shadow-card space-y-3"
           >
+            {isAdminSignIn && <p className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-[11px] leading-relaxed text-muted-foreground">Admin panel-এ ঢুকতে অনুমোদিত account দিয়ে Login করো। অনুমতি server-এ যাচাই হবে।</p>}
             <div className="relative">
               <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input

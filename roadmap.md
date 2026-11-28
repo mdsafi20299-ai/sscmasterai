@@ -20,10 +20,11 @@
 - [ ] Complete signup/email confirmation for the nominated first Super Admin account, then verify Admin access and confirmation/reset email delivery.
 
 - [ ] Build remaining Admin modules beyond coin transfers, profile AI/Premium sections, 50 UI plates, and the Android shell.
-- [x] Connect every detected Skill option to Learn and Create with six scaffolded lessons, archetype workspaces, owner-only progress/projects, and verified mobile/desktop flows.
-- [ ] Replace generic Skill lessons and archetype workspaces with skill-specific curricula, tools, and supported media lessons across the full registry; report unsupported gaps honestly.
+- [x] Connect all 259 detected Skill entries to Learn/Create with owner-only progress/projects and verify phone/desktop layouts.
+- [x] Add six Skill-focused lessons to every registry entry, 30 category-specific course paths, 24 curated core tracks, and per-Skill workspace profiles; keep code execution and financial actions safely simulated.
 - [x] Add protected Admin coin transfers, server-held balances, an audit history, and recipient notifications.
-- [ ] Expand the 15 current Admin sections to 16 using the requested Reels/Coin work as the sensible added section; keep unsupported actions explicit.
-- [ ] Audit and repair Admin sign-in/session routing while preserving server-verified roles; do not grant access before account confirmation.
+- [x] Expand the 15 current Admin sections to 16 with a Coin Operations section that opens the existing secure transfer screen.
+- [x] Repair Admin sign-in/session routing with server-verified role checks, clear denial messaging, and role state reset on account changes; do not grant access before account confirmation.
+- [x] Verify 54 project tests, the preview build, mobile Admin/Skill screens, and the wide desktop workspace; no browser runtime errors were observed.
 - [x] Add private SSC Reels uploads (MP4/WebM/QuickTime up to 100 MB), a notes-based mind map, playlist ordering, and metadata analytics.
 - [ ] Add video transcription/visual analysis and viewer metrics; current Reels analysis uses manual notes and stored file metadata.

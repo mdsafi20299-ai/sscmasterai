@@ -26,6 +26,7 @@ export const useAdmin = () => useContext(AdminContext);
 
 export const AdminProvider = ({ children }: { children: ReactNode }) => {
   const { user } = useAuth();
+  const userId = user?.id ?? null;
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
   const [checking, setChecking] = useState(true);
   const [verified, setVerified] = useState(false);
@@ -33,23 +34,28 @@ export const AdminProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     let active = true;
-    if (!user) {
+    setVerified(false);
+    setMainMode(false);
+    if (!userId) {
       setIsSuperAdmin(false);
-      setVerified(false);
-      setMainMode(false);
       setChecking(false);
       return;
     }
     setChecking(true);
-    supabase.rpc("is_super_admin").then(({ data, error }) => {
-      if (!active) return;
-      setIsSuperAdmin(!error && data === true);
-      setChecking(false);
-    });
+    void Promise.resolve(supabase.rpc("is_super_admin"))
+      .then(({ data, error }) => {
+        if (active) setIsSuperAdmin(!error && data === true);
+      })
+      .catch(() => {
+        if (active) setIsSuperAdmin(false);
+      })
+      .finally(() => {
+        if (active) setChecking(false);
+      });
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [userId]);
 
   const completeVerification = () => {
     if (!isSuperAdmin) return;

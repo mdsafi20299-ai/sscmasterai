@@ -1,9 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { FEATURE_GROUPS, SKILL_CATEGORIES } from "@/data/futureSkills";
 import { SKILL_TOPIC_SECTIONS } from "@/data/skillTopics";
-import { getSkillByName, SKILL_PRIMARY_ACTIONS, SKILL_REGISTRY, skillPath } from "@/data/skillRegistry";
+import { getSkillByName, getSkillResumeTarget, SKILL_PRIMARY_ACTIONS, SKILL_REGISTRY, skillPath } from "@/data/skillRegistry";
 
 describe("all-Skills learning and creation registry", () => {
+  it("includes all 24 core Skills named in the upload", () => {
+    const requiredSkills = [
+      "Artificial Intelligence", "AI Tools", "Prompt Engineering", "Software Development", "Web Development", "App Development",
+      "Programming", "HTML & CSS", "JavaScript", "Python", "React", "Database", "UI/UX Design", "Graphic Design",
+      "Video Editing", "Digital Marketing", "Content Creation", "Freelancing Basics", "Cyber Safety", "Technology & Innovation",
+      "AI Image Create", "AI Coder", "Dropshipping", "Trading Education",
+    ];
+    expect(requiredSkills.every((name) => getSkillByName(name))).toBe(true);
+  });
+
   it("includes all 84 Future Skills Hub entries and every legacy topic", () => {
     const futureSkillNames = SKILL_CATEGORIES.flatMap((category) => category.items);
     const topicNames = Object.values(SKILL_TOPIC_SECTIONS).flatMap((section) => section.items.map((item) => item.title));
@@ -30,8 +40,40 @@ describe("all-Skills learning and creation registry", () => {
     expect(SKILL_PRIMARY_ACTIONS.map((action) => action.key)).toEqual(["learn", "create"]);
     expect(SKILL_PRIMARY_ACTIONS.map((action) => action.label)).toEqual(["শিখো", "নিজে বানাও"]);
     expect(SKILL_REGISTRY.length).toBeGreaterThan(150);
+    expect(new Set(SKILL_REGISTRY.map((skill) => skill.workspaceLabel)).size).toBe(SKILL_REGISTRY.length);
     expect(SKILL_REGISTRY.every((skill) => skill.lessons.length === 6 && skill.tools.length > 0 && skill.workspaceLabel.length > 0)).toBe(true);
+    expect(SKILL_REGISTRY.every((skill) => skill.workspaceProfile.primaryLabel.length > 0 && skill.workspaceProfile.secondaryLabel.length > 0 && skill.workspaceProfile.checklist.length > 0)).toBe(true);
+    expect(SKILL_REGISTRY.every((skill) => new Set(skill.lessons.map((lesson) => lesson.title)).size === 6)).toBe(true);
     expect(SKILL_REGISTRY.every((skill) => skill.lessons.every((lesson) => lesson.objectives.length > 0 && lesson.steps.length > 0 && lesson.practice.length > 0 && lesson.quiz.options.length >= 3))).toBe(true);
+    expect(SKILL_REGISTRY.every((skill) => skill.lessons.every((lesson) => lesson.example.includes(lesson.title) && lesson.practice.includes(lesson.title)))).toBe(true);
+  });
+
+  it("provides dedicated learning sequences and tools for core Skills from the request", () => {
+    expect(getSkillByName("Prompt Engineering")?.lessons.map((lesson) => lesson.title)).toEqual([
+      "নির্দেশ ও প্রত্যাশিত ফল",
+      "Context ও reference example",
+      "সীমা ও negative instruction",
+      "Structured output schema",
+      "Test case দিয়ে prompt যাচাই",
+      "Quality rubric দিয়ে iterate",
+    ]);
+    expect(getSkillByName("Python")?.workspaceProfile.exportExtension).toBe("py");
+    expect(getSkillByName("HTML & CSS")?.workspaceProfile.previewMode).toBe("html");
+    expect(getSkillByName("Database")?.workspaceProfile.exportExtension).toBe("sql");
+    expect(getSkillByName("Fast Reading")?.lessons[0].title).toBe("Fast Reading: শেখার লক্ষ্য ও বর্তমান baseline");
+    expect(getSkillByName("AI Camera Learning")?.lessons[0].title).toBe("AI Camera Learning: Learner task ও AI fit");
+    expect(getSkillByName("Frontend Development")?.lessons[0].title).toBe("Frontend Development: Page structure ও semantic HTML");
+  });
+
+  it("restores the saved lesson and its level instead of resetting to Beginner", () => {
+    const skill = getSkillByName("Prompt Engineering");
+    expect(skill).toBeDefined();
+    if (!skill) return;
+    const savedLesson = skill.lessons.find((lesson) => lesson.level === "advanced");
+    expect(savedLesson).toBeDefined();
+    if (!savedLesson) return;
+    expect(getSkillResumeTarget(skill, savedLesson.id)).toEqual({ lessonId: savedLesson.id, level: "advanced" });
+    expect(getSkillResumeTarget(skill, null)).toEqual({ lessonId: "", level: "beginner" });
   });
 
   it("covers the app's specialized Skills, including safe cyber, finance, and media workspaces", () => {
