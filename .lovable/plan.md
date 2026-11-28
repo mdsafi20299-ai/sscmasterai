@@ -1,18 +1,18 @@
-# SSC Master AI upgrade plan
+# SSC Master AI Skill and Admin Completion Plan
 
-## Goal
-Implement the uploaded SSC Master AI upgrades in the existing application while preserving working features and stored data. The reported `src/lib/utils.ts(8,7)` diagnostic is not present in the checked file (it currently has six lines); verify with the project typecheck and only change it if a real error is reproduced.
+## লক্ষ্য
+বর্তমান ১৫০+ Skill-এর Learn/Create অভিজ্ঞতাকে বাস্তব ও Skill-উপযোগী করা, Admin প্রবেশপথ যাচাই করা, এবং আপলোডে থাকা আগে থেকেই বানানো অংশগুলো পরীক্ষা করা। রিপোর্ট করা `src/lib/utils.ts(8,7)` ত্রুটি বর্তমান ফাইলে নেই; পুরো TypeScript যাচাই পাস করেছে।
 
-## Work
-1. **Daily AI allowance:** Raise the free-account limit from 50 to 100 user-entered grapheme characters per Bangladesh day. Update the server-authoritative credit calculation, displayed usage, error messages, and tests together. Keep Premium access tied to the current payment-verified active plan; do not activate access from a client action.
-2. **Separate chat modes:** Keep ordinary chats in normal history. Add distinct Incognito and Temporary flows that do not enter normal history or saved memory, with clear session reset/expiry behavior and no client-side claim of server retention that is not implemented.
-3. **AI Command Center and Home media:** Preserve existing catalogue navigation while providing task-specific destinations and honest unavailable states for integrations the project does not have. Upgrade the Home promotion area to support an ordered video playlist, user-controlled sound, loading/error states, and existing browser autoplay restrictions; keep the mobile Home layout intact.
-4. **Admin Control Center:** Use the uploaded 15 categories and 204 listed options as the navigation structure, with distinct destinations, search, breadcrumbs, and responsive navigation. Connect only existing server-authorized data/actions; do not fabricate statistics or imply unsupported CRUD works. Preserve server-verified Admin roles, payment review, and audit/security rules.
-5. **Desktop and mobile:** Add the requested desktop workspace/sidebar layouts while retaining existing mobile navigation and testing representative phone, tablet, and desktop sizes.
-6. **Verification:** Add focused tests for the 100-character limit and mode separation, run relevant existing tests and typecheck, exercise key signed-in flows where available, inspect preview diagnostics, and report any unavailable API/backend capability without claiming it passed.
+## কাজ
+1. **পূর্ণ Skill তালিকা:** Home, Skill Topics, Future Skills Hub ও Feature Universe থেকে প্রতিটি Skill মিলিয়ে বর্তমান Registry-র পূর্ণ inventory তৈরি; duplicate ও route coverage যাচাই।
+2. **Skill-নির্দিষ্ট Learn:** একই পাঠ বারবার ব্যবহারের বদলে প্রতিটি Skill-এর উদ্দেশ্য অনুযায়ী Beginner, Intermediate ও Advanced পাঠ, উদাহরণ, অনুশীলন, কুইজ ও পরবর্তী ধাপ সাজানো; progress/history সংরক্ষণ আগের owner-only নিয়মে রাখা।
+3. **Skill-নির্দিষ্ট Create:** বর্তমান workspace archetype-গুলো উন্নত করে প্রতিটি Skill-এর উপযোগী tool, editor/preview, save/export এবং project controls যুক্ত করা। Browser-এ নিরাপদে সম্ভব নয় এমন code execution, real-money trading বা অপ্রাপ্য বাইরের integration-কে চালু বলে দেখানো হবে না।
+4. **Admin sign-in:** `/admin` sign-in থেকে role যাচাই পর্যন্ত বর্তমান প্রবাহ পরীক্ষা; প্রমাণিত ত্রুটি থাকলে ঠিক করা। Super Admin অনুমতি শুধু server-verified role থেকে আসবে; client state বা অনিশ্চিত account-এ role দেওয়া হবে না।
+5. **১৬তম Admin বিভাগ:** বর্তমান ১৫টির সঙ্গে Coin Operations যোগ করে বিদ্যমান নিরাপদ coin-sending screen-এ নেওয়া; ব্যক্তিগত Reels ফাইলের গোপনীয়তা অক্ষুণ্ণ রাখা।
+6. **আগের অনুরোধ যাচাই:** Aurora login loading, Reels upload/mind map/playlist, coin balance/notifications ও Admin coin flow—যা ইতিমধ্যে আছে তা পুনরায় নকল না করে কাজ করছে কি না পরীক্ষা।
+7. **যাচাই ও রিপোর্ট:** Registry ও business-rule tests, typecheck, প্রধান Learn/Create/Admin প্রবাহ এবং phone/desktop layout পরীক্ষা; মোট Skill, সম্পূর্ণ/অসম্পূর্ণ অংশ ও বাস্তব blocker-এর রিপোর্ট।
 
-## Technical details
-- Keep credit enforcement, deduplication, Premium entitlements, and Admin authorization on the server.
-- If schema or stored-procedure changes are required, use additive migrations with explicit grants, RLS, and owner/admin policies; preserve existing user data.
-- Never expose secrets, passwords, OTPs, or facial biometric templates. Any camera liveness challenge remains non-authoritative and must have an accessible alternative.
-- Treat the uploaded age confirmation as profile information only, not an authentication factor.
+## নিরাপত্তা ও সংরক্ষণ
+- ব্যবহারকারীর lesson progress ও project-এ existing owner-only access বজায় থাকবে।
+- Admin data/action-এ server-side Super Admin authorization থাকবে; settled payments, coin transfers, permissions ও settings অপরিবর্তিত থাকবে।
+- Skill-শেখার palette হবে সাদা, sky blue, deep blue ও cyan।

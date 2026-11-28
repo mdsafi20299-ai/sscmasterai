@@ -21,8 +21,9 @@
 
 - [ ] Build remaining Admin modules beyond coin transfers, profile AI/Premium sections, 50 UI plates, and the Android shell.
 - [x] Connect every detected Skill option to Learn and Create with six scaffolded lessons, archetype workspaces, owner-only progress/projects, and verified mobile/desktop flows.
-- [ ] Replace scaffolded lessons and archetype workspaces with skill-specific curricula, tools, and media lessons.
+- [ ] Replace generic Skill lessons and archetype workspaces with skill-specific curricula, tools, and supported media lessons across the full registry; report unsupported gaps honestly.
 - [x] Add protected Admin coin transfers, server-held balances, an audit history, and recipient notifications.
-- [ ] Organize Admin into the requested 16 sections after the user supplies their names.
+- [ ] Expand the 15 current Admin sections to 16 using the requested Reels/Coin work as the sensible added section; keep unsupported actions explicit.
+- [ ] Audit and repair Admin sign-in/session routing while preserving server-verified roles; do not grant access before account confirmation.
 - [x] Add private SSC Reels uploads (MP4/WebM/QuickTime up to 100 MB), a notes-based mind map, playlist ordering, and metadata analytics.
 - [ ] Add video transcription/visual analysis and viewer metrics; current Reels analysis uses manual notes and stored file metadata.
