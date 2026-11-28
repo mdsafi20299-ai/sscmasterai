@@ -28,3 +28,16 @@
 - [x] Verify 54 project tests, the preview build, mobile Admin/Skill screens, and the wide desktop workspace; no browser runtime errors were observed.
 - [x] Add private SSC Reels uploads (MP4/WebM/QuickTime up to 100 MB), a notes-based mind map, playlist ordering, and metadata analytics.
 - [ ] Add video transcription/visual analysis and viewer metrics; current Reels analysis uses manual notes and stored file metadata.
+
+## Skill Creation Ecosystem — phased work
+- [x] Phase 0: inspect the Skill registry, learning/create routes, owner-scoped progress/project tables, RLS policies, typecheck, Skill tests, and signed-in Learn/Create flow.
+- [x] Phase 1 foundation: shared Learn/Create routes, per-Skill progress, and reusable project save/load are present; specialized studios remain unfinished.
+- [ ] Phase 2: build a real Graphics Design Studio with an editable canvas, shapes, text, image import, layers, project save/reopen, and PNG export.
+- [ ] Phase 3: build the Video Editing Studio with a multi-track timeline, clip splitting, audio, preview, and export workflow.
+- [ ] Phase 4: build the professional Code Studio with project files, editor tools, and safe execution/testing.
+- [ ] Phase 5: connect Web and App Development workspaces to the Code Studio foundations.
+- [ ] Phase 6: build specialized UI/UX, Game, 3D, and Animation workspaces.
+- [ ] Phase 7: build specialized Audio, Photography, Marketing, Content, and Data workspaces.
+- [ ] Phase 8: build Freelancing, defensive Cybersecurity, and Robotics workspaces.
+- [ ] Phase 9: connect AI assistance, project storage, progress, and Admin management across studios.
+- [ ] Phase 10: verify mobile, desktop, performance, accessibility, and security across the ecosystem.
