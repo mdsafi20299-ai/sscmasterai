@@ -15,6 +15,7 @@ import ChatCommandCategoryPage from "./pages/ChatCommandCategoryPage";
 import ChatCommandDestinationPage from "./pages/ChatCommandDestinationPage";
 import QuestionsPage from "./pages/QuestionsPage";
 import ProfilePage from "./pages/ProfilePage";
+import ProfileProgressPage from "./pages/ProfileProgressPage";
 import ProfileSectionPage from "./pages/ProfileSectionPage";
 import SubscriptionPage from "./pages/SubscriptionPage";
 import AuthPage from "./pages/AuthPage";
@@ -35,6 +36,8 @@ import SkillsHubPage from "./pages/SkillsHubPage";
 import SkillChoicePage from "./pages/SkillChoicePage";
 import SkillLearnPage from "./pages/SkillLearnPage";
 import SkillCreatePage from "./pages/SkillCreatePage";
+import SkillPracticePage from "./pages/SkillPracticePage";
+import MasterCoinPage from "./pages/MasterCoinPage";
 import FeatureHubPage from "./pages/FeatureHubPage";
 import DropshippingPage from "./pages/DropshippingPage";
 import AlwaysOnAIPage from "./pages/AlwaysOnAIPage";
@@ -64,6 +67,7 @@ import AdminUserDetailsPage from "./pages/admin/AdminUserDetailsPage";
 import AdminAuditPage from "./pages/admin/AdminAuditPage";
 import AdminModelsPage from "./pages/admin/AdminModelsPage";
 import AdminBannersPage from "./pages/admin/AdminBannersPage";
+import AdminRewardsPage from "./pages/admin/AdminRewardsPage";
 import { AdminProvider, useAdmin } from "@/contexts/AdminContext";
 
 import FloatingAiBubble from "./components/FloatingAiBubble";
@@ -104,6 +108,7 @@ const AppRoutes = () => {
         <Route path="/admin/users" element={<AdminUsersPage />} />
         <Route path="/admin/users/:userId" element={<AdminUserDetailsPage />} />
         <Route path="/admin/coins" element={<AdminCoinsPage />} />
+        <Route path="/admin/rewards" element={<AdminRewardsPage />} />
         <Route path="/admin/payments" element={<AdminPaymentsPage />} />
         <Route path="/admin/audit" element={<AdminAuditPage />} />
         <Route path="/admin/models" element={<AdminModelsPage />} />
@@ -134,6 +139,7 @@ const AppRoutes = () => {
         <Route path="/admin/users" element={<AdminUsersPage />} />
         <Route path="/admin/users/:userId" element={<AdminUserDetailsPage />} />
         <Route path="/admin/coins" element={<AdminCoinsPage />} />
+        <Route path="/admin/rewards" element={<AdminRewardsPage />} />
         <Route path="/admin/payments" element={<AdminPaymentsPage />} />
         <Route path="/admin/audit" element={<AdminAuditPage />} />
         <Route path="/admin/models" element={<AdminModelsPage />} />
@@ -153,6 +159,11 @@ const AppRoutes = () => {
         <Route path="/chat/commands/item/:groupId/:itemId" element={<ChatCommandDestinationPage />} />
         <Route path="/questions" element={<QuestionsPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/profile/skills" element={<ProfileProgressPage />} />
+        <Route path="/profile/projects" element={<ProfileProgressPage />} />
+        <Route path="/profile/achievements" element={<ProfileProgressPage />} />
+        <Route path="/profile/activity" element={<ProfileProgressPage />} />
+        <Route path="/coins" element={<MasterCoinPage />} />
         <Route path="/profile/:section" element={<ProfileSectionPage />} />
         <Route path="/subscription" element={<SubscriptionPage />} />
         <Route path="/exam" element={<ExamPage />} />
@@ -171,6 +182,8 @@ const AppRoutes = () => {
         <Route path="/skills-hub" element={<SkillsHubPage />} />
         <Route path="/skills/:skillId" element={<SkillChoicePage />} />
         <Route path="/skills/:skillId/learn" element={<SkillLearnPage />} />
+        <Route path="/skills/:skillId/practice-ai" element={<SkillPracticePage />} />
+        <Route path="/skills/:skillId/practice" element={<SkillPracticePage />} />
         <Route path="/skills/:skillId/create" element={<SkillCreatePage />} />
         <Route path="/features" element={<FeatureHubPage />} />
         <Route path="/dropshipping" element={<DropshippingPage />} />

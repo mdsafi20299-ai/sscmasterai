@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Uploaded Skill Center, Video Studio, Master Coin & Ranking Brief
-- [ ] Implement the uploaded A–Z brief across the existing Skill Center: four modes for every Skill, the 46-lesson Video Editing path and real browser editor, secure Master Coin rewards and redemptions, profile integration, and privacy-safe Bangladesh rankings with Admin controls. Keep the existing authentication, data, navigation, and server-authoritative coin rules; report partial work and unsupported browser capabilities honestly.
+- [x] Implement the uploaded Skill Center brief: four modes for every Skill, 46 Video Editing lessons, private practice submissions, Master Coin and profile screens, opt-in XP-based Bangladesh rankings, and Super Admin reward review controls. Browser export was verified; it supports selected source-video segments in browser-supported MP4/WebM only. Captions, stickers, transitions, keyframes, crop/rotate, visual AI analysis, and 1440p/4K export remain unsupported.
 
 ## SSC Master AI Platform Upgrade — Uploaded Brief
 - [ ] Complete Admin user management and account security. Search/details, password-reset email, suspend/restore, and append-only audit logging are implemented; staff-role access awaits the user's choice, account deletion awaits the user's data-retention choice, and all-session logout is unavailable through the current Auth admin API.
@@ -47,7 +47,7 @@
 - [x] Phase 0: inspect the Skill registry, learning/create routes, owner-scoped progress/project tables, RLS policies, typecheck, Skill tests, and signed-in Learn/Create flow.
 - [x] Phase 1 foundation: shared Learn/Create routes, per-Skill progress, and reusable project save/load are present; specialized studios remain unfinished.
 - [x] Phase 2: build a Fabric-based Graphics Design Studio with editable shapes/text/images, layers, private image storage, project save/reopen, and PNG export; verify mobile layout and owner-scoped asset paths.
-- [ ] Phase 3: build the Video Editing Studio with a multi-track timeline, clip splitting, audio, preview, and export workflow.
+- [x] Phase 3: build the Video Editing Studio with a multi-track timeline, clip splitting, audio, preview, and browser-supported export; advanced effects and resolutions beyond browser capabilities remain unsupported (see limits above).
 - [ ] Phase 4: build the professional Code Studio with project files, editor tools, and safe execution/testing.
 - [ ] Phase 5: connect Web and App Development workspaces to the Code Studio foundations.
 - [ ] Phase 6: build specialized UI/UX, Game, 3D, and Animation workspaces.

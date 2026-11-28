@@ -64,6 +64,48 @@
       "when": 1795883812131,
       "tag": "0008_restrict_banner_media_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795885948605,
+      "tag": "0009_skill_center_rewards_and_student_rankings",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795885979474,
+      "tag": "0010_fix_master_coin_redemption_repeat_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795886014140,
+      "tag": "0011_secure_skill_video_media_storage",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795886109915,
+      "tag": "0012_complete_student_districts_and_practice_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795886247932,
+      "tag": "0013_secure_skill_practice_submissions",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1795886707648,
+      "tag": "0014_harden_reward_review_and_leaderboard_privacy",
+      "breakpoints": true
     }
   ]
 }

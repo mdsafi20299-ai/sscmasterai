@@ -13,8 +13,9 @@ describe("Admin Control Center categories", () => {
 
   it("opens the Coin Operations choice in the existing secure coin-sending screen", () => {
     const category = ADMIN_CATEGORIES.find((item) => item.key === "coin-operations");
-    expect(category?.items).toEqual(["Wallets & send coins"]);
+    expect(category?.items).toEqual(["Wallets & send coins", "Reward rules, claims & ranking"]);
     expect(adminCategoryOptionPath("coin-operations", 0)).toBe("/admin/coins");
+    expect(adminCategoryOptionPath("coin-operations", 1)).toBe("/admin/rewards");
   });
 
   it("keeps all other Admin options on their existing destinations", () => {

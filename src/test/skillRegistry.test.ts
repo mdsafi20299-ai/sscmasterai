@@ -24,7 +24,7 @@ describe("all-Skills learning and creation registry", () => {
     expect(topicNames.every((name) => getSkillByName(name))).toBe(true);
   });
 
-  it("connects every Feature Universe entry and Home Skill to a unique Learn/Create route", () => {
+  it("connects every Feature Universe entry and Home Skill to every unique Skill mode", () => {
     const featureNames = FEATURE_GROUPS.flatMap((group) => group.items);
     const homeSkillNames = ["Languages Learning", "Graphics Design", "Freelancing", "Web & Apps Development", "Trading Education", "AI Image Create", "AI Coder", "Dropshipping"];
     const ids = SKILL_REGISTRY.map((skill) => skill.id);
@@ -34,18 +34,28 @@ describe("all-Skills learning and creation registry", () => {
     expect(homeSkillNames.every((name) => getSkillByName(name))).toBe(true);
     expect(new Set(ids).size).toBe(ids.length);
     expect(new Set(paths).size).toBe(paths.length);
+    const actionPaths = SKILL_REGISTRY.flatMap((skill) => SKILL_PRIMARY_ACTIONS.map((action) => skillPath(skill, action.key)));
+    expect(new Set(actionPaths).size).toBe(actionPaths.length);
   });
 
-  it("gives every registered Skill exactly the two requested actions and complete lesson/workspace data", () => {
-    expect(SKILL_PRIMARY_ACTIONS.map((action) => action.key)).toEqual(["learn", "create"]);
-    expect(SKILL_PRIMARY_ACTIONS.map((action) => action.label)).toEqual(["শিখো", "নিজে বানাও"]);
+  it("gives every registered Skill all four requested actions and complete lesson/workspace data", () => {
+    expect(SKILL_PRIMARY_ACTIONS.map((action) => action.key)).toEqual(["learn", "practice-ai", "practice", "create"]);
+    expect(SKILL_PRIMARY_ACTIONS.map((action) => action.label)).toEqual(["AI দিয়ে শিখো", "AI দিয়ে Practice", "নিজে Practice", "নিজে করো / Workspace"]);
     expect(SKILL_REGISTRY.length).toBeGreaterThan(150);
     expect(new Set(SKILL_REGISTRY.map((skill) => skill.workspaceLabel)).size).toBe(SKILL_REGISTRY.length);
-    expect(SKILL_REGISTRY.every((skill) => skill.lessons.length === 6 && skill.tools.length > 0 && skill.workspaceLabel.length > 0)).toBe(true);
+    expect(SKILL_REGISTRY.every((skill) => (skill.id === "video-editing" ? skill.lessons.length === 46 : skill.lessons.length === 6) && skill.tools.length > 0 && skill.workspaceLabel.length > 0)).toBe(true);
     expect(SKILL_REGISTRY.every((skill) => skill.workspaceProfile.primaryLabel.length > 0 && skill.workspaceProfile.secondaryLabel.length > 0 && skill.workspaceProfile.checklist.length > 0)).toBe(true);
-    expect(SKILL_REGISTRY.every((skill) => new Set(skill.lessons.map((lesson) => lesson.title)).size === 6)).toBe(true);
+    expect(SKILL_REGISTRY.every((skill) => new Set(skill.lessons.map((lesson) => lesson.title)).size === skill.lessons.length)).toBe(true);
     expect(SKILL_REGISTRY.every((skill) => skill.lessons.every((lesson) => lesson.objectives.length > 0 && lesson.steps.length > 0 && lesson.practice.length > 0 && lesson.quiz.options.length >= 3))).toBe(true);
     expect(SKILL_REGISTRY.every((skill) => skill.lessons.every((lesson) => lesson.example.includes(lesson.title) && lesson.practice.includes(lesson.title)))).toBe(true);
+  });
+
+  it("provides the requested 46 Video Editing lessons with practice, examples, and AI help", () => {
+    const lessons = getSkillByName("Video Editing")?.lessons ?? [];
+    expect(lessons).toHaveLength(46);
+    expect(lessons[0]?.title).toBe("Introduction to Video Editing");
+    expect(lessons[45]?.title).toBe("Final Project and Exporting");
+    expect(lessons.every((lesson) => Boolean(lesson.explanation && lesson.aiHelpPrompt && lesson.practice && lesson.example && lesson.steps.length > 0))).toBe(true);
   });
 
   it("provides dedicated learning sequences and tools for core Skills from the request", () => {

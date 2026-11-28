@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Bookmark, Check, ChevronRight, Clock3, History, Loader2, LockKeyhole, Sparkles } from "lucide-react";
+import { ArrowLeft, Bookmark, Check, ChevronRight, Clock3, Coins, History, Loader2, LockKeyhole, Sparkles } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTrial } from "@/contexts/TrialContext";
 import { getSkillById, getSkillResumeTarget, type SkillLevel, type SkillLesson, skillPath } from "@/data/skillRegistry";
 import { emptySkillProgress, loadSkillProgress, saveSkillProgress, type SkillProgressState } from "@/lib/skillWorkspace";
+import { supabase } from "@/integrations/supabase/client";
 
 const LEVELS: Array<{ key: SkillLevel; label: string }> = [
   { key: "beginner", label: "শুরু" },
@@ -30,6 +31,8 @@ const SkillLearnPage = () => {
   const [quizChoice, setQuizChoice] = useState<number | null>(null);
   const [quizAnswered, setQuizAnswered] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [rewardEnabled, setRewardEnabled] = useState(false);
+  const [rewardClaimed, setRewardClaimed] = useState(false);
 
   useEffect(() => {
     if (!skill) {
@@ -75,6 +78,25 @@ const SkillLearnPage = () => {
       ?? skill.lessons.find((item) => item.level === level)
       ?? skill.lessons[0];
   }, [activeLessonId, level, progress.lastLessonId, skill]);
+
+  useEffect(() => {
+    if (!user || !skill || !lesson) {
+      setRewardEnabled(false);
+      setRewardClaimed(false);
+      return;
+    }
+    let active = true;
+    const referenceId = `${skill.id}:${lesson.id}`;
+    Promise.all([
+      supabase.from("master_coin_reward_rules").select("enabled,coin_amount").eq("activity_key", "lesson").maybeSingle(),
+      supabase.from("master_coin_reward_claims").select("id,status").eq("user_id", user.id).eq("activity_key", "lesson").eq("reference_id", referenceId).maybeSingle(),
+    ]).then(([ruleResult, claimResult]) => {
+      if (!active) return;
+      setRewardEnabled(!ruleResult.error && ruleResult.data?.enabled === true && ruleResult.data.coin_amount !== null);
+      setRewardClaimed(Boolean(claimResult.data));
+    });
+    return () => { active = false; };
+  }, [lesson, skill, user]);
 
   const save = async (next: SkillProgressState) => {
     setProgress(next);
@@ -127,6 +149,18 @@ const SkillLearnPage = () => {
     const score = quizChoice === lesson.quiz.answerIndex ? 1 : 0;
     setQuizAnswered(true);
     void save({ ...progress, quizScores: { ...progress.quizScores, [lesson.id]: score } });
+  };
+
+  const requestLessonReward = async () => {
+    if (!user || !skill || !lesson || !rewardEnabled) return;
+    const { data, error } = await supabase.rpc("claim_master_coin_reward", { _activity_key: "lesson", _reference_id: `${skill.id}:${lesson.id}` });
+    if (error) {
+      toast({ title: "Reward review request পাঠানো যায়নি", description: "আবার চেষ্টা করো।", variant: "destructive" });
+      return;
+    }
+    setRewardClaimed(true);
+    const duplicate = data && typeof data === "object" && !Array.isArray(data) && "duplicate" in data && data.duplicate === true;
+    toast({ title: duplicate ? "এই পাঠের request আগেই পাঠানো হয়েছে" : "Reward review-তে পাঠানো হয়েছে", description: "অনুমোদিত হলে balance-এ যোগ হবে।" });
   };
 
   const nextLesson = () => {
@@ -203,6 +237,7 @@ const SkillLearnPage = () => {
               </div>
               <h3 className="mt-4 text-xs font-bold text-foreground">এই পাঠ শেষে</h3>
               <ul className="mt-1 list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-muted-foreground">{lesson.objectives.map((objective) => <li key={objective}>{objective}</li>)}</ul>
+              {lesson.explanation && <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">{lesson.explanation}</p>}
               <h3 className="mt-4 text-xs font-bold text-foreground">প্রয়োজনীয় উপকরণ</h3>
               <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{lesson.tools.join(" · ")}</p>
               <h3 className="mt-4 text-xs font-bold text-foreground">ধাপে ধাপে</h3>
@@ -236,9 +271,10 @@ const SkillLearnPage = () => {
                     <Check className="mr-1 h-3.5 w-3.5" />{progress.completedLessonIds.includes(lesson.id) ? "সম্পন্ন হয়েছে" : "পাঠ শেষ"}
                   </Button>
                   <Button type="button" size="sm" variant="ghost" onClick={nextLesson}>পরের পাঠ <ChevronRight className="ml-1 h-3.5 w-3.5" /></Button>
+                  {user && rewardEnabled && progress.completedLessonIds.includes(lesson.id) && <Button type="button" size="sm" variant="outline" disabled={rewardClaimed} onClick={() => void requestLessonReward()} className="gap-1"><Coins className="h-3.5 w-3.5" />{rewardClaimed ? "Review pending" : "Reward review"}</Button>}
                 </div>
               </div>
-              <Button type="button" variant="ghost" onClick={() => navigate(`/chat?mode=ask&q=${encodeURIComponent(`"${skill.name}" — ${lesson.title} আরও উদাহরণসহ বাংলায় বুঝিয়ে দাও।`)}`)} className="mt-3 h-8 px-2 text-[10px] text-primary">
+              <Button type="button" variant="ghost" onClick={() => navigate(`/chat?mode=ask&q=${encodeURIComponent(lesson.aiHelpPrompt ?? `"${skill.name}" — ${lesson.title} আরও উদাহরণসহ বাংলায় বুঝিয়ে দাও।`)}`)} className="mt-3 h-8 px-2 text-[10px] text-primary">
                 <Sparkles className="mr-1 h-3.5 w-3.5" /> AI-কে জিজ্ঞেস করো
               </Button>
             </article>

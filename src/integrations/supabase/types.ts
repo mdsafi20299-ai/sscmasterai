@@ -422,6 +422,192 @@ export type Database = {
         }
         Relationships: []
       }
+      master_coin_redemptions: {
+        Row: {
+          catalog_item_id: string
+          coin_cost: number
+          created_at: string
+          id: string
+          request_id: string
+          review_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          title_snapshot: string
+          user_id: string
+        }
+        Insert: {
+          catalog_item_id: string
+          coin_cost: number
+          created_at?: string
+          id?: string
+          request_id: string
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          title_snapshot: string
+          user_id: string
+        }
+        Update: {
+          catalog_item_id?: string
+          coin_cost?: number
+          created_at?: string
+          id?: string
+          request_id?: string
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          title_snapshot?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "master_coin_redemptions_catalog_item_id_fkey"
+            columns: ["catalog_item_id"]
+            isOneToOne: false
+            referencedRelation: "master_coin_reward_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "master_coin_redemptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      master_coin_reward_catalog: {
+        Row: {
+          coin_cost: number | null
+          created_at: string
+          created_by: string | null
+          description: string
+          enabled: boolean
+          id: string
+          reward_type: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          coin_cost?: number | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          enabled?: boolean
+          id?: string
+          reward_type: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          coin_cost?: number | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          enabled?: boolean
+          id?: string
+          reward_type?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      master_coin_reward_claims: {
+        Row: {
+          activity_key: string
+          category_snapshot: string
+          coin_amount_snapshot: number
+          created_at: string
+          id: string
+          reference_id: string
+          review_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          user_id: string
+          xp_amount_snapshot: number
+        }
+        Insert: {
+          activity_key: string
+          category_snapshot: string
+          coin_amount_snapshot: number
+          created_at?: string
+          id?: string
+          reference_id: string
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id: string
+          xp_amount_snapshot?: number
+        }
+        Update: {
+          activity_key?: string
+          category_snapshot?: string
+          coin_amount_snapshot?: number
+          created_at?: string
+          id?: string
+          reference_id?: string
+          review_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string
+          xp_amount_snapshot?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "master_coin_reward_claims_activity_key_fkey"
+            columns: ["activity_key"]
+            isOneToOne: false
+            referencedRelation: "master_coin_reward_rules"
+            referencedColumns: ["activity_key"]
+          },
+          {
+            foreignKeyName: "master_coin_reward_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      master_coin_reward_rules: {
+        Row: {
+          activity_key: string
+          category: string
+          coin_amount: number | null
+          enabled: boolean
+          title: string
+          updated_at: string
+          updated_by: string | null
+          xp_amount: number
+        }
+        Insert: {
+          activity_key: string
+          category: string
+          coin_amount?: number | null
+          enabled?: boolean
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+          xp_amount?: number
+        }
+        Update: {
+          activity_key?: string
+          category?: string
+          coin_amount?: number | null
+          enabled?: boolean
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+          xp_amount?: number
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string | null
@@ -486,9 +672,13 @@ export type Database = {
         Row: {
           avatar_url: string | null
           created_at: string
+          district: string | null
+          division: string | null
           full_name: string | null
           phone: string | null
           preferences: Json
+          public_nickname: string | null
+          ranking_public: boolean
           ssc_batch: string | null
           updated_at: string
           user_id: string
@@ -496,9 +686,13 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           created_at?: string
+          district?: string | null
+          division?: string | null
           full_name?: string | null
           phone?: string | null
           preferences?: Json
+          public_nickname?: string | null
+          ranking_public?: boolean
           ssc_batch?: string | null
           updated_at?: string
           user_id: string
@@ -506,14 +700,77 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           created_at?: string
+          district?: string | null
+          division?: string | null
           full_name?: string | null
           phone?: string | null
           preferences?: Json
+          public_nickname?: string | null
+          ranking_public?: boolean
           ssc_batch?: string | null
           updated_at?: string
           user_id?: string
         }
         Relationships: []
+      }
+      skill_practice_attempts: {
+        Row: {
+          ai_feedback: string | null
+          ai_score: number | null
+          attachments: Json
+          created_at: string
+          difficulty: string
+          id: string
+          practice_mode: string
+          skill_id: string
+          status: string
+          submission_text: string
+          task_id: string
+          task_text: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          ai_feedback?: string | null
+          ai_score?: number | null
+          attachments?: Json
+          created_at?: string
+          difficulty?: string
+          id?: string
+          practice_mode: string
+          skill_id: string
+          status?: string
+          submission_text?: string
+          task_id: string
+          task_text?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ai_feedback?: string | null
+          ai_score?: number | null
+          attachments?: Json
+          created_at?: string
+          difficulty?: string
+          id?: string
+          practice_mode?: string
+          skill_id?: string
+          status?: string
+          submission_text?: string
+          task_id?: string
+          task_text?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "skill_practice_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
       }
       skill_progress: {
         Row: {
@@ -653,6 +910,47 @@ export type Database = {
         }
         Relationships: []
       }
+      student_xp_events: {
+        Row: {
+          category: string
+          created_at: string
+          event_key: string
+          id: string
+          points: number
+          source_id: string
+          source_type: string
+          user_id: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          event_key: string
+          id?: string
+          points: number
+          source_id: string
+          source_type: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          event_key?: string
+          id?: string
+          points?: number
+          source_id?: string
+          source_type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_xp_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       study_coin_progress: {
         Row: {
           carried_seconds: number
@@ -751,7 +1049,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_adjust_student_xp: {
+        Args: {
+          _category: string
+          _points: number
+          _reason: string
+          _target_user_id: string
+        }
+        Returns: Json
+      }
       admin_delete_banner: { Args: { _id: string }; Returns: boolean }
+      admin_get_coin_reward_claim_evidence: {
+        Args: { _claim_id: string }
+        Returns: Json
+      }
       admin_get_user_details: { Args: { _user_id: string }; Returns: Json }
       admin_list_audit_logs: {
         Args: { _limit: number; _offset: number }
@@ -820,6 +1131,14 @@ export type Database = {
         }
         Returns: string
       }
+      admin_review_master_coin_redemption: {
+        Args: { _decision: string; _reason: string; _redemption_id: string }
+        Returns: Json
+      }
+      admin_review_master_coin_reward_claim: {
+        Args: { _claim_id: string; _decision: string; _reason: string }
+        Returns: Json
+      }
       admin_review_subscription: {
         Args: { _decision: string; _subscription_id: string }
         Returns: boolean
@@ -870,8 +1189,33 @@ export type Database = {
         }
         Returns: string
       }
+      admin_upsert_master_coin_catalog: {
+        Args: {
+          _coin_cost: number
+          _description: string
+          _enabled: boolean
+          _id: string
+          _reward_type: string
+          _title: string
+        }
+        Returns: string
+      }
+      admin_upsert_master_coin_reward_rule: {
+        Args: {
+          _activity_key: string
+          _coin_amount: number
+          _enabled: boolean
+          _title: string
+          _xp_amount: number
+        }
+        Returns: boolean
+      }
       apply_study_coin_progress: { Args: { _user_id: string }; Returns: number }
       claim_daily_coin_reward: { Args: never; Returns: boolean }
+      claim_master_coin_reward: {
+        Args: { _activity_key: string; _reference_id: string }
+        Returns: Json
+      }
       consume_ai_message_credit: {
         Args: { _request_id: string; _user_id: string }
         Returns: Json
@@ -885,6 +1229,19 @@ export type Database = {
         Returns: Json
       }
       get_chat_credit_status: { Args: { _user_id: string }; Returns: Json }
+      get_my_master_coin_summary: { Args: never; Returns: Json }
+      get_student_ranking: {
+        Args: {
+          _category?: string
+          _district?: string
+          _division?: string
+          _limit?: number
+          _offset?: number
+          _period?: string
+          _scope?: string
+        }
+        Returns: Json
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -902,6 +1259,10 @@ export type Database = {
       record_study_coin_heartbeat: { Args: never; Returns: number }
       redeem_coin_premium_trial: {
         Args: { _coins: number; _request_id: string }
+        Returns: Json
+      }
+      redeem_master_coin_reward: {
+        Args: { _item_id: string; _request_id: string }
         Returns: Json
       }
       request_premium_subscription: {

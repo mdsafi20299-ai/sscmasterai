@@ -1,9 +1,12 @@
 import { FEATURE_GROUPS, SKILL_CATEGORIES } from "@/data/futureSkills";
 import { SKILL_TOPIC_SECTIONS } from "@/data/skillTopics";
+import { VIDEO_EDITING_LESSONS } from "@/data/videoEditingCurriculum";
 
 export const SKILL_PRIMARY_ACTIONS = [
-  { key: "learn", label: "শিখো", description: "ধাপে ধাপে পাঠ, অনুশীলন ও কুইজ" },
-  { key: "create", label: "নিজে বানাও", description: "এই Skill-এর জন্য নিজের কাজ তৈরি ও সংরক্ষণ" },
+  { key: "learn", label: "AI দিয়ে শিখো", description: "ধাপে ধাপে পাঠ, উদাহরণ, কুইজ ও AI সহায়তা" },
+  { key: "practice-ai", label: "AI দিয়ে Practice", description: "AI challenge, কাজ জমা ও ব্যক্তিগত feedback" },
+  { key: "practice", label: "নিজে Practice", description: "নিজের গতিতে কাজ, file জমা ও practice history" },
+  { key: "create", label: "নিজে করো / Workspace", description: "নিজের Skill project তৈরি, সংরক্ষণ ও export" },
 ] as const;
 
 export type SkillAction = (typeof SKILL_PRIMARY_ACTIONS)[number]["key"];
@@ -27,6 +30,8 @@ export type SkillLesson = {
   example: string;
   practice: string;
   quiz: SkillQuiz;
+  explanation?: string;
+  aiHelpPrompt?: string;
 };
 
 export type SkillWorkspaceProfile = {
@@ -467,7 +472,7 @@ sourceEntries.forEach((entry) => {
     workspaceProfile,
     introduction: `${entry.name} শেখার জন্য বাস্তব ধাপ, নিরাপদ অনুশীলন এবং নিজের কাজ গড়ার আলাদা workspace।`,
     tools: workspaceProfile.tools.map((tool) => `${entry.name}: ${tool}`),
-    lessons: buildLessons(entry.name, kind, entry.categoryKey),
+    lessons: id === "video-editing" ? VIDEO_EDITING_LESSONS : buildLessons(entry.name, kind, entry.categoryKey),
     sources: [entry.source],
   });
 });
@@ -488,7 +493,9 @@ export const getSkillResumeTarget = (skill: SkillDefinition, lastLessonId: strin
   return { lessonId: lesson?.id ?? "", level: lesson?.level ?? "beginner" } as const;
 };
 
-export const skillPath = (skill: SkillDefinition, action?: SkillAction) =>
-  action ? `/skills/${encodeURIComponent(skill.id)}/${action}` : `/skills/${encodeURIComponent(skill.id)}`;
+export const skillPath = (skill: SkillDefinition, action?: SkillAction) => {
+  const base = `/skills/${encodeURIComponent(skill.id)}`;
+  return action ? `${base}/${action}` : base;
+};
 
 export const skillWorkspaceInfo = (kind: WorkspaceKind) => workspaceInfo[kind];

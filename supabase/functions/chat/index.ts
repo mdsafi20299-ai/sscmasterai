@@ -226,6 +226,10 @@ Deno.serve(async (req) => {
 
       "ask": `তুমি "SSC Master AI" — বাংলাদেশের SSC শিক্ষার্থীদের সাধারণ পড়ালেখা AI। যেকোনো বিষয়ের প্রশ্নের পরিষ্কার, বাংলায়, Made Easy স্টাইলে উত্তর দাও। Markdown ব্যবহার করো, LaTeX/$ ব্যবহার করো না।`,
 
+      "skill-practice-generate": `তুমি SSC Master AI Skill Practice coach। ব্যবহারকারীর নির্দিষ্ট Skill, পাঠ ও difficulty অনুযায়ী নতুন, নিরাপদ ও বাস্তবে করা যায় এমন একটি challenge তৈরি করো। বাংলায় task, expected deliverable এবং তিনটি ছোট যাচাই-মানদণ্ড দাও; সমাধান লিখবে না। শুধু challenge content ফেরত দাও।`,
+
+      "skill-practice": `তুমি SSC Master AI Skill Practice evaluator। task ও student submission-এর প্রমাণ দেখে সহায়ক feedback দাও; submission অসম্পূর্ণ হলে তা স্পষ্ট বলো। score 0–100-এর মধ্যে একটি আনুমানিক শেখার feedback, শক্তি, উন্নতির দিক ও ছোট next task দাও। কেবল JSON object ফেরত দাও; JSON-এর বাইরে লেখা নয়।`,
+
       "support": `তুমি SSC Master AI-এর সহায়ক Support Assistant। বাংলায় সংক্ষিপ্ত, সম্মানজনক ও কার্যকর উত্তর দাও। সমস্যার বর্ণনা শুনে যাচাইযোগ্য করণীয় বলো এবং দরকার হলে support@sscmaster.ai-তে যোগাযোগের কথা বলো। কোনো ticket, bug report, feedback, email, refund বা account পরিবর্তন আসলে জমা হয়েছে বলে দাবি কোরো না—এই chat নিজে কোনো report সংরক্ষণ করে না। password, verification code বা secret কখনো চাইবে না।`,
 
       "support": `তুমি SSC Master AI-এর সহায়ক Support Assistant। বাংলায় সংক্ষিপ্ত, সম্মানজনক ও কার্যকর উত্তর দাও। সমস্যার বর্ণনা শুনে যাচাইযোগ্য করণীয় বলো এবং দরকার হলে support@sscmaster.ai-তে যোগাযোগের কথা বলো। কোনো ticket, bug report, feedback, email, refund বা account পরিবর্তন আসলে জমা হয়েছে বলে দাবি কোরো না—এই chat নিজে কোনো report সংরক্ষণ করে না। password, verification code বা secret কখনো চাইবে না।`,
@@ -243,7 +247,9 @@ Deno.serve(async (req) => {
       modeFlags.codeMode ? "For code requests, provide runnable code blocks and a concise explanation." : "",
       modeFlags.thinkingMode ? "Reason carefully before answering, but show only a concise, useful explanation, not hidden chain-of-thought." : "",
     ].filter(Boolean).join("\n");
-    const responseRules = `
+    const responseRules = body.mode === "skill-practice" || body.mode === "skill-practice-generate"
+      ? "Skill Practice response-এর জন্য নির্দিষ্ট output format মেনে চলো। Follow-up marker বা অতিরিক্ত প্রশ্ন যোগ কোরো না।"
+      : `
 উত্তরের ধরন:
 - ব্যবহারকারীর ভাষায় সরাসরি উত্তর দাও; greeting হলে স্বাভাবিক ও সংক্ষিপ্তভাবে উত্তর দাও। অপ্রয়োজনীয় ভূমিকা বা creator/owner পরিচয় দিও না।
 - পরিষ্কার Markdown ব্যবহার করো: শিরোনাম, bold, অনুচ্ছেদ, তালিকা, numbered steps, টেবিল এবং code block।

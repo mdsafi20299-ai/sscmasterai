@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, BookOpen, ChevronRight, Wrench } from "lucide-react";
+import { ArrowLeft, BookOpen, CheckSquare, ChevronRight, Clapperboard, Sparkles, Wrench, type LucideIcon } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { useTrial } from "@/contexts/TrialContext";
@@ -10,6 +10,12 @@ const SkillChoicePage = () => {
   const navigate = useNavigate();
   const { requireAccess } = useTrial();
   const skill = getSkillById(skillId);
+  const actionIcons: Record<SkillAction, LucideIcon> = {
+    learn: BookOpen,
+    "practice-ai": Sparkles,
+    practice: CheckSquare,
+    create: skill?.id === "video-editing" ? Clapperboard : Wrench,
+  };
 
   const open = (action: SkillAction) => {
     if (!skill || !requireAccess()) return;
@@ -37,7 +43,7 @@ const SkillChoicePage = () => {
 
       <main className="space-y-3 px-5 pb-24 pt-5">
         {skill ? SKILL_PRIMARY_ACTIONS.map((action) => {
-          const Icon = action.key === "learn" ? BookOpen : Wrench;
+          const Icon = actionIcons[action.key];
           return (
             <Button
               key={action.key}
@@ -52,7 +58,7 @@ const SkillChoicePage = () => {
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold text-foreground">{action.label}</span>
                 <span className="mt-1 block text-[11px] font-normal leading-relaxed text-muted-foreground">{action.description}</span>
-                <span className="mt-2 block text-[10px] font-medium text-primary">{action.key === "learn" ? `${skill.lessons.length}টি পাঠ · ৩টি স্তর` : skill.workspaceLabel}</span>
+                <span className="mt-2 block text-[10px] font-medium text-primary">{action.key === "learn" ? `${skill.lessons.length}টি পাঠ · ৩টি স্তর` : action.key === "create" ? (skill.id === "video-editing" ? "Video Studio" : skill.workspaceLabel) : action.key === "practice-ai" ? "Challenge ও feedback" : "নিজস্ব history ও file"}</span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
             </Button>

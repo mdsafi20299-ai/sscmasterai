@@ -132,9 +132,9 @@ export const ADMIN_CATEGORIES: AdminCategory[] = [
     key: "coin-operations",
     title: "Coin Management",
     emoji: "🪙",
-    subtitle: "Wallets & secure coin trials",
+    subtitle: "Wallets, rewards & student rank",
     gradient: "from-lime-500 to-emerald-600",
-    items: ["Wallets & send coins"],
+    items: ["Wallets & send coins", "Reward rules, claims & ranking"],
   },
   {
     key: "banner-ads",
@@ -172,7 +172,7 @@ export const ADMIN_CATEGORIES: AdminCategory[] = [
 
 export const adminCategoryOptionPath = (categoryKey: string, optionIndex: number) => {
   const selectedOption = ADMIN_CATEGORIES.find((category) => category.key === categoryKey)?.items[optionIndex];
-  if (categoryKey === "coin-operations") return "/admin/coins";
+  if (categoryKey === "coin-operations") return selectedOption === "Reward rules, claims & ranking" ? "/admin/rewards" : "/admin/coins";
   if (categoryKey === "banner-ads") return "/admin/banners";
   if (categoryKey === "payment-review") return "/admin/payments";
   if (categoryKey === "admin-ai") return "/admin/chat";

@@ -24,6 +24,9 @@ import { fetchNotifications, unreadCount } from "@/lib/notifications";
 import FancyToggle from "@/components/FancyToggle";
 import appLogo from "@/assets/app-logo.png";
 import avatarPlaceholder from "@/assets/avatar-placeholder.png";
+import coinArt from "@/assets/ssc-master-coin.png.asset.json";
+import { BANGLADESH_DIVISIONS, DISTRICTS_BY_DIVISION } from "@/lib/studentRanking";
+import { fetchMasterCoinSummary } from "@/lib/masterCoins";
 // wallpaper picker moved to /profile/ui-change
 
 type AiMode = "fast" | "smart" | "advanced";
@@ -55,6 +58,12 @@ const ProfilePage = () => {
   const [profilePhone, setProfilePhone] = useState("");
   const [profileAvatar, setProfileAvatar] = useState<string | null>(null);
   const [profileUserId, setProfileUserId] = useState<string | null>(null);
+  const [coinBalance, setCoinBalance] = useState(0);
+  const [rankingPublic, setRankingPublic] = useState(false);
+  const [publicNickname, setPublicNickname] = useState("");
+  const [division, setDivision] = useState("");
+  const [district, setDistrict] = useState("");
+  const [savingRanking, setSavingRanking] = useState(false);
   const [dialog, setDialog] = useState<ProfileDialogKind>(null);
   const [editOpen, setEditOpen] = useState(false);
   const [editName, setEditName] = useState("");
@@ -74,6 +83,11 @@ const ProfilePage = () => {
       setProfileBatch("");
       setProfilePhone("");
       setProfileAvatar(null);
+      setRankingPublic(false);
+      setPublicNickname("");
+      setDivision("");
+      setDistrict("");
+      setCoinBalance(0);
       return;
     }
 
@@ -86,7 +100,7 @@ const ProfilePage = () => {
 
     supabase
       .from("profiles")
-      .select("full_name, ssc_batch, phone, avatar_url, preferences")
+      .select("full_name, ssc_batch, phone, avatar_url, preferences, ranking_public, public_nickname, division, district")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data, error }) => {
@@ -95,6 +109,10 @@ const ProfilePage = () => {
         setProfileBatch(data.ssc_batch ?? "");
         setProfilePhone(data.phone ?? "");
         setProfileAvatar(data.avatar_url);
+        setRankingPublic(data.ranking_public);
+        setPublicNickname(data.public_nickname ?? "");
+        setDivision(data.division ?? "");
+        setDistrict(data.district ?? "");
         const saved = parseProfilePreferences(data.preferences);
         setLang(saved.language);
         setDarkMode(saved.darkMode);
@@ -111,6 +129,22 @@ const ProfilePage = () => {
 
     return () => { active = false; };
   }, [user, setLang]);
+
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const refreshCoins = async () => {
+      try {
+        const summary = await fetchMasterCoinSummary();
+        if (active) setCoinBalance(summary.balance);
+      } catch {
+        if (active) setCoinBalance(0);
+      }
+    };
+    void refreshCoins();
+    window.addEventListener("ssc-coins", refreshCoins);
+    return () => { active = false; window.removeEventListener("ssc-coins", refreshCoins); };
+  }, [user]);
 
   useEffect(() => {
     if (!user || profileUserId !== user.id) return;
@@ -255,6 +289,24 @@ const ProfilePage = () => {
     }
   };
 
+  const saveRankingProfile = async () => {
+    if (!user || profileUserId !== user.id) return;
+    if (rankingPublic && publicNickname.trim().length < 2) {
+      toast({ title: "Leaderboard-এর জন্য ২–৪০ অক্ষরের নাম লিখো" });
+      return;
+    }
+    setSavingRanking(true);
+    const { error } = await supabase.from("profiles").update({
+      ranking_public: rankingPublic,
+      public_nickname: publicNickname.trim() || null,
+      division: division || null,
+      district: district || null,
+    }).eq("user_id", user.id);
+    if (error) toast({ title: "Ranking profile সংরক্ষণ হয়নি", variant: "destructive" });
+    else toast({ title: rankingPublic ? "Leaderboard profile প্রকাশিত" : "Leaderboard profile private রাখা হয়েছে" });
+    setSavingRanking(false);
+  };
+
   const displayName = profileUserId === user?.id
     ? profileName || user?.email?.split("@")[0] || "SSC শিক্ষার্থী"
     : user?.user_metadata?.full_name || user?.email?.split("@")[0] || "SSC শিক্ষার্থী";
@@ -348,6 +400,10 @@ const ProfilePage = () => {
                 <p className="mt-1 text-[10px] sm:text-xs text-muted-foreground truncate">
                   SSC Batch {profileBatch || "—"} · {profilePhone || "ফোন যোগ করা হয়নি"}
                 </p>
+                <Button type="button" variant="outline" onClick={() => navigate("/coins")} className="mt-2 h-7 gap-1.5 px-2 text-[10px] font-semibold">
+                  <motion.img src={coinArt.url} alt="" className="h-5 w-5 rounded-full object-cover" animate={{ rotateY: [0, 12, 0, -12, 0] }} transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }} />
+                  Master Coin · {coinBalance.toLocaleString("bn-BD")}
+                </Button>
                 <span className="mt-2 inline-flex items-center gap-2 neo-pill rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-bold text-primary">
                   <Users className="w-4 h-4" /> Student
                 </span>
@@ -398,6 +454,16 @@ const ProfilePage = () => {
       </div>
 
       <div className="px-5 mt-3 space-y-3 pb-6">
+        <nav className="flex gap-2 overflow-x-auto border-b border-border pb-3" aria-label="Profile sections">
+          <Button type="button" size="sm" variant="secondary" className="shrink-0">Overview</Button>
+          <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={() => navigate("/profile/skills")}>My Skills</Button>
+          <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={() => navigate("/profile/projects")}>My Projects</Button>
+          <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={() => navigate("/coins")}>Master Coins</Button>
+          <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={() => navigate("/profile/achievements")}>Achievements</Button>
+          <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={() => navigate("/ranking")}>Ranking</Button>
+          <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={() => navigate("/profile/activity")}>Activity History</Button>
+        </nav>
+
         {/* ===== Chat History ===== */}
         <motion.button
           {...anim(0)}
@@ -676,6 +742,17 @@ const ProfilePage = () => {
           <MenuItem icon={Target} label="লক্ষ্য নির্ধারণ" onClick={() => open("goal")} iconColor="text-amber-500" />
           <MenuItem icon={Brain} label="AI সুপারিশ" onClick={() => open("ai-rec")} iconColor="text-purple-500" />
         </motion.div>
+
+        <section className="space-y-3 border-y border-border py-4" aria-label="Bangladesh ranking profile">
+          <div><h2 className="text-sm font-bold text-foreground">Student Ranking profile</h2><p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">শুধু প্রকাশ্য নাম ও জেলা leaderboard-এ দেখাবে; ফোন, email, batch এবং preferences গোপন থাকবে।</p></div>
+          <label className="flex items-center gap-2 text-xs font-medium text-foreground"><input type="checkbox" checked={rankingPublic} onChange={(event) => setRankingPublic(event.target.checked)} disabled={!user || profileUserId !== user.id} />বাংলাদেশ leaderboard-এ অংশ নাও</label>
+          {rankingPublic && <div className="grid gap-2 sm:grid-cols-2">
+            <Input value={publicNickname} onChange={(event) => setPublicNickname(event.target.value)} maxLength={40} placeholder="Leaderboard-এ দেখানোর নাম" aria-label="Public student name" />
+            <select aria-label="নিজের বিভাগ" value={division} onChange={(event) => { setDivision(event.target.value); setDistrict(""); }} className="h-10 rounded-md border border-border bg-background px-3 text-xs text-foreground"><option value="">বিভাগ বেছে নাও</option>{BANGLADESH_DIVISIONS.map((item) => <option key={item} value={item}>{item}</option>)}</select>
+            <select aria-label="নিজের জেলা" value={district} onChange={(event) => setDistrict(event.target.value)} className="h-10 rounded-md border border-border bg-background px-3 text-xs text-foreground"><option value="">জেলা বেছে নাও</option>{(division ? DISTRICTS_BY_DIVISION[division as keyof typeof DISTRICTS_BY_DIVISION] ?? [] : [...new Set(Object.values(DISTRICTS_BY_DIVISION).flat())].sort()).map((item) => <option key={item} value={item}>{item}</option>)}</select>
+          </div>}
+          <Button type="button" size="sm" variant="outline" onClick={() => void saveRankingProfile()} disabled={!user || profileUserId !== user.id || savingRanking}>{savingRanking ? "সংরক্ষণ হচ্ছে…" : "Ranking profile সংরক্ষণ"}</Button>
+        </section>
 
         <p className="text-center text-[10px] text-muted-foreground pt-2 pb-4">
           ST Infinity AI — SSC Master v1.0

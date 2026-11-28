@@ -21,6 +21,7 @@ export type SkillProjectDocument = {
   checklist: string[];
   settings: Record<string, string>;
   graphicsCanvas?: Json;
+  videoStudio?: Json;
 };
 
 export type SavedSkillProject = Pick<ProjectRow, "id" | "title" | "project_data" | "updated_at" | "workspace_type">;

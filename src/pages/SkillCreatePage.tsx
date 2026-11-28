@@ -11,6 +11,7 @@ import { useTrial } from "@/contexts/TrialContext";
 import { getSkillById, skillPath, type SkillDefinition } from "@/data/skillRegistry";
 import { loadSkillProjects, markSkillLastOpenedScreen, saveSkillProject, type SavedSkillProject, type SkillProjectDocument } from "@/lib/skillWorkspace";
 import GraphicsStudio from "@/components/skills/GraphicsStudio";
+import VideoStudioPage from "@/pages/VideoStudioPage";
 import type { Json } from "@/integrations/supabase/types";
 
 const initialDocument = (skill: SkillDefinition): SkillProjectDocument => ({
@@ -182,6 +183,7 @@ const SkillCreatePage = () => {
   }, [document.content, document.secondaryContent]);
 
   if (!skill) return null;
+  if (skill.id === "video-editing") return <VideoStudioPage />;
   const { primaryLabel, secondaryLabel } = skill.workspaceProfile;
   const wordCount = document.content.trim() ? document.content.trim().split(/\s+/).length : 0;
   const budget = Number(document.settings.budget ?? 0);
