@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Natural AI, Adaptive UI & Education Expansion
+- [ ] Recheck the reported `src/lib/utils.ts` TypeScript error and review remaining roadmap work after the user's request to do everything; keep music and V1–V6 blocked on user-provided details.
 - [x] Replace forced short-answer/follow-up prompts with natural model-consistent responses; render safe Markdown with the requested chat typography and locally served Inter/Noto Sans Bengali fonts.
 - [x] Store new chat threads and private image attachments in owner-scoped cloud history; keep legacy browser chats local until the user explicitly saves them to an account.
 - [x] Expand the shared app shell for desktop/tablet, keep phone navigation compact, and add the requested Profile shortcuts plus a searchable feature directory.
