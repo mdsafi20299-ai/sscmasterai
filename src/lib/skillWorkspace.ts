@@ -20,6 +20,7 @@ export type SkillProjectDocument = {
   secondaryContent: string;
   checklist: string[];
   settings: Record<string, string>;
+  graphicsCanvas?: Json;
 };
 
 export type SavedSkillProject = Pick<ProjectRow, "id" | "title" | "project_data" | "updated_at" | "workspace_type">;

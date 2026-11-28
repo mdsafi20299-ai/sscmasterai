@@ -25,6 +25,7 @@
 
     --accent: 30 95% 55%;
     --accent-foreground: 0 0% 100%;
+    --skill-cyan: 188 85% 43%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
@@ -77,6 +78,7 @@
 
     --accent: 30 95% 60%;
     --accent-foreground: 222 30% 10%;
+    --skill-cyan: 188 82% 62%;
 
     --destructive: 0 70% 55%;
     --destructive-foreground: 0 0% 100%;

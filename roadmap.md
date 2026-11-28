@@ -32,7 +32,7 @@
 ## Skill Creation Ecosystem — phased work
 - [x] Phase 0: inspect the Skill registry, learning/create routes, owner-scoped progress/project tables, RLS policies, typecheck, Skill tests, and signed-in Learn/Create flow.
 - [x] Phase 1 foundation: shared Learn/Create routes, per-Skill progress, and reusable project save/load are present; specialized studios remain unfinished.
-- [ ] Phase 2: build a real Graphics Design Studio with an editable canvas, shapes, text, image import, layers, project save/reopen, and PNG export.
+- [x] Phase 2: build a Fabric-based Graphics Design Studio with editable shapes/text/images, layers, private image storage, project save/reopen, and PNG export; verify mobile layout and owner-scoped asset paths.
 - [ ] Phase 3: build the Video Editing Studio with a multi-track timeline, clip splitting, audio, preview, and export workflow.
 - [ ] Phase 4: build the professional Code Studio with project files, editor tools, and safe execution/testing.
 - [ ] Phase 5: connect Web and App Development workspaces to the Code Studio foundations.

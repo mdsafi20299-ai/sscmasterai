@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Download, ExternalLink, FileText, Loader2, Save, ShieldCheck, Sparkles, WandSparkles } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTrial } from "@/contexts/TrialContext";
 import { getSkillById, skillPath, type SkillDefinition } from "@/data/skillRegistry";
 import { loadSkillProjects, markSkillLastOpenedScreen, saveSkillProject, type SavedSkillProject, type SkillProjectDocument } from "@/lib/skillWorkspace";
+import GraphicsStudio from "@/components/skills/GraphicsStudio";
 import type { Json } from "@/integrations/supabase/types";
 
 const initialDocument = (skill: SkillDefinition): SkillProjectDocument => ({
@@ -19,6 +20,7 @@ const initialDocument = (skill: SkillDefinition): SkillProjectDocument => ({
   secondaryContent: skill.workspaceProfile.secondaryStarter,
   checklist: [],
   settings: { palette: "sky", budget: "1000", costs: "150" },
+  graphicsCanvas: null,
 });
 
 const textField = (value: Json | undefined) => typeof value === "string" ? value : "";
@@ -36,13 +38,8 @@ const jsonDocument = (value: Json, fallback: SkillProjectDocument): SkillProject
     secondaryContent: textField(record.secondaryContent),
     checklist,
     settings,
+    graphicsCanvas: record.graphicsCanvas ?? null,
   };
-};
-
-const paletteClass: Record<string, string> = {
-  sky: "bg-primary/10 border-primary/30 text-primary",
-  cyan: "bg-accent/50 border-accent text-accent-foreground",
-  deep: "bg-secondary border-secondary text-secondary-foreground",
 };
 
 const SkillCreatePage = () => {
@@ -58,6 +55,9 @@ const SkillCreatePage = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const graphicsCanvasRef = useRef<Json | null>(null);
+  const [canvasRevision, setCanvasRevision] = useState(0);
+  const [canvasHydrating, setCanvasHydrating] = useState(true);
 
   useEffect(() => {
     if (!skill || !requireAccess()) {
@@ -68,6 +68,9 @@ const SkillCreatePage = () => {
     setDocument(initialDocument(skill));
     setProjects([]);
     setProjectId(null);
+    graphicsCanvasRef.current = null;
+    setCanvasRevision((revision) => revision + 1);
+    setCanvasHydrating(skill.workspaceKind === "design");
     setLoading(true);
     if (!user) {
       setLoading(false);
@@ -81,8 +84,11 @@ const SkillCreatePage = () => {
       setProjects(savedProjects);
       const recent = savedProjects[0];
       if (recent) {
+        const restored = jsonDocument(recent.project_data, initialDocument(skill));
         setProjectId(recent.id);
-        setDocument(jsonDocument(recent.project_data, initialDocument(skill)));
+        setDocument(restored);
+        graphicsCanvasRef.current = restored.graphicsCanvas ?? null;
+        setCanvasRevision((revision) => revision + 1);
       }
     }).catch(() => {
       if (!cancelled) toast({ title: "প্রকল্প লোড হয়নি", description: "পরে আবার চেষ্টা করো।", variant: "destructive" });
@@ -103,7 +109,11 @@ const SkillCreatePage = () => {
     }
     setSaving(true);
     try {
-      const saved = await saveSkillProject(user.id, skill.id, skill.workspaceKind, projectId, document);
+      const documentToSave = skill.workspaceKind === "design"
+        ? { ...document, graphicsCanvas: graphicsCanvasRef.current ?? document.graphicsCanvas ?? null }
+        : document;
+      setDocument(documentToSave);
+      const saved = await saveSkillProject(user.id, skill.id, skill.workspaceKind, projectId, documentToSave);
       setProjectId(saved.id);
       setProjects((current) => [saved, ...current.filter((item) => item.id !== saved.id)]);
       toast({ title: "প্রকল্প সংরক্ষিত", description: "শুধু তোমার account থেকেই এটি দেখা যাবে।" });
@@ -140,8 +150,21 @@ const SkillCreatePage = () => {
   const chooseProject = (id: string) => {
     const selected = projects.find((project) => project.id === id);
     if (!selected || !skill) return;
+    const restored = jsonDocument(selected.project_data, initialDocument(skill));
     setProjectId(selected.id);
-    setDocument(jsonDocument(selected.project_data, initialDocument(skill)));
+    setDocument(restored);
+    graphicsCanvasRef.current = restored.graphicsCanvas ?? null;
+    setCanvasRevision((revision) => revision + 1);
+    setCanvasHydrating(skill.workspaceKind === "design");
+  };
+
+  const startNewProject = () => {
+    if (!skill) return;
+    setProjectId(null);
+    setDocument(initialDocument(skill));
+    graphicsCanvasRef.current = null;
+    setCanvasRevision((revision) => revision + 1);
+    setCanvasHydrating(skill.workspaceKind === "design");
   };
 
   const toggleChecklist = (item: string) => {
@@ -168,24 +191,24 @@ const SkillCreatePage = () => {
 
   return (
     <AppLayout wide>
-      <header className="gradient-hero rounded-b-2xl px-5 pb-7 pt-6">
-        <Button type="button" variant="ghost" onClick={() => navigate(skillPath(skill))} className="mb-3 h-8 gap-1 px-2 text-primary-foreground/90">
+      <header className={skill.workspaceKind === "design" ? "border-b-2 border-skill-cyan bg-background px-5 pb-6 pt-6" : "gradient-hero rounded-b-2xl px-5 pb-7 pt-6"}>
+        <Button type="button" variant="ghost" onClick={() => navigate(skillPath(skill))} className={`mb-3 h-8 gap-1 px-2 ${skill.workspaceKind === "design" ? "text-primary" : "text-primary-foreground/90"}`}>
           <ArrowLeft className="h-4 w-4" /> {skill.name}
         </Button>
-        <p className="text-[10px] text-primary-foreground/75">{skill.category}</p>
-        <h1 className="mt-1 text-lg font-bold text-primary-foreground">{skill.icon} {skill.name} · নিজে বানাও</h1>
-        <p className="mt-1 text-[11px] text-primary-foreground/85">{skill.workspaceLabel}</p>
+        <p className={`text-[10px] ${skill.workspaceKind === "design" ? "text-muted-foreground" : "text-primary-foreground/75"}`}>{skill.category}</p>
+        <h1 className={`mt-1 text-lg font-bold ${skill.workspaceKind === "design" ? "text-foreground" : "text-primary-foreground"}`}>{skill.icon} {skill.name} · নিজে বানাও</h1>
+        <p className={`mt-1 text-[11px] ${skill.workspaceKind === "design" ? "text-primary" : "text-primary-foreground/85"}`}>{skill.workspaceLabel}</p>
       </header>
 
       <main className="space-y-4 px-4 pb-24 pt-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" onClick={() => void save()} disabled={saving || loading} className="gap-2">
+          <Button type="button" onClick={() => void save()} disabled={saving || loading || (skill.workspaceKind === "design" && canvasHydrating)} className="gap-2">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} সংরক্ষণ
           </Button>
-          <Button type="button" variant="outline" onClick={exportProject} className="gap-2"><Download className="h-4 w-4" /> Export</Button>
+          {skill.workspaceKind !== "design" && <Button type="button" variant="outline" onClick={exportProject} className="gap-2"><Download className="h-4 w-4" /> Export</Button>}
           {skill.workspaceKind === "design" && skill.name.toLowerCase().includes("image") && <Button type="button" variant="outline" onClick={() => navigate("/image-create")} className="gap-2"><WandSparkles className="h-4 w-4" /> ছবি তৈরি</Button>}
           {skill.workspaceKind === "code" && skill.name.toLowerCase().includes("ai coder") && <Button type="button" variant="outline" onClick={() => navigate("/coder")} className="gap-2"><ExternalLink className="h-4 w-4" /> AI Coder</Button>}
-          {user && <Button type="button" variant="outline" onClick={() => { setProjectId(null); setDocument(initialDocument(skill)); }} className="gap-2"><FileText className="h-4 w-4" /> নতুন প্রকল্প</Button>}
+          {user && <Button type="button" variant="outline" onClick={startNewProject} className="gap-2"><FileText className="h-4 w-4" /> নতুন প্রকল্প</Button>}
           {projects.length > 0 && (
             <select aria-label="সংরক্ষিত প্রকল্প খুলুন" value={projectId ?? ""} onChange={(event) => chooseProject(event.target.value)} className="h-9 min-w-0 flex-1 rounded-md border border-border bg-card px-2 text-[11px] text-foreground">
               <option value="">সংরক্ষিত প্রকল্প বেছে নাও</option>
@@ -197,6 +220,25 @@ const SkillCreatePage = () => {
         {loading && <p className="flex items-center gap-2 text-[11px] text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" />সংরক্ষিত প্রকল্প দেখা হচ্ছে...</p>}
         {!user && <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-[10px] text-muted-foreground">এখন তৈরি করা যাবে; account-এ সংরক্ষণ করতে sign in করো।</p>}
 
+        {skill.workspaceKind === "design" ? (
+          <div className="space-y-4">
+            <section className="grid gap-3 border-b border-border py-3 sm:grid-cols-2">
+              <Input value={document.title} onChange={(event) => updateDocument("title", event.target.value)} aria-label="প্রকল্পের নাম" placeholder="প্রকল্পের নাম" />
+              <Textarea value={document.brief} onChange={(event) => updateDocument("brief", event.target.value)} aria-label="প্রকল্পের উদ্দেশ্য" placeholder="কাজের উদ্দেশ্য ও audience" rows={2} />
+            </section>
+            <GraphicsStudio
+              skill={skill}
+              userId={user?.id ?? null}
+              canvasJson={document.graphicsCanvas ?? null}
+              legacyText={document.content}
+              legacySecondaryText={document.secondaryContent}
+              canvasRevision={canvasRevision}
+              projectLoading={loading}
+              onCanvasLoadingChange={setCanvasHydrating}
+              onCanvasChange={(value) => { graphicsCanvasRef.current = value; }}
+            />
+          </div>
+        ) : (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <section className="space-y-3 rounded-lg border border-border bg-card p-3">
           <div className="flex items-center gap-2"><FileText className="h-4 w-4 text-primary" /><h2 className="text-xs font-bold text-foreground">কাজের পরিচয়</h2></div>
@@ -218,20 +260,6 @@ const SkillCreatePage = () => {
             ) : (
               <p className="rounded-md bg-muted/50 p-3 text-[10px] leading-relaxed text-muted-foreground">এই editor code execute করে না। Expected output ও test notes লিখে নিজে যাচাই করো; বাস্তব application data এখানে চলে না।</p>
             )}
-          </section>
-        )}
-
-        {skill.workspaceKind === "design" && (
-          <section className="space-y-3 rounded-lg border border-border bg-card p-3">
-            <h2 className="text-xs font-bold text-foreground">Design board</h2>
-            <Input value={document.content} onChange={(event) => updateDocument("content", event.target.value)} aria-label={primaryLabel} placeholder="প্রধান শিরোনাম" />
-            <Textarea value={document.secondaryContent} onChange={(event) => updateDocument("secondaryContent", event.target.value)} aria-label={secondaryLabel} placeholder={secondaryLabel} rows={3} />
-            <div className="flex gap-2" aria-label="রঙের ধরন">
-              {["sky", "cyan", "deep"].map((palette) => <Button key={palette} type="button" size="sm" variant={document.settings.palette === palette ? "default" : "outline"} onClick={() => updateSetting("palette", palette)}>{palette}</Button>)}
-            </div>
-            <div className={`min-h-36 rounded-md border p-4 ${paletteClass[document.settings.palette] ?? paletteClass.sky}`}>
-              <p className="text-[10px] uppercase">{skill.name}</p><h3 className="mt-4 break-words text-xl font-bold">{document.content || "তোমার শিরোনাম"}</h3><p className="mt-2 break-words text-xs">{document.secondaryContent || document.brief}</p>
-            </div>
           </section>
         )}
 
@@ -325,6 +353,7 @@ const SkillCreatePage = () => {
           <div className="mt-2 grid grid-cols-2 gap-2">{skill.tools.map((tool) => <div key={tool} className="rounded-md bg-muted/50 p-2 text-[10px] leading-relaxed text-muted-foreground">{tool}</div>)}</div>
         </section>
         </div>
+        )}
       </main>
     </AppLayout>
   );

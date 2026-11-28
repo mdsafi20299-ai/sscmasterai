@@ -12,3 +12,4 @@
 - Gate every `/admin` route and sensitive data/action with server-verified Super Admin checks; never trust client-only state or return passwords or password hashes.
 - Keep the shared Skill registry authoritative for per-Skill curriculum and workspace profiles so Home, topic lists, lessons, and tools cannot diverge.
 - Keep student videos in private owner-scoped storage with owner-scoped metadata; never expose Reels uploads through public URLs.
+- Keep the Graphics Skill editor in a dedicated Fabric workspace and store imported images in a private user-prefixed bucket; this isolates canvas behavior and protects student assets.
