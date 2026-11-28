@@ -19,6 +19,16 @@ type DisplaySlide = {
   remote?: boolean;
 };
 
+type BannerMediaResponse = {
+  id: string;
+  title: string;
+  description: string;
+  image_url: string | null;
+  video_url: string | null;
+  target_url: string | null;
+  cta_text: string | null;
+};
+
 const FALLBACK_SLIDES: DisplaySlide[] = [
   { title: "SSC প্রস্তুতি, আরও সহজ", kicker: "প্রতিদিন একটু এগিয়ে যাও", description: "বই, অনুশীলন আর AI সহায়তা—সব এক জায়গায়।", image: HOME_ICONS.allBooks, route: "/all-books" },
   { title: "নিজেকে যাচাই করো", kicker: "পরীক্ষার আগে প্রস্তুতি", description: "মডেল টেস্ট ও কুইজে নিজের প্রস্তুতি বুঝে নাও।", image: HOME_ICONS.modelTest, route: "/exam" },
@@ -65,33 +75,24 @@ const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
   useEffect(() => {
     let active = true;
     const loadBanners = async () => {
-      const now = new Date().toISOString();
-      const { data } = await supabase.from("app_banners")
-        .select("id,title,description,image_path,video_path,cta_text,target_url,starts_at,expires_at,display_order")
-        .eq("is_active", true)
-        .lte("starts_at", now)
-        .order("display_order", { ascending: true })
-        .limit(8);
-      const activeRows = (data ?? []).filter((row) => row.expires_at === null || new Date(row.expires_at) > new Date());
-      const slides = await Promise.all(activeRows.map(async (row): Promise<DisplaySlide | null> => {
-        const path = row.image_path ?? row.video_path;
-        if (!path) return null;
-        const { data: signed, error } = await supabase.storage.from("app-banners-public").createSignedUrl(path, 86_400);
-        if (error || !signed?.signedUrl) return null;
-        return {
-          id: row.id,
-          title: row.title,
+      const { data, error } = await supabase.functions.invoke<{ banners: BannerMediaResponse[] }>("banner-media", { body: {} });
+      if (error || !data) {
+        if (active) setRemoteSlides([]);
+        return;
+      }
+      const slides: DisplaySlide[] = data.banners.map((banner) => ({
+          id: banner.id,
+          title: banner.title,
           kicker: "SSC Master AI · বিজ্ঞাপন",
-          description: row.description,
-          image: row.image_path ? signed.signedUrl : undefined,
-          video: row.video_path ? signed.signedUrl : undefined,
-          route: row.target_url ?? "/subscription",
-          ctaText: row.cta_text ?? undefined,
+          description: banner.description,
+          image: banner.image_url ?? undefined,
+          video: banner.video_url ?? undefined,
+          route: banner.target_url ?? "/subscription",
+          ctaText: banner.cta_text ?? undefined,
           remote: true,
-        };
-      }));
+        }));
       if (active) {
-        setRemoteSlides(slides.filter((slide): slide is DisplaySlide => slide !== null));
+        setRemoteSlides(slides);
         setActiveIndex(0);
       }
     };
