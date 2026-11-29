@@ -176,13 +176,26 @@ export const adminCategoryOptionPath = (categoryKey: string, optionIndex: number
   if (categoryKey === "banner-ads") return "/admin/banners";
   if (categoryKey === "payment-review") return "/admin/payments";
   if (categoryKey === "admin-ai") return "/admin/chat";
-  if (categoryKey === "analytics") return "/admin/c/analytics";
+  if (categoryKey === "analytics") return "/admin/c/analytics/0";
   if (categoryKey === "ai-center" && ["Multi-Model Control", "AI Configuration"].includes(selectedOption ?? "")) return "/admin/models";
   if (categoryKey === "users" && optionIndex === 0) return "/admin/users";
   if (categoryKey === "security" && selectedOption === "Audit Logs") return "/admin/audit";
   if (categoryKey === "finance" && selectedOption === "Payments") return "/admin/payments";
   return `/admin/c/${categoryKey}/${optionIndex}`;
 };
+
+const ADMIN_STAT_ROUTES: Record<string, string> = {
+  users: "/admin/users",
+  students: "/admin/users",
+  premium_users: "/admin/users",
+  revenue: "/admin/payments",
+  model_tests: "/admin/models",
+  content: "/admin/c/education",
+  new_users_7d: "/admin/users",
+  admins: "/admin/users",
+};
+
+export const adminStatRoute = (metricKey: string) => ADMIN_STAT_ROUTES[metricKey] ?? "/admin";
 
 export const ADMIN_STATS = [
   { label: "Total Users", key: "users" },

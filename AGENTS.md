@@ -19,3 +19,4 @@
 - Use `AppLayout` as the shared responsive shell so mobile keeps compact navigation while desktop pages can use wider content.
 - Keep Theme Studio colors in global semantic tokens, Word Mining in its own user-scoped workflow, and interactive Three.js lessons in dedicated pages so they do not alter Skill curricula or AI Chat behavior.
 - Keep authorized provider music in an app-root player context so playback survives SPA navigation; never download or rehost audio.
+- Store Admin AI chat history under authenticated-account-scoped browser keys and never reuse owner-unknown legacy history, preventing cross-admin leakage.

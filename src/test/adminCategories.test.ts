@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ADMIN_CATEGORIES, adminCategoryOptionPath } from "@/data/adminCategories";
+import { ADMIN_CATEGORIES, adminCategoryOptionPath, adminStatRoute } from "@/data/adminCategories";
 
 describe("Admin Control Center categories", () => {
   it("shows all 20 requested Admin sections with the new management centers", () => {
@@ -25,6 +25,18 @@ describe("Admin Control Center categories", () => {
     expect(adminCategoryOptionPath("banner-ads", 0)).toBe("/admin/banners");
     expect(adminCategoryOptionPath("payment-review", 0)).toBe("/admin/payments");
     expect(adminCategoryOptionPath("admin-ai", 0)).toBe("/admin/chat");
-    expect(adminCategoryOptionPath("analytics", 0)).toBe("/admin/c/analytics");
+    expect(adminCategoryOptionPath("analytics", 0)).toBe("/admin/c/analytics/0");
+  });
+
+  it("opens each dashboard metric on an existing related Admin screen", () => {
+    expect(adminStatRoute("users")).toBe("/admin/users");
+    expect(adminStatRoute("students")).toBe("/admin/users");
+    expect(adminStatRoute("premium_users")).toBe("/admin/users");
+    expect(adminStatRoute("revenue")).toBe("/admin/payments");
+    expect(adminStatRoute("model_tests")).toBe("/admin/models");
+    expect(adminStatRoute("content")).toBe("/admin/c/education");
+    expect(adminStatRoute("new_users_7d")).toBe("/admin/users");
+    expect(adminStatRoute("admins")).toBe("/admin/users");
+    expect(adminStatRoute("unknown_metric")).toBe("/admin");
   });
 });

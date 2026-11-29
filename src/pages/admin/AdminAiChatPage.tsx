@@ -6,13 +6,11 @@ import SafeMarkdown from "@/components/SafeMarkdown";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { extractDraft, publishContent } from "@/lib/adminContent";
+import { readAdminAiHistory, writeAdminAiHistory, type AdminAiMessage } from "@/lib/adminAiHistory";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/admin-ai-chat`;
-const STORAGE_KEY = "ssc_admin_ai_history";
-
-type Msg = { role: "user" | "assistant"; content: string; ts: number };
 
 const QUICK = [
   "আজকের সারসংক্ষেপ দাও",
@@ -55,23 +53,31 @@ const PublishBar = ({ content }: { content: string }) => {
 
 const AdminAiChatPage = () => {
   const { session } = useAuth();
+  const userId = session?.user.id ?? null;
   const [params] = useSearchParams();
-  const [messages, setMessages] = useState<Msg[]>(() => {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); } catch { return []; }
-  });
+  const [messages, setMessages] = useState<AdminAiMessage[]>([]);
+  const [historyOwnerId, setHistoryOwnerId] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const sentRef = useRef(false);
+  const historyReady = Boolean(userId && historyOwnerId === userId);
+  const visibleMessages = historyReady ? messages : [];
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+    setMessages(userId ? readAdminAiHistory(userId) : []);
+    setHistoryOwnerId(userId);
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId || !historyReady) return;
+    writeAdminAiHistory(userId, messages);
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages]);
+  }, [messages, historyReady, userId]);
 
   const send = async (text: string) => {
-    if (!text.trim() || loading) return;
-    const next: Msg[] = [...messages, { role: "user", content: text.trim(), ts: Date.now() }];
+    if (!text.trim() || loading || !userId || !historyReady) return;
+    const next: AdminAiMessage[] = [...messages, { role: "user", content: text.trim(), ts: Date.now() }];
     setMessages(next);
     setInput("");
     setLoading(true);
@@ -125,12 +131,12 @@ const AdminAiChatPage = () => {
 
   useEffect(() => {
     const q = params.get("q");
-    if (q && !sentRef.current) {
+    if (q && historyReady && !sentRef.current) {
       sentRef.current = true;
       send(q);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params]);
+  }, [params, historyReady]);
 
   return (
     <AdminLayout>
@@ -145,7 +151,7 @@ const AdminAiChatPage = () => {
       </div>
 
       <div ref={scrollRef} className="overflow-y-auto px-4 py-4 space-y-3" style={{ height: "calc(100vh - 250px)" }}>
-        {messages.length === 0 && (
+        {visibleMessages.length === 0 && (
           <div className="text-center py-8">
             <div className="w-16 h-16 rounded-2xl gradient-primary flex items-center justify-center mx-auto mb-3">
               <Bot className="w-8 h-8 text-primary-foreground" />
@@ -153,15 +159,15 @@ const AdminAiChatPage = () => {
             <h3 className="text-sm font-bold text-foreground mb-1">কী করতে চাও, Admin?</h3>
             <div className="flex flex-wrap gap-2 justify-center px-4 mt-3">
               {QUICK.map((q) => (
-                <button key={q} onClick={() => send(q)}
-                  className="px-3 py-1.5 rounded-full bg-secondary text-secondary-foreground text-[11px] font-medium active:scale-95">{q}</button>
+                <Button key={q} type="button" variant="outline" disabled={!historyReady || loading} onClick={() => send(q)}
+                  className="h-auto rounded-full bg-secondary px-3 py-1.5 text-[11px] font-medium text-secondary-foreground">{q}</Button>
               ))}
             </div>
           </div>
         )}
 
         <AnimatePresence>
-          {messages.map((m, i) => (
+          {visibleMessages.map((m, i) => (
             <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
               className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
@@ -177,7 +183,7 @@ const AdminAiChatPage = () => {
           ))}
         </AnimatePresence>
 
-        {loading && messages[messages.length - 1]?.role === "user" && (
+        {loading && visibleMessages[visibleMessages.length - 1]?.role === "user" && (
           <div className="flex justify-start">
             <div className="bg-card shadow-card rounded-2xl px-4 py-3"><Loader2 className="w-4 h-4 animate-spin text-primary" /></div>
           </div>
@@ -186,14 +192,14 @@ const AdminAiChatPage = () => {
 
       <div className="fixed bottom-16 left-0 right-0 bg-background/90 backdrop-blur-lg border-t border-border px-3 py-2.5">
         <div className="max-w-md mx-auto flex gap-2">
-          <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={1}
+          <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={1} disabled={!historyReady || loading}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input); } }}
-            placeholder="Admin command লেখো..."
+            placeholder={historyReady ? "Admin command লেখো..." : "Admin ইতিহাস লোড হচ্ছে…"}
             className="flex-1 px-3 py-2 rounded-xl border border-border bg-card text-sm resize-none outline-none focus:ring-2 focus:ring-primary/30 max-h-24" />
-          <button onClick={() => send(input)} disabled={!input.trim() || loading}
-            className="w-10 h-10 rounded-xl gradient-primary flex items-center justify-center text-primary-foreground disabled:opacity-50 active:scale-95">
+          <Button type="button" variant="default" size="icon" aria-label="Send Admin AI message" onClick={() => send(input)} disabled={!input.trim() || loading || !historyReady}
+            className="h-10 w-10 shrink-0 rounded-xl">
             <Send className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
       </div>
     </AdminLayout>

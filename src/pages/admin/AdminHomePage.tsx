@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Search, Bell, ChevronRight, Menu, Users, CreditCard, Coins, Gift } from "lucide-react";
+import { Search, Bell, ChevronRight, Menu, Users, CreditCard, Coins, Gift, ArrowUpRight } from "lucide-react";
 import AdminLayout from "@/components/admin/AdminLayout";
-import { ADMIN_CATEGORIES } from "@/data/adminCategories";
+import { ADMIN_CATEGORIES, adminStatRoute } from "@/data/adminCategories";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -33,14 +33,14 @@ const AdminHomePage = () => {
     const fmt = (v: number | null) => (v === null ? "—" : String(v));
     const revenue = n("revenue");
     return [
-      { label: "Users", value: fmt(n("users")) },
-      { label: "Students", value: fmt(n("students")) },
-      { label: "Premium", value: fmt(n("premium_users")) },
-      { label: "Revenue", value: revenue === null ? "—" : `৳${revenue}` },
-      { label: "Model Tests", value: fmt(n("model_tests")) },
-      { label: "Content", value: fmt(n("content")) },
-      { label: "New (7d)", value: fmt(n("new_users_7d")) },
-      { label: "Admins", value: fmt(n("admins")) },
+      { label: "Users", value: fmt(n("users")), path: adminStatRoute("users") },
+      { label: "Students", value: fmt(n("students")), path: adminStatRoute("students") },
+      { label: "Premium", value: fmt(n("premium_users")), path: adminStatRoute("premium_users") },
+      { label: "Revenue", value: revenue === null ? "—" : `৳${revenue}`, path: adminStatRoute("revenue") },
+      { label: "Model Tests", value: fmt(n("model_tests")), path: adminStatRoute("model_tests") },
+      { label: "Content", value: fmt(n("content")), path: adminStatRoute("content") },
+      { label: "New (7d)", value: fmt(n("new_users_7d")), path: adminStatRoute("new_users_7d") },
+      { label: "Admins", value: fmt(n("admins")), path: adminStatRoute("admins") },
     ];
   }, [stats]);
 
@@ -92,10 +92,11 @@ const AdminHomePage = () => {
       <div className="px-5 -mt-4 pb-6 space-y-4">
         <div className="grid grid-cols-4 gap-2">
           {quickStats.map((s) => (
-            <div key={s.label} className="rainbow-border rounded-2xl p-2.5 text-center bg-card">
+            <Button key={s.label} type="button" variant="ghost" onClick={() => navigate(s.path)} aria-label={`${s.label} report: ${s.value}`}
+              className="rainbow-border h-full min-h-[76px] w-full flex-col gap-1 rounded-xl bg-card px-1.5 py-2 text-center shadow-card hover:bg-muted/30">
               <p className="text-sm font-black text-foreground">{s.value}</p>
-              <p className="text-[9px] text-muted-foreground leading-tight">{s.label}</p>
-            </div>
+              <span className="flex items-center gap-0.5 text-[9px] leading-tight text-muted-foreground">{s.label}<ArrowUpRight className="h-3 w-3 shrink-0 text-primary" /></span>
+            </Button>
           ))}
         </div>
 

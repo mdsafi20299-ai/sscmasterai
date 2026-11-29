@@ -26,6 +26,9 @@
 - [x] Implement the uploaded Skill Center brief: four modes for every Skill, 46 Video Editing lessons, private practice submissions, Master Coin and profile screens, opt-in XP-based Bangladesh rankings, and Super Admin reward review controls. Browser export was verified; it supports selected source-video segments in browser-supported MP4/WebM only. Captions, stickers, transitions, keyframes, crop/rotate, visual AI analysis, and 1440p/4K export remain unsupported.
 
 ## SSC Master AI Platform Upgrade — Uploaded Brief
+- [x] Make top-level Admin summary metrics open their relevant live management/report pages.
+- [x] Keep Admin AI conversation history isolated to the signed-in Admin account and ignore owner-unknown legacy history.
+- [x] Route the Analytics shortcut to its live report page instead of looping back to the same category.
 - [ ] Complete Admin user management and account security. Search/details, password-reset email, suspend/restore, and append-only audit logging are implemented; staff-role access awaits the user's choice, account deletion awaits the user's data-retention choice, and all-session logout is unavailable through the current Auth admin API.
 - [x] Complete server-authoritative coin redemption: 500 coins for 30 minutes and 1,000 coins for 1 hour, with expiry checks; the 500-coin redemption was verified end-to-end.
 - [ ] Complete live Admin dashboard and banner/ad scheduling and analytics. Real tables, private media, signed links, unique signed-in event counts, and a responsive 1024×1024 Home banner are implemented; Super Admin UI verification awaits the nominated account becoming registered and confirmed.
