@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useLang, LANGUAGES, type Lang } from "@/contexts/LanguageContext";
-import { parseProfilePreferences, type ProfilePreferences } from "@/lib/profilePreferences";
+import { parseProfilePreferences, type ProfileJson, type ProfilePreferences } from "@/lib/profilePreferences";
 import { useTrial } from "@/contexts/TrialContext";
 import { fetchNotifications, unreadCount } from "@/lib/notifications";
 import FancyToggle from "@/components/FancyToggle";
@@ -46,6 +46,7 @@ const PROFILE_FEATURES = [
   { label: "Skills Hub", route: "/skills-hub", icon: Sparkles },
   { label: "Word Mining", route: "/word-mining", icon: BookOpen },
   { label: "Theme Studio", route: "/theme-studio", icon: Camera },
+  { label: "Home Song & Media", route: "/music", icon: Headphones },
   { label: "3D Learning Lab", route: "/learning-lab", icon: Brain },
   { label: "Chat History", route: "/chat-history", icon: History },
   { label: "Master Coin", route: "/coins", icon: Sparkles },
@@ -86,6 +87,7 @@ const ProfilePage = () => {
   const [studyGoal, setStudyGoal] = useState(() => parseInt(localStorage.getItem("ssc-goal") || "60"));
   const [appLock, setAppLock] = useState(() => localStorage.getItem("ssc-applock") === "1");
   const [offlineMode, setOfflineMode] = useState(() => localStorage.getItem("ssc-offline") === "1");
+  const [themeStudio, setThemeStudio] = useState<ProfileJson | null>(null);
   const [profileName, setProfileName] = useState("");
   const [profileBatch, setProfileBatch] = useState("");
   const [profilePhone, setProfilePhone] = useState("");
@@ -121,6 +123,7 @@ const ProfilePage = () => {
       setDivision("");
       setDistrict("");
       setCoinBalance(0);
+      setThemeStudio(null);
       return;
     }
 
@@ -157,6 +160,7 @@ const ProfilePage = () => {
         setStudyGoal(saved.studyGoal);
         setAppLock(saved.appLock);
         setOfflineMode(saved.offlineMode);
+        setThemeStudio(saved.themeStudio);
         setProfileUserId(user.id);
       });
 
@@ -192,6 +196,7 @@ const ProfilePage = () => {
       studyGoal,
       appLock,
       offlineMode,
+      themeStudio,
     };
     const timer = window.setTimeout(() => {
       void supabase.from("profiles").update({ preferences }).eq("user_id", user.id).then(({ error }) => {
@@ -199,7 +204,7 @@ const ProfilePage = () => {
       });
     }, 450);
     return () => window.clearTimeout(timer);
-  }, [user, profileUserId, lang, darkMode, aiMode, answerStyle, fontSize, notif, sound, studyGoal, appLock, offlineMode, toast]);
+  }, [user, profileUserId, lang, darkMode, aiMode, answerStyle, fontSize, notif, sound, studyGoal, appLock, offlineMode, themeStudio, toast]);
 
   useEffect(() => { localStorage.setItem("ssc-ai-mode", aiMode); }, [aiMode]);
   useEffect(() => { localStorage.setItem("ssc-answer-style", answerStyle); }, [answerStyle]);

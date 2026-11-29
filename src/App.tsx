@@ -48,6 +48,8 @@ import LanguageLearningPage from "./pages/LanguageLearningPage";
 import ThemeStudioPage from "./pages/ThemeStudioPage";
 import WordMiningPage from "./pages/WordMiningPage";
 import EducationLabPage from "./pages/EducationLabPage";
+import MusicPage from "./pages/MusicPage";
+import { MusicPlayerProvider } from "@/contexts/MusicPlayerContext";
 import ChatHistoryPage from "./pages/ChatHistoryPage";
 import PromptGeneratorPage from "./pages/PromptGeneratorPage";
 import NotificationsPage from "./pages/NotificationsPage";
@@ -198,6 +200,7 @@ const AppRoutes = () => {
         <Route path="/theme-studio" element={<ThemeStudioPage />} />
         <Route path="/word-mining" element={<WordMiningPage />} />
         <Route path="/learning-lab" element={<EducationLabPage />} />
+        <Route path="/music" element={<MusicPage />} />
         <Route path="/chat-history" element={<ChatHistoryPage />} />
         <Route path="/generate" element={<PromptGeneratorPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
@@ -246,14 +249,15 @@ const App = () => {
         <Sonner />
         <AnimatePresence>{showSplash && <SplashScreen />}</AnimatePresence>
         <BrowserRouter>
-          <LanguageProvider>
-            <AuthProvider>
-              <AdminProvider>
-                <AppRoutes />
-              </AdminProvider>
-            </AuthProvider>
-
-          </LanguageProvider>
+          <MusicPlayerProvider>
+            <LanguageProvider>
+              <AuthProvider>
+                <AdminProvider>
+                  <AppRoutes />
+                </AdminProvider>
+              </AuthProvider>
+            </LanguageProvider>
+          </MusicPlayerProvider>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>

@@ -18,3 +18,4 @@
 - Store cross-device chats in owner-scoped tables and attachments in private owner-prefixed storage; issue short-lived signed URLs only on demand and never cache them, preventing cross-account access and token persistence.
 - Use `AppLayout` as the shared responsive shell so mobile keeps compact navigation while desktop pages can use wider content.
 - Keep Theme Studio colors in global semantic tokens, Word Mining in its own user-scoped workflow, and interactive Three.js lessons in dedicated pages so they do not alter Skill curricula or AI Chat behavior.
+- Keep authorized provider music in an app-root player context so playback survives SPA navigation; never download or rehost audio.

@@ -1,3 +1,5 @@
+export type ProfileJson = string | number | boolean | null | ProfileJson[] | { [key: string]: ProfileJson | undefined };
+
 export type ProfilePreferences = {
   language: "bn" | "en";
   darkMode: boolean;
@@ -9,6 +11,7 @@ export type ProfilePreferences = {
   studyGoal: number;
   appLock: boolean;
   offlineMode: boolean;
+  themeStudio: ProfileJson | null;
 };
 
 export const DEFAULT_PROFILE_PREFERENCES: ProfilePreferences = {
@@ -22,10 +25,19 @@ export const DEFAULT_PROFILE_PREFERENCES: ProfilePreferences = {
   studyGoal: 60,
   appLock: false,
   offlineMode: false,
+  themeStudio: null,
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isJsonValue = (value: unknown): value is ProfileJson => {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return true;
+  if (typeof value === "number") return Number.isFinite(value);
+  if (Array.isArray(value)) return value.every(isJsonValue);
+  if (isRecord(value)) return Object.values(value).every(isJsonValue);
+  return false;
+};
 
 export const parseProfilePreferences = (value: unknown): ProfilePreferences => {
   const saved = isRecord(value) ? value : {};
@@ -44,5 +56,6 @@ export const parseProfilePreferences = (value: unknown): ProfilePreferences => {
     studyGoal,
     appLock: saved.appLock === true,
     offlineMode: saved.offlineMode === true,
+    themeStudio: isRecord(saved.themeStudio) && isJsonValue(saved.themeStudio) ? saved.themeStudio : null,
   };
 };

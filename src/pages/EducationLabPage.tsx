@@ -1,11 +1,15 @@
-import { Suspense, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Line, OrbitControls, Stars } from "@react-three/drei";
 import type { Group } from "three";
-import { ArrowLeft, Pause, Play, RotateCcw } from "lucide-react";
+import { ArrowLeft, Pause, Play, RotateCcw, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/contexts/AuthContext";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { EDUCATION_SIMULATIONS } from "@/data/educationSimulations";
 
 const tokenColor = (name: string) => {
   if (typeof document === "undefined") return "currentColor";
@@ -21,107 +25,195 @@ const ringPoints = (radius: number): [number, number, number][] =>
 
 const Moon = ({ speed, paused, color }: { speed: number; paused: boolean; color: string }) => {
   const orbit = useRef<Group>(null);
-  useFrame((_state, delta) => {
-    if (!paused && orbit.current) orbit.current.rotation.y += delta * speed * 2.4;
-  });
-  return (
-    <group ref={orbit}>
-      <mesh position={[0.9, 0.02, 0]}>
-        <sphereGeometry args={[0.16, 24, 24]} />
-        <meshStandardMaterial color={color} roughness={0.95} />
-      </mesh>
-    </group>
-  );
+  useFrame((_state, delta) => { if (!paused && orbit.current) orbit.current.rotation.y += delta * speed * 2.4; });
+  return <group ref={orbit}><mesh position={[0.9, 0.02, 0]}><sphereGeometry args={[0.16, 24, 24]} /><meshStandardMaterial color={color} roughness={0.95} /></mesh></group>;
 };
 
 const EarthOrbit = ({ radius, speed, paused, earthColor, moonColor }: { radius: number; speed: number; paused: boolean; earthColor: string; moonColor: string }) => {
   const orbit = useRef<Group>(null);
-  useFrame((_state, delta) => {
-    if (!paused && orbit.current) orbit.current.rotation.y += delta * speed;
-  });
+  useFrame((_state, delta) => { if (!paused && orbit.current) orbit.current.rotation.y += delta * speed; });
   return (
     <group ref={orbit}>
       <group position={[radius, 0, 0]}>
-        <mesh>
-          <sphereGeometry args={[0.43, 36, 36]} />
-          <meshStandardMaterial color={earthColor} roughness={0.65} />
-        </mesh>
+        <mesh><sphereGeometry args={[0.43, 36, 36]} /><meshStandardMaterial color={earthColor} roughness={0.65} /></mesh>
         <Moon speed={speed} paused={paused} color={moonColor} />
       </group>
     </group>
   );
 };
 
+const ElectronOrbit = ({ radius, speed, paused, color, tilt }: { radius: number; speed: number; paused: boolean; color: string; tilt: number }) => {
+  const orbit = useRef<Group>(null);
+  useFrame((_state, delta) => { if (!paused && orbit.current) orbit.current.rotation.y += delta * speed; });
+  return (
+    <group ref={orbit} rotation={[tilt, 0, tilt * 0.45]}>
+      <Line points={ringPoints(radius)} color={color} lineWidth={1} transparent opacity={0.6} />
+      <mesh position={[radius, 0, 0]}><sphereGeometry args={[0.12, 20, 20]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.75} /></mesh>
+    </group>
+  );
+};
+
+const AtomScene = ({ speed, paused, nucleusColor, electronColor, lowPerformance }: { speed: number; paused: boolean; nucleusColor: string; electronColor: string; lowPerformance: boolean }) => (
+  <>
+    <ambientLight intensity={0.75} />
+    <pointLight position={[0, 0, 5]} intensity={2} color={electronColor} />
+    <mesh><sphereGeometry args={[0.48, lowPerformance ? 16 : 32, lowPerformance ? 16 : 32]} /><meshStandardMaterial color={nucleusColor} emissive={nucleusColor} emissiveIntensity={0.35} /></mesh>
+    <ElectronOrbit radius={1.4} speed={speed} paused={paused} color={electronColor} tilt={0} />
+    <ElectronOrbit radius={1.4} speed={speed * 0.82} paused={paused} color={electronColor} tilt={Math.PI / 2.6} />
+    <ElectronOrbit radius={1.4} speed={speed * 0.68} paused={paused} color={electronColor} tilt={-Math.PI / 2.8} />
+    <OrbitControls enablePan enableZoom minDistance={3} maxDistance={8} enableDamping />
+  </>
+);
+
+type Solid = "cube" | "sphere" | "cylinder" | "cone";
+const SolidModel = ({ solid, paused, speed, color }: { solid: Solid; paused: boolean; speed: number; color: string }) => {
+  const model = useRef<Group>(null);
+  useFrame((_state, delta) => { if (!paused && model.current) { model.current.rotation.y += delta * speed; model.current.rotation.x += delta * speed * 0.35; } });
+  return (
+    <>
+      <ambientLight intensity={0.8} />
+      <directionalLight position={[4, 5, 6]} intensity={2.2} />
+      <group ref={model}>
+        {solid === "cube" && <mesh><boxGeometry args={[2, 2, 2]} /><meshStandardMaterial color={color} roughness={0.38} /></mesh>}
+        {solid === "sphere" && <mesh><sphereGeometry args={[1.2, 32, 24]} /><meshStandardMaterial color={color} roughness={0.38} /></mesh>}
+        {solid === "cylinder" && <mesh><cylinderGeometry args={[0.9, 0.9, 1.8, 32]} /><meshStandardMaterial color={color} roughness={0.38} /></mesh>}
+        {solid === "cone" && <mesh><coneGeometry args={[1.1, 2, 32]} /><meshStandardMaterial color={color} roughness={0.38} /></mesh>}
+      </group>
+      <OrbitControls enablePan enableZoom minDistance={3} maxDistance={9} enableDamping />
+    </>
+  );
+};
+
 const EducationLabPage = () => {
   const navigate = useNavigate();
-  const mobileCamera = typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches;
+  const { user } = useAuth();
+  const notesStorageKey = `ssc-3d-study-notes-v1:${user?.id ?? "device"}`;
+  const [simulationId, setSimulationId] = useState<"orbit" | "atom" | "geometry">("orbit");
   const [speed, setSpeed] = useState(0.6);
   const [radius, setRadius] = useState(3.2);
   const [paused, setPaused] = useState(false);
   const [focus, setFocus] = useState<"sun" | "earth" | "moon">("earth");
+  const [solid, setSolid] = useState<Solid>("cube");
+  const [lowPerformance, setLowPerformance] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches);
+  const [studyMode, setStudyMode] = useState<"workspace" | "self-practice">("workspace");
+  const [practiceDraft, setPracticeDraft] = useState("");
+  const [practiceNotes, setPracticeNotes] = useState<Array<{ id: string; topic: string; note: string; createdAt: number }>>([]);
+  const [loadedNotesKey, setLoadedNotesKey] = useState("");
   const sunColor = useMemo(() => tokenColor("--edu-sun"), []);
   const earthColor = useMemo(() => tokenColor("--edu-earth"), []);
   const moonColor = useMemo(() => tokenColor("--edu-moon"), []);
   const orbitColor = useMemo(() => tokenColor("--edu-orbit"), []);
   const points = useMemo(() => ringPoints(radius), [radius]);
-  const focusText = {
-    sun: "এই সরল মডেলের কেন্দ্রে সূর্য আছে। সূর্যের মহাকর্ষ পৃথিবীকে কক্ষপথে ধরে রাখে।",
-    earth: "পৃথিবী সূর্যকে একবার প্রদক্ষিণ করে। গতি ও কক্ষপথের ব্যাসার্ধ বদলে চলনটি দেখো।",
-    moon: "পৃথিবী সূর্যকে প্রদক্ষিণ করার সময় চাঁদ পৃথিবীকে প্রদক্ষিণ করে। আকার ও দূরত্ব এখানে তুলনামূলক, প্রকৃত মাপে নয়।",
-  }[focus];
+  const topic = EDUCATION_SIMULATIONS.find((item) => item.id === simulationId);
+  const subject = topic?.subject ?? "Physics";
+  const subjectTopics = EDUCATION_SIMULATIONS.filter((item) => item.subject === subject);
+  const chapterOptions = [...new Set(subjectTopics.map((item) => item.chapter))];
+  const [chapter, setChapter] = useState("পৃথিবী ও মহাকাশ");
+  const chapterTopics = subjectTopics.filter((item) => item.chapter === chapter);
+
+  useEffect(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(notesStorageKey) || "[]");
+      const valid = Array.isArray(saved) ? saved.filter((item): item is { id: string; topic: string; note: string; createdAt: number } => typeof item === "object" && item !== null && typeof (item as { id?: unknown }).id === "string" && typeof (item as { topic?: unknown }).topic === "string" && typeof (item as { note?: unknown }).note === "string" && typeof (item as { createdAt?: unknown }).createdAt === "number") : [];
+      setPracticeNotes(valid);
+    } catch { setPracticeNotes([]); }
+    setLoadedNotesKey(notesStorageKey);
+  }, [notesStorageKey]);
+
+  useEffect(() => {
+    if (loadedNotesKey !== notesStorageKey) return;
+    try { localStorage.setItem(notesStorageKey, JSON.stringify(practiceNotes)); } catch { /* Leave the active study session available. */ }
+  }, [loadedNotesKey, notesStorageKey, practiceNotes]);
+
+  const savePracticeNote = () => {
+    if (!practiceDraft.trim()) return;
+    setPracticeNotes((current) => [{ id: crypto.randomUUID(), topic: topic?.topic ?? "3D Learning Lab", note: practiceDraft.trim(), createdAt: Date.now() }, ...current]);
+    setPracticeDraft("");
+  };
+
+  const chooseSubject = (value: string) => {
+    const first = EDUCATION_SIMULATIONS.find((item) => item.subject === value);
+    if (!first) return;
+    setSimulationId(first.id);
+    setChapter(first.chapter);
+    setPaused(false);
+  };
+
+  const chooseChapter = (value: string) => {
+    setChapter(value);
+    const first = subjectTopics.find((item) => item.chapter === value);
+    if (first) setSimulationId(first.id);
+  };
+
+  const focusText = simulationId === "orbit"
+    ? ({ sun: "এই সরল মডেলের কেন্দ্রে সূর্য আছে। সূর্যের মহাকর্ষ পৃথিবীকে কক্ষপথে ধরে রাখে।", earth: "পৃথিবী সূর্যকে একবার প্রদক্ষিণ করে। গতি ও কক্ষপথের ব্যাসার্ধ বদলে চলনটি দেখো।", moon: "পৃথিবী সূর্যকে প্রদক্ষিণ করার সময় চাঁদ পৃথিবীকে প্রদক্ষিণ করে। আকার ও দূরত্ব এখানে তুলনামূলক, প্রকৃত মাপে নয়." } as const)[focus]
+    : topic?.explanation ?? "এই বিষয়ের মডেলটি বেছে নাও।";
+
+  const startAi = (kind: "learn" | "practice") => {
+    const prompt = kind === "learn"
+      ? `এই SSC topic-টি বাংলায় ধাপে ধাপে শেখাও: ${subject} → ${topic?.chapter ?? ""} → ${topic?.topic ?? ""}. Simplified model limitation: ${topic?.limitation ?? ""}`
+      : `SSC শিক্ষার্থীর জন্য ${subject} → ${topic?.chapter ?? ""} → ${topic?.topic ?? ""} বিষয়ে একটি অনুশীলন প্রশ্ন দাও; উত্তর আগে দেখিও না।`;
+    navigate(`/chat?mode=ask&q=${encodeURIComponent(prompt)}`);
+  };
 
   return (
     <AppLayout wide>
-      <header className="header-dark px-5 pt-6 pb-5 flex items-center gap-3">
-        <Button type="button" variant="ghost" size="icon" aria-label="Back" onClick={() => navigate(-1)} className="h-9 w-9 text-primary-foreground"><ArrowLeft /></Button>
-        <div><p className="text-[11px] font-semibold text-primary-foreground/70">ইন্টারঅ্যাকটিভ বিজ্ঞান</p><h1 className="text-xl font-bold text-primary-foreground">কক্ষপথের গতি</h1></div>
+      <header className="header-dark flex items-center gap-3 px-5 pb-5 pt-6">
+        <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="h-9 w-9 text-primary-foreground"><ArrowLeft /></Button>
+        <div className="min-w-0"><p className="text-[11px] font-semibold text-primary-foreground/70">ইন্টারঅ্যাকটিভ বিজ্ঞান ও গণিত</p><h1 className="text-xl font-bold text-primary-foreground">3D Learning Lab</h1></div>
       </header>
 
-      <main>
-        <section className="edu-scene relative h-[55svh] min-h-[360px] max-h-[680px] w-full" aria-label="Interactive three-dimensional Sun, Earth and Moon simulation">
-          <Canvas camera={{ position: mobileCamera ? [0, 7, 15] : [0, 5, 10], fov: mobileCamera ? 55 : 45 }} dpr={[1, 2]} fallback={<p className="p-6 text-sm text-foreground">3D graphics are unavailable in this browser.</p>}>
-            <Suspense fallback={null}>
-              <ambientLight intensity={0.48} />
-              <pointLight position={[0, 0, 0]} intensity={3.5} color={sunColor} distance={20} />
-              <Stars radius={45} depth={25} count={900} factor={3} fade speed={0.2} />
-              <mesh>
-                <sphereGeometry args={[0.9, 48, 48]} />
-                <meshStandardMaterial color={sunColor} emissive={sunColor} emissiveIntensity={1.4} roughness={0.8} />
-              </mesh>
-              <Line points={points} color={orbitColor} lineWidth={1} transparent opacity={0.55} />
-              <EarthOrbit radius={radius} speed={speed} paused={paused} earthColor={earthColor} moonColor={moonColor} />
-              <OrbitControls enablePan={false} minDistance={4} maxDistance={18} enableDamping />
-            </Suspense>
-          </Canvas>
-          <div className="absolute bottom-4 left-4 flex gap-2">
-            <Button type="button" size="icon" aria-label={paused ? "Play simulation" : "Pause simulation"} onClick={() => setPaused((value) => !value)} className="h-9 w-9 rounded-full">
-              {paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}
-            </Button>
-            <Button type="button" variant="secondary" size="icon" aria-label="Reset simulation" onClick={() => { setSpeed(0.6); setRadius(3.2); setPaused(false); }} className="h-9 w-9 rounded-full"><RotateCcw className="h-4 w-4" /></Button>
-          </div>
+      <main className="space-y-5 pb-6">
+        <section className="grid gap-2 border-b border-border px-4 py-4 sm:grid-cols-3" aria-label="Subject, chapter and topic selection">
+          <label className="min-w-0 text-xs font-semibold text-muted-foreground">Subject<Select value={subject} onValueChange={chooseSubject}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{[...new Set(EDUCATION_SIMULATIONS.map((item) => item.subject))].map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></label>
+          <label className="min-w-0 text-xs font-semibold text-muted-foreground">Chapter<Select value={chapter} onValueChange={chooseChapter}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{chapterOptions.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></label>
+          <label className="min-w-0 text-xs font-semibold text-muted-foreground">Topic<Select value={simulationId} onValueChange={(value) => { if (value === "orbit" || value === "atom" || value === "geometry") setSimulationId(value); setPaused(false); }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{chapterTopics.map((item) => <SelectItem key={item.id} value={item.id}>{item.topic}</SelectItem>)}</SelectContent></Select></label>
         </section>
 
-        <section className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-6 lg:grid-cols-[1fr_1.2fr]">
-          <div>
-            <h2 className="text-lg font-bold text-foreground">সূর্য, পৃথিবী ও চাঁদ</h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{focusText}</p>
-            <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Choose a body to inspect">
-              {(["sun", "earth", "moon"] as const).map((body) => (
-                <Button key={body} type="button" variant={focus === body ? "default" : "outline"} size="sm" onClick={() => setFocus(body)}>{body === "sun" ? "সূর্য" : body === "earth" ? "পৃথিবী" : "চাঁদ"}</Button>
-              ))}
-            </div>
-          </div>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <label className="block">
-              <span className="flex items-center justify-between text-sm font-semibold text-foreground"><span>পৃথিবীর কক্ষপথের ব্যাসার্ধ</span><span>{radius.toFixed(1)} units</span></span>
-              <input type="range" min={2.2} max={4.5} step={0.1} value={radius} onChange={(event) => setRadius(Number(event.target.value))} className="mt-3 w-full accent-primary" />
-            </label>
-            <label className="block">
-              <span className="flex items-center justify-between text-sm font-semibold text-foreground"><span>কক্ষপথের গতি</span><span>{speed.toFixed(1)}×</span></span>
-              <input type="range" min={0.2} max={1.8} step={0.1} value={speed} onChange={(event) => setSpeed(Number(event.target.value))} className="mt-3 w-full accent-primary" />
-            </label>
-          </div>
+        <section className="flex flex-wrap gap-2 px-4" role="group" aria-label="Learning modes">
+          <Button type="button" size="sm" variant="outline" onClick={() => startAi("learn")}><Sparkles className="h-4 w-4" />AI দিয়ে শিখো</Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => startAi("practice")}><Sparkles className="h-4 w-4" />AI দিয়ে Practice</Button>
+          <Button type="button" size="sm" variant={studyMode === "self-practice" ? "default" : "outline"} onClick={() => setStudyMode("self-practice")}>নিজে Practice</Button>
+          <Button type="button" size="sm" variant={studyMode === "workspace" ? "default" : "outline"} onClick={() => setStudyMode("workspace")}>3D Workspace</Button>
         </section>
+
+        {studyMode === "workspace" ? (
+          <>
+            <section className="edu-scene relative h-[55svh] min-h-[360px] max-h-[680px] w-full" aria-label={`${topic?.subject ?? ""} ${topic?.chapter ?? ""} ${topic?.topic ?? ""} interactive 3D simulation`}>
+              <Canvas key={simulationId} camera={{ position: [0, 5, simulationId === "orbit" ? 10 : 7], fov: 48 }} dpr={lowPerformance ? [1, 1.15] : [1, 2]} fallback={<p className="p-6 text-sm text-foreground">এই browser-এ 3D graphics চালু নেই। বিষয়টির ব্যাখ্যা নিচে আছে।</p>}>
+                <Suspense fallback={null}>
+                  {simulationId === "orbit" && <><ambientLight intensity={0.48} /><pointLight position={[0, 0, 0]} intensity={3.5} color={sunColor} distance={20} />{!lowPerformance && <Stars radius={45} depth={25} count={900} factor={3} fade speed={0.2} />}<mesh><sphereGeometry args={[0.9, lowPerformance ? 24 : 48, lowPerformance ? 24 : 48]} /><meshStandardMaterial color={sunColor} emissive={sunColor} emissiveIntensity={1.4} roughness={0.8} /></mesh><Line points={points} color={orbitColor} lineWidth={1} transparent opacity={0.55} /><EarthOrbit radius={radius} speed={speed} paused={paused} earthColor={earthColor} moonColor={moonColor} /><OrbitControls enablePan enableZoom minDistance={4} maxDistance={18} enableDamping /></>}
+                  {simulationId === "atom" && <AtomScene speed={speed} paused={paused} nucleusColor={sunColor} electronColor={earthColor} lowPerformance={lowPerformance} />}
+                  {simulationId === "geometry" && <SolidModel solid={solid} paused={paused} speed={speed} color={earthColor} />}
+                </Suspense>
+              </Canvas>
+              <div className="absolute bottom-4 left-4 flex gap-2">
+                <Button type="button" size="icon" aria-label={paused ? "Play simulation" : "Pause simulation"} onClick={() => setPaused((value) => !value)} className="h-9 w-9 rounded-full">{paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</Button>
+                <Button type="button" variant="secondary" size="icon" aria-label="Reset simulation" onClick={() => { setSpeed(0.6); setRadius(3.2); setPaused(false); setSolid("cube"); }} className="h-9 w-9 rounded-full"><RotateCcw className="h-4 w-4" /></Button>
+              </div>
+              <div className="absolute right-4 top-4"><Button type="button" size="sm" variant={lowPerformance ? "secondary" : "outline"} aria-pressed={lowPerformance} onClick={() => setLowPerformance((value) => !value)}>{lowPerformance ? "Low graphics" : "Standard graphics"}</Button></div>
+              {simulationId === "orbit" && <div className="absolute left-4 top-4 flex gap-2" role="group" aria-label="Choose an orbital body">{(["sun", "earth", "moon"] as const).map((body) => <Button key={body} type="button" size="sm" variant={focus === body ? "default" : "secondary"} onClick={() => setFocus(body)}>{body === "sun" ? "সূর্য" : body === "earth" ? "পৃথিবী" : "চাঁদ"}</Button>)}</div>}
+            </section>
+            <section className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-2 lg:grid-cols-[1fr_1.2fr]">
+              <div><h2 className="text-lg font-bold text-foreground">{topic?.topic}</h2><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{focusText}</p><p className="mt-3 border-l-2 border-accent py-1 pl-3 text-xs leading-relaxed text-muted-foreground">{topic?.limitation}</p></div>
+              <div className="grid gap-5 sm:grid-cols-2">
+                {simulationId === "orbit" && <label className="block"><span className="flex items-center justify-between gap-2 text-sm font-semibold text-foreground"><span>কক্ষপথের ব্যাসার্ধ</span><span>{radius.toFixed(1)}</span></span><input type="range" min={2.2} max={4.5} step={0.1} value={radius} onChange={(event) => setRadius(Number(event.target.value))} className="mt-3 w-full accent-primary" /></label>}
+                <label className="block"><span className="flex items-center justify-between gap-2 text-sm font-semibold text-foreground"><span>চলনের গতি</span><span>{speed.toFixed(1)}×</span></span><input type="range" min={0.2} max={1.8} step={0.1} value={speed} onChange={(event) => setSpeed(Number(event.target.value))} className="mt-3 w-full accent-primary" /></label>
+                {simulationId === "geometry" && <div className="sm:col-span-2"><p className="mb-2 text-sm font-semibold text-foreground">আকৃতি</p><div className="flex flex-wrap gap-2">{([ ["cube", "ঘনক"], ["sphere", "গোলক"], ["cylinder", "সিলিন্ডার"], ["cone", "শঙ্কু"] ] as const).map(([id, label]) => <Button key={id} type="button" size="sm" variant={solid === id ? "default" : "outline"} onClick={() => setSolid(id)}>{label}</Button>)}</div></div>}
+              </div>
+            </section>
+          </>
+        ) : (
+          <section className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8" aria-label="Self practice prompt">
+            <p className="text-xs font-semibold text-muted-foreground">নিজে Practice · {topic?.subject} / {topic?.chapter}</p>
+            <h2 className="text-xl font-bold text-foreground">{topic?.topic} নিয়ে নিজের পর্যবেক্ষণ লিখো</h2>
+            <Textarea value={practiceDraft} onChange={(event) => setPracticeDraft(event.target.value)} rows={5} placeholder="তোমার দেখা বিষয়টি লিখো" aria-label="নিজের পর্যবেক্ষণ" />
+            <Button type="button" onClick={savePracticeNote} disabled={!practiceDraft.trim()}>পর্যবেক্ষণ সেভ করো</Button>
+            {practiceNotes.filter((note) => note.topic === topic?.topic).map((note) => <article key={note.id} className="border-b border-border py-3"><p className="text-xs font-semibold text-muted-foreground">{new Date(note.createdAt).toLocaleDateString("bn-BD")}</p><p className="mt-1 whitespace-pre-wrap text-sm text-foreground">{note.note}</p><Button type="button" variant="ghost" size="sm" className="mt-1 text-destructive" onClick={() => setPracticeNotes((current) => current.filter((entry) => entry.id !== note.id))}>মুছে ফেলো</Button></article>)}
+            <p className="text-sm leading-relaxed text-muted-foreground">{topic?.explanation}</p>
+            <Button type="button" onClick={() => setStudyMode("workspace")}>3D Workspace-এ ফিরে যাও</Button>
+          </section>
+        )}
       </main>
     </AppLayout>
   );

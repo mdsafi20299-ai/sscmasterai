@@ -1,4 +1,18 @@
-export type ThemePaletteCategory = "gradient" | "nature" | "character" | "color";
+export type ThemePaletteCategory = "gradient" | "nature" | "character" | "solid" | "premium" | "neon" | "glass" | "minimal" | "dark" | "custom";
+
+export const THEME_CATEGORIES: Array<{ id: ThemePaletteCategory | "all"; label: string }> = [
+  { id: "all", label: "সব" },
+  { id: "gradient", label: "গ্রেডিয়েন্ট" },
+  { id: "nature", label: "প্রকৃতি" },
+  { id: "character", label: "কার্টুন ও অ্যানিমে" },
+  { id: "solid", label: "সলিড কালার" },
+  { id: "premium", label: "প্রিমিয়াম" },
+  { id: "neon", label: "নিয়ন" },
+  { id: "glass", label: "গ্লাসমরফিজম" },
+  { id: "minimal", label: "মিনিমাল" },
+  { id: "dark", label: "ডার্ক" },
+  { id: "custom", label: "নিজস্ব থিম" },
+];
 
 export const SHELL_PRESETS = [
   { id: "ocean", name: "Ocean Current", description: "গভীর নীল, আকাশি ও সমুদ্রের ছোঁয়া", category: "gradient", colors: ["#1D4ED8", "#38BDF8", "#E0F2FE", "#0E7490"] },
@@ -43,19 +57,72 @@ export const SHELL_PRESETS = [
   { id: "white-fox", name: "White Fox", description: "তুষারসাদা আর বরফ-নীল", category: "character", colors: ["#475569", "#BAE6FD", "#F8FAFC", "#94A3B8"] },
   { id: "boy-sky-blue", name: "Boy (Sky Blue)", description: "খোলা আকাশের নীল ও সাদা", category: "character", colors: ["#0284C7", "#7DD3FC", "#F0F9FF", "#2563EB"] },
 
-  { id: "rose-pink", name: "Rose Pink", description: "গোলাপের কোমল ও রোমান্টিক রং", category: "color", colors: ["#E11D48", "#FDA4AF", "#FFF1F2", "#BE185D"] },
-  { id: "mint-green", name: "Mint Green", description: "সতেজ mint ও পাতার সবুজ", category: "color", colors: ["#059669", "#6EE7B7", "#ECFDF5", "#14B8A6"] },
-  { id: "deep-blue", name: "Deep Blue", description: "স্থির, গভীর নীলের সংমিশ্রণ", category: "color", colors: ["#1E3A8A", "#60A5FA", "#EFF6FF", "#172554"] },
-  { id: "golden-yellow", name: "Golden Yellow", description: "আনন্দময় সোনালি ও সূর্যের রং", category: "color", colors: ["#CA8A04", "#FDE047", "#FEFCE8", "#F59E0B"] },
-  { id: "teal-blue", name: "Teal Blue", description: "ভারসাম্যপূর্ণ teal ও নীল", category: "color", colors: ["#0F766E", "#5EEAD4", "#F0FDFA", "#0284C7"] },
-  { id: "forest-green", name: "Forest Green", description: "প্রকৃতির গভীর সবুজ", category: "color", colors: ["#166534", "#86EFAC", "#F0FDF4", "#365314"] },
-  { id: "sunset-orange", name: "Sunset Orange", description: "উষ্ণ কমলা আর সোনালি আলো", category: "color", colors: ["#C2410C", "#FDBA74", "#FFF7ED", "#F59E0B"] },
-  { id: "ice-blue", name: "Ice Blue", description: "স্বচ্ছ বরফ আর পাহাড়ি নীল", category: "color", colors: ["#0369A1", "#BAE6FD", "#F0F9FF", "#64748B"] },
-  { id: "magenta", name: "Magenta", description: "প্রাণবন্ত magenta ও বেগুনি", category: "color", colors: ["#A21CAF", "#F0ABFC", "#FDF4FF", "#7E22CE"] },
-  { id: "ocean-turquoise", name: "Ocean Turquoise", description: "শীতল ফিরোজা ও সমুদ্রের ঢেউ", category: "color", colors: ["#0E7490", "#67E8F9", "#ECFEFF", "#0891B2"] },
-  { id: "neon-green", name: "Neon Green", description: "বিদ্যুতের মতো উজ্জ্বল সবুজ", category: "color", colors: ["#15803D", "#86EFAC", "#F0FDF4", "#65A30D"] },
-  { id: "aurora", name: "Aurora", description: "মেরুজ্যোতির নীল ও বেগুনি", category: "color", colors: ["#0E7490", "#A855F7", "#F0FDFA", "#2563EB"] },
+  { id: "rose-pink", name: "Rose Pink", description: "গোলাপের কোমল ও রোমান্টিক রং", category: "solid", colors: ["#E11D48", "#FDA4AF", "#FFF1F2", "#BE185D"] },
+  { id: "mint-green", name: "Mint Green", description: "সতেজ mint ও পাতার সবুজ", category: "solid", colors: ["#059669", "#6EE7B7", "#ECFDF5", "#14B8A6"] },
+  { id: "deep-blue", name: "Deep Blue", description: "স্থির, গভীর নীলের সংমিশ্রণ", category: "solid", colors: ["#1E3A8A", "#60A5FA", "#EFF6FF", "#172554"] },
+  { id: "golden-yellow", name: "Golden Yellow", description: "আনন্দময় সোনালি ও সূর্যের রং", category: "solid", colors: ["#CA8A04", "#FDE047", "#FEFCE8", "#F59E0B"] },
+  { id: "teal-blue", name: "Teal Blue", description: "ভারসাম্যপূর্ণ teal ও নীল", category: "solid", colors: ["#0F766E", "#5EEAD4", "#F0FDFA", "#0284C7"] },
+  { id: "forest-green", name: "Forest Green", description: "প্রকৃতির গভীর সবুজ", category: "solid", colors: ["#166534", "#86EFAC", "#F0FDF4", "#365314"] },
+  { id: "sunset-orange", name: "Sunset Orange", description: "উষ্ণ কমলা আর সোনালি আলো", category: "solid", colors: ["#C2410C", "#FDBA74", "#FFF7ED", "#F59E0B"] },
+  { id: "ice-blue", name: "Ice Blue", description: "স্বচ্ছ বরফ আর পাহাড়ি নীল", category: "solid", colors: ["#0369A1", "#BAE6FD", "#F0F9FF", "#64748B"] },
+  { id: "magenta", name: "Magenta", description: "প্রাণবন্ত magenta ও বেগুনি", category: "solid", colors: ["#A21CAF", "#F0ABFC", "#FDF4FF", "#7E22CE"] },
+  { id: "ocean-turquoise", name: "Ocean Turquoise", description: "শীতল ফিরোজা ও সমুদ্রের ঢেউ", category: "solid", colors: ["#0E7490", "#67E8F9", "#ECFEFF", "#0891B2"] },
+  { id: "neon-green", name: "Neon Green", description: "বিদ্যুতের মতো উজ্জ্বল সবুজ", category: "solid", colors: ["#15803D", "#86EFAC", "#F0FDF4", "#65A30D"] },
+  { id: "aurora", name: "Aurora", description: "মেরুজ্যোতির নীল ও বেগুনি", category: "solid", colors: ["#0E7490", "#A855F7", "#F0FDFA", "#2563EB"] },
+  { id: "royal-velvet", name: "Royal Velvet", description: "গভীর jewel tones ও সোনালি আলো", category: "premium", colors: ["#4C1D95", "#C084FC", "#F5F3FF", "#B45309"] },
+  { id: "pearl-gold", name: "Pearl & Gold", description: "মুক্তার উজ্জ্বলতা ও মৃদু সোনালি", category: "premium", colors: ["#9A6700", "#F5D76E", "#FFFDF2", "#B45309"] },
+  { id: "emerald-silk", name: "Emerald Silk", description: "পান্না সবুজ ও স্বচ্ছ jade", category: "premium", colors: ["#065F46", "#6EE7B7", "#ECFDF5", "#A16207"] },
+  { id: "neon-circuit", name: "Neon Circuit", description: "উজ্জ্বল cyan ও electric lime", category: "neon", colors: ["#0E7490", "#22D3EE", "#ECFCCB", "#65A30D"] },
+  { id: "neon-flux", name: "Neon Flux", description: "রাতের পটভূমিতে magenta ও cyan", category: "neon", colors: ["#86198F", "#E879F9", "#F0FDFA", "#0891B2"] },
+  { id: "neon-pulse", name: "Neon Pulse", description: "বৈদ্যুতিক নীল ও উজ্জ্বল গোলাপি", category: "neon", colors: ["#1D4ED8", "#38BDF8", "#FFF1F2", "#DB2777"] },
+  { id: "glass-lagoon", name: "Glass Lagoon", description: "স্বচ্ছ কাচের মতো aqua ও নীল", category: "glass", colors: ["#0E7490", "#99F6E4", "#ECFEFF", "#2563EB"] },
+  { id: "glass-orchid", name: "Glass Orchid", description: "হালকা বেগুনি কাচ ও coral accent", category: "glass", colors: ["#7E22CE", "#DDD6FE", "#FFF1F2", "#DB2777"] },
+  { id: "glass-frost", name: "Glass Frost", description: "বরফ-নীল ও পরিষ্কার কাচের ছোঁয়া", category: "glass", colors: ["#0369A1", "#BAE6FD", "#F8FAFC", "#14B8A6"] },
+  { id: "minimal-slate", name: "Minimal Slate", description: "সংযত slate ও পরিষ্কার সাদা", category: "minimal", colors: ["#475569", "#94A3B8", "#F8FAFC", "#0F766E"] },
+  { id: "minimal-sage", name: "Minimal Sage", description: "নরম sage ও স্বচ্ছ mint", category: "minimal", colors: ["#4D7C0F", "#A3B18A", "#F7F9F4", "#0F766E"] },
+  { id: "minimal-rose", name: "Minimal Rose", description: "সংযত rose ও হালকা grey", category: "minimal", colors: ["#9F1239", "#FDA4AF", "#FFF7F8", "#64748B"] },
+  { id: "dark-graphite", name: "Graphite Night", description: "চারকোল, slate ও শীতল নীল", category: "dark", colors: ["#111827", "#64748B", "#E2E8F0", "#0E7490"] },
+  { id: "dark-forest", name: "Dark Forest", description: "গভীর বন সবুজ ও jade আলো", category: "dark", colors: ["#052E16", "#15803D", "#DCFCE7", "#0F766E"] },
+  { id: "dark-plum", name: "Dark Plum", description: "গাঢ় plum ও উজ্জ্বল rose", category: "dark", colors: ["#3B0764", "#A855F7", "#F5F3FF", "#BE185D"] },
 ] as const;
+
+export type CustomShellPreset = { id: string; name: string; description: string; category: "custom"; colors: [string, string, string, string] };
+
+const CUSTOM_PRESETS_KEY = "ssc-custom-shell-themes-v1";
+const HEX_COLOR = /^#[\da-f]{6}$/i;
+
+export const readCustomShellPresets = (): CustomShellPreset[] => {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(CUSTOM_PRESETS_KEY) || "[]");
+    if (!Array.isArray(saved)) return [];
+    return saved.filter((item): item is CustomShellPreset =>
+      typeof item === "object" && item !== null &&
+      typeof (item as CustomShellPreset).id === "string" &&
+      typeof (item as CustomShellPreset).name === "string" &&
+      (item as CustomShellPreset).category === "custom" &&
+      Array.isArray((item as CustomShellPreset).colors) &&
+      (item as CustomShellPreset).colors.length === 4 &&
+      (item as CustomShellPreset).colors.every((color) => typeof color === "string" && HEX_COLOR.test(color)),
+    );
+  } catch {
+    return [];
+  }
+};
+
+export const getAllShellPresets = () => [...SHELL_PRESETS, ...readCustomShellPresets()];
+
+export const saveCustomShellPreset = (preset: CustomShellPreset): CustomShellPreset[] => {
+  if (!preset.name.trim() || !preset.colors.every((color) => HEX_COLOR.test(color))) return readCustomShellPresets();
+  const updated = [...readCustomShellPresets().filter((item) => item.id !== preset.id), { ...preset, name: preset.name.trim() }];
+  try { localStorage.setItem(CUSTOM_PRESETS_KEY, JSON.stringify(updated)); } catch { /* Keep the active theme usable if storage is unavailable. */ }
+  return updated;
+};
+
+export const replaceCustomShellPresets = (presets: CustomShellPreset[]) => {
+  const safe = presets.filter((preset) => preset.category === "custom" && preset.name.trim() && preset.colors.length === 4 && preset.colors.every((color) => HEX_COLOR.test(color)));
+  try { localStorage.setItem(CUSTOM_PRESETS_KEY, JSON.stringify(safe)); } catch { /* Keep the current device state. */ }
+  return safe;
+};
 
 export const SHELL_COLOR_OPTIONS = {
   header: [
@@ -80,9 +147,9 @@ export const SHELL_COLOR_OPTIONS = {
   ],
 } as const;
 
-type ShellSettings = { preset: string; header: string; footer: string; screen: string };
+export type ShellSettings = { preset: string; header: string; footer: string; screen: string };
 const STORAGE_KEY = "ssc-shell-theme-v1";
-const DEFAULT_SETTINGS: ShellSettings = { preset: "ocean", header: "palette", footer: "palette", screen: "palette" };
+export const DEFAULT_SHELL_SETTINGS: ShellSettings = { preset: "ocean", header: "palette", footer: "palette", screen: "palette" };
 
 const isOption = (group: keyof typeof SHELL_COLOR_OPTIONS, value: unknown): value is string =>
   typeof value === "string" && SHELL_COLOR_OPTIONS[group].some((option) => option.id === value);
@@ -90,24 +157,24 @@ const isOption = (group: keyof typeof SHELL_COLOR_OPTIONS, value: unknown): valu
 export const readShellSettings = (): ShellSettings => {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-    if (typeof parsed !== "object" || parsed === null) return DEFAULT_SETTINGS;
+    if (typeof parsed !== "object" || parsed === null) return DEFAULT_SHELL_SETTINGS;
     const saved = parsed as Record<string, unknown>;
-    const preset = typeof saved.preset === "string" && SHELL_PRESETS.some((theme) => theme.id === saved.preset)
+    const preset = typeof saved.preset === "string" && getAllShellPresets().some((theme) => theme.id === saved.preset)
       ? saved.preset
-      : DEFAULT_SETTINGS.preset;
+      : DEFAULT_SHELL_SETTINGS.preset;
     return {
       preset,
-      header: isOption("header", saved.header) ? saved.header : DEFAULT_SETTINGS.header,
-      footer: isOption("footer", saved.footer) ? saved.footer : DEFAULT_SETTINGS.footer,
-      screen: isOption("screen", saved.screen) ? saved.screen : DEFAULT_SETTINGS.screen,
+      header: isOption("header", saved.header) ? saved.header : DEFAULT_SHELL_SETTINGS.header,
+      footer: isOption("footer", saved.footer) ? saved.footer : DEFAULT_SHELL_SETTINGS.footer,
+      screen: isOption("screen", saved.screen) ? saved.screen : DEFAULT_SHELL_SETTINGS.screen,
     };
   } catch {
-    return DEFAULT_SETTINGS;
+    return DEFAULT_SHELL_SETTINGS;
   }
 };
 
 export const applyShellSettings = (settings: ShellSettings) => {
-  const preset = SHELL_PRESETS.find((theme) => theme.id === settings.preset) ?? SHELL_PRESETS[0];
+  const preset = getAllShellPresets().find((theme) => theme.id === settings.preset) ?? SHELL_PRESETS[0];
   const normalized: ShellSettings = {
     preset: preset.id,
     header: isOption("header", settings.header) ? settings.header : "palette",

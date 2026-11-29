@@ -13,6 +13,14 @@
 - [ ] Add authorized music playback after the user supplies official track or playlist links.
 - [ ] Implement V1–V6 grammar after the user defines what each form means in this project.
 
+## Recheck of Uploaded Theme, Music, Word Mining & 3D Brief
+- [x] Recheck the reported TypeScript error: current `src/lib/utils.ts` has six lines, no reported line 8, and `oj typecheck -b --noEmit` passes.
+- [ ] Complete Theme Studio's ten requested categories, favorites, custom palettes, reset/undo, and saved preferences while preserving the existing 51 themes.
+- [ ] Add a persistent, provider-embedded Tanveer Evan music player using official channel videos only; keep playback state across in-app navigation.
+- [ ] Expand Word Mining with structured Basic/Pro vocabulary, saved words, practice, and per-user progress; keep V1–V6 labels user-defined rather than guessing their meanings.
+- [ ] Expand the 3D Learning Lab with subject/chapter/topic selection and additional interactive simulations; keep simplified models clearly labeled.
+- [ ] Run focused tests and check the requested flows on the current mobile-sized preview.
+
 ## Uploaded Skill Center, Video Studio, Master Coin & Ranking Brief
 - [x] Implement the uploaded Skill Center brief: four modes for every Skill, 46 Video Editing lessons, private practice submissions, Master Coin and profile screens, opt-in XP-based Bangladesh rankings, and Super Admin reward review controls. Browser export was verified; it supports selected source-video segments in browser-supported MP4/WebM only. Captions, stickers, transitions, keyframes, crop/rotate, visual AI analysis, and 1440p/4K export remain unsupported.
 

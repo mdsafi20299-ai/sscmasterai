@@ -65,6 +65,10 @@ const OPTIONS: HomeOption[] = [
   { n: 22, label: "📄 Admin Model Test", icon: HOME_ICONS.modelTest, route: "/model-tests", category: "Education", description: "মডেল টেস্টের অতিরিক্ত বিকল্প" },
   { n: 27, label: "AI Question Solver", icon: HOME_ICONS.questionBank, route: "/solve-question", category: "Education", description: "লিখে বা ছবিতে প্রশ্ন দিয়ে ধাপে ধাপে সমাধান নাও" },
   { n: 28, label: "SSC Reels", icon: HOME_ICONS.imageCreate, route: "/reels", category: "Other", description: "নিজের শিক্ষা-ভিডিও, playlist ও বিষয়ের মানচিত্র রাখো" },
+  { n: 29, label: "Word Mining", icon: HOME_ICONS.questionBank, route: "/word-mining", category: "Education", description: "Basic, Pro ও Grammar শব্দ শেখো" },
+  { n: 30, label: "3D Learning Lab", icon: HOME_ICONS.allBooks, route: "/learning-lab", category: "Education", description: "বিষয়ভিত্তিক ইন্টারঅ্যাকটিভ 3D মডেল দেখো" },
+  { n: 31, label: "Theme Studio", icon: HOME_ICONS.imageCreate, route: "/theme-studio", category: "Other", description: "নিজের পছন্দে অ্যাপের রং সাজাও" },
+  { n: 32, label: "Home Song & Media", icon: HOME_ICONS.funnyGame, route: "/music", category: "Other", description: "Tanveer Evan-এর অফিসিয়াল YouTube গান চালাও" },
 ];
 
 const HOME_OPTIONS: HomeOption[] = [
