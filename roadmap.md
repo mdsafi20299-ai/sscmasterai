@@ -1,11 +1,11 @@
 # Roadmap
 
 ## Natural AI, Adaptive UI & Education Expansion
-- [ ] Recheck the reported `src/lib/utils.ts` TypeScript error and review remaining roadmap work after the user's request to do everything; keep music and V1–V6 blocked on user-provided details.
+- [x] Recheck the reported `src/lib/utils.ts` TypeScript error; this workspace has no line 8 and `oj typecheck -b --noEmit` passes.
 - [x] Replace forced short-answer/follow-up prompts with natural model-consistent responses; render safe Markdown with the requested chat typography and locally served Inter/Noto Sans Bengali fonts.
 - [x] Store new chat threads and private image attachments in owner-scoped cloud history; keep legacy browser chats local until the user explicitly saves them to an account.
 - [x] Expand the shared app shell for desktop/tablet, keep phone navigation compact, and add the requested Profile shortcuts plus a searchable feature directory.
-- [x] Add Theme Studio with ten palettes and separate header/screen/footer colors; save theme choices on the device.
+- [x] Add Theme Studio with 51 palettes across gradients, nature, characters/animals, and color plates; retain separate header/screen/footer overrides and save theme choices on the device.
 - [x] Add Basic vocabulary collection and Pro recall practice in Word Mining, scoped to the signed-in account on that device.
 - [x] Add an interactive Three.js Sun–Earth–Moon orbital simulation and change the Home banner to a wide, short layout.
 - [x] Scaffold the Capacitor Android project; Java, Android SDK, and a production `dist` build are unavailable here, so no APK was built or signed.

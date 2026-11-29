@@ -1,23 +1,43 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { ArrowLeft, Check, Search, SwatchBook } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { applyShellSettings, readShellSettings, SHELL_COLOR_OPTIONS, SHELL_PRESETS } from "@/lib/shellTheme";
+import { applyShellSettings, readShellSettings, SHELL_COLOR_OPTIONS, SHELL_PRESETS, type ThemePaletteCategory } from "@/lib/shellTheme";
+
+const CATEGORY_OPTIONS: Array<{ id: "all" | ThemePaletteCategory; label: string }> = [
+  { id: "all", label: "সব" },
+  { id: "gradient", label: "গ্রেডিয়েন্ট" },
+  { id: "nature", label: "প্রকৃতি" },
+  { id: "character", label: "প্রাণী ও আর্ট" },
+  { id: "color", label: "কালার প্লেট" },
+];
+
+const CATEGORY_LABELS: Record<ThemePaletteCategory, string> = {
+  gradient: "গ্রেডিয়েন্ট",
+  nature: "প্রকৃতি",
+  character: "প্রাণী ও আর্ট",
+  color: "কালার প্লেট",
+};
 
 const ThemeStudioPage = () => {
   const navigate = useNavigate();
   const [settings, setSettings] = useState(readShellSettings);
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<"all" | ThemePaletteCategory>("all");
   const visiblePresets = useMemo(() => {
     const term = query.trim().toLowerCase();
-    return SHELL_PRESETS.filter((theme) => !term || `${theme.name} ${theme.description}`.toLowerCase().includes(term));
-  }, [query]);
+    return SHELL_PRESETS.filter((theme) => {
+      const matchesCategory = category === "all" || theme.category === category;
+      const matchesSearch = !term || `${theme.name} ${theme.description} ${CATEGORY_LABELS[theme.category]}`.toLowerCase().includes(term);
+      return matchesCategory && matchesSearch;
+    });
+  }, [category, query]);
 
   const applyPreset = (preset: typeof SHELL_PRESETS[number]) => {
-    setSettings(applyShellSettings({ preset: preset.id, header: preset.header, footer: preset.footer, screen: preset.screen }));
+    setSettings(applyShellSettings({ preset: preset.id, header: "palette", footer: "palette", screen: "palette" }));
   };
   const updateSetting = (key: "header" | "footer" | "screen", value: string) => {
     setSettings((current) => applyShellSettings({ ...current, [key]: value }));
@@ -71,24 +91,37 @@ const ThemeStudioPage = () => {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-foreground">রঙের থিম</h2>
-              <p className="text-sm text-muted-foreground">{SHELL_PRESETS.length}টি palette</p>
+              <p className="text-sm text-muted-foreground">{SHELL_PRESETS.length}টি রঙের palette</p>
             </div>
             <label className="relative w-full sm:max-w-xs">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="থিম খুঁজো" className="pl-9" />
             </label>
           </div>
+          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide" role="group" aria-label="Palette category">
+            {CATEGORY_OPTIONS.map((option) => (
+              <Button key={option.id} type="button" size="sm" variant={category === option.id ? "default" : "outline"} aria-pressed={category === option.id} onClick={() => setCategory(option.id)} className="shrink-0">
+                {option.label}
+              </Button>
+            ))}
+          </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {visiblePresets.map((theme) => {
               const active = settings.preset === theme.id;
+              const swatchStyle = {
+                "--swatch-1": theme.colors[0],
+                "--swatch-2": theme.colors[1],
+                "--swatch-3": theme.colors[2],
+                "--swatch-4": theme.colors[3],
+              } as CSSProperties;
               return (
                 <article key={theme.id} className={`overflow-hidden rounded-md border ${active ? "border-primary ring-2 ring-primary/20" : "border-border"}`}>
-                  <div className="theme-palette-swatches grid grid-cols-4 gap-1 p-2" data-theme-palette={theme.id} aria-hidden="true">
+                  <div className="theme-palette-swatches grid grid-cols-4 gap-1 p-2" style={swatchStyle} aria-hidden="true">
                     <span /><span /><span /><span />
                   </div>
                   <div className="px-3 pb-3 pt-1">
                     <h3 className="text-sm font-bold text-foreground">{theme.name}</h3>
-                    <p className="mt-1 min-h-9 text-xs leading-relaxed text-muted-foreground">{theme.description}</p>
+                    <p className="mt-1 min-h-9 text-xs leading-relaxed text-muted-foreground">{CATEGORY_LABELS[theme.category]} · {theme.description}</p>
                     <Button type="button" variant={active ? "default" : "outline"} size="sm" onClick={() => applyPreset(theme)} className="mt-3 w-full">
                       {active ? <><Check className="h-4 w-4" /> চালু</> : "থিম ব্যবহার"}
                     </Button>
@@ -97,7 +130,7 @@ const ThemeStudioPage = () => {
               );
             })}
           </div>
-          {visiblePresets.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">এই নামে কোনো থিম নেই।</p>}
+          {visiblePresets.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">এই খোঁজে কোনো palette নেই।</p>}
         </section>
       </main>
     </AppLayout>
