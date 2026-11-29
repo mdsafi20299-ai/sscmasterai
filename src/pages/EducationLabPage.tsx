@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Line, OrbitControls, Stars } from "@react-three/drei";
 import type { Group } from "three";
 import { ArrowLeft, Pause, Play, RotateCcw, Sparkles } from "lucide-react";
@@ -22,6 +22,16 @@ const ringPoints = (radius: number): [number, number, number][] =>
     const angle = (index / 80) * Math.PI * 2;
     return [Math.cos(angle) * radius, 0, Math.sin(angle) * radius];
   });
+
+const CameraTarget = ({ position }: { position: [number, number, number] }) => {
+  const { camera } = useThree();
+  useEffect(() => {
+    camera.position.set(position[0], position[1], position[2]);
+    camera.lookAt(0, 0, 0);
+    camera.updateProjectionMatrix();
+  }, [camera, position[0], position[1], position[2]]);
+  return null;
+};
 
 const Moon = ({ speed, paused, color }: { speed: number; paused: boolean; color: string }) => {
   const orbit = useRef<Group>(null);
@@ -84,11 +94,48 @@ const SolidModel = ({ solid, paused, speed, color }: { solid: Solid; paused: boo
   );
 };
 
+const AnimalCellScene = ({ paused, speed, membraneColor, nucleusColor }: { paused: boolean; speed: number; membraneColor: string; nucleusColor: string }) => {
+  const organelles = useRef<Group>(null);
+  useFrame((_state, delta) => { if (!paused && organelles.current) organelles.current.rotation.y += delta * speed * 0.35; });
+  return (
+    <>
+      <ambientLight intensity={0.75} /><directionalLight position={[3, 5, 6]} intensity={1.8} />
+      <mesh><sphereGeometry args={[1.45, 28, 22]} /><meshStandardMaterial color={membraneColor} transparent opacity={0.18} wireframe /></mesh>
+      <group ref={organelles}>
+        <mesh><sphereGeometry args={[0.5, 24, 20]} /><meshStandardMaterial color={nucleusColor} roughness={0.55} /></mesh>
+        <mesh position={[0.9, 0.3, 0.2]}><sphereGeometry args={[0.18, 16, 12]} /><meshStandardMaterial color={membraneColor} /></mesh>
+        <mesh position={[-0.8, -0.5, 0.3]}><sphereGeometry args={[0.15, 16, 12]} /><meshStandardMaterial color={membraneColor} /></mesh>
+        <mesh position={[0.2, -0.9, -0.45]}><sphereGeometry args={[0.12, 16, 12]} /><meshStandardMaterial color={nucleusColor} /></mesh>
+      </group>
+      <OrbitControls enablePan enableZoom minDistance={3} maxDistance={8} enableDamping />
+    </>
+  );
+};
+
+const EarthRotationScene = ({ paused, speed, globeColor, landColor, axisColor }: { paused: boolean; speed: number; globeColor: string; landColor: string; axisColor: string }) => {
+  const globe = useRef<Group>(null);
+  useFrame((_state, delta) => { if (!paused && globe.current) globe.current.rotation.y += delta * speed * 0.55; });
+  return (
+    <>
+      <ambientLight intensity={0.8} /><directionalLight position={[4, 5, 6]} intensity={2} />
+      <group ref={globe}>
+        <mesh><sphereGeometry args={[1.28, 32, 24]} /><meshStandardMaterial color={globeColor} roughness={0.72} /></mesh>
+        <mesh position={[-0.28, 0.45, 1.08]} scale={[0.62, 0.34, 0.1]}><sphereGeometry args={[1, 24, 16]} /><meshStandardMaterial color={landColor} roughness={0.88} /></mesh>
+        <mesh position={[0.42, -0.42, 1]} scale={[0.34, 0.52, 0.1]}><sphereGeometry args={[1, 24, 16]} /><meshStandardMaterial color={landColor} roughness={0.88} /></mesh>
+        <mesh position={[-0.95, 0.08, 0.75]} scale={[0.25, 0.32, 0.08]}><sphereGeometry args={[1, 20, 14]} /><meshStandardMaterial color={landColor} roughness={0.88} /></mesh>
+        <mesh position={[1.2, 0.22, 0.2]}><sphereGeometry args={[0.08, 14, 12]} /><meshStandardMaterial color={axisColor} emissive={axisColor} emissiveIntensity={0.6} /></mesh>
+      </group>
+      <Line points={[[0, -1.7, 0], [0, 1.7, 0]]} color={axisColor} lineWidth={2} />
+      <OrbitControls enablePan enableZoom minDistance={3} maxDistance={8} enableDamping />
+    </>
+  );
+};
+
 const EducationLabPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const notesStorageKey = `ssc-3d-study-notes-v1:${user?.id ?? "device"}`;
-  const [simulationId, setSimulationId] = useState<"orbit" | "atom" | "geometry">("orbit");
+  const [simulationId, setSimulationId] = useState<"orbit" | "atom" | "geometry" | "cell" | "earth">("orbit");
   const [speed, setSpeed] = useState(0.6);
   const [radius, setRadius] = useState(3.2);
   const [paused, setPaused] = useState(false);
@@ -103,6 +150,7 @@ const EducationLabPage = () => {
   const earthColor = useMemo(() => tokenColor("--edu-earth"), []);
   const moonColor = useMemo(() => tokenColor("--edu-moon"), []);
   const orbitColor = useMemo(() => tokenColor("--edu-orbit"), []);
+  const landColor = useMemo(() => tokenColor("--edu-land"), []);
   const points = useMemo(() => ringPoints(radius), [radius]);
   const topic = EDUCATION_SIMULATIONS.find((item) => item.id === simulationId);
   const subject = topic?.subject ?? "Physics";
@@ -167,7 +215,7 @@ const EducationLabPage = () => {
         <section className="grid gap-2 border-b border-border px-4 py-4 sm:grid-cols-3" aria-label="Subject, chapter and topic selection">
           <label className="min-w-0 text-xs font-semibold text-muted-foreground">Subject<Select value={subject} onValueChange={chooseSubject}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{[...new Set(EDUCATION_SIMULATIONS.map((item) => item.subject))].map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></label>
           <label className="min-w-0 text-xs font-semibold text-muted-foreground">Chapter<Select value={chapter} onValueChange={chooseChapter}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{chapterOptions.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></label>
-          <label className="min-w-0 text-xs font-semibold text-muted-foreground">Topic<Select value={simulationId} onValueChange={(value) => { if (value === "orbit" || value === "atom" || value === "geometry") setSimulationId(value); setPaused(false); }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{chapterTopics.map((item) => <SelectItem key={item.id} value={item.id}>{item.topic}</SelectItem>)}</SelectContent></Select></label>
+          <label className="min-w-0 text-xs font-semibold text-muted-foreground">Topic<Select value={simulationId} onValueChange={(value) => { if (value === "orbit" || value === "atom" || value === "geometry" || value === "cell" || value === "earth") setSimulationId(value); setPaused(false); }}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{chapterTopics.map((item) => <SelectItem key={item.id} value={item.id}>{item.topic}</SelectItem>)}</SelectContent></Select></label>
         </section>
 
         <section className="flex flex-wrap gap-2 px-4" role="group" aria-label="Learning modes">
@@ -182,9 +230,12 @@ const EducationLabPage = () => {
             <section className="edu-scene relative h-[55svh] min-h-[360px] max-h-[680px] w-full" aria-label={`${topic?.subject ?? ""} ${topic?.chapter ?? ""} ${topic?.topic ?? ""} interactive 3D simulation`}>
               <Canvas key={simulationId} camera={{ position: [0, 5, simulationId === "orbit" ? 10 : 7], fov: 48 }} dpr={lowPerformance ? [1, 1.15] : [1, 2]} fallback={<p className="p-6 text-sm text-foreground">এই browser-এ 3D graphics চালু নেই। বিষয়টির ব্যাখ্যা নিচে আছে।</p>}>
                 <Suspense fallback={null}>
+                  <CameraTarget position={[0, simulationId === "orbit" ? 5 : 3.2, simulationId === "orbit" ? 10 : 7]} />
                   {simulationId === "orbit" && <><ambientLight intensity={0.48} /><pointLight position={[0, 0, 0]} intensity={3.5} color={sunColor} distance={20} />{!lowPerformance && <Stars radius={45} depth={25} count={900} factor={3} fade speed={0.2} />}<mesh><sphereGeometry args={[0.9, lowPerformance ? 24 : 48, lowPerformance ? 24 : 48]} /><meshStandardMaterial color={sunColor} emissive={sunColor} emissiveIntensity={1.4} roughness={0.8} /></mesh><Line points={points} color={orbitColor} lineWidth={1} transparent opacity={0.55} /><EarthOrbit radius={radius} speed={speed} paused={paused} earthColor={earthColor} moonColor={moonColor} /><OrbitControls enablePan enableZoom minDistance={4} maxDistance={18} enableDamping /></>}
                   {simulationId === "atom" && <AtomScene speed={speed} paused={paused} nucleusColor={sunColor} electronColor={earthColor} lowPerformance={lowPerformance} />}
                   {simulationId === "geometry" && <SolidModel solid={solid} paused={paused} speed={speed} color={earthColor} />}
+                  {simulationId === "cell" && <AnimalCellScene paused={paused} speed={speed} membraneColor={earthColor} nucleusColor={sunColor} />}
+                  {simulationId === "earth" && <EarthRotationScene paused={paused} speed={speed} globeColor={earthColor} landColor={landColor} axisColor={orbitColor} />}
                 </Suspense>
               </Canvas>
               <div className="absolute bottom-4 left-4 flex gap-2">

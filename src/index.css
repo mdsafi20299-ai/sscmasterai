@@ -100,6 +100,7 @@
     --edu-earth: 199 78% 53%;
     --edu-moon: 210 14% 82%;
     --edu-orbit: 190 90% 70%;
+    --edu-land: 138 46% 38%;
 
     --radius: 0.75rem;
     --chat-font-size: 16px;
@@ -165,6 +166,7 @@
     --shell-header-alt: 197 72% 25%;
     --shell-footer: 222 25% 12%;
     --edu-scene: 222 35% 7%;
+    --edu-land: 138 52% 43%;
 
     --gradient-primary: linear-gradient(135deg, hsl(217, 91%, 55%), hsl(260, 80%, 60%));
     /* Dark mode: keep top hero light/white per user request; rest of app stays dark */

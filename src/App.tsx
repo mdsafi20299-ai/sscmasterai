@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -47,7 +47,6 @@ import ApplicationWriterPage from "./pages/ApplicationWriterPage";
 import LanguageLearningPage from "./pages/LanguageLearningPage";
 import ThemeStudioPage from "./pages/ThemeStudioPage";
 import WordMiningPage from "./pages/WordMiningPage";
-import EducationLabPage from "./pages/EducationLabPage";
 import MusicPage from "./pages/MusicPage";
 import { MusicPlayerProvider } from "@/contexts/MusicPlayerContext";
 import ChatHistoryPage from "./pages/ChatHistoryPage";
@@ -80,6 +79,8 @@ import NotFound from "./pages/NotFound";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { getAdminPathState } from "@/lib/adminAccess";
 import AdminAccessDeniedPage from "./pages/admin/AdminAccessDeniedPage";
+
+const EducationLabPage = lazy(() => import("./pages/EducationLabPage"));
 
 const queryClient = new QueryClient();
 
@@ -199,7 +200,7 @@ const AppRoutes = () => {
         <Route path="/language-learning" element={<LanguageLearningPage />} />
         <Route path="/theme-studio" element={<ThemeStudioPage />} />
         <Route path="/word-mining" element={<WordMiningPage />} />
-        <Route path="/learning-lab" element={<EducationLabPage />} />
+        <Route path="/learning-lab" element={<Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">লোড হচ্ছে…</div>}><EducationLabPage /></Suspense>} />
         <Route path="/music" element={<MusicPage />} />
         <Route path="/chat-history" element={<ChatHistoryPage />} />
         <Route path="/generate" element={<PromptGeneratorPage />} />

@@ -16,7 +16,40 @@ type MusicPlayerValue = {
 };
 
 const MusicPlayerContext = createContext<MusicPlayerValue | null>(null);
-const YOUTUBE_ORIGIN = "https://www.youtube-nocookie.com";
+
+type YouTubePlayer = {
+  playVideo: () => void;
+  pauseVideo: () => void;
+  stopVideo: () => void;
+  destroy: () => void;
+  loadVideoById: (videoId: string) => void;
+  getCurrentTime: () => number;
+  getDuration: () => number;
+  getPlayerState: () => number;
+  getIframe: () => HTMLIFrameElement;
+};
+
+type YouTubePlayerOptions = {
+  width: string;
+  height: string;
+  videoId: string;
+  playerVars: { autoplay: number; controls: number; playsinline: number; rel: number; origin: string };
+  events: {
+    onReady: (event: { target: YouTubePlayer }) => void;
+    onStateChange: (event: { data: number; target: YouTubePlayer }) => void;
+  };
+};
+
+type YouTubeApi = { Player: new (element: HTMLElement, options: YouTubePlayerOptions) => YouTubePlayer };
+
+declare global {
+  interface Window {
+    YT?: YouTubeApi;
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+const YOUTUBE_API_URL = "https://www.youtube.com/iframe_api";
 
 const formatTime = (seconds: number) => {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
@@ -31,29 +64,101 @@ export const useMusicPlayer = () => {
 };
 
 export const MusicPlayerProvider = ({ children }: { children: ReactNode }) => {
-  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const playerTargetRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<YouTubePlayer | null>(null);
+  const playerTrackIdRef = useRef<string | null>(null);
+  const playNextRef = useRef<() => void>(() => {});
+  const [apiReady, setApiReady] = useState(false);
+  const [apiFailed, setApiFailed] = useState(false);
   const [track, setTrack] = useState<AuthorizedTrack | null>(null);
   const [playing, setPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
 
-  const sendCommand = useCallback((func: string) => {
-    iframeRef.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args: [] }), YOUTUBE_ORIGIN);
-  }, []);
+  useEffect(() => {
+    if (!track || apiReady || apiFailed) return;
+    if (window.YT) {
+      setApiReady(true);
+      return;
+    }
+    const previousReady = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      previousReady?.();
+      if (window.YT) setApiReady(true);
+      else setApiFailed(true);
+    };
+    let script = document.querySelector<HTMLScriptElement>(`script[src="${YOUTUBE_API_URL}"]`);
+    if (!script) {
+      script = document.createElement("script");
+      script.src = YOUTUBE_API_URL;
+      script.async = true;
+      script.onerror = () => setApiFailed(true);
+      document.head.appendChild(script);
+    }
+    return () => { window.onYouTubeIframeAPIReady = previousReady; };
+  }, [apiFailed, apiReady, track]);
+
+  useEffect(() => {
+    if (!track || !apiReady || !playerTargetRef.current || !window.YT) return;
+    if (playerRef.current) {
+      if (playerTrackIdRef.current !== track.id) {
+        playerRef.current.loadVideoById(track.videoId);
+        playerRef.current.getIframe().title = `${track.title} — ${track.artist}`;
+        playerTrackIdRef.current = track.id;
+      }
+      return;
+    }
+    const player = new window.YT.Player(playerTargetRef.current, {
+      width: "200",
+      height: "200",
+      videoId: track.videoId,
+      playerVars: { autoplay: 1, controls: 1, playsinline: 1, rel: 0, origin: window.location.origin },
+      events: {
+        onReady: (event) => {
+          playerRef.current = event.target;
+          event.target.getIframe().title = `${track.title} — ${track.artist}`;
+          setDuration(event.target.getDuration());
+          setPlaying(event.target.getPlayerState() === 1);
+        },
+        onStateChange: (event) => {
+          if (event.data === 1) setPlaying(true);
+          if (event.data === 2) setPlaying(false);
+          if (event.data === 0) {
+            setPlaying(false);
+            setCurrentTime(0);
+            playNextRef.current();
+          }
+        },
+      },
+    });
+    playerRef.current = player;
+    playerTrackIdRef.current = track.id;
+  }, [apiReady, track]);
 
   const playTrack = useCallback((nextTrack: AuthorizedTrack) => {
+    if (track?.id === nextTrack.id && playerRef.current) {
+      if (playing) playerRef.current.pauseVideo();
+      else playerRef.current.playVideo();
+      return;
+    }
     setCurrentTime(0);
     setDuration(0);
     setTrack(nextTrack);
     setPlaying(true);
-  }, []);
+    if (playerRef.current) {
+      playerRef.current.loadVideoById(nextTrack.videoId);
+      playerRef.current.getIframe().title = `${nextTrack.title} — ${nextTrack.artist}`;
+      playerTrackIdRef.current = nextTrack.id;
+    }
+  }, [playing, track]);
 
   const togglePlayback = useCallback(() => {
     if (!track) return;
     const nextPlaying = !playing;
     setPlaying(nextPlaying);
-    sendCommand(nextPlaying ? "playVideo" : "pauseVideo");
-  }, [playing, sendCommand, track]);
+    if (nextPlaying) playerRef.current?.playVideo();
+    else playerRef.current?.pauseVideo();
+  }, [playing, track]);
 
   const playAtOffset = useCallback((offset: number) => {
     const currentIndex = track ? TANVEER_EVAN_TRACKS.findIndex((item) => item.id === track.id) : -1;
@@ -64,44 +169,29 @@ export const MusicPlayerProvider = ({ children }: { children: ReactNode }) => {
 
   const playNext = useCallback(() => playAtOffset(1), [playAtOffset]);
   const playPrevious = useCallback(() => playAtOffset(-1), [playAtOffset]);
+  useEffect(() => { playNextRef.current = playNext; }, [playNext]);
   const stopPlayback = useCallback(() => {
-    sendCommand("stopVideo");
+    playerRef.current?.stopVideo();
+    playerRef.current?.destroy();
+    playerRef.current = null;
+    playerTrackIdRef.current = null;
     setTrack(null);
     setPlaying(false);
     setCurrentTime(0);
     setDuration(0);
-  }, [sendCommand]);
+  }, []);
 
   useEffect(() => {
-    if (!track) return;
     const poll = window.setInterval(() => {
-      iframeRef.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "getCurrentTime", args: [] }), YOUTUBE_ORIGIN);
-      iframeRef.current?.contentWindow?.postMessage(JSON.stringify({ event: "command", func: "getDuration", args: [] }), YOUTUBE_ORIGIN);
+      const player = playerRef.current;
+      if (!track || !player) return;
+      const current = player.getCurrentTime();
+      const total = player.getDuration();
+      if (Number.isFinite(current)) setCurrentTime(current);
+      if (Number.isFinite(total)) setDuration(total);
     }, 1000);
     return () => window.clearInterval(poll);
   }, [track]);
-
-  useEffect(() => {
-    const receivePlayerState = (event: MessageEvent<unknown>) => {
-      const source = iframeRef.current?.contentWindow;
-      if (event.source !== source || (event.origin !== YOUTUBE_ORIGIN && event.origin !== "https://www.youtube.com")) return;
-      let payload: unknown = event.data;
-      if (typeof payload === "string") {
-        try { payload = JSON.parse(payload) as unknown; } catch { return; }
-      }
-      if (typeof payload !== "object" || payload === null) return;
-      const message = payload as { event?: unknown; info?: unknown };
-      if (message.event !== "infoDelivery" || typeof message.info !== "object" || message.info === null) return;
-      const info = message.info as { currentTime?: unknown; duration?: unknown; playerState?: unknown };
-      if (typeof info.currentTime === "number" && Number.isFinite(info.currentTime)) setCurrentTime(info.currentTime);
-      if (typeof info.duration === "number" && Number.isFinite(info.duration)) setDuration(info.duration);
-      if (info.playerState === 1) setPlaying(true);
-      if (info.playerState === 2) setPlaying(false);
-      if (info.playerState === 0) playNext();
-    };
-    window.addEventListener("message", receivePlayerState);
-    return () => window.removeEventListener("message", receivePlayerState);
-  }, [playNext]);
 
   const value: MusicPlayerValue = { track, playing, currentTime, duration, playTrack, togglePlayback, playNext, playPrevious, stopPlayback };
 
@@ -111,17 +201,11 @@ export const MusicPlayerProvider = ({ children }: { children: ReactNode }) => {
       {track && (
         <aside className="fixed bottom-16 left-0 right-0 z-40 border-t border-border bg-card/95 px-2 py-2 shadow-elevated backdrop-blur" aria-label="Persistent music player">
           <div className="mx-auto grid max-w-xl grid-cols-[minmax(0,200px)_minmax(0,1fr)] items-center gap-3">
-            <iframe
-              key={track.id}
-              ref={iframeRef}
-              title={`${track.title} — ${track.artist}`}
-              src={`${YOUTUBE_ORIGIN}/embed/${encodeURIComponent(track.videoId)}?autoplay=1&controls=1&enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(typeof window === "undefined" ? "" : window.location.origin)}`}
-              width="200"
-              height="200"
-              allow="autoplay; encrypted-media; picture-in-picture; web-share"
-              referrerPolicy="strict-origin-when-cross-origin"
-              className="aspect-square w-full max-w-[200px] border-0"
-            />
+            {apiFailed ? (
+              <a href={track.sourceUrl} target="_blank" rel="noopener noreferrer" className="flex aspect-square w-full max-w-[200px] items-center justify-center border border-border bg-muted px-4 text-center text-xs font-semibold text-primary">YouTube-এ খুলে দেখো</a>
+            ) : (
+              <div ref={playerTargetRef} className="aspect-square w-full max-w-[200px] overflow-hidden border-0" aria-label={`${track.title} YouTube video player`} />
+            )}
             <div className="min-w-0 space-y-2">
               <div className="flex items-start gap-2">
                 <Music2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -132,8 +216,8 @@ export const MusicPlayerProvider = ({ children }: { children: ReactNode }) => {
                 <Button type="button" variant="ghost" size="icon" aria-label="Previous song" title="Previous" onClick={playPrevious} className="h-8 w-8"><SkipBack className="h-4 w-4" /></Button>
                 <Button type="button" variant="secondary" size="icon" aria-label={playing ? "Pause song" : "Play song"} title={playing ? "Pause" : "Play"} onClick={togglePlayback} className="h-8 w-8">{playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}</Button>
                 <Button type="button" variant="ghost" size="icon" aria-label="Next song" title="Next" onClick={playNext} className="h-8 w-8"><SkipForward className="h-4 w-4" /></Button>
-                <span className="ml-auto text-[10px] tabular-nums text-muted-foreground">{formatTime(currentTime)} / {formatTime(duration)}</span>
               </div>
+              {duration > 0 && <div className="flex items-center gap-2"><progress value={Math.min(currentTime, duration)} max={duration} aria-label="Playback progress" className="h-1 min-w-0 flex-1 accent-primary" /><span className="shrink-0 whitespace-nowrap text-[9px] tabular-nums text-muted-foreground">{formatTime(currentTime)} / {formatTime(duration)}</span></div>}
               <p className="text-[9px] leading-relaxed text-muted-foreground">Official YouTube player · SPA playback continues while you move around SSC Master AI.</p>
             </div>
           </div>

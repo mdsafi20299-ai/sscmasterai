@@ -13,6 +13,11 @@ describe("profile preferences", () => {
     expect(preferences.answerStyle).toBe("board");
   });
 
+  it("preserves valid Theme Studio data inside existing profile preferences", () => {
+    expect(parseProfilePreferences({ themeStudio: { favorites: ["ocean"], settings: { preset: "ocean" } } }).themeStudio)
+      .toEqual({ favorites: ["ocean"], settings: { preset: "ocean" } });
+  });
+
   it("keeps the existing 15-to-240-minute study goal range", () => {
     expect(parseProfilePreferences({ studyGoal: 15 }).studyGoal).toBe(15);
     expect(parseProfilePreferences({ studyGoal: 240 }).studyGoal).toBe(240);
