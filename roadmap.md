@@ -1,5 +1,9 @@
 # Roadmap
 
+## Admin Registration Profile Storage & TypeScript Recheck
+- [ ] Save the Admin registration name, SSC batch, phone, and age with the account in its owner-scoped profile; retain the existing 18+ eligibility rule until clarified.
+- [ ] Recheck the reported `src/lib/utils.ts` error and record the actual typecheck result.
+
 ## Natural AI, Adaptive UI & Education Expansion
 - [x] Recheck the reported `src/lib/utils.ts` TypeScript error; this workspace has no line 8 and `oj typecheck -b --noEmit` passes.
 - [x] Replace forced short-answer/follow-up prompts with natural model-consistent responses; render safe Markdown with the requested chat typography and locally served Inter/Noto Sans Bengali fonts.
