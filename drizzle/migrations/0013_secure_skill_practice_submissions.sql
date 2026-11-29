@@ -1,5 +1,0 @@
-ALTER TABLE public.skill_practice_attempts ADD COLUMN attachments jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(attachments)='array' AND jsonb_array_length(attachments) <= 10);
-CREATE POLICY "Students read own Skill practice uploads" ON storage.objects FOR SELECT TO authenticated USING (bucket_id='skill-practice-files' AND (storage.foldername(name))[1]=(SELECT auth.uid())::text);
-CREATE POLICY "Students upload own Skill practice files" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id='skill-practice-files' AND (storage.foldername(name))[1]=(SELECT auth.uid())::text);
-CREATE POLICY "Students update own Skill practice files" ON storage.objects FOR UPDATE TO authenticated USING (bucket_id='skill-practice-files' AND (storage.foldername(name))[1]=(SELECT auth.uid())::text) WITH CHECK (bucket_id='skill-practice-files' AND (storage.foldername(name))[1]=(SELECT auth.uid())::text);
-CREATE POLICY "Students delete own Skill practice files" ON storage.objects FOR DELETE TO authenticated USING (bucket_id='skill-practice-files' AND (storage.foldername(name))[1]=(SELECT auth.uid())::text);
