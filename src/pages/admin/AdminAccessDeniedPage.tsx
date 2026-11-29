@@ -9,7 +9,7 @@ const AdminAccessDeniedPage = () => {
 
   const switchAccount = async () => {
     await signOut();
-    navigate("/", { replace: true });
+    navigate("/admin/login", { replace: true });
   };
 
   return (

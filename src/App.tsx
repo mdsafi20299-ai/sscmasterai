@@ -59,6 +59,7 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import LifetimeFreeBanner from "./components/LifetimeFreeBanner";
 import AdminVerifyPage from "./pages/admin/AdminVerifyPage";
+import AdminAuthPage from "./pages/admin/AdminAuthPage";
 import AdminHomePage from "./pages/admin/AdminHomePage";
 import AdminCategoryPage from "./pages/admin/AdminCategoryPage";
 import AdminOptionPage from "./pages/admin/AdminOptionPage";
@@ -97,9 +98,10 @@ const AppRoutes = () => {
 
   if (pathname === "/forgot-password") return <ForgotPasswordPage />;
   if (pathname === "/reset-password") return <ResetPasswordPage />;
+  if (pathname === "/admin/login" || pathname === "/admin/register") return <AdminAuthPage />;
 
   if (adminPathState === "auth-loading" || adminPathState === "role-checking") return null;
-  if (adminPathState === "sign-in") return <AuthPage />;
+  if (adminPathState === "sign-in") return <AdminAuthPage />;
   if (adminPathState === "denied") return <AdminAccessDeniedPage />;
   if (adminPathState === "allowed") {
     if (!verified) return <AdminVerifyPage />;

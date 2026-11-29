@@ -26,6 +26,10 @@
 - [x] Implement the uploaded Skill Center brief: four modes for every Skill, 46 Video Editing lessons, private practice submissions, Master Coin and profile screens, opt-in XP-based Bangladesh rankings, and Super Admin reward review controls. Browser export was verified; it supports selected source-video segments in browser-supported MP4/WebM only. Captions, stickers, transitions, keyframes, crop/rotate, visual AI analysis, and 1440p/4K export remain unsupported.
 
 ## SSC Master AI Platform Upgrade — Uploaded Brief
+- [x] Add distinct Admin registration/login routes and staged verification without weakening server-verified Super Admin permissions; email confirmation and a private allowlist gate role bootstrap, and no password was reused.
+- [x] Add temporary, on-device face movement/blink liveness with a camera-unavailable alternative; do not store camera frames or face templates, and never treat liveness as identity proof.
+- [ ] Resolve the uploaded age-16 value against the existing 18+ Admin check before changing the age rule; the existing 18+ rule remains active until clarified.
+- [ ] Verify the authorized Admin journey end-to-end when a confirmed Super Admin account is available; the role table currently has no Super Admin accounts.
 - [x] Make top-level Admin summary metrics open their relevant live management/report pages.
 - [x] Keep Admin AI conversation history isolated to the signed-in Admin account and ignore owner-unknown legacy history.
 - [x] Route the Analytics shortcut to its live report page instead of looping back to the same category.

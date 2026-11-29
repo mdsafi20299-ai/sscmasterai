@@ -1097,6 +1097,21 @@ export type Database = {
         }
         Relationships: []
       }
+      super_admin_email_allowlist: {
+        Row: {
+          created_at: string
+          email: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           admin_username: string | null
@@ -1288,6 +1303,10 @@ export type Database = {
         Returns: boolean
       }
       apply_study_coin_progress: { Args: { _user_id: string }; Returns: number }
+      bootstrap_allowlisted_super_admin: {
+        Args: { _user_id: string }
+        Returns: boolean
+      }
       claim_daily_coin_reward: { Args: never; Returns: boolean }
       claim_master_coin_reward: {
         Args: { _activity_key: string; _reference_id: string }
