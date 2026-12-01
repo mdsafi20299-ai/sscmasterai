@@ -22,6 +22,20 @@
       "when": 1795965757977,
       "tag": "0002_lock_super_admin_email_allowlist",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796096700498,
+      "tag": "0003_secure_one_day_premium_trial",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796097109795,
+      "tag": "0004_restrict_free_premium_trial_writes",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,9 @@
 - Derive AI Chat category, option, and shortcut destinations from the `ChatCommandMenu` catalogue so navigation cannot drift; reuse shared UI primitives while keeping each destination's behavior task-specific.
 - Keep the chat credit summary separate from the command catalogue so balance presentation stays independent of menu definitions.
 - Enforce chat credits, request deduplication, and subscription approval through server-side database procedures; authenticated chat functions may consume credits, and model metrics store only model IDs, outcomes, and latency—not prompts or responses.
+- Keep one-time Premium trials in an owner-readable, client-write-protected record and grant them only through an authenticated server procedure; this prevents device resets and direct client grants.
+- Read optional profile memory only from the authenticated owner's profile inside AI functions; this prevents cross-account leakage and client-injected role privileges.
+- Build historical question-bank views only from published Admin content and label AI outputs as practice; this prevents fabricated board-year claims.
 - Gate every `/admin` route and sensitive action with server-verified Super Admin checks; append account/security changes to the audit history, and never trust client-only state or return passwords or password hashes.
 - Bootstrap Super Admin access through a private server-only email allowlist and confirmed account; keep face liveness local and non-authoritative because server-verified roles alone grant Admin privileges.
 - Keep the shared Skill registry authoritative for per-Skill curriculum and workspace profiles so Home, topic lists, lessons, and tools cannot diverge.

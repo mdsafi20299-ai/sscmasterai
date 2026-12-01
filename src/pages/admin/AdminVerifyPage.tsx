@@ -197,6 +197,15 @@ const AdminVerifyPage = () => {
         setError("Server Super Admin অনুমতি নিশ্চিত করতে পারেনি।");
         return;
       }
+      const { data: savedProfile, error: profileError } = await supabase.from("profiles")
+        .update({ age: Number(age) })
+        .eq("user_id", authData.user.id)
+        .select("user_id")
+        .maybeSingle();
+      if (profileError || !savedProfile) {
+        setError("বয়স private profile-এ সংরক্ষণ হয়নি। আবার চেষ্টা করুন।");
+        return;
+      }
       stopCamera();
       completeVerification();
       navigate("/admin/dashboard", { replace: true });
@@ -305,7 +314,7 @@ const AdminVerifyPage = () => {
               <Label htmlFor="admin-age">Age</Label>
               <Input id="admin-age" type="number" inputMode="numeric" min={MIN_SUPER_ADMIN_AGE} max={120} value={age} onChange={(event) => setAge(event.target.value)} placeholder="বয়স লিখুন" />
             </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">এই ধাপে বয়সটি শুধু যাচাইয়ের সময় ব্যবহৃত হবে, profile-এ সংরক্ষণ করা হবে না। বর্তমানে ১৮+ নিয়ম প্রযোজ্য।</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">বয়সটি private profile-এ সংরক্ষিত হবে। Super Admin অনুমতি আলাদাভাবে server-এ যাচাই হয়; বর্তমানে ১৮+ নিয়ম প্রযোজ্য।</p>
             <div className="grid gap-2 sm:grid-cols-2">
               <Button type="button" variant="outline" onClick={() => setStage("face")}><ArrowLeft aria-hidden="true" />পেছনে</Button>
               <Button type="button" onClick={confirmAge}><Check aria-hidden="true" />AGE LOGIN</Button>

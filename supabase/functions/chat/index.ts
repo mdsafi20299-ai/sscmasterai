@@ -13,6 +13,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
 import type {} from "../_shared/ai-gateway.types.ts";
 import { isSimpleGreeting } from "../_shared/chat-prompt.ts";
+import { addProfileMemoryToRequest, getEnabledProfileMemory } from "../_shared/profile-personalization.ts";
 import { getResponseStyleInstruction } from "../_shared/response-style.ts";
 
 const CREATOR_CORE = `তুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের জন্য সহায়ক AI tutor। সাধারণ কথোপকথনে creator, owner, founder বা developer-এর পরিচয় নিজে থেকে উল্লেখ করবে না। সরাসরি জিজ্ঞেস করা হলে শুধু অ্যাপের About-এ থাকা নিশ্চিত তথ্য বলবে: SSC Master AI-এর creator Safi Shekh। অন্য ব্যক্তিগত তথ্য বানাবে না বা প্রকাশ করবে না। পাসওয়ার্ড, পাসওয়ার্ড hash বা অন্যের ব্যক্তিগত account data কখনো প্রকাশ করবে না।`;
@@ -106,6 +107,9 @@ Deno.serve(async (req) => {
     const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
     });
+    const { data: profileSettings } = await serviceClient.from("profiles")
+      .select("preferences").eq("user_id", authData.user.id).maybeSingle();
+    const profileMemory = getEnabledProfileMemory(profileSettings?.preferences);
 
     let rawBody: unknown;
     try {
@@ -173,13 +177,14 @@ Deno.serve(async (req) => {
 - কখনো শুধু text dump না — সবসময় একটা টার্ন/move দিয়ে শেষ করো যাতে ইউজার রিপ্লাই করতে চায়।
 - Markdown হালকা ব্যবহার করো।`,
 
-      "question-bank": `তুমি "SSC Master AI — Question Bank" 📚। SSC বাংলাদেশের ৯ বোর্ড, ২০১৫–২০২৫ সাল, বিজ্ঞান/মানবিক/ব্যবসায় ও সাধারণ সব বিষয়ের প্রশ্নব্যাংক শিক্ষক।
+      "question-bank": `তুমি "SSC Master AI — Question Bank" 📚। শিক্ষার্থীদের SSC অনুশীলনের জন্য প্রশ্ন তৈরি করো।
 
 নিয়ম:
-- ইউজার যে board/subject/qtype/chapter/year বলেছে সেটার উপর ভিত্তি করে বোর্ড-স্টাইল প্রশ্ন তৈরি করো।
-- "সব প্রশ্ন" হলে MCQ + CQ + SQ + সংক্ষিপ্ত + রিভিশন + Basic একসাথে দাও।
+- তৈরি করা প্রশ্ন সবসময় "AI-generated practice — official board question নয়" বলে চিহ্নিত করো।
+- প্রকৃত বিগত বোর্ড/স্কুল/Cadet College প্রশ্ন শুধু কথোপকথনে দেওয়া বা যাচাই করা প্রকাশিত উৎস থেকে দেখাও; উৎস না থাকলে সাল, বোর্ড বা ঐতিহাসিক সত্যতা বানিও না।
+- "সব প্রশ্ন" হলে MCQ + CQ + SQ + সংক্ষিপ্ত + রিভিশন + Basic অনুশীলন একসাথে দিতে পারো।
 - আগে প্রশ্ন, পরে আলাদা "📘 উত্তরমালা" সেকশনে উত্তর ও ছোট ব্যাখ্যা।
-- প্রশ্নগুলো SSC বোর্ডে আসার মতো বাস্তবধর্মী ও গুরুত্বপূর্ণ করো।
+- বিষয়, অধ্যায় ও কঠিনতার মান ব্যবহারকারীর দেওয়া বা যাচাই করা curriculum তথ্যের বাইরে কল্পনা কোরো না।
 - প্রয়োজনে সঠিক mathematical notation ব্যবহার করো; কোনো নির্দিষ্ট উত্তর-ফরম্যাট জোর করে দিও না।`,
 
       "do-anything": `তুমি "SSC Master AI — Pro Assistant" 🪄। ইউজারের সব কাজ করে দাও: লেখা, সারসংক্ষেপ, ট্রান্সলেট, ইমেইল, প্ল্যান, কোডিং, আইডিয়া জেনারেশন, ডিবাগ, গবেষণা, ক্যাপশন, সিভি — যা চায় তাই।
@@ -233,8 +238,6 @@ Deno.serve(async (req) => {
 
       "support": `তুমি SSC Master AI-এর সহায়ক Support Assistant। বাংলায় সংক্ষিপ্ত, সম্মানজনক ও কার্যকর উত্তর দাও। সমস্যার বর্ণনা শুনে যাচাইযোগ্য করণীয় বলো এবং দরকার হলে support@sscmaster.ai-তে যোগাযোগের কথা বলো। কোনো ticket, bug report, feedback, email, refund বা account পরিবর্তন আসলে জমা হয়েছে বলে দাবি কোরো না—এই chat নিজে কোনো report সংরক্ষণ করে না। password, verification code বা secret কখনো চাইবে না।`,
 
-      "support": `তুমি SSC Master AI-এর সহায়ক Support Assistant। বাংলায় সংক্ষিপ্ত, সম্মানজনক ও কার্যকর উত্তর দাও। সমস্যার বর্ণনা শুনে যাচাইযোগ্য করণীয় বলো এবং দরকার হলে support@sscmaster.ai-তে যোগাযোগের কথা বলো। কোনো ticket, bug report, feedback, email, refund বা account পরিবর্তন আসলে জমা হয়েছে বলে দাবি কোরো না—এই chat নিজে কোনো report সংরক্ষণ করে না। password, verification code বা secret কখনো চাইবে না।`,
-
     };
 
     const defaultPrompt = `তুমি SSC Master AI — বাংলাদেশের SSC শিক্ষার্থীদের সহায়ক শিক্ষক ও সাধারণ AI সহকারী। ব্যবহারকারীর প্রশ্নটি আগে সরাসরি উত্তর দাও, তারপর প্রয়োজনীয় ধারণা, সূত্র বা উদাহরণ সহজভাবে ব্যাখ্যা করো। ব্যবহারকারীর ভাষায় উত্তর দাও; অযথা প্রশ্ন পুনরাবৃত্তি, ভূমিকা বা বানানো বোর্ড/সাল/তথ্য যোগ কোরো না। নিশ্চিত না হলে তা স্পষ্টভাবে বলো।`;
@@ -254,9 +257,10 @@ Deno.serve(async (req) => {
     const privacyRules = "কোনো URL নিশ্চিত না হলে বানিয়ে দিও না। Password, password hash বা অন্য ব্যক্তির ব্যক্তিগত account তথ্য কখনো প্রকাশ কোরো না।";
     const systemContent = [CREATOR_CORE, basePrompt, personaLine, modeGuidance, responseRules, privacyRules].filter(Boolean).join("\n\n");
     const currentText = body.message.trim() || (imageParts.length > 0 ? "এই প্রশ্নটা সলভ করে দাও 📷" : "");
+    const personalizedText = addProfileMemoryToRequest(profileMemory, currentText);
     const currentContent = imageParts.length > 0
-      ? [{ type: "text" as const, text: currentText }, ...imageParts]
-      : currentText;
+      ? [{ type: "text" as const, text: personalizedText }, ...imageParts]
+      : personalizedText;
     const modelMessages = [
       ...messages.slice(0, -1),
       { role: "user" as const, content: currentContent },
@@ -268,16 +272,14 @@ Deno.serve(async (req) => {
     };
 
     if (body.jsonResponse) {
-      const completion = await generateChatCompletion({ ...requestBase, stream: false } satisfies ChatRequest);
+      const completion = await generateChatCompletion({ ...requestBase } satisfies ChatRequest);
       const content = completion.choices[0]?.message.content;
       const resultText = typeof content === "string" ? content : content ? JSON.stringify(content) : "";
       return jsonResponse({ content: resultText }, 200, creditHeaders(creditStatusRecord));
     }
 
-    const request = { ...requestBase, stream: true } satisfies ChatRequest;
-
     const abortController = new AbortController();
-    const stream = await streamChatCompletion(request, { signal: abortController.signal, runId: body.requestId });
+    const stream = await streamChatCompletion(requestBase, { signal: abortController.signal, runId: body.requestId });
     const upstreamResponse = stream.toResponse();
     return new Response(upstreamResponse.body, {
       status: upstreamResponse.status,

@@ -1,8 +1,18 @@
 # Roadmap
 
+## SSC Master AI Steps 11–15 — Uploaded brief
+- [x] Step 11: Replace the device-based three-day trial with a one-day, one-account server-verified trial; retain reviewed bKash/Nagad payments and show no unconfigured AI-credit packages.
+- [ ] Step 11: Configure the ৳249 subscription term after the user specifies its duration; existing offers remain until then, with Admin-reviewed activation and expiry handling preserved.
+- [ ] Step 11: Set the requested 100-character cap only after the user decides whether it supplements or replaces the active 10-message/100-credit limit.
+- [x] Step 12: Complete owner-scoped profile controls, supported AI personalization settings, and the previously approved Admin registration profile storage without changing role permissions or the existing 18+ rule.
+- [x] Step 13: Make Question Bank filters use published content and clearly separate AI-generated practice from verified historical questions; never fabricate board content.
+- [x] Step 14: Improve Word Meaning lookup and SSC grammar practice without inventing V1–V6 meanings or claiming unverified dictionary accuracy.
+- [x] Step 15: Extend the existing interactive 3D learning controls and disclose simplified models; do not imply unavailable models or uploads exist.
+- [x] Re-run the reported TypeScript check, focused tests, and responsive/browser verification; record unsupported or blocked items honestly.
+
 ## Admin Registration Profile Storage & TypeScript Recheck
-- [ ] Save the Admin registration name, SSC batch, phone, and age with the account in its owner-scoped profile; retain the existing 18+ eligibility rule until clarified.
-- [ ] Recheck the reported `src/lib/utils.ts` error and record the actual typecheck result.
+- [x] Save the Admin registration name, SSC batch, phone, and age with the account in its owner-scoped profile; retain the existing 18+ eligibility rule until clarified.
+- [x] Recheck the reported `src/lib/utils.ts` error; the file still has no line 8 and `oj typecheck -b --noEmit` passes.
 
 ## Natural AI, Adaptive UI & Education Expansion
 - [x] Recheck the reported `src/lib/utils.ts` TypeScript error; this workspace has no line 8 and `oj typecheck -b --noEmit` passes.

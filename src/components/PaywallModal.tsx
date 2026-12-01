@@ -1,12 +1,11 @@
 import { useNavigate } from "react-router-dom";
-import { Crown, Check, X, Sparkles } from "lucide-react";
+import { Crown, Check, X } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTrial } from "@/contexts/TrialContext";
-
-import { priceBn, toBn, YEARLY_SAVING } from "@/lib/pricing";
+import { Button } from "@/components/ui/button";
 
 const PaywallModal = () => {
-  const { showPaywall, closePaywall, daysLeft } = useTrial();
+  const { showPaywall, closePaywall, daysLeft, freeTrialUsed } = useTrial();
   const navigate = useNavigate();
 
   const goPremium = () => {
@@ -44,23 +43,21 @@ const PaywallModal = () => {
               <div className="w-16 h-16 mx-auto rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center mb-3">
                 <Crown className="w-8 h-8" />
               </div>
-              <h2 className="text-xl font-bold">আপনার ফ্রি ট্রায়াল শেষ! 🎯</h2>
+              <h2 className="text-xl font-bold">{freeTrialUsed ? "আপনার Free Trial শেষ!" : "একদিনের Free Trial শুরু করো"}</h2>
               <p className="text-sm opacity-90 mt-1">
-                {daysLeft === 0
-                  ? "৩ দিনের ফ্রি ট্রায়াল শেষ হয়েছে"
-                  : `${daysLeft} দিন বাকি আছে`}
+                {freeTrialUsed ? (daysLeft === 0 ? "একদিনের Free Trial শেষ হয়েছে" : `${daysLeft} দিন বাকি আছে`) : "এক account-এ একবার চালু করা যাবে।"}
               </p>
             </div>
 
             <div className="p-5 space-y-3">
               <p className="text-center text-sm text-muted-foreground">
-                সব ফিচার ব্যবহার করতে Premium কিনুন
+                {freeTrialUsed ? "Premium সুবিধা ও পেমেন্টের তথ্য দেখুন" : "Free Trial চালু করতে Premium পৃষ্ঠা খোলো"}
               </p>
 
               <div className="space-y-2 bg-muted/40 rounded-2xl p-4">
                 {[
                   "Unlimited AI প্রশ্নোত্তর",
-                  "সব বিষয়ের প্রশ্নব্যাংক",
+                  "Admin-প্রকাশিত প্রশ্ন ও অনুশীলন",
                   "Mock Test ও Daily Quiz",
                   "PDF রিপোর্ট ডাউনলোড",
                   "Voice + Image স্ক্যান",
@@ -74,23 +71,7 @@ const PaywallModal = () => {
                 ))}
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  onClick={goPremium}
-                  className="py-3 rounded-2xl border-2 border-primary bg-primary/5 text-foreground font-bold active:scale-[0.98] transition-transform flex flex-col items-center"
-                >
-                  <span className="text-xs text-muted-foreground">মাসিক</span>
-                  <span className="text-lg">{priceBn("monthly")}<span className="text-[10px] font-normal">/মাস</span></span>
-                </button>
-                <button
-                  onClick={goPremium}
-                  className="py-3 rounded-2xl gradient-primary text-primary-foreground font-bold shadow-elevated active:scale-[0.98] transition-transform flex flex-col items-center relative"
-                >
-                  <span className="absolute -top-2 right-2 bg-emerald-500 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full">SAVE {toBn(YEARLY_SAVING)}</span>
-                  <span className="text-xs opacity-90">বার্ষিক</span>
-                  <span className="text-lg flex items-center gap-1"><Sparkles className="w-3 h-3" />{priceBn("yearly")}<span className="text-[10px] font-normal">/বছর</span></span>
-                </button>
-              </div>
+              <Button type="button" onClick={goPremium} className="w-full">{freeTrialUsed ? "Premium পৃষ্ঠা দেখো" : "Free Trial চালু করো"}</Button>
 
               <button
                 onClick={closePaywall}

@@ -2,15 +2,17 @@ import { createContext, useContext, useEffect, useState, ReactNode, useCallback 
 import { useAuth } from "./AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { isLifetimeFree } from "@/lib/perks";
+import { getFreePremiumTrialDaysRemaining } from "@/lib/freePremiumTrial";
 
-
-const TRIAL_DAYS = 3;
-const TRIAL_KEY = "ssc_trial_start";
+type FreeTrialRecord = { started_at: string; expires_at: string };
+export type FreeTrialStartStatus = "started" | "already_used" | "premium_active" | "failed";
 
 type TrialContextType = {
-  trialStart: number;
   daysLeft: number;
   trialActive: boolean;
+  freeTrialUsed: boolean;
+  trialLoading: boolean;
+  startFreeTrial: () => Promise<FreeTrialStartStatus>;
   isPremium: boolean;
   premiumExpiresAt: string | null;
   hasAccess: boolean;
@@ -29,13 +31,8 @@ export const TrialProvider = ({ children }: { children: ReactNode }) => {
   const [isPremium, setIsPremium] = useState(false);
   const [premiumExpiresAt, setPremiumExpiresAt] = useState<string | null>(null);
   const [showPaywall, setShowPaywall] = useState(false);
-  const [trialStart] = useState<number>(() => {
-    const existing = localStorage.getItem(TRIAL_KEY);
-    if (existing) return parseInt(existing, 10);
-    const now = Date.now();
-    localStorage.setItem(TRIAL_KEY, now.toString());
-    return now;
-  });
+  const [freeTrial, setFreeTrial] = useState<FreeTrialRecord | null>(null);
+  const [trialLoading, setTrialLoading] = useState(false);
 
   const lifetimeFree = isLifetimeFree(user?.email);
 
@@ -43,28 +40,38 @@ export const TrialProvider = ({ children }: { children: ReactNode }) => {
     if (!user) {
       setIsPremium(false);
       setPremiumExpiresAt(null);
+      setFreeTrial(null);
+      setTrialLoading(false);
       return;
     }
     if (isLifetimeFree(user.email)) {
       setIsPremium(true);
       setPremiumExpiresAt(null);
+      setTrialLoading(false);
       return;
     }
+    setTrialLoading(true);
     const now = new Date().toISOString();
-    const [subscriptionResult, coinTrialResult] = await Promise.all([
+    const [subscriptionResult, coinTrialResult, freeTrialResult] = await Promise.all([
       supabase.from("subscriptions").select("expires_at")
         .eq("user_id", user.id).eq("status", "active")
         .gte("expires_at", now).order("expires_at", { ascending: false }).limit(1).maybeSingle(),
       supabase.from("premium_coin_trials").select("expires_at")
         .eq("user_id", user.id).gt("expires_at", now)
         .order("expires_at", { ascending: false }).limit(1).maybeSingle(),
+      supabase.from("free_premium_trials").select("started_at,expires_at")
+        .eq("user_id", user.id).maybeSingle(),
     ]);
-    const expiries = [subscriptionResult.data?.expires_at, coinTrialResult.data?.expires_at]
+    const freeTrialRecord = freeTrialResult.data;
+    setFreeTrial(freeTrialRecord);
+    const expiries = [subscriptionResult.data?.expires_at, coinTrialResult.data?.expires_at, freeTrialRecord?.expires_at]
       .filter((value): value is string => typeof value === "string")
+      .filter((value) => new Date(value).getTime() > Date.now())
       .sort((a, b) => new Date(b).getTime() - new Date(a).getTime());
     const active = expiries[0] ?? null;
     setIsPremium(active !== null);
     setPremiumExpiresAt(active);
+    setTrialLoading(false);
   }, [user]);
 
 
@@ -85,10 +92,24 @@ export const TrialProvider = ({ children }: { children: ReactNode }) => {
   }, [premiumExpiresAt, refreshPremium]);
 
 
-  const elapsedDays = Math.floor((Date.now() - trialStart) / (1000 * 60 * 60 * 24));
-  const daysLeft = Math.max(0, TRIAL_DAYS - elapsedDays);
+  const daysLeft = getFreePremiumTrialDaysRemaining(freeTrial?.expires_at ?? null);
   const trialActive = daysLeft > 0;
+  const freeTrialUsed = freeTrial !== null;
   const hasAccess = lifetimeFree || isPremium || trialActive;
+
+  const startFreeTrial = useCallback(async (): Promise<FreeTrialStartStatus> => {
+    if (!user) return "failed";
+    setTrialLoading(true);
+    const { data, error } = await supabase.rpc("start_free_premium_trial");
+    if (error || typeof data !== "object" || data === null || Array.isArray(data) || !("status" in data)) {
+      setTrialLoading(false);
+      return "failed";
+    }
+    const status = data.status;
+    await refreshPremium();
+    if (status === "started" || status === "already_used" || status === "premium_active") return status;
+    return "failed";
+  }, [refreshPremium, user]);
 
   const requireAccess = useCallback(() => {
     if (isPremium || trialActive) return true;
@@ -100,7 +121,7 @@ export const TrialProvider = ({ children }: { children: ReactNode }) => {
 
   return (
     <TrialContext.Provider
-      value={{ trialStart, daysLeft, trialActive, isPremium, premiumExpiresAt, hasAccess, showPaywall, requireAccess, closePaywall, refreshPremium }}
+      value={{ daysLeft, trialActive, freeTrialUsed, trialLoading, startFreeTrial, isPremium, premiumExpiresAt, hasAccess, showPaywall, requireAccess, closePaywall, refreshPremium }}
     >
       {children}
     </TrialContext.Provider>

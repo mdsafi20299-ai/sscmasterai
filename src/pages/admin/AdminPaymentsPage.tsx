@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Check, Clock3, CreditCard, RefreshCw, X } from "lucide-react";
+import { ArrowLeft, Check, Clock3, CreditCard, Image as ImageIcon, RefreshCw, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -33,6 +34,8 @@ const AdminPaymentsPage = () => {
   const [payments, setPayments] = useState<PendingPayment[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [screenshotLoadingId, setScreenshotLoadingId] = useState<string | null>(null);
+  const [screenshotView, setScreenshotView] = useState<{ id: string; url: string } | null>(null);
 
   const loadPayments = useCallback(async () => {
     setLoading(true);
@@ -66,6 +69,26 @@ const AdminPaymentsPage = () => {
       await loadPayments();
     }
     setBusyId(null);
+  };
+
+  const viewScreenshot = async (payment: PendingPayment) => {
+    if (!payment.screenshot_url) return;
+    setScreenshotLoadingId(payment.id);
+    try {
+      const { data, error } = await supabase.functions.invoke<{ signedUrl?: unknown }>("admin-payment-screenshot", {
+        body: { path: payment.screenshot_url },
+      });
+      const signedUrl = data?.signedUrl;
+      if (error || typeof signedUrl !== "string") {
+        toast({ title: "স্ক্রিনশট খোলা যায়নি", description: "পেমেন্ট মালিককে খোলার অনুমতি দেওয়া হয়নি বা ফাইলটি পাওয়া যায়নি।", variant: "destructive" });
+      } else {
+        setScreenshotView({ id: payment.id, url: signedUrl });
+      }
+    } catch {
+      toast({ title: "স্ক্রিনশট খোলা যায়নি", variant: "destructive" });
+    } finally {
+      setScreenshotLoadingId(null);
+    }
   };
 
   return (
@@ -107,7 +130,11 @@ const AdminPaymentsPage = () => {
             <div className="mt-3 rounded-md bg-muted/60 p-2.5">
               <p className="text-[9px] font-bold text-muted-foreground">TRANSACTION ID</p>
               <p className="mt-0.5 break-all font-mono text-xs font-semibold text-foreground">{payment.transaction_id || "—"}</p>
-              <p className="mt-1 text-[10px] text-muted-foreground">{payment.screenshot_url ? "পেমেন্ট স্ক্রিনশট সংযুক্ত" : "স্ক্রিনশট দেওয়া হয়নি"}</p>
+              {payment.screenshot_url ? (
+                <Button type="button" variant="outline" size="sm" disabled={screenshotLoadingId === payment.id} onClick={() => void viewScreenshot(payment)} className="mt-2 h-8">
+                  <ImageIcon className="h-4 w-4" />{screenshotLoadingId === payment.id ? "খোলা হচ্ছে…" : "স্ক্রিনশট দেখো"}
+                </Button>
+              ) : <p className="mt-1 text-[10px] text-muted-foreground">স্ক্রিনশট দেওয়া হয়নি</p>}
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
               <Button type="button" disabled={busyId === payment.id} onClick={() => void review(payment, "approve")} className="h-9 rounded-md text-xs">
@@ -120,6 +147,12 @@ const AdminPaymentsPage = () => {
           </article>
         ))}
       </div>
+      <Dialog open={screenshotView !== null} onOpenChange={(open) => { if (!open) setScreenshotView(null); }}>
+        <DialogContent className="max-w-3xl">
+          <DialogHeader><DialogTitle>পেমেন্ট স্ক্রিনশট</DialogTitle></DialogHeader>
+          {screenshotView && <img src={screenshotView.url} alt="Admin-reviewed payment screenshot" className="max-h-[70vh] w-full rounded-md border border-border object-contain" />}
+        </DialogContent>
+      </Dialog>
     </AdminLayout>
   );
 };

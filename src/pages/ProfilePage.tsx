@@ -15,10 +15,11 @@ import HomeMenuDrawer from "@/components/HomeMenuDrawer";
 import ProfileDialogs, { type ProfileDialogKind } from "@/components/ProfileDialogs";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { useLang, LANGUAGES, type Lang } from "@/contexts/LanguageContext";
-import { parseProfilePreferences, type ProfileJson, type ProfilePreferences } from "@/lib/profilePreferences";
+import { DEFAULT_PROFILE_PREFERENCES, parseProfilePreferences, type ProfileJson, type ProfilePreferences } from "@/lib/profilePreferences";
 import { useTrial } from "@/contexts/TrialContext";
 import { fetchNotifications, unreadCount } from "@/lib/notifications";
 import FancyToggle from "@/components/FancyToggle";
@@ -91,6 +92,7 @@ const ProfilePage = () => {
   const [profileName, setProfileName] = useState("");
   const [profileBatch, setProfileBatch] = useState("");
   const [profilePhone, setProfilePhone] = useState("");
+  const [profileAge, setProfileAge] = useState<number | null>(null);
   const [profileAvatar, setProfileAvatar] = useState<string | null>(null);
   const [profileUserId, setProfileUserId] = useState<string | null>(null);
   const [coinBalance, setCoinBalance] = useState(0);
@@ -98,6 +100,9 @@ const ProfilePage = () => {
   const [publicNickname, setPublicNickname] = useState("");
   const [division, setDivision] = useState("");
   const [district, setDistrict] = useState("");
+  const [assistantName, setAssistantName] = useState(DEFAULT_PROFILE_PREFERENCES.assistantName);
+  const [aiMemoryEnabled, setAiMemoryEnabled] = useState(false);
+  const [aiMemory, setAiMemory] = useState("");
   const [savingRanking, setSavingRanking] = useState(false);
   const [dialog, setDialog] = useState<ProfileDialogKind>(null);
   const [editOpen, setEditOpen] = useState(false);
@@ -117,11 +122,15 @@ const ProfilePage = () => {
       setProfileName("");
       setProfileBatch("");
       setProfilePhone("");
+      setProfileAge(null);
       setProfileAvatar(null);
       setRankingPublic(false);
       setPublicNickname("");
       setDivision("");
       setDistrict("");
+      setAssistantName(DEFAULT_PROFILE_PREFERENCES.assistantName);
+      setAiMemoryEnabled(false);
+      setAiMemory("");
       setCoinBalance(0);
       setThemeStudio(null);
       return;
@@ -136,7 +145,7 @@ const ProfilePage = () => {
 
     supabase
       .from("profiles")
-      .select("full_name, ssc_batch, phone, avatar_url, preferences, ranking_public, public_nickname, division, district")
+      .select("full_name, ssc_batch, phone, age, avatar_url, preferences, ranking_public, public_nickname, division, district")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data, error }) => {
@@ -144,6 +153,7 @@ const ProfilePage = () => {
         setProfileName(data.full_name ?? "");
         setProfileBatch(data.ssc_batch ?? "");
         setProfilePhone(data.phone ?? "");
+        setProfileAge(data.age ?? null);
         setProfileAvatar(data.avatar_url);
         setRankingPublic(data.ranking_public);
         setPublicNickname(data.public_nickname ?? "");
@@ -161,6 +171,9 @@ const ProfilePage = () => {
         setAppLock(saved.appLock);
         setOfflineMode(saved.offlineMode);
         setThemeStudio(saved.themeStudio);
+        setAssistantName(saved.assistantName);
+        setAiMemoryEnabled(saved.aiMemoryEnabled);
+        setAiMemory(saved.aiMemory);
         setProfileUserId(user.id);
       });
 
@@ -197,6 +210,9 @@ const ProfilePage = () => {
       appLock,
       offlineMode,
       themeStudio,
+      assistantName,
+      aiMemoryEnabled,
+      aiMemory,
     };
     const timer = window.setTimeout(() => {
       void supabase.from("profiles").update({ preferences }).eq("user_id", user.id).then(({ error }) => {
@@ -204,7 +220,7 @@ const ProfilePage = () => {
       });
     }, 450);
     return () => window.clearTimeout(timer);
-  }, [user, profileUserId, lang, darkMode, aiMode, answerStyle, fontSize, notif, sound, studyGoal, appLock, offlineMode, themeStudio, toast]);
+  }, [user, profileUserId, lang, darkMode, aiMode, answerStyle, fontSize, notif, sound, studyGoal, appLock, offlineMode, themeStudio, assistantName, aiMemoryEnabled, aiMemory, toast]);
 
   useEffect(() => { localStorage.setItem("ssc-ai-mode", aiMode); }, [aiMode]);
   useEffect(() => { localStorage.setItem("ssc-answer-style", answerStyle); }, [answerStyle]);
@@ -438,6 +454,9 @@ const ProfilePage = () => {
                 <p className="mt-1 text-[10px] sm:text-xs text-muted-foreground truncate">
                   SSC Batch {profileBatch || "—"} · {profilePhone || "ফোন যোগ করা হয়নি"}
                 </p>
+                {profileAge !== null && <p className="mt-1 text-[10px] text-muted-foreground">বয়স · {profileAge}</p>}
+                <p className="mt-1 max-w-full truncate text-[10px] text-muted-foreground" title={email}>Email · {email}</p>
+                <p className="mt-0.5 text-[10px] text-muted-foreground">{user?.email_confirmed_at ? "Email verified" : isGuest ? "Guest account" : "Email confirmation pending"}</p>
                 <span className="mt-2 inline-flex items-center gap-2 neo-pill rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-bold text-primary">
                   <Users className="w-4 h-4" /> Student
                 </span>
@@ -681,6 +700,22 @@ const ProfilePage = () => {
             </div>
           </div>
 
+
+          {/* AI Mode */}
+          <div className="space-y-3 border-t border-border/40 px-5 py-3">
+            <div className="space-y-1.5">
+              <label htmlFor="assistant-display-name" className="text-sm font-medium text-foreground">AI-এর প্রদর্শিত নাম</label>
+              <Input id="assistant-display-name" value={assistantName} onChange={(event) => setAssistantName(event.target.value)} maxLength={40} placeholder="SSC Master AI" />
+              <p className="text-[10px] leading-relaxed text-muted-foreground">এটি শুধু অ্যাপে দেখা নাম; AI মডেল বা প্রদানকারী বদলায় না।</p>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <div><p className="text-sm font-medium text-foreground">AI ব্যক্তিগত নোট</p><p className="text-[10px] text-muted-foreground">চালু করলে নোটটি AI-র সঙ্গে পাঠানো হবে</p></div>
+              <FancyToggle value={aiMemoryEnabled} onChange={setAiMemoryEnabled} />
+            </div>
+            <Textarea value={aiMemory} onChange={(event) => setAiMemory(event.target.value)} maxLength={500} rows={3} placeholder="উত্তরের ধরন বা পড়াশোনার পছন্দ লিখো" aria-label="AI-এর জন্য ব্যক্তিগত নোট" />
+            <p className="text-[10px] leading-relaxed text-muted-foreground">নোটটি তোমার private profile-এ থাকে। বন্ধ করলে আগের chat history মুছে যায় না; নোট মুছতে নিচের বোতাম চাপো।</p>
+            <Button type="button" variant="outline" size="sm" onClick={() => setAiMemory("")} disabled={!aiMemory}>ব্যক্তিগত নোট মুছো</Button>
+          </div>
 
           {/* AI Mode */}
           <div className="px-5 py-3 border-t border-border/40">

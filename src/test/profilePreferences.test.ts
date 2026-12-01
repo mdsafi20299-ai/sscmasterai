@@ -18,6 +18,18 @@ describe("profile preferences", () => {
       .toEqual({ favorites: ["ocean"], settings: { preset: "ocean" } });
   });
 
+
+  it("keeps AI memory disabled until the account owner enables it", () => {
+    const preferences = parseProfilePreferences({ aiMemory: "Answer in Bengali" });
+    expect(preferences.aiMemoryEnabled).toBe(false);
+    expect(preferences.aiMemory).toBe("Answer in Bengali");
+  });
+
+  it("limits custom assistant display names and profile memory to 40 and 500 characters", () => {
+    const preferences = parseProfilePreferences({ assistantName: ` ${"A".repeat(50)} `, aiMemory: "M".repeat(510) });
+    expect(preferences.assistantName).toBe("A".repeat(40));
+    expect(preferences.aiMemory).toBe("M".repeat(500));
+  });
   it("keeps the existing 15-to-240-minute study goal range", () => {
     expect(parseProfilePreferences({ studyGoal: 15 }).studyGoal).toBe(15);
     expect(parseProfilePreferences({ studyGoal: 240 }).studyGoal).toBe(240);

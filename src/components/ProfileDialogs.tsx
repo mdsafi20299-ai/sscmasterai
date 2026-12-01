@@ -388,7 +388,7 @@ export const ContactView = ({ purpose = "support" }: { purpose?: string }) => (
 
 export const FaqView = ({ topic = "help" }: { topic?: string } = {}) => {
   const faqs = [
-    { q: "Free Trial কতদিনের?", a: "৩ দিন ফ্রি ট্রায়াল। তারপর প্রিমিয়াম দরকার।" },
+    { q: "Free Trial কতদিনের?", a: "একদিনের Free Trial। তারপর Premium সুবিধা পেতে সাবস্ক্রিপশন দরকার।" },
     { q: "AI প্রশ্ন সলভ কীভাবে?", a: "Ask AI পেজে গিয়ে প্রশ্ন লেখো বা ছবি দাও।" },
     { q: "PDF কীভাবে ডাউনলোড করি?", a: "পরীক্ষা দিয়ে রেজাল্ট পেজে PDF বাটন আছে।" },
     { q: "প্রিমিয়াম দাম?", a: "মাসিক ৳১২২ অথবা বার্ষিক ৳১১৯৯।" },

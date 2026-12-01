@@ -25,6 +25,7 @@ import { takePendingChatUpload } from "@/lib/chatUploadTransfer";
 import { getChat, replaceChatSession, upsertChat } from "@/lib/chatHistory";
 import { loadCloudChat, saveChatToCloud } from "@/lib/chatCloudHistory";
 import { applyParallelAiEvent, type MultiModelResponse } from "@/lib/parallelAi";
+import { DEFAULT_PROFILE_PREFERENCES, parseProfilePreferences } from "@/lib/profilePreferences";
 
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
@@ -178,6 +179,7 @@ const ChatPage = () => {
   const [headerMenu, setHeaderMenu] = useState(false);
   const [creditStatus, setCreditStatus] = useState<ChatCreditStatus | null>(null);
   const [creditLoading, setCreditLoading] = useState(true);
+  const [assistantName, setAssistantName] = useState(DEFAULT_PROFILE_PREFERENCES.assistantName);
   const [aiModel, setAiModel] = useState(() => getActiveModel());
   const navigate = useNavigate();
   const { user, session } = useAuth();
@@ -205,6 +207,19 @@ const ChatPage = () => {
   }, [session?.access_token, user]);
 
   useEffect(() => { void refreshCreditStatus(); }, [refreshCreditStatus]);
+
+  useEffect(() => {
+    if (!user) {
+      setAssistantName(DEFAULT_PROFILE_PREFERENCES.assistantName);
+      return;
+    }
+    let active = true;
+    void supabase.from("profiles").select("preferences").eq("user_id", user.id).maybeSingle()
+      .then(({ data, error }) => {
+        if (active && !error) setAssistantName(parseProfilePreferences(data?.preferences).assistantName);
+      });
+    return () => { active = false; };
+  }, [user]);
 
   useEffect(() => {
     if (!sessionParam || !user?.id) return;
@@ -785,8 +800,8 @@ const ChatPage = () => {
             <MenuIcon className="w-5 h-5 text-primary-foreground" />
           </Button>
           <div className="min-w-0 text-center">
-            <h1 className="text-sm font-black text-primary-foreground leading-tight truncate">{aiModel.name}</h1>
-            <p className="text-[9px] text-primary-foreground/65 tracking-wide truncate">SSC MASTER AI • {aiModel.power}</p>
+            <h1 className="text-sm font-black text-primary-foreground leading-tight truncate">{assistantName}</h1>
+            <p className="text-[9px] text-primary-foreground/65 tracking-wide truncate">SSC MASTER AI • {aiModel.name} · {aiModel.power}</p>
           </div>
           <Button variant="ghost" size="icon" onClick={() => navigate("/profile")} aria-label="Open profile"
             className="w-10 h-10 rounded-full bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground overflow-hidden">
@@ -818,7 +833,7 @@ const ChatPage = () => {
             <div className="w-16 h-16 rounded-2xl gradient-primary flex items-center justify-center mb-4">
               <Brain className="w-8 h-8 text-primary-foreground" />
             </div>
-            <h2 className="text-base font-bold text-foreground mb-1">SSC Master AI</h2>
+            <h2 className="text-base font-bold text-foreground mb-1">{assistantName}</h2>
             <p className="text-xs text-muted-foreground max-w-[260px]">
               নিচের Ask bar-এ প্রশ্ন লেখো, 📷 ছবি দাও বা 🎤 ভয়েস চাপো
             </p>

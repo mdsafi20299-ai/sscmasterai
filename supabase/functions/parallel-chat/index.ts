@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
 import type {} from "../_shared/ai-gateway.types.ts";
+import { addProfileMemoryToRequest, getEnabledProfileMemory } from "../_shared/profile-personalization.ts";
 import { NATURAL_RESPONSE_STYLE } from "../_shared/response-style.ts";
 
 const MessageSchema = z.object({
@@ -56,19 +57,19 @@ const startModelStream = async (
   const options = { signal, runId };
   switch (modelId) {
     case "openai/gpt-6-astra":
-      return streamChatCompletion({ model: "openai/gpt-6-astra", messages, stream: true, reasoning_effort: "low" }, options);
+      return streamChatCompletion({ model: "openai/gpt-6-astra", messages, reasoning_effort: "low" }, options);
     case "openai/gpt-6-sol":
-      return streamChatCompletion({ model: "openai/gpt-6-sol", messages, stream: true, reasoning_effort: "none" }, options);
+      return streamChatCompletion({ model: "openai/gpt-6-sol", messages, reasoning_effort: "none" }, options);
     case "openai/gpt-6.2-astra":
-      return streamChatCompletion({ model: "openai/gpt-6.2-astra", messages, stream: true, reasoning_effort: "low" }, options);
+      return streamChatCompletion({ model: "openai/gpt-6.2-astra", messages, reasoning_effort: "low" }, options);
     case "openai/gpt-5.5":
-      return streamChatCompletion({ model: "openai/gpt-5.5", messages, stream: true }, options);
+      return streamChatCompletion({ model: "openai/gpt-5.5", messages }, options);
     case "google/gemini-3.1-pro-preview":
-      return streamChatCompletion({ model: "google/gemini-3.1-pro-preview", messages, stream: true }, options);
+      return streamChatCompletion({ model: "google/gemini-3.1-pro-preview", messages }, options);
     case "google/gemini-3.6-flash":
-      return streamChatCompletion({ model: "google/gemini-3.6-flash", messages, stream: true }, options);
+      return streamChatCompletion({ model: "google/gemini-3.6-flash", messages }, options);
     case "google/gemini-4-neon":
-      return streamChatCompletion({ model: "google/gemini-4-neon", messages, stream: true }, options);
+      return streamChatCompletion({ model: "google/gemini-4-neon", messages }, options);
     default:
       throw new Error("unsupported_model");
   }
@@ -114,6 +115,9 @@ Deno.serve(async (req) => {
     const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
     });
+    const { data: profileSettings } = await serviceClient.from("profiles")
+      .select("preferences").eq("user_id", authData.user.id).maybeSingle();
+    const profileMemory = getEnabledProfileMemory(profileSettings?.preferences);
     const recordExecution = async (slot: ModelSlot, status: "completed" | "failed", latencyMs: number, errorCode: string | null) => {
       const { error } = await serviceClient.from("ai_model_execution_logs").insert({
         user_id: authData.user.id,
@@ -147,9 +151,12 @@ Deno.serve(async (req) => {
 
     const systemMessage: Message = {
       role: "system",
-      content: `${NATURAL_RESPONSE_STYLE}\n\nতুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের সহায়ক শিক্ষক। ব্যবহারকারীর সর্বশেষ প্রশ্নের উত্তর তার ভাষায় পরিষ্কারভাবে দাও। সত্যতা নিয়ে অনিশ্চিত হলে তা বলো। Unsafe বা বানানো link তৈরি কোরো না।`,
+      content: `${NATURAL_RESPONSE_STYLE}\n\nতুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের সহায়ক শিক্ষক। ব্যবহারকারীর সর্বশেষ প্রশ্নের উত্তর তার ভাষায় পরিষ্কারভাবে দাও। সত্যতা নিয়ে অনিশ্চিত হলে তা বলো। Unsafe বা বানানো link তৈরি কোরো না। কোনো বিগত বোর্ড/স্কুল/Cadet College প্রশ্ন বা সালকে উৎস ছাড়া সত্য বলে দাবি কোরো না; বানানো প্রশ্নকে AI-generated practice বলো।`,
     };
-    const modelMessages: Message[] = [systemMessage, ...inputMessages];
+    const personalizedMessages = inputMessages.map((message, index) => index === inputMessages.length - 1
+      ? { ...message, content: addProfileMemoryToRequest(profileMemory, message.content) }
+      : message);
+    const modelMessages: Message[] = [systemMessage, ...personalizedMessages];
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {

@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { useTrial } from "@/contexts/TrialContext";
+import { FREE_PREMIUM_TRIAL_DAYS } from "@/lib/freePremiumTrial";
 import { PRICING, YEARLY_SAVING, toBn } from "@/lib/pricing";
 import { fetchCoinWallet, signedCoinTransactionAmount } from "@/lib/coins";
 import { COIN_PREMIUM_TRIALS, type CoinPremiumTrialPackage } from "@/lib/coinPremiumTrials";
@@ -29,10 +30,11 @@ type PlanType = keyof typeof PLANS;
 const SubscriptionPage = () => {
   const { user, isGuest } = useAuth();
   const { toast } = useToast();
-  const { refreshPremium, isPremium } = useTrial();
+  const { refreshPremium, isPremium, trialActive, freeTrialUsed, trialLoading, startFreeTrial, daysLeft: trialDaysLeft } = useTrial();
 
   const [subscription, setSubscription] = useState<any>(null);
   const [pendingSubscription, setPendingSubscription] = useState<any>(null);
+  const [paymentHistory, setPaymentHistory] = useState<Array<{ id: string; plan_type: string; amount: number; payment_method: string | null; transaction_id: string | null; status: string; created_at: string; expires_at: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [purchasing, setPurchasing] = useState(false);
   const [planType, setPlanType] = useState<PlanType>("yearly");
@@ -41,12 +43,13 @@ const SubscriptionPage = () => {
   const [screenshot, setScreenshot] = useState<File | null>(null);
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
   const [copiedNumber, setCopiedNumber] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"money" | "coins">("money");
+  const [activeTab, setActiveTab] = useState<"money" | "coins" | "ai-credits">("money");
   const [coinBalance, setCoinBalance] = useState<number | null>(null);
   const [coinHistory, setCoinHistory] = useState<{ id: string; amount: number; reason: string; created_at: string; transaction_type: string }[]>([]);
   const [loadingCoins, setLoadingCoins] = useState(false);
   const [coinLoadError, setCoinLoadError] = useState("");
   const [redeemingCoins, setRedeemingCoins] = useState<number | null>(null);
+  const [trialStarting, setTrialStarting] = useState(false);
 
   const plan = PLANS[planType];
 
@@ -113,7 +116,7 @@ const SubscriptionPage = () => {
 
   const fetchSubscription = async () => {
     if (!user) return;
-    const [activeResult, pendingResult] = await Promise.all([
+    const [activeResult, pendingResult, historyResult] = await Promise.all([
       supabase.from("subscriptions").select("*")
         .eq("user_id", user.id).eq("status", "active")
         .gte("expires_at", new Date().toISOString())
@@ -121,9 +124,12 @@ const SubscriptionPage = () => {
       supabase.from("subscriptions").select("id,plan_type,transaction_id,created_at")
         .eq("user_id", user.id).eq("status", "pending")
         .order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      supabase.from("subscriptions").select("id,plan_type,amount,payment_method,transaction_id,status,created_at,expires_at")
+        .eq("user_id", user.id).order("created_at", { ascending: false }).limit(20),
     ]);
     setSubscription(activeResult.data);
     setPendingSubscription(pendingResult.data);
+    setPaymentHistory((historyResult.data ?? []) as typeof paymentHistory);
     setLoading(false);
   };
 
@@ -137,6 +143,11 @@ const SubscriptionPage = () => {
   const onScreenshotChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (!f) return;
+    const allowedImageTypes = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif", "image/avif"];
+    if (!allowedImageTypes.includes(f.type)) {
+      toast({ title: "ছবির ধরন সমর্থিত নয়", description: "JPG, PNG, WebP বা HEIC ছবি দাও।", variant: "destructive" });
+      return;
+    }
     if (f.size > 5 * 1024 * 1024) {
       toast({ title: "ফাইল বড়", description: "৫MB এর কম ছবি দাও", variant: "destructive" });
       return;
@@ -192,6 +203,20 @@ const SubscriptionPage = () => {
     setPurchasing(false);
   };
 
+  const handleStartFreeTrial = async () => {
+    if (!user) {
+      toast({ title: "লগইন করো", description: "Free Trial একটি account-এর সঙ্গে যুক্ত থাকবে।", variant: "destructive" });
+      return;
+    }
+    setTrialStarting(true);
+    const result = await startFreeTrial();
+    if (result === "started") toast({ title: "১ দিনের Premium Trial চালু হয়েছে", description: "মেয়াদ শেষ হলে সুবিধা নিজে থেকেই বন্ধ হবে।" });
+    else if (result === "already_used") toast({ title: "Free Trial আগেই ব্যবহার হয়েছে", description: "একটি account-এ একবারই Trial চালু করা যায়।" });
+    else if (result === "premium_active") toast({ title: "Premium ইতিমধ্যে চালু আছে" });
+    else toast({ title: "Trial চালু হয়নি", description: "আবার চেষ্টা করো।", variant: "destructive" });
+    setTrialStarting(false);
+  };
+
   const isActive = subscription && new Date(subscription.expires_at) > new Date();
   const daysLeft = isActive ? Math.ceil((new Date(subscription.expires_at).getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : 0;
 
@@ -203,12 +228,28 @@ const SubscriptionPage = () => {
         <p className="text-sm text-primary-foreground/80 mt-1">সব ফিচার আনলক করো</p>
       </div>
 
-      <div className="mx-5 mt-4 grid grid-cols-2 gap-2" role="tablist" aria-label="Premium payment type">
+      <div className="mx-5 mt-4 grid grid-cols-3 gap-2" role="tablist" aria-label="Premium payment type">
         <Button type="button" role="tab" aria-selected={activeTab === "money"} variant={activeTab === "money" ? "default" : "outline"} onClick={() => setActiveTab("money")} className="rounded-lg">Money</Button>
         <Button type="button" role="tab" aria-selected={activeTab === "coins"} variant={activeTab === "coins" ? "default" : "outline"} onClick={() => setActiveTab("coins")} className="rounded-lg">Coins</Button>
+        <Button type="button" role="tab" aria-selected={activeTab === "ai-credits"} variant={activeTab === "ai-credits" ? "default" : "outline"} onClick={() => setActiveTab("ai-credits")} className="rounded-lg">AI Credits</Button>
       </div>
 
       {activeTab === "money" && <div className="px-5 pt-4 space-y-4 pb-4">
+        <section className="space-y-3 border-b border-border pb-4" aria-label="One-day Premium free trial">
+          {trialActive && <p role="status" className="text-sm font-semibold text-primary">১ দিনের Free Trial চালু · {trialDaysLeft} দিন বাকি</p>}
+          {!isPremium && user && !freeTrialUsed && (
+            <div className="space-y-2">
+              <p className="text-sm font-bold text-foreground">একবারের {toBn(FREE_PREMIUM_TRIAL_DAYS)} দিনের Premium Trial</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">Trial account-এ একবার চালু হবে এবং মেয়াদ শেষ হলে Premium সুবিধা বন্ধ হবে।</p>
+              <Button type="button" onClick={() => void handleStartFreeTrial()} disabled={trialStarting || trialLoading} className="w-full">
+                {trialStarting || trialLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Crown className="h-4 w-4" />}
+                {trialStarting ? "চালু হচ্ছে…" : "Free Trial চালু করো"}
+              </Button>
+            </div>
+          )}
+          {!isPremium && freeTrialUsed && !trialActive && <p className="text-xs text-muted-foreground">এই account-এর Free Trial শেষ হয়েছে।</p>}
+          {isGuest && <p className="text-xs text-muted-foreground">একদিনের Trial চালু করতে student account দিয়ে লগইন করো।</p>}
+        </section>
         {isActive && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
             className="bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-5">
@@ -268,7 +309,7 @@ const SubscriptionPage = () => {
               <h3 className="text-sm font-bold text-foreground mb-2">✨ Premium Features</h3>
               {[
                 "🤖 আনলিমিটেড AI চ্যাট",
-                "📚 সকল বোর্ডের সব প্রশ্ন (২০১৫–২০২৬)",
+                "📚 Admin-প্রকাশিত Question Bank resources",
                 "📝 আনলিমিটেড Mock Test ও Exam",
                 "🧠 Weak Chapter Analysis",
                 "📷 Image Scan + Voice AI",
@@ -332,7 +373,7 @@ const SubscriptionPage = () => {
                     className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
 
                   <label className="block">
-                    <input type="file" accept="image/*" onChange={onScreenshotChange} className="hidden" />
+                    <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif" onChange={onScreenshotChange} className="hidden" />
                     <div className="w-full px-4 py-3 rounded-xl border-2 border-dashed border-border bg-background text-sm flex items-center justify-center gap-2 cursor-pointer hover:bg-muted transition-colors">
                       <Upload className="w-4 h-4 text-muted-foreground" />
                       <span className="text-muted-foreground">{screenshot ? screenshot.name : "পেমেন্ট স্ক্রিনশট আপলোড (ঐচ্ছিক)"}</span>
@@ -357,6 +398,24 @@ const SubscriptionPage = () => {
           </>
         )}
       </div>}
+
+      {activeTab === "money" && <section className="space-y-3 px-5 pb-5" aria-label="Subscription payment history">
+        <div className="border-b border-border pb-2"><h2 className="text-sm font-bold text-foreground">Payment History</h2><p className="mt-1 text-[10px] text-muted-foreground">সাম্প্রতিক ২০টি অনুরোধ</p></div>
+        {paymentHistory.length === 0 ? <p className="py-4 text-center text-xs text-muted-foreground">এখনও কোনো পেমেন্ট অনুরোধ নেই।</p> : paymentHistory.map((item) => (
+          <article key={item.id} className="grid grid-cols-2 gap-2 border-b border-border py-3 text-xs">
+            <div><p className="text-muted-foreground">প্ল্যান</p><p className="mt-0.5 font-semibold text-foreground">{PLANS[item.plan_type as PlanType]?.label ?? item.plan_type}</p></div>
+            <div><p className="text-muted-foreground">অবস্থা</p><p className="mt-0.5 font-semibold text-foreground">{item.status === "active" && new Date(item.expires_at) > new Date() ? "চালু" : item.status === "pending" ? "যাচাই চলছে" : item.status === "rejected" ? "প্রত্যাখ্যাত" : item.status === "expired" || new Date(item.expires_at) <= new Date() ? "মেয়াদ শেষ" : item.status}</p></div>
+            <div><p className="text-muted-foreground">পরিমাণ · {item.payment_method ?? "—"}</p><p className="mt-0.5 font-semibold text-foreground">৳{item.amount}</p></div>
+            <div><p className="text-muted-foreground">জমা</p><p className="mt-0.5 text-foreground">{new Date(item.created_at).toLocaleDateString("bn-BD")}</p></div>
+            {item.transaction_id && <p className="col-span-2 break-all text-[10px] text-muted-foreground">Transaction ID · {item.transaction_id}</p>}
+          </article>
+        ))}
+      </section>}
+
+      {activeTab === "ai-credits" && <section className="space-y-3 px-5 py-6" aria-label="AI credit packages">
+        <h2 className="text-base font-bold text-foreground">AI Credit Marketplace</h2>
+        <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">এখনো Admin কোনো AI-credit package-এর credit amount ও মূল্য প্রকাশ করেননি। তাই কেনার জন্য কোনো প্যাকেজ বা দাম দেখানো হচ্ছে না।</p>
+      </section>}
 
       {activeTab === "coins" && (
         <div className="space-y-4 px-5 pb-6 pt-4">

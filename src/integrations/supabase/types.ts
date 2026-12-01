@@ -499,6 +499,27 @@ export type Database = {
         }
         Relationships: []
       }
+      free_premium_trials: {
+        Row: {
+          created_at: string
+          expires_at: string
+          started_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at: string
+          started_at: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       master_coin_redemptions: {
         Row: {
           catalog_item_id: string
@@ -747,6 +768,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          age: number | null
           avatar_url: string | null
           created_at: string
           district: string | null
@@ -761,6 +783,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          age?: number | null
           avatar_url?: string | null
           created_at?: string
           district?: string | null
@@ -775,6 +798,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          age?: number | null
           avatar_url?: string | null
           created_at?: string
           district?: string | null
@@ -1374,6 +1398,7 @@ export type Database = {
         Args: { p_batch: string; p_full_name: string }
         Returns: string
       }
+      start_free_premium_trial: { Args: never; Returns: Json }
       start_study_coin_timer: { Args: never; Returns: boolean }
       verify_admin_username: { Args: { _username: string }; Returns: boolean }
     }

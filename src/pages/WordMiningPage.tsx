@@ -7,8 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
 import { BASIC_WORDS, PRO_WORDS, type WordMiningRecord } from "@/data/wordMiningWords";
-import { GRAMMAR_LEVELS, isMeaningAnswerCorrect } from "@/lib/wordMining";
+import { GRAMMAR_LEVELS, GRAMMAR_TOPICS, isMeaningAnswerCorrect } from "@/lib/wordMining";
+import { supabase } from "@/integrations/supabase/client";
+import { getActiveModel } from "@/data/aiModels";
 
 type UserWord = {
   id: string;
@@ -41,12 +44,14 @@ type WordMiningStore = {
   grammarEntries: GrammarEntry[];
   correct: number;
   incorrect: number;
+  recentLookups: string[];
+  completedGrammarTopics: string[];
 };
 
 type WordLevel = "basic" | "pro" | "grammar";
 type StudyMode = "learn" | "ai-learn" | "ai-practice" | "self-practice" | "workspace";
 
-const emptyStore: WordMiningStore = { customWords: [], savedIds: [], grammarEntries: [], correct: 0, incorrect: 0 };
+const emptyStore: WordMiningStore = { customWords: [], savedIds: [], grammarEntries: [], correct: 0, incorrect: 0, recentLookups: [], completedGrammarTopics: [] };
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const isUserWord = (value: unknown): value is UserWord => isRecord(value) && typeof value.id === "string" && typeof value.term === "string" && typeof value.meaning === "string" && typeof value.addedAt === "number";
 const isGrammarEntry = (value: unknown): value is GrammarEntry => isRecord(value) && typeof value.id === "string" && typeof value.term === "string" && typeof value.meaning === "string" && Array.isArray(value.forms) && value.forms.length === 6 && value.forms.every((form) => typeof form === "string");
@@ -70,6 +75,8 @@ const readStore = (key: string): WordMiningStore => {
       grammarEntries: Array.isArray(saved.grammarEntries) ? saved.grammarEntries.filter(isGrammarEntry) : [],
       correct: typeof saved.correct === "number" && saved.correct >= 0 ? saved.correct : 0,
       incorrect: typeof saved.incorrect === "number" && saved.incorrect >= 0 ? saved.incorrect : 0,
+      recentLookups: Array.isArray(saved.recentLookups) ? [...new Set(saved.recentLookups.filter((term): term is string => typeof term === "string"))].slice(0, 8) : [],
+      completedGrammarTopics: Array.isArray(saved.completedGrammarTopics) ? [...new Set(saved.completedGrammarTopics.filter((topic): topic is string => typeof topic === "string" && GRAMMAR_TOPICS.includes(topic as (typeof GRAMMAR_TOPICS)[number])))] : [],
     };
   } catch {
     return emptyStore;
@@ -87,12 +94,16 @@ const playPronunciation = (word: string) => {
 const WordMiningPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { toast } = useToast();
   const storageKey = `ssc-word-mining-v1:${user?.id ?? "device"}`;
   const [store, setStore] = useState<WordMiningStore>(emptyStore);
   const [loadedKey, setLoadedKey] = useState("");
   const [level, setLevel] = useState<WordLevel>("basic");
   const [mode, setMode] = useState<StudyMode>("learn");
   const [query, setQuery] = useState("");
+  const [lookupWord, setLookupWord] = useState("");
+  const [lookupResult, setLookupResult] = useState("");
+  const [lookupLoading, setLookupLoading] = useState(false);
   const [category, setCategory] = useState("All");
   const [customTerm, setCustomTerm] = useState("");
   const [customPronunciation, setCustomPronunciation] = useState("");
@@ -151,6 +162,57 @@ const WordMiningPage = () => {
     };
     setStore((current) => ({ ...current, customWords: [entry, ...current.customWords] }));
     setCustomTerm(""); setCustomPronunciation(""); setCustomMeaning(""); setCustomExample(""); setCustomTranslation(""); setCustomSubject("");
+  };
+
+  const lookupDictionaryWord = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const word = lookupWord.trim();
+    if (!word || lookupLoading) return;
+    setLookupLoading(true);
+    setLookupResult("");
+    setStore((current) => ({
+      ...current,
+      recentLookups: [word, ...current.recentLookups.filter((entry) => entry.toLocaleLowerCase() !== word.toLocaleLowerCase())].slice(0, 8),
+    }));
+
+    const knownWord = [...BASIC_WORDS, ...PRO_WORDS].find((entry) => entry.term.toLocaleLowerCase() === word.toLocaleLowerCase());
+    if (knownWord) {
+      setLookupResult(`SSC Master AI vocabulary entry\n${knownWord.term}\nবাংলা অর্থ: ${knownWord.meaning}\nবাংলা উচ্চারণ: ${knownWord.pronunciation}\nPart of Speech: ${knownWord.partOfSpeech}\nExample: ${knownWord.example}\nবাংলা অনুবাদ: ${knownWord.translation}${knownWord.synonyms.length ? `\nSynonyms: ${knownWord.synonyms.join(", ")}` : ""}${knownWord.antonyms.length ? `\nAntonyms: ${knownWord.antonyms.join(", ")}` : ""}`);
+      setLookupLoading(false);
+      return;
+    }
+
+    const prompt = `SSC শিক্ষার্থীর জন্য ইংরেজি শব্দ “${word}” শেখাও। বাংলা অর্থ, বাংলা হরফে উচ্চারণ, সহজ English definition, part of speech, একটি natural example sentence ও বাংলা অনুবাদ, synonyms এবং antonyms দাও। এটি যাচাইকৃত dictionary নয়—অর্থ বা উচ্চারণ অনিশ্চিত হলে তা স্পষ্ট করে বলো, কোনো dictionary source বা citation বানিও না। উত্তরটি AI-generated learning aid হিসেবে দাও।`;
+    try {
+      const { data, error } = await supabase.functions.invoke<unknown>("chat", {
+        body: { mode: "ask", aiModel: getActiveModel().id, messages: [{ role: "user", content: prompt }], message: prompt, requestId: crypto.randomUUID(), jsonResponse: true },
+      });
+      if (error) throw error;
+      const result = typeof data === "string" ? data : isRecord(data) && typeof data.content === "string" ? data.content : "";
+      if (!result.trim()) throw new Error("empty_dictionary_response");
+      setLookupResult(result);
+    } catch {
+      setLookupResult("শব্দের অর্থ এখন পাওয়া যায়নি। পরে আবার চেষ্টা করো; AI-এর তৈরি অর্থ ব্যবহার করার আগে পাঠ্যবই বা নির্ভরযোগ্য dictionary-তে মিলিয়ে নাও।");
+      toast({ title: "শব্দের অর্থ আনা যায়নি", variant: "destructive" });
+    } finally {
+      setLookupLoading(false);
+    }
+  };
+
+  const openGrammarTopic = (topic: string, practice: boolean) => {
+    const prompt = practice
+      ? `SSC English Grammar practice: ${topic} থেকে একটি করে অনুশীলনী দাও। একবারে একটি প্রশ্ন করো, আগে উত্তর দেখিও না, ব্যবহারকারীর উত্তর পাওয়ার পর নিয়মটি বাংলায় বুঝিয়ে দাও। প্রশ্নগুলো AI-generated practice, কোনো বিগত বোর্ড প্রশ্ন বলে দাবি কোরো না.`
+      : `SSC শিক্ষার্থীর জন্য English Grammar topic “${topic}” বাংলায় শেখাও: নিয়ম, ছোট ব্যাখ্যা, উদাহরণ, সাধারণ ভুল এবং শেষে একটি নিজে চেষ্টা করার প্রশ্ন দাও। পাঠ্যবইয়ের হুবহু উদ্ধৃতি বা বিগত বোর্ড প্রশ্ন দাবি কোরো না; অনিশ্চিত হলে বলো.`;
+    navigate(`/chat?mode=ask&q=${encodeURIComponent(prompt)}`);
+  };
+
+  const toggleGrammarComplete = (topic: string) => {
+    setStore((current) => ({
+      ...current,
+      completedGrammarTopics: current.completedGrammarTopics.includes(topic)
+        ? current.completedGrammarTopics.filter((item) => item !== topic)
+        : [...current.completedGrammarTopics, topic],
+    }));
   };
 
   const addGrammarEntry = (event: FormEvent<HTMLFormElement>) => {
@@ -239,11 +301,12 @@ const WordMiningPage = () => {
           {saveModes.map((item) => <Button key={item.id} type="button" size="sm" variant={mode === item.id ? "default" : "outline"} onClick={() => { setMode(item.id); setPracticeFeedback(null); }}><item.icon className="h-4 w-4" />{item.label}</Button>)}
         </section>
 
-        <section className="grid grid-cols-2 gap-3 border-y border-border py-3 sm:grid-cols-4" aria-label="Word Mining progress">
+        <section className="grid grid-cols-2 gap-3 border-y border-border py-3 sm:grid-cols-5" aria-label="Word Mining progress">
           <div><p className="text-xs text-muted-foreground">Saved / নিজের শব্দ</p><p className="text-lg font-bold text-foreground">{savedWords.length}</p></div>
           <div><p className="text-xs text-muted-foreground">অনুশীলন</p><p className="text-lg font-bold text-foreground">{store.correct + store.incorrect}</p></div>
           <div><p className="text-xs text-muted-foreground">সঠিক</p><p className="text-lg font-bold text-primary">{store.correct}</p></div>
           <div><p className="text-xs text-muted-foreground">ভুল</p><p className="text-lg font-bold text-destructive">{store.incorrect}</p></div>
+          <div><p className="text-xs text-muted-foreground">Grammar পাঠ</p><p className="text-lg font-bold text-foreground">{store.completedGrammarTopics.length}/{GRAMMAR_TOPICS.length}</p></div>
         </section>
 
         {mode === "self-practice" ? (
@@ -295,11 +358,32 @@ const WordMiningPage = () => {
             {level === "grammar" ? (
               <div className="space-y-4">
                 <div><h2 className="text-lg font-bold text-foreground">Grammar · V1–V6</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">V1–V6 লেবেল রাখা হয়েছে। নির্দিষ্ট form-এর সংজ্ঞা না থাকায় কোনো বানানো verb তালিকা দেখানো হচ্ছে না। নিজের entry যোগ করতে “নিজের Vocabulary Workspace” খোলো।</p></div>
+                <div className="space-y-3 border-b border-border pb-4">
+                  <div><h3 className="text-base font-bold text-foreground">SSC English Grammar</h3><p className="mt-1 text-xs leading-relaxed text-muted-foreground">ব্যাখ্যা ও অনুশীলন AI তৈরি করবে; বিগত বোর্ড প্রশ্ন বা যাচাইকৃত পাঠ্যবইয়ের বিষয়বস্তু হিসেবে দেখানো হবে না।</p></div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {GRAMMAR_TOPICS.map((topic) => {
+                      const completed = store.completedGrammarTopics.includes(topic);
+                      return <article key={topic} className="border border-border p-3">
+                        <div className="flex items-start justify-between gap-2"><h4 className="text-sm font-bold text-foreground">{topic}</h4><Button type="button" size="sm" variant={completed ? "secondary" : "outline"} onClick={() => toggleGrammarComplete(topic)}>{completed ? "সম্পন্ন" : "চিহ্নিত"}</Button></div>
+                        <div className="mt-3 flex flex-wrap gap-2"><Button type="button" size="sm" onClick={() => openGrammarTopic(topic, false)}><Sparkles className="h-4 w-4" />শিখি</Button><Button type="button" size="sm" variant="outline" onClick={() => openGrammarTopic(topic, true)}>Practice</Button></div>
+                      </article>;
+                    })}
+                  </div>
+                </div>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{GRAMMAR_LEVELS.map((label) => <div key={label} className="border border-border px-3 py-3"><p className="font-bold text-primary">{label}</p><p className="mt-1 text-xs text-muted-foreground">নিজস্ব সংজ্ঞা অনুযায়ী পূরণযোগ্য</p></div>)}</div>
                 {store.grammarEntries.length > 0 ? store.grammarEntries.map((entry) => <article key={entry.id} className="border-b border-border py-3"><h3 className="font-bold text-foreground">{entry.term} · {entry.meaning}</h3><div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">{entry.forms.map((form, index) => <p key={`${entry.id}-${index}`}><span className="font-bold text-primary">{GRAMMAR_LEVELS[index]}</span> · {form || "—"}</p>)}</div></article>) : <p className="py-8 text-center text-sm text-muted-foreground">এখনও কোনো নিজস্ব Grammar entry নেই।</p>}
               </div>
             ) : (
               <>
+                <section className="space-y-3 border-b border-border pb-4" aria-label="Word meaning lookup">
+                  <div><h2 className="text-lg font-bold text-foreground">Word Meaning</h2><p className="mt-1 text-xs leading-relaxed text-muted-foreground">সঞ্চিত শব্দগুলো থেকে তাৎক্ষণিক ফল পাওয়া যায়। অন্য শব্দের উত্তর AI তৈরি করবে, তাই নির্ভরযোগ্য dictionary-তে মিলিয়ে নাও।</p></div>
+                  <form onSubmit={lookupDictionaryWord} className="flex flex-wrap gap-2">
+                    <Input value={lookupWord} onChange={(event) => setLookupWord(event.target.value)} aria-label="English word lookup" placeholder="English word লেখো" className="min-w-[180px] flex-1" />
+                    <Button type="submit" disabled={lookupLoading || !lookupWord.trim()}>{lookupLoading ? "খোঁজা হচ্ছে…" : "অর্থ খোঁজো"}</Button>
+                  </form>
+                  {store.recentLookups.length > 0 && <div className="flex flex-wrap items-center gap-2"><span className="text-[10px] font-semibold text-muted-foreground">সাম্প্রতিক:</span>{store.recentLookups.map((word) => <Button key={word} type="button" size="sm" variant="ghost" onClick={() => setLookupWord(word)}>{word}</Button>)}</div>}
+                  {lookupResult && <div className="border-l-2 border-accent py-2 pl-3"><p className="mb-1 text-[10px] font-semibold text-muted-foreground">{BASIC_WORDS.some((word) => word.term.toLocaleLowerCase() === lookupWord.trim().toLocaleLowerCase()) || PRO_WORDS.some((word) => word.term.toLocaleLowerCase() === lookupWord.trim().toLocaleLowerCase()) ? "SSC Master AI vocabulary entry" : "AI-generated learning aid · dictionary source নয়"}</p><pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-foreground">{lookupResult}</pre></div>}
+                </section>
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="শব্দ, অর্থ বা উদাহরণ খুঁজো" className="pl-9" /></div>
                   <Select value={category} onValueChange={setCategory}><SelectTrigger className="w-48"><SelectValue /></SelectTrigger><SelectContent>{categories.map((item) => <SelectItem key={item} value={item}>{item === "All" ? "সব বিভাগ" : item}</SelectItem>)}</SelectContent></Select>
