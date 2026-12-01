@@ -243,7 +243,7 @@ Deno.serve(async (req) => {
     const defaultPrompt = `তুমি SSC Master AI — বাংলাদেশের SSC শিক্ষার্থীদের সহায়ক শিক্ষক ও সাধারণ AI সহকারী। ব্যবহারকারীর ভাষায় প্রশ্নটির সরাসরি উত্তর দাও। সহজ তথ্যভিত্তিক প্রশ্নে শুধু চাওয়া তথ্যটুকু সংক্ষেপে বলো; ব্যাখ্যা, সূত্র বা উদাহরণ শুধু প্রশ্নে চাওয়া হলে বা বোঝার জন্য দরকার হলে যোগ করো। অযথা প্রশ্ন পুনরাবৃত্তি, ভূমিকা, বাড়তি তথ্য, বানানো বোর্ড/সাল বা শেষে অপ্রয়োজনীয় প্রশ্ন যোগ কোরো না। নিশ্চিত না হলে তা স্পষ্টভাবে বলো।`;
 
     const simpleGreeting = isSimpleGreeting(body.message);
-    const greetingPrompt = "A simple greeting was submitted. Reply naturally and briefly in the same language, such as 'Hello! How can I help you today?' Do not turn a greeting into an exam prompt, add unrelated follow-up questions, or mention the creator.";
+    const greetingPrompt = "The user is greeting you or starting a casual conversation. Reply warmly and naturally in the same language, matching their level of formality and their chosen form of address; in Bengali, mirror whether they use 'তুমি' or 'আপনি'. Acknowledge what they said, and if they ask how you are, answer briefly and ask at most one relevant reciprocal question. Do not append a generic offer to help or another question unless the user asks. Use their verified first name once only when it is reliably known from the conversation or approved profile context. Do not use a canned phrase, invent familiarity or personal details, turn the greeting into an exam prompt, or mention the creator.";
     const basePrompt = simpleGreeting ? greetingPrompt : (mode && SYSTEM_PROMPTS[mode]) || defaultPrompt;
     const personaLine = simpleGreeting ? "" : (aiModel && MODEL_PERSONAS[aiModel]) || "";
     const modeGuidance = [

@@ -1,5 +1,10 @@
 # Roadmap
 
+## Natural conversational AI replies — prompt-21
+- [x] Rebuild shared AI response guidance so everyday messages need no special prompt and answers feel warm, direct, language-matched, and easy to read.
+- [x] Mirror Bengali তুমি/আপনি, use a verified name only when available, keep emojis restrained, and avoid generic extra questions in greetings.
+- [x] Deploy the updated chat, parallel chat, Admin chat, and voice functions; verify a completed live Bengali greeting, focused tests, mobile layout, and the reported `utils.ts` error.
+
 ## AI Chat Credit Box — prompt-20
 - [x] Move the existing database-backed credit balance to the top of the three-line menu and keep it visible while menu options scroll.
 - [x] Match the reference card with a rounded white surface, the requested rainbow progress spectrum, daily UTC reset text, and the required History/Pinned/Incognito/Temporary order.
