@@ -18,7 +18,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { parseChatCreditHeader, parseChatCreditStatus, type ChatCreditStatus } from "@/lib/chatCredits";
-import ChatCreditBox from "@/components/ChatCreditBox";
 import { parseAssistantStream } from "@/lib/chatResponse";
 import ChatCommandMenu, { type ChatCommandAction } from "@/components/ChatCommandMenu";
 import { takePendingChatUpload } from "@/lib/chatUploadTransfer";
@@ -812,15 +811,14 @@ const ChatPage = () => {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-5xl px-4 pt-3">
-        <ChatCreditBox status={creditStatus} loading={creditLoading} onUpgrade={() => navigate("/subscription")} />
-      </div>
-
       <ChatCommandMenu
         open={headerMenu}
         onOpenChange={setHeaderMenu}
         onAction={handleCommand}
         sessionId={sessionId}
+        creditStatus={creditStatus}
+        creditLoading={creditLoading}
+        isAuthenticated={Boolean(user && session?.access_token)}
       />
 
       <div ref={scrollRef} onScroll={(event) => {

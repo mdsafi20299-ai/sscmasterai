@@ -8,6 +8,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import ChatCreditBox from "@/components/ChatCreditBox";
+import type { ChatCreditStatus } from "@/lib/chatCredits";
 
 export type ChatCommandAction =
   | { type: "new-chat" }
@@ -121,6 +123,14 @@ export const CHAT_COMMAND_DESTINATIONS: ChatCommandDestination[] = [
   }),
 ];
 
+const QUICK_MENU_ACTIONS = [
+  { id: "history", label: "History", sourceLabel: "All Chats", icon: History },
+  { id: "pinned", label: "Pinned Chats", sourceLabel: "Pinned Chats", icon: Pin },
+  { id: "incognito", label: "Incognito Chat", sourceLabel: "New Incognito Chat", icon: LockKeyhole },
+  { id: "temporary", label: "Temporary Chat", sourceLabel: "Temporary Chat", icon: CalendarDays },
+] as const;
+const QUICK_MENU_ITEM_LABELS = new Set<string>(QUICK_MENU_ACTIONS.map((item) => item.sourceLabel));
+
 export const getChatCommandDestination = (groupId: string, itemId: string) =>
   CHAT_COMMAND_DESTINATIONS.find((entry) => entry.groupId === groupId && entry.itemId === itemId);
 
@@ -138,15 +148,25 @@ export const getChatCommandCategoryPath = (groupIndex: number, sessionId?: strin
 export const getChatCommandDestinationPath = (entry: ChatCommandDestination, sessionId?: string) =>
   appendQuery(entry.route, { menuEntry: entry.id, ...(sessionId ? { session: sessionId } : {}) });
 
-export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionId }: {
+export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionId, creditStatus, creditLoading, isAuthenticated }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAction: (action: ChatCommandAction) => void;
   sessionId?: string;
+  creditStatus: ChatCreditStatus | null;
+  creditLoading: boolean;
+  isAuthenticated: boolean;
 }) {
   const [expanded, setExpanded] = useState<string | null>("New Chat");
   const [showAll, setShowAll] = useState(false);
-  const visibleGroups = useMemo(() => showAll ? CHAT_COMMAND_GROUPS : CHAT_COMMAND_GROUPS.filter((group) => group.featured), [showAll]);
+  const visibleGroups = useMemo(() => CHAT_COMMAND_GROUPS.flatMap((group, groupIndex) => {
+    if (!showAll && !group.featured) return [];
+    return [{
+      group,
+      groupIndex,
+      items: group.items.filter((item) => !QUICK_MENU_ITEM_LABELS.has(item.label)),
+    }];
+  }), [showAll]);
 
   const choose = (path: string) => {
     onAction({ type: "navigate", path });
@@ -155,7 +175,7 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="left" className="w-[90%] max-w-[360px] p-0 gap-0 overflow-hidden [&>button]:hidden">
+      <SheetContent side="left" className="flex w-[90%] max-w-[360px] flex-col gap-0 overflow-hidden p-0 [&>button]:hidden">
         <div className="header-dark px-4 py-4 flex items-center gap-3">
           <div className="w-9 h-9 rounded-md bg-primary/20 flex items-center justify-center"><Bot className="w-5 h-5 text-primary-foreground" /></div>
           <div className="min-w-0 flex-1">
@@ -165,10 +185,26 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
           <Button variant="ghost" size="icon" aria-label="Close menu" onClick={() => onOpenChange(false)} className="h-9 w-9 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><X /></Button>
         </div>
 
-        <ScrollArea className="h-[calc(100vh-72px)]">
+        <div className="shrink-0 px-3 pt-3">
+          <ChatCreditBox status={creditStatus} loading={creditLoading} isAuthenticated={isAuthenticated} />
+        </div>
+
+        <ScrollArea className="min-h-0 flex-1">
           <div className="p-3 space-y-1.5">
-            {visibleGroups.map((group) => {
-              const groupIndex = CHAT_COMMAND_GROUPS.indexOf(group);
+            <div className="space-y-1">
+              {QUICK_MENU_ACTIONS.map(({ id, label, sourceLabel, icon: Icon }) => {
+                const entry = CHAT_COMMAND_DESTINATIONS.find((destination) => destination.item.label === sourceLabel);
+                if (!entry) return null;
+                return (
+                  <Button key={id} variant="ghost" onClick={() => choose(getChatCommandDestinationPath(entry, sessionId))} className="h-10 w-full justify-start gap-3 rounded-lg px-3 text-left text-xs">
+                    <Icon className="h-4 w-4 text-primary" />
+                    <span>{label}</span>
+                  </Button>
+                );
+              })}
+            </div>
+
+            {visibleGroups.map(({ group, groupIndex, items }) => {
               const active = expanded === group.label;
               const Icon = group.icon;
               return (
@@ -186,7 +222,8 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
                   <div className={`grid transition-[grid-template-rows] duration-200 ${active ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
                     <div className="overflow-hidden">
                       <div className="border-t border-border bg-muted/30 p-1.5 grid grid-cols-2 gap-1">
-                        {group.items.map((item, itemIndex) => {
+                        {items.map((item) => {
+                          const itemIndex = group.items.indexOf(item);
                           const entry = CHAT_COMMAND_DESTINATIONS.find((destination) => destination.groupIndex === groupIndex && destination.itemIndex === itemIndex);
                           return (
                             <Button key={entry?.id || item.label} variant="ghost" onClick={() => entry && choose(getChatCommandDestinationPath(entry, sessionId))} className="h-auto min-h-9 justify-start whitespace-normal text-left text-[11px] leading-snug px-2 py-2 rounded-md">

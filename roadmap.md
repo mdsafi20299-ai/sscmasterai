@@ -1,5 +1,10 @@
 # Roadmap
 
+## AI Chat Credit Box — prompt-20
+- [x] Move the existing database-backed credit balance to the top of the three-line menu and keep it visible while menu options scroll.
+- [x] Match the reference card with a rounded white surface, the requested rainbow progress spectrum, daily UTC reset text, and the required History/Pinned/Incognito/Temporary order.
+- [x] Preserve the current free-credit, Premium, response-header refresh, and menu destination behavior; verify mobile/desktop and recheck the reported TypeScript error.
+
 ## Profile Settings and Always-On Bubble AI — prompt-17
 - [x] Move the HOME, AI, and PREMIUM category links into Profile Settings in the shared catalogue order.
 - [x] Place an Always-On AI shortcut directly below the Profile nameplate and use the new animated Bubble AI artwork in the shortcut, floating bubble, and assistant preview.
