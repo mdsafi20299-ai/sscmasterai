@@ -84,18 +84,18 @@ const MessageActions = ({ content, source, onReview, onCompare }: {
     } catch {}
   };
   return (
-    <div className="mt-3 pt-2.5 border-t border-border/60 flex items-center gap-2 relative flex-wrap">
+    <div className="mt-3 flex items-center gap-2 relative flex-nowrap">
       {onReview && (
-        <button onClick={() => setReviewMenu(v => !v)}
-          className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-primary/15 text-primary">
-          <CheckCircle2 className="w-3.5 h-3.5" /> Review
-        </button>
+        <Button type="button" size="icon-sm" variant="secondary" title="Review" aria-label="Review"
+          onClick={() => setReviewMenu(v => !v)} className="h-9 w-9 shrink-0 rounded-full bg-primary/10 p-0 text-primary hover:bg-primary/15">
+          <CheckCircle2 className="h-4 w-4" />
+        </Button>
       )}
       {onCompare && (
-        <button onClick={onCompare}
-          className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-indigo-500/15 text-indigo-500">
-          <GitCompare className="w-3.5 h-3.5" /> Compare
-        </button>
+        <Button type="button" size="icon-sm" variant="secondary" title="Compare" aria-label="Compare"
+          onClick={onCompare} className="h-9 w-9 shrink-0 rounded-full p-0">
+          <GitCompare className="h-4 w-4" />
+        </Button>
       )}
       {reviewMenu && onReview && (
         <div className="absolute left-0 bottom-11 z-30 bg-card border border-border rounded-xl shadow-elevated py-1.5 min-w-[190px]">
@@ -107,18 +107,22 @@ const MessageActions = ({ content, source, onReview, onCompare }: {
         </div>
       )}
 
-      <button onClick={() => setLiked(v => !v)} className={`flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg ${liked ? "bg-rose-500/15 text-rose-500" : "bg-muted text-foreground"}`}>
-        <Heart className={`w-3.5 h-3.5 ${liked ? "fill-current" : ""}`} /> Like
-      </button>
-      <button onClick={handleSave} className={`flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg ${saved ? "bg-emerald-500/15 text-emerald-600" : "bg-muted text-foreground"}`}>
-        <Bookmark className={`w-3.5 h-3.5 ${saved ? "fill-current" : ""}`} /> Save
-      </button>
-      <button onClick={handleDownload} className="flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg bg-muted text-foreground">
-        <Download className="w-3.5 h-3.5" /> Download
-      </button>
-      <button onClick={() => setMenu(v => !v)} className="ml-auto w-8 h-8 rounded-lg bg-muted flex items-center justify-center">
-        <MoreHorizontal className="w-4 h-4" />
-      </button>
+      <Button type="button" size="icon-sm" variant="secondary" title="Like" aria-label="Like"
+        onClick={() => setLiked(v => !v)} className={`h-9 w-9 shrink-0 rounded-full p-0 ${liked ? "bg-primary/15 text-primary hover:bg-primary/20" : ""}`}>
+        <Heart className={`h-4 w-4 ${liked ? "fill-current" : ""}`} />
+      </Button>
+      <Button type="button" size="icon-sm" variant="secondary" title="Save" aria-label="Save"
+        onClick={handleSave} className={`h-9 w-9 shrink-0 rounded-full p-0 ${saved ? "bg-primary/15 text-primary hover:bg-primary/20" : ""}`}>
+        <Bookmark className={`h-4 w-4 ${saved ? "fill-current" : ""}`} />
+      </Button>
+      <Button type="button" size="icon-sm" variant="secondary" title="Download" aria-label="Download"
+        onClick={handleDownload} className="h-9 w-9 shrink-0 rounded-full p-0">
+        <Download className="h-4 w-4" />
+      </Button>
+      <Button type="button" size="icon-sm" variant="secondary" title="More actions" aria-label="More actions"
+        onClick={() => setMenu(v => !v)} className="h-9 w-9 shrink-0 rounded-full p-0">
+        <MoreHorizontal className="h-4 w-4" />
+      </Button>
       {menu && (
         <div className="absolute right-0 bottom-11 z-20 bg-card border border-border rounded-xl shadow-elevated py-1.5 min-w-[160px]">
           <button onClick={() => { handleCopy(); setMenu(false); }} className="w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-muted"><Copy className="w-3.5 h-3.5" /> Copy Text</button>
@@ -845,8 +849,8 @@ const ChatPage = () => {
             return (
               <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                 className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[92%] rounded-2xl px-4 py-3 text-base leading-[1.75] ${
-                  msg.role === "user" ? "gradient-primary text-primary-foreground rounded-br-md" : "bg-card shadow-card text-foreground rounded-bl-md w-full"
+                <div className={`max-w-[92%] text-base leading-[1.75] ${
+                  msg.role === "user" ? "rounded-2xl px-4 py-3 gradient-primary text-primary-foreground rounded-br-md" : "w-full bg-transparent px-0 py-0 text-foreground"
                 }`}>
                   {msg.image && (
                     <img src={msg.image} alt="uploaded" className="rounded-lg mb-2 max-h-48 object-contain" />

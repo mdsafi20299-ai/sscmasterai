@@ -1,5 +1,10 @@
 # Roadmap
 
+## Chat reply styling — prompt-22
+- [x] Remove the assistant response's dark message box while preserving user-message styling.
+- [x] Replace the response actions with compact, round icon buttons on one line, including the three-dot menu.
+- [x] Recheck the reported `src/lib/utils.ts` TypeScript error and verify the phone-sized chat layout.
+
 ## Natural conversational AI replies — prompt-21
 - [x] Rebuild shared AI response guidance so everyday messages need no special prompt and answers feel warm, direct, language-matched, and easy to read.
 - [x] Mirror Bengali তুমি/আপনি, use a verified name only when available, keep emojis restrained, and avoid generic extra questions in greetings.
