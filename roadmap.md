@@ -109,3 +109,10 @@
 - [ ] Phase 8: build Freelancing, defensive Cybersecurity, and Robotics workspaces.
 - [ ] Phase 9: connect AI assistance, project storage, progress, and Admin management across studios.
 - [ ] Phase 10: verify mobile, desktop, performance, accessibility, and security across the ecosystem.
+
+## Profile Nameplate & First Super Admin Setup — prompt-18
+- [x] Reduce the Profile nameplate's vertical size while keeping account details readable.
+- [x] Collect the Admin registration age and persist it beside name, batch, and phone in the private profile; preserve the existing 18+ rule.
+- [x] Add clear first-Super-Admin setup steps without exposing or making the private email allowlist editable from the app.
+- [x] Recheck the reported TypeScript error, run focused tests, and verify the registration and Profile views.
+- [ ] Complete the first Admin account flow only with a registered, email-confirmed account already present on the private allowlist.

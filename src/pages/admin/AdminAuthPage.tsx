@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { normalizeAdminEmail, validateAdminRegistration } from "@/lib/adminRegistrationRules";
+import { MIN_SUPER_ADMIN_AGE } from "@/lib/adminVerificationRules";
 import { supabase } from "@/integrations/supabase/client";
 
 type BootstrapResponse = { success?: boolean };
@@ -20,6 +21,7 @@ const AdminAuthPage = () => {
   const [fullName, setFullName] = useState("");
   const [batch, setBatch] = useState("");
   const [phone, setPhone] = useState("");
+  const [age, setAge] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -49,12 +51,13 @@ const AdminAuthPage = () => {
       return;
     }
 
-    const validationError = validateAdminRegistration({ name: fullName, batch, phone, email, password, confirmPassword });
+    const validationError = validateAdminRegistration({ name: fullName, batch, phone, age, email, password, confirmPassword });
     if (validationError) {
       const messages = {
         required: "সব ঘর পূরণ করুন।",
         email: "সঠিক ইমেইল ঠিকানা দিন।",
         phone: "সঠিক ফোন নম্বর দিন।",
+        age: `বয়স ${MIN_SUPER_ADMIN_AGE}–120-এর মধ্যে লিখুন।`,
         password_mismatch: "দুটি password মিলছে না।",
       };
       setFeedback(messages[validationError]);
@@ -69,7 +72,7 @@ const AdminAuthPage = () => {
         password,
         options: {
           emailRedirectTo: window.location.origin,
-          data: { full_name: fullName.trim(), ssc_batch: batch.trim(), phone: phone.trim() },
+          data: { full_name: fullName.trim(), ssc_batch: batch.trim(), phone: phone.trim(), age: Number(age) },
         },
       });
       if (error) {
@@ -161,6 +164,18 @@ const AdminAuthPage = () => {
             </p>
           </div>
 
+          <details open={isRegister} className="rounded-md border border-primary/20 bg-primary/5 px-3 py-2.5">
+            <summary className="cursor-pointer text-sm font-semibold text-foreground">
+              প্রথম Super Admin নিরাপদে সেট আপ
+            </summary>
+            <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-muted-foreground">
+              <li>অ্যাপের মালিক আগে অনুমোদিত ইমেইলটি private server list-এ যোগ করবেন; এই ফর্মে তালিকা দেখা বা বদলানো যায় না।</li>
+              <li>ঠিক সেই ইমেইল দিয়ে নিবন্ধন করে নাম, ব্যাচ, ফোন ও বয়স দিন।</li>
+              <li>ইমেইলের confirmation link খুলে Admin Login করুন।</li>
+              <li>সার্ভার অনুমতি মিললে Super Admin access স্বয়ংক্রিয়ভাবে চালু হবে।</li>
+            </ol>
+          </details>
+
           {user ? (
             <div className="space-y-3 border-t border-border pt-4">
               <p className="text-sm leading-relaxed">এই browser-এ একটি account চালু আছে। নতুন account চালু করার আগে সেটি থেকে বেরিয়ে নিন।</p>
@@ -193,9 +208,13 @@ const AdminAuthPage = () => {
                   <Input id="admin-batch" inputMode="numeric" autoComplete="off" value={batch} onChange={(event) => setBatch(event.target.value)} required maxLength={4} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="admin-phone">Phone</Label>
-                  <Input id="admin-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} required maxLength={24} />
+                  <Label htmlFor="admin-age">বয়স (১৮+)</Label>
+                  <Input id="admin-age" type="number" inputMode="numeric" min={MIN_SUPER_ADMIN_AGE} max={120} step={1} value={age} onChange={(event) => setAge(event.target.value)} required />
                 </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="admin-phone">Phone</Label>
+                <Input id="admin-phone" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} required maxLength={24} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="admin-register-email">Email</Label>

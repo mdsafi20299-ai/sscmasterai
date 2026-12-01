@@ -36,6 +36,13 @@
       "when": 1796097109795,
       "tag": "0004_restrict_free_premium_trial_writes",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796103866403,
+      "tag": "0005_save_admin_registration_age",
+      "breakpoints": true
     }
   ]
 }

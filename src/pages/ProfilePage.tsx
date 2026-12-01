@@ -373,7 +373,7 @@ const ProfilePage = () => {
       <div className="px-3 -mt-1 pt-3">
         <motion.div
           initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-[2rem] neo-plate p-5"
+          className="relative overflow-hidden rounded-2xl neo-plate p-3 sm:p-4"
         >
           {/* glossy light blobs */}
           <div className="absolute -top-14 -left-10 w-44 h-44 rounded-full bg-white/80 blur-2xl pointer-events-none dark:bg-white/5" />
@@ -382,8 +382,8 @@ const ProfilePage = () => {
 
           <div className="relative z-10">
             {/* top row: avatar · name · edit */}
-            <div className="flex items-start gap-3 sm:gap-4">
-              <div className="relative shrink-0 neo-avatar rounded-full w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center overflow-hidden">
+            <div className="flex items-start gap-2 sm:gap-3">
+              <div className="relative shrink-0 neo-avatar rounded-full w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center overflow-hidden">
                 {avatarUrl ? (
                   <img src={avatarUrl} alt="avatar" className="w-[86%] h-[86%] rounded-full object-cover" />
                 ) : (
@@ -391,22 +391,22 @@ const ProfilePage = () => {
                 )}
               </div>
 
-              <div className="min-w-0 flex-1 pt-1">
+              <div className="min-w-0 flex-1 pt-0">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-base sm:text-2xl font-extrabold text-foreground truncate">{displayName}</h2>
-                  <BadgeCheck className="w-5 h-5 sm:w-6 sm:h-6 text-primary shrink-0" />
+                  <h2 className="text-base sm:text-xl font-extrabold text-foreground truncate">{displayName}</h2>
+                  <BadgeCheck className="w-4 h-4 sm:w-5 sm:h-5 text-primary shrink-0" />
                 </div>
-                <p className="mt-0.5 text-xs sm:text-base font-bold text-muted-foreground truncate">
+                <p className="mt-0.5 text-[10px] sm:text-sm font-bold text-muted-foreground truncate">
                   User ID · {userIdShort}
                 </p>
-                <p className="mt-1 text-[10px] sm:text-xs text-muted-foreground truncate">
+                <p className="mt-0.5 text-[9px] sm:text-xs text-muted-foreground truncate">
                   SSC Batch {profileBatch || "—"} · {profilePhone || "ফোন যোগ করা হয়নি"}
                 </p>
-                {profileAge !== null && <p className="mt-1 text-[10px] text-muted-foreground">বয়স · {profileAge}</p>}
-                <p className="mt-1 max-w-full truncate text-[10px] text-muted-foreground" title={email}>Email · {email}</p>
-                <p className="mt-0.5 text-[10px] text-muted-foreground">{user?.email_confirmed_at ? "Email verified" : isGuest ? "Guest account" : "Email confirmation pending"}</p>
-                <span className="mt-2 inline-flex items-center gap-2 neo-pill rounded-full px-3.5 py-1.5 text-xs sm:text-sm font-bold text-primary">
-                  <Users className="w-4 h-4" /> Student
+                {profileAge !== null && <p className="mt-0.5 text-[9px] text-muted-foreground">বয়স · {profileAge}</p>}
+                <p className="mt-0.5 max-w-full truncate text-[9px] text-muted-foreground" title={email}>Email · {email}</p>
+                <p className="mt-0.5 text-[9px] text-muted-foreground">{user?.email_confirmed_at ? "Email verified" : isGuest ? "Guest account" : "Email confirmation pending"}</p>
+                <span className="mt-1 inline-flex items-center gap-1.5 neo-pill rounded-full px-2.5 py-1 text-[10px] font-bold text-primary">
+                  <Users className="w-3.5 h-3.5" /> Student
                 </span>
               </div>
 
@@ -414,23 +414,18 @@ const ProfilePage = () => {
                 onClick={openEdit}
                 disabled={!user || profileUserId !== user.id}
                 aria-label="Edit Profile"
-                className="neo-pill shrink-0 rounded-full px-2.5 py-2 min-[420px]:px-4 min-[420px]:py-2.5 flex items-center gap-1.5 text-primary text-xs sm:text-sm font-bold active:scale-95 transition-transform disabled:opacity-50"
+                className="neo-pill shrink-0 rounded-full px-2 py-1.5 min-[420px]:px-3 min-[420px]:py-2 flex items-center gap-1.5 text-primary text-[10px] sm:text-xs font-bold active:scale-95 transition-transform disabled:opacity-50"
               >
                 <Edit2 className="w-4 h-4" />
                 <span className="hidden min-[420px]:inline">Edit Profile</span>
               </button>
             </div>
 
-            {/* script motto */}
-            <p className="mt-2 -mb-1 text-right pr-3 rotate-[-6deg] font-serif italic text-base sm:text-xl font-bold text-primary/70 pointer-events-none select-none">
-              Learn Practice Succeed
-            </p>
-
             {/* bottom pills: joined · plan */}
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              <div className="neo-pill rounded-2xl px-3 py-3 flex items-center gap-2.5 min-w-0">
-                <div className="shrink-0 w-9 h-9 rounded-xl bg-primary/15 flex items-center justify-center">
-                  <Calendar className="w-5 h-5 text-primary" />
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <div className="neo-pill rounded-xl px-2.5 py-2 flex items-center gap-2 min-w-0">
+                <div className="shrink-0 w-8 h-8 rounded-lg bg-primary/15 flex items-center justify-center">
+                  <Calendar className="w-4 h-4 text-primary" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-[10px] font-semibold text-muted-foreground">Joined</p>
@@ -439,10 +434,10 @@ const ProfilePage = () => {
               </div>
               <button
                 onClick={() => navigate("/profile/category/premium")}
-                className="neo-pill rounded-2xl px-3 py-3 flex items-center gap-2.5 text-left active:scale-[0.98] transition-transform min-w-0"
+                className="neo-pill rounded-xl px-2.5 py-2 flex items-center gap-2 text-left active:scale-[0.98] transition-transform min-w-0"
               >
-                <div className="shrink-0 w-9 h-9 rounded-xl bg-primary/15 flex items-center justify-center">
-                  <Crown className="w-5 h-5 text-primary" />
+                <div className="shrink-0 w-8 h-8 rounded-lg bg-primary/15 flex items-center justify-center">
+                  <Crown className="w-4 h-4 text-primary" />
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs sm:text-sm font-bold text-foreground truncate">{isPremium ? `Premium • ${daysLeft}d` : "Free Plan"}</p>
