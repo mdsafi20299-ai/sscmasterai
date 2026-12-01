@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, Check, Copy, Download, Heart, RefreshCw, Sparkles } from "lucide-react";
+import SafeMarkdown from "@/components/SafeMarkdown";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { toast } from "@/hooks/use-toast";
@@ -116,7 +117,7 @@ const ApplicationWriterPage = () => {
                   <Copy className="w-3.5 h-3.5" /> Copy
                 </button>
               </div>
-              <pre className="p-4 text-[13px] leading-relaxed text-foreground whitespace-pre-wrap font-sans">{result}</pre>
+              <SafeMarkdown className="p-4 text-foreground">{result}</SafeMarkdown>
             </div>
             <div className="flex gap-2">
               <button onClick={() => { saveNote({ title: "দরখাস্ত/পত্র", content: result, source: "দরখাস্ত লিখ" }); toast({ title: "সেভ হয়েছে" }); }}

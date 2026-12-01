@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { ArrowLeft, Bookmark, BookOpen, Check, GraduationCap, ListChecks, Search, Sparkles, Trash2, Volume2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
+import SafeMarkdown from "@/components/SafeMarkdown";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -382,7 +383,7 @@ const WordMiningPage = () => {
                     <Button type="submit" disabled={lookupLoading || !lookupWord.trim()}>{lookupLoading ? "খোঁজা হচ্ছে…" : "অর্থ খোঁজো"}</Button>
                   </form>
                   {store.recentLookups.length > 0 && <div className="flex flex-wrap items-center gap-2"><span className="text-[10px] font-semibold text-muted-foreground">সাম্প্রতিক:</span>{store.recentLookups.map((word) => <Button key={word} type="button" size="sm" variant="ghost" onClick={() => setLookupWord(word)}>{word}</Button>)}</div>}
-                  {lookupResult && <div className="border-l-2 border-accent py-2 pl-3"><p className="mb-1 text-[10px] font-semibold text-muted-foreground">{BASIC_WORDS.some((word) => word.term.toLocaleLowerCase() === lookupWord.trim().toLocaleLowerCase()) || PRO_WORDS.some((word) => word.term.toLocaleLowerCase() === lookupWord.trim().toLocaleLowerCase()) ? "SSC Master AI vocabulary entry" : "AI-generated learning aid · dictionary source নয়"}</p><pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-foreground">{lookupResult}</pre></div>}
+                  {lookupResult && <div className="border-l-2 border-accent py-2 pl-3"><p className="mb-1 text-[10px] font-semibold text-muted-foreground">{BASIC_WORDS.some((word) => word.term.toLocaleLowerCase() === lookupWord.trim().toLocaleLowerCase()) || PRO_WORDS.some((word) => word.term.toLocaleLowerCase() === lookupWord.trim().toLocaleLowerCase()) ? "SSC Master AI vocabulary entry" : "AI-generated learning aid · dictionary source নয়"}</p><SafeMarkdown>{lookupResult}</SafeMarkdown></div>}
                 </section>
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="শব্দ, অর্থ বা উদাহরণ খুঁজো" className="pl-9" /></div>

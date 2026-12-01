@@ -103,8 +103,8 @@
     --edu-land: 138 46% 38%;
 
     --radius: 0.75rem;
-    --chat-font-size: 16px;
-    --chat-line-height: 1.75;
+    --chat-font-size: 17px;
+    --chat-line-height: 1.8;
     --chat-h1-size: 30px;
     --chat-h2-size: 25px;
     --chat-h3-size: 21px;
@@ -389,10 +389,14 @@
   }
   .ai-answer-markdown p,
   .ai-answer-markdown li { font-size: inherit; line-height: inherit; }
-  .ai-answer-markdown p { margin-block: 0.85em; }
-  .ai-answer-markdown h1 { font-size: var(--chat-h1-size); line-height: 1.2; font-weight: 700; }
-  .ai-answer-markdown h2 { font-size: var(--chat-h2-size); line-height: 1.25; font-weight: 600; }
-  .ai-answer-markdown h3 { font-size: var(--chat-h3-size); line-height: 1.3; font-weight: 600; }
+  .ai-answer-markdown p { margin-block: 1em; }
+  .ai-answer-markdown ul,
+  .ai-answer-markdown ol { margin-block: 0.9em; padding-inline-start: 1.4em; }
+  .ai-answer-markdown li + li { margin-block-start: 0.3em; }
+  .ai-answer-markdown strong { font-weight: 700; }
+  .ai-answer-markdown h1 { margin-block: 1.1em 0.55em; font-size: var(--chat-h1-size); line-height: 1.2; font-weight: 700; }
+  .ai-answer-markdown h2 { margin-block: 1.1em 0.5em; font-size: var(--chat-h2-size); line-height: 1.25; font-weight: 600; }
+  .ai-answer-markdown h3 { margin-block: 1em 0.45em; font-size: var(--chat-h3-size); line-height: 1.3; font-weight: 600; }
   .ai-answer-markdown small,
   .ai-answer-markdown figcaption { font-size: var(--chat-caption-size); }
   .ai-answer-markdown pre,

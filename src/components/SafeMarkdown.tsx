@@ -8,6 +8,7 @@ import "katex/dist/katex.min.css";
 import { Button } from "@/components/ui/button";
 import { Check, Copy } from "lucide-react";
 import { safeMarkdownUrl } from "@/lib/safeMarkdownUrl";
+import { cn } from "@/lib/utils";
 
 const CodeBlock = ({ children, ...props }: { children?: ReactNode; [key: string]: unknown }) => {
   const [copied, setCopied] = useState(false);
@@ -44,7 +45,7 @@ const CodeBlock = ({ children, ...props }: { children?: ReactNode; [key: string]
 };
 
 const SafeMarkdown = ({ children, className = "" }: { children: string; className?: string }) => (
-  <div className={className}>
+  <div className={cn("ai-answer-markdown", className)}>
     <ReactMarkdown
       remarkPlugins={[remarkGfm, remarkMath]}
       rehypePlugins={[rehypeKatex, rehypeHighlight]}

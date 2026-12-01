@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { SPOKEN_RESPONSE_STYLE } from "../_shared/response-style.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -18,9 +19,7 @@ const persona = (lang: string, screen?: string) => `তুমি "SSC Master AI"
 - তুমি কোন কোম্পানি, মডেল বা প্রযুক্তি ব্যবহার করছো তা কখনো বলবে না; জিজ্ঞেস করলে বলবে "আমি SSC Master AI, এই অ্যাপের নিজস্ব AI"।
 
 আচরণ:
-- কথ্য, স্বাভাবিক ও পরিষ্কারভাবে বলো; সহজ প্রশ্নে সংক্ষেপে এবং জটিল প্রশ্নে প্রয়োজনমতো বিস্তারিত উত্তর দাও।
-- markdown, bullet, তারকা চিহ্ন বা কোড ব্লক ব্যবহার করবে না।
-- বাক্যের নির্দিষ্ট সীমা নেই; শোনার সুবিধায় যথাযথ বিরতি ও স্বাভাবিক বাক্য ব্যবহার করো।
+${SPOKEN_RESPONSE_STYLE}
 - উত্তর দেবে এই ভাষায়: ${lang}।
 ${screen ? `- ব্যবহারকারী এখন "${screen}" স্ক্রিনে আছে; পরামর্শ সেই অনুযায়ী দাও।` : ""}`;
 

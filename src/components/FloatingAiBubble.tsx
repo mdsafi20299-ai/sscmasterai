@@ -10,6 +10,7 @@ import {
   askAssistant, requestMicPermission, visibleText,
   type AiAssistantSettings,
 } from "@/lib/aiAssistant";
+import AIMessageRenderer from "@/components/AIMessageRenderer";
 import bubbleAiOrb from "@/assets/bubble-ai-orb.png";
 
 // Some routes should never show the bubble (auth screen)
@@ -284,7 +285,7 @@ const FloatingAiBubble = () => {
                       <Loader2 className="w-3.5 h-3.5 animate-spin" /> ভাবছি…
                     </p>
                   )}
-                  {answer && <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">{answer}</p>}
+                  {answer && <AIMessageRenderer mode={thinking ? "streaming" : "static"}>{answer}</AIMessageRenderer>}
                 </div>
               )}
 

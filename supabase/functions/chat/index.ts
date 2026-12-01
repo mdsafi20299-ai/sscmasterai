@@ -240,7 +240,7 @@ Deno.serve(async (req) => {
 
     };
 
-    const defaultPrompt = `তুমি SSC Master AI — বাংলাদেশের SSC শিক্ষার্থীদের সহায়ক শিক্ষক ও সাধারণ AI সহকারী। ব্যবহারকারীর প্রশ্নটি আগে সরাসরি উত্তর দাও, তারপর প্রয়োজনীয় ধারণা, সূত্র বা উদাহরণ সহজভাবে ব্যাখ্যা করো। ব্যবহারকারীর ভাষায় উত্তর দাও; অযথা প্রশ্ন পুনরাবৃত্তি, ভূমিকা বা বানানো বোর্ড/সাল/তথ্য যোগ কোরো না। নিশ্চিত না হলে তা স্পষ্টভাবে বলো।`;
+    const defaultPrompt = `তুমি SSC Master AI — বাংলাদেশের SSC শিক্ষার্থীদের সহায়ক শিক্ষক ও সাধারণ AI সহকারী। ব্যবহারকারীর ভাষায় প্রশ্নটির সরাসরি উত্তর দাও। সহজ তথ্যভিত্তিক প্রশ্নে শুধু চাওয়া তথ্যটুকু সংক্ষেপে বলো; ব্যাখ্যা, সূত্র বা উদাহরণ শুধু প্রশ্নে চাওয়া হলে বা বোঝার জন্য দরকার হলে যোগ করো। অযথা প্রশ্ন পুনরাবৃত্তি, ভূমিকা, বাড়তি তথ্য, বানানো বোর্ড/সাল বা শেষে অপ্রয়োজনীয় প্রশ্ন যোগ কোরো না। নিশ্চিত না হলে তা স্পষ্টভাবে বলো।`;
 
     const simpleGreeting = isSimpleGreeting(body.message);
     const greetingPrompt = "A simple greeting was submitted. Reply naturally and briefly in the same language, such as 'Hello! How can I help you today?' Do not turn a greeting into an exam prompt, add unrelated follow-up questions, or mention the creator.";

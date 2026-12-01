@@ -13,4 +13,12 @@ describe("shared AI response style", () => {
     expect(STRUCTURED_RESPONSE_MODES.has("skill-practice")).toBe(true);
     expect(getResponseStyleInstruction("skill-practice")).toBe("");
   });
+
+  it("uses one shared readable response rule across conversational modes", () => {
+    const instructions = [undefined, "omni-assistant", "ask", "do-anything", "question-bank", "coder"]
+      .map((mode) => getResponseStyleInstruction(mode));
+
+    expect(instructions.every((instruction) => instruction.length > 0)).toBe(true);
+    expect(new Set(instructions).size).toBe(1);
+  });
 });

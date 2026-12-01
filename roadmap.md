@@ -116,3 +116,9 @@
 - [x] Add clear first-Super-Admin setup steps without exposing or making the private email allowlist editable from the app.
 - [x] Recheck the reported TypeScript error, run focused tests, and verify the registration and Profile views.
 - [ ] Complete the first Admin account flow only with a registered, email-confirmed account already present on the private allowlist.
+
+## SSC Master AI Response Style — prompt-19
+- [x] Strengthen the shared response instructions for direct answers, natural language, useful formatting, and readable paragraph spacing across conversational modes and model choices.
+- [x] Apply one readable Markdown style to the main chat, parallel model answers, and other Markdown-rendered AI replies without changing structured outputs.
+- [x] Apply the same readable guidance to the question solver and adapt the spoken assistant while preserving its speech-only output.
+- [x] Run focused response-style tests, verify the reported `src/lib/utils.ts` error, and check the five requested question types plus a live simple-answer retest.

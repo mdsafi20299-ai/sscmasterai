@@ -1064,7 +1064,7 @@ const ChatPage = () => {
             {messages.filter(m => m.role === "assistant").slice(-3).map((m, i) => (
               <div key={i} className="mb-3 rounded-xl border border-border p-2.5">
                 <p className="text-[10px] font-bold text-primary mb-1">{m.version ? `v${m.version} • ${m.reviewLabel}` : "মূল আউটপুট"}</p>
-                <p className="text-[11px] whitespace-pre-wrap text-foreground">{m.content.slice(0, 900)}</p>
+                <AIMessageRenderer>{m.content.slice(0, 900)}</AIMessageRenderer>
               </div>
             ))}
             <button onClick={() => setCompareOpen(false)} className="w-full py-2 rounded-xl bg-muted text-xs font-bold">বন্ধ করো</button>

@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
 import type {} from "../_shared/ai-gateway.types.ts";
+import { NATURAL_RESPONSE_STYLE } from "../_shared/response-style.ts";
 
 const BodySchema = z.object({
   requestId: z.string().uuid(),
@@ -39,7 +40,9 @@ Deno.serve(async (req) => {
     if (messages[messages.length - 1]?.role !== "user") return jsonResponse({ error: "last_message_must_be_user" }, 400);
 
     const { data: stats } = await client.rpc("admin_stats");
-    const systemMessage = `তুমি SSC Master AI Admin Assistant। বাংলায় সংক্ষিপ্ত, পেশাদারভাবে সাহায্য করো।
+    const systemMessage = `${NATURAL_RESPONSE_STYLE}
+
+তুমি SSC Master AI Admin Assistant। সংক্ষিপ্ত, পেশাদারভাবে সাহায্য করো।
 
 অনুমোদিত বাস্তব পৃষ্ঠাগুলো: Users /admin/users, Payment Review /admin/payments, Coins /admin/coins, Banner & Ads /admin/banners, AI Models /admin/models, Audit History /admin/audit।
 এই chat-এর একমাত্র write action হলো allowlisted learning content draft; JSON preview দেখাও, কিন্তু Admin স্পষ্টভাবে Publish নিশ্চিত না করা পর্যন্ত কিছু সংরক্ষণ কোরো না। Payment, coin, account, banner ও model পরিবর্তন তাদের নিজস্ব Super Admin পৃষ্ঠায় করতে হবে; সেই কাজগুলো সম্পন্ন হয়েছে বলে কখনো দাবি কোরো না।

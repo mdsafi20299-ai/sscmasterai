@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, Copy, Download, RefreshCw, Sparkles } from "lucide-react";
+import SafeMarkdown from "@/components/SafeMarkdown";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { toast } from "@/hooks/use-toast";
@@ -120,7 +121,7 @@ const LanguageLearningPage = () => {
               <button onClick={() => { navigator.clipboard.writeText(result); toast({ title: "কপি হয়েছে" }); }}
                 className="flex items-center gap-1 text-[11px] font-semibold text-primary"><Copy className="w-3.5 h-3.5" /> Copy</button>
             </div>
-            <pre className="p-4 text-[13px] leading-relaxed text-foreground whitespace-pre-wrap font-sans">{result}</pre>
+            <SafeMarkdown className="p-4 text-foreground">{result}</SafeMarkdown>
             <div className="flex gap-2 p-3 border-t border-border">
               <button onClick={() => { saveNote({ title: `${topic} — ${level}`, content: result, source: "Languages Learning" }); toast({ title: "সেভ হয়েছে" }); }}
                 className="flex-1 bg-muted rounded-xl py-2 text-[11px] font-semibold">💾 Save</button>
