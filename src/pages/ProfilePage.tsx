@@ -2,10 +2,10 @@ import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import {
   BookOpen, Star, LogOut, Crown, ChevronRight, Calendar,
-  History, Heart, Bookmark, MessageSquare, Moon, Globe, Bell,
+  History, MessageSquare, Moon, Globe, Bell,
   KeyRound, Link2, Phone, HelpCircle, FileText, Shield,
-  BarChart3, Target, Brain, Edit2, CheckCircle2, Headphones, Camera, Save, ShieldCheck,
-  BadgeCheck, Users, Sparkles, Search
+  BarChart3, Target, Brain, Edit2, Headphones, Camera, Save,
+  BadgeCheck, Users
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -26,43 +26,12 @@ import FancyToggle from "@/components/FancyToggle";
 import appLogo from "@/assets/app-logo.png";
 import avatarPlaceholder from "@/assets/avatar-placeholder.png";
 import { BANGLADESH_DIVISIONS, DISTRICTS_BY_DIVISION } from "@/lib/studentRanking";
-import { fetchMasterCoinSummary } from "@/lib/masterCoins";
+import { PROFILE_CATEGORIES, PROFILE_CATEGORY_ORDER } from "@/data/profileCategories";
 // wallpaper picker moved to /profile/ui-change
 
 type AiMode = "fast" | "smart" | "advanced";
 type AnswerStyle = "short" | "detailed" | "board";
 type FontSize = "mini" | "sm" | "md" | "lg";
-
-const PROFILE_SHORTCUTS = [
-  { label: "Master Coin", icon: Sparkles, route: "/coins" },
-  { label: "All-in-One AI", icon: Brain, route: "/chat?mode=omni-assistant" },
-  { label: "All Chat", icon: MessageSquare, route: "/chat-history" },
-  { label: "Premium", icon: Crown, route: "/subscription" },
-] as const;
-
-const PROFILE_FEATURES = [
-  { label: "AI Chat", route: "/chat", icon: MessageSquare },
-  { label: "All AI & Study Tools", route: "/features", icon: Search },
-  { label: "Question Solver", route: "/solve-question", icon: BookOpen },
-  { label: "Skills Hub", route: "/skills-hub", icon: Sparkles },
-  { label: "Word Mining", route: "/word-mining", icon: BookOpen },
-  { label: "Theme Studio", route: "/theme-studio", icon: Camera },
-  { label: "Home Song & Media", route: "/music", icon: Headphones },
-  { label: "3D Learning Lab", route: "/learning-lab", icon: Brain },
-  { label: "Chat History", route: "/chat-history", icon: History },
-  { label: "Master Coin", route: "/coins", icon: Sparkles },
-  { label: "Ranking", route: "/ranking", icon: Star },
-  { label: "Books & Resources", route: "/all-books", icon: BookOpen },
-  { label: "Practice Exams", route: "/exam", icon: Target },
-  { label: "Notes", route: "/notes", icon: FileText },
-  { label: "Image Creator", route: "/image-create", icon: Camera },
-  { label: "Reels", route: "/reels", icon: MessageSquare },
-  { label: "Language Learning", route: "/language-learning", icon: Globe },
-  { label: "Freelancing", route: "/freelancing", icon: Sparkles },
-  { label: "Trading", route: "/trading", icon: BarChart3 },
-  { label: "Coding", route: "/coder", icon: Brain },
-  { label: "Notifications", route: "/notifications", icon: Bell },
-] as const;
 
 const ProfilePage = () => {
   const { user, isGuest, signOut } = useAuth();
@@ -70,10 +39,6 @@ const ProfilePage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { lang, setLang, t } = useLang();
-  const [featureQuery, setFeatureQuery] = useState("");
-  const visibleProfileFeatures = PROFILE_FEATURES.filter((feature) =>
-    feature.label.toLowerCase().includes(featureQuery.trim().toLowerCase()),
-  );
   const [subscription, setSubscription] = useState<any>(null);
   const [darkMode, setDarkMode] = useState(() => {
     const saved = localStorage.getItem("ssc-dark-mode");
@@ -95,7 +60,6 @@ const ProfilePage = () => {
   const [profileAge, setProfileAge] = useState<number | null>(null);
   const [profileAvatar, setProfileAvatar] = useState<string | null>(null);
   const [profileUserId, setProfileUserId] = useState<string | null>(null);
-  const [coinBalance, setCoinBalance] = useState(0);
   const [rankingPublic, setRankingPublic] = useState(false);
   const [publicNickname, setPublicNickname] = useState("");
   const [division, setDivision] = useState("");
@@ -131,7 +95,6 @@ const ProfilePage = () => {
       setAssistantName(DEFAULT_PROFILE_PREFERENCES.assistantName);
       setAiMemoryEnabled(false);
       setAiMemory("");
-      setCoinBalance(0);
       setThemeStudio(null);
       return;
     }
@@ -179,22 +142,6 @@ const ProfilePage = () => {
 
     return () => { active = false; };
   }, [user, setLang]);
-
-  useEffect(() => {
-    if (!user) return;
-    let active = true;
-    const refreshCoins = async () => {
-      try {
-        const summary = await fetchMasterCoinSummary();
-        if (active) setCoinBalance(summary.balance);
-      } catch {
-        if (active) setCoinBalance(0);
-      }
-    };
-    void refreshCoins();
-    window.addEventListener("ssc-coins", refreshCoins);
-    return () => { active = false; window.removeEventListener("ssc-coins", refreshCoins); };
-  }, [user]);
 
   useEffect(() => {
     if (!user || profileUserId !== user.id) return;
@@ -490,7 +437,7 @@ const ProfilePage = () => {
                 </div>
               </div>
               <button
-                onClick={() => navigate("/subscription")}
+                onClick={() => navigate("/profile/category/premium")}
                 className="neo-pill rounded-2xl px-3 py-3 flex items-center gap-2.5 text-left active:scale-[0.98] transition-transform min-w-0"
               >
                 <div className="shrink-0 w-9 h-9 rounded-xl bg-primary/15 flex items-center justify-center">
@@ -506,93 +453,21 @@ const ProfilePage = () => {
         </motion.div>
       </div>
 
-      <section className="mx-auto grid w-full max-w-6xl grid-cols-2 gap-2 px-3 pt-3 sm:grid-cols-4" aria-label="Profile shortcuts">
-        {PROFILE_SHORTCUTS.map((item, index) => (
-          <Button key={item.label} type="button" variant="outline" onClick={() => navigate(item.route)} className="h-auto min-h-[76px] flex-col gap-1.5 rounded-md px-2 py-3 text-center">
-            <item.icon className="h-5 w-5 text-primary" />
-            <span className="whitespace-normal text-xs font-bold leading-tight">{index === 0 ? `${item.label} · ${coinBalance.toLocaleString("bn-BD")}` : item.label}</span>
-          </Button>
-        ))}
-      </section>
-
-      <section className="mx-auto w-full max-w-6xl space-y-3 px-5 pt-5" aria-label="Search all features">
-        <div>
-          <h2 className="text-base font-bold text-foreground">Feature Control Center</h2>
-        </div>
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={featureQuery} onChange={(event) => setFeatureQuery(event.target.value)} placeholder="Search features" aria-label="Search features" className="pl-9" />
-        </div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-          {visibleProfileFeatures.map((feature) => (
-            <Button key={feature.label} type="button" variant="outline" onClick={() => navigate(feature.route)} className="h-auto min-h-12 justify-start gap-2 whitespace-normal rounded-md px-3 py-2 text-left">
-              <feature.icon className="h-4 w-4 shrink-0 text-primary" />
-              <span className="text-xs font-semibold leading-tight">{feature.label}</span>
+      <section className="mx-auto grid w-full max-w-6xl grid-cols-3 gap-2 px-3 pt-3" aria-label="Profile categories">
+        {PROFILE_CATEGORY_ORDER.map((id) => {
+          const category = PROFILE_CATEGORIES[id];
+          const Icon = category.icon;
+          return (
+            <Button key={id} type="button" variant={id === "home" ? "default" : "outline"} onClick={() => navigate(`/profile/category/${id}`)} className="h-auto min-h-20 flex-col gap-1 rounded-md px-2 py-3 text-center">
+              <Icon className="h-5 w-5" aria-hidden="true" />
+              <span className="text-xs font-black leading-tight">{category.label}</span>
+              <span className="hidden text-[9px] font-normal leading-tight text-muted-foreground sm:block">{category.description}</span>
             </Button>
-          ))}
-          {visibleProfileFeatures.length === 0 && <p className="col-span-full py-4 text-center text-sm text-muted-foreground">No matching features.</p>}
-        </div>
+          );
+        })}
       </section>
 
       <div className="px-5 mt-3 space-y-3 pb-6">
-        <nav className="flex gap-2 overflow-x-auto border-b border-border pb-3" aria-label="Profile sections">
-          <Button type="button" size="sm" variant="secondary" className="shrink-0">Overview</Button>
-          <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={() => navigate("/profile/skills")}>My Skills</Button>
-          <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={() => navigate("/profile/projects")}>My Projects</Button>
-          <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={() => navigate("/coins")}>Master Coins</Button>
-          <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={() => navigate("/profile/achievements")}>Achievements</Button>
-          <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={() => navigate("/ranking")}>Ranking</Button>
-          <Button type="button" size="sm" variant="outline" className="shrink-0" onClick={() => navigate("/profile/activity")}>Activity History</Button>
-        </nav>
-
-        {/* ===== Chat History ===== */}
-        <motion.button
-          {...anim(0)}
-          onClick={() => navigate("/chat-history")}
-          className="w-full bg-card rounded-2xl p-4 shadow-elevated border border-border flex items-center gap-3 text-left active:scale-[0.99] transition-transform"
-        >
-          <div className="w-12 h-12 rounded-2xl gradient-primary flex items-center justify-center shrink-0 shadow-card">
-            <img src={appLogo} alt="" className="w-8 h-8 object-contain" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-base font-extrabold text-foreground">💬 Chat History</p>
-            <p className="text-[11px] text-muted-foreground">সব চ্যাট · Saved Chats · Export</p>
-          </div>
-          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
-        </motion.button>
-
-        {/* ===== Premium status audit / debug ===== */}
-        <motion.button
-          {...anim(0)}
-          onClick={() => navigate("/profile/premium-debug")}
-          className="w-full bg-card rounded-2xl p-4 shadow-card border border-border flex items-center gap-3 text-left active:scale-[0.99] transition-transform"
-        >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center shrink-0">
-            <ShieldCheck className="w-5 h-5 text-white" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-foreground">🛡️ Premium Status Audit</p>
-            <p className="text-[11px] text-muted-foreground">প্ল্যান, মেয়াদ, রিস্টোর ও ডিবাগ লগ</p>
-          </div>
-          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
-        </motion.button>
-
-        {/* ===== AI Model selector ===== */}
-        <motion.button
-          {...anim(0)}
-          onClick={() => navigate("/profile/ai-models")}
-          className="w-full bg-card rounded-2xl p-4 shadow-card border border-border flex items-center gap-3 text-left active:scale-[0.99] transition-transform"
-        >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-600 flex items-center justify-center shrink-0 text-lg">
-            🤖
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-foreground">AI Model</p>
-            <p className="text-[11px] text-muted-foreground">Prova 2.2 / 3.7 / 5.6 • Hena 5.7 / 6.9 / 8.9</p>
-          </div>
-          <ChevronRight className="w-5 h-5 text-muted-foreground shrink-0" />
-        </motion.button>
-
         {/* Stats Section */}
 
         <motion.div {...anim(0)} className="bg-card rounded-2xl p-5 shadow-card">
@@ -615,51 +490,8 @@ const ProfilePage = () => {
           </div>
         </motion.div>
 
-        {/* My Activity */}
-        <motion.div {...anim(0.05)} className="bg-card rounded-2xl shadow-card overflow-hidden">
-          <h2 className="text-xs font-semibold text-muted-foreground px-5 pt-4 pb-2 flex items-center gap-1.5">
-            <BookOpen className="w-3.5 h-3.5" /> আমার কার্যকলাপ
-          </h2>
-          <MenuItem icon={History} label="পরীক্ষার ইতিহাস" onClick={() => open("history")} iconColor="text-blue-500" gradient="bg-gradient-to-br from-blue-500/20 via-cyan-500/10 to-transparent" />
-          <MenuItem icon={Heart} label="ফেভারিট প্রশ্ন" onClick={() => open("favorites")} iconColor="text-rose-500" gradient="bg-gradient-to-br from-rose-500/20 via-pink-500/10 to-transparent" />
-          <MenuItem icon={Bookmark} label="সেভ করা প্রশ্ন" onClick={() => open("saved")} iconColor="text-amber-500" gradient="bg-gradient-to-br from-amber-400/20 via-yellow-400/10 to-transparent" />
-          <MenuItem icon={MessageSquare} label="AI চ্যাট" onClick={() => navigate("/chat")} iconColor="text-emerald-500" gradient="bg-gradient-to-br from-emerald-500/20 via-teal-500/10 to-transparent" />
-          <MenuItem icon={Brain} label="🧠 ভুল ও অধ্যায় ট্র্যাকার" onClick={() => navigate("/tracker")} iconColor="text-purple-500" gradient="bg-gradient-to-br from-purple-500/20 via-fuchsia-500/10 to-transparent" />
-          <MenuItem icon={FileText} label="📝 আমার নোট" onClick={() => navigate("/notes")} iconColor="text-cyan-500" gradient="bg-gradient-to-br from-cyan-500/20 via-sky-500/10 to-transparent" />
-        </motion.div>
-
-        {/* Premium Section */}
-        <motion.div {...anim(0.1)} className="bg-card rounded-2xl shadow-card overflow-hidden">
-          <h2 className="text-xs font-semibold text-muted-foreground px-5 pt-4 pb-2 flex items-center gap-1.5">
-            <Crown className="w-3.5 h-3.5" /> প্রিমিয়াম
-          </h2>
-          <div className="px-5 pb-2">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-foreground">{isPremium ? "Premium Plan" : "Free Plan"}</p>
-                {isPremium && (
-                  <p className="text-xs text-muted-foreground">
-                    মেয়াদ: {activeExpiry ? new Date(activeExpiry).toLocaleDateString("bn-BD") : "চলমান"}
-                  </p>
-                )}
-              </div>
-              {isPremium && <CheckCircle2 className="w-5 h-5 text-emerald-500" />}
-            </div>
-          </div>
-          {!isPremium && (
-            <div className="px-5 pb-4">
-              <button
-                onClick={() => navigate("/subscription")}
-                className="w-full py-2.5 rounded-xl text-sm font-semibold gradient-primary text-primary-foreground shadow-elevated active:scale-[0.98] transition-transform"
-              >
-                💎 Premium — ৳১২২ / ৳৬৫০ / ৳১১৯৯ / ৳১১৯৯৯
-              </button>
-            </div>
-          )}
-        </motion.div>
-
         {/* ===== SETTINGS ===== */}
-        <motion.div {...anim(0.15)} className="bg-card rounded-2xl shadow-card overflow-hidden">
+        <motion.div id="profile-settings" {...anim(0.15)} className="bg-card rounded-2xl shadow-card overflow-hidden scroll-mt-20">
           <h2 className="text-xs font-semibold text-muted-foreground px-5 pt-4 pb-2 flex items-center gap-1.5">
             ⚙️ {t("settings")}
           </h2>
@@ -828,16 +660,6 @@ const ProfilePage = () => {
           <MenuItem icon={HelpCircle} label="সাহায্য ও FAQ" onClick={() => open("faq")} />
           <MenuItem icon={Shield} label="প্রাইভেসি পলিসি" onClick={() => open("privacy")} />
           <MenuItem icon={FileText} label="শর্তাবলী" onClick={() => open("terms")} />
-        </motion.div>
-
-        {/* Smart Features */}
-        <motion.div {...anim(0.3)} className="bg-card rounded-2xl shadow-card overflow-hidden">
-          <h2 className="text-xs font-semibold text-muted-foreground px-5 pt-4 pb-2 flex items-center gap-1.5">
-            🧠 স্মার্ট ফিচার
-          </h2>
-          <MenuItem icon={BarChart3} label="প্রগ্রেস চার্ট" onClick={() => open("progress")} iconColor="text-blue-500" />
-          <MenuItem icon={Target} label="লক্ষ্য নির্ধারণ" onClick={() => open("goal")} iconColor="text-amber-500" />
-          <MenuItem icon={Brain} label="AI সুপারিশ" onClick={() => open("ai-rec")} iconColor="text-purple-500" />
         </motion.div>
 
         <section className="space-y-3 border-y border-border py-4" aria-label="Bangladesh ranking profile">

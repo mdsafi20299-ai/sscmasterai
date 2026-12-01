@@ -95,7 +95,7 @@ const MasterCoinPage = () => {
         {error && <p role="alert" className="border-y border-destructive/30 py-3 text-xs text-destructive">{error}</p>}
         {user && loading && !summary && <div role="status" className="flex justify-center py-10"><Loader2 className="h-5 w-5 animate-spin text-primary" /></div>}
         {user && summary && <>
-          <section className="flex items-center gap-4 border-b border-border pb-5">
+          <section id="coin-balance" className="scroll-mt-20 flex items-center gap-4 border-b border-border pb-5">
             <img src={coinArt.url} alt="SSC Master AI Master Coin" className="h-16 w-16 shrink-0 rounded-full object-cover" />
             <div className="min-w-0"><p className="text-[10px] font-semibold uppercase text-muted-foreground">Available coins</p><p className="text-3xl font-bold text-foreground">{summary.balance.toLocaleString("bn-BD")}</p><p className="text-[10px] text-muted-foreground">শেখা ও platform rewards-এর জন্য ব্যবহারযোগ্য</p></div>
           </section>
@@ -114,7 +114,7 @@ const MasterCoinPage = () => {
             <p className="flex items-center gap-1.5 text-[9px] text-muted-foreground"><ShieldCheck className="h-3 w-3" />প্রতিটি redemption balance যাচাই করে; request Admin fulfillment-এর জন্য pending থাকে।</p>
           </section>
 
-          <section className="space-y-3">
+          <section id="coin-history" className="scroll-mt-20 space-y-3">
             <h2 className="flex items-center gap-2 text-sm font-bold text-foreground"><History className="h-4 w-4 text-primary" />Transaction history</h2>
             {summary.transactions.length === 0 && <p className="border-y border-border py-4 text-xs text-muted-foreground">এখনো কোনো transaction নেই।</p>}
             {summary.transactions.map((transaction) => {

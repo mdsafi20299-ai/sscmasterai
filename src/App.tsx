@@ -15,6 +15,7 @@ import ChatCommandCategoryPage from "./pages/ChatCommandCategoryPage";
 import ChatCommandDestinationPage from "./pages/ChatCommandDestinationPage";
 import QuestionsPage from "./pages/QuestionsPage";
 import ProfilePage from "./pages/ProfilePage";
+import ProfileCategoryPage from "./pages/ProfileCategoryPage";
 import ProfileProgressPage from "./pages/ProfileProgressPage";
 import ProfileSectionPage from "./pages/ProfileSectionPage";
 import SubscriptionPage from "./pages/SubscriptionPage";
@@ -167,6 +168,7 @@ const AppRoutes = () => {
         <Route path="/chat/commands/item/:groupId/:itemId" element={<ChatCommandDestinationPage />} />
         <Route path="/questions" element={<QuestionsPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/profile/category/:category" element={<ProfileCategoryPage />} />
         <Route path="/profile/skills" element={<ProfileProgressPage />} />
         <Route path="/profile/projects" element={<ProfileProgressPage />} />
         <Route path="/profile/achievements" element={<ProfileProgressPage />} />

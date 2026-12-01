@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion } from "framer-motion";
 import { Crown, Check, Copy, CheckCircle2, Upload, Loader2 } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import bkashLogo from "@/assets/bkash-logo.png";
 import nagadLogo from "@/assets/nagad-logo.png";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,6 +14,7 @@ import { FREE_PREMIUM_TRIAL_DAYS } from "@/lib/freePremiumTrial";
 import { PRICING, YEARLY_SAVING, toBn } from "@/lib/pricing";
 import { fetchCoinWallet, signedCoinTransactionAmount } from "@/lib/coins";
 import { COIN_PREMIUM_TRIALS, type CoinPremiumTrialPackage } from "@/lib/coinPremiumTrials";
+import { parseChatCreditStatus, type ChatCreditStatus } from "@/lib/chatCredits";
 
 
 const BKASH_NUMBER = "01826080348";
@@ -26,8 +28,21 @@ const PLANS = {
   lifetime: PRICING.lifetime,
 };
 type PlanType = keyof typeof PLANS;
+type SubscriptionTab = "money" | "coins" | "ai-credits";
+
+const readSubscriptionTab = (value: string | null): SubscriptionTab =>
+  value === "coins" || value === "ai-credits" ? value : "money";
+
+const readPlanType = (value: string | null): PlanType => {
+  if (value === "monthly" || value === "three_month" || value === "halfYearly" || value === "yearly" || value === "lifetime") return value;
+  return "yearly";
+};
+
+const readPaymentMethod = (value: string | null): "bkash" | "nagad" | null =>
+  value === "bkash" || value === "nagad" ? value : null;
 
 const SubscriptionPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user, isGuest } = useAuth();
   const { toast } = useToast();
   const { refreshPremium, isPremium, trialActive, freeTrialUsed, trialLoading, startFreeTrial, daysLeft: trialDaysLeft } = useTrial();
@@ -37,21 +52,93 @@ const SubscriptionPage = () => {
   const [paymentHistory, setPaymentHistory] = useState<Array<{ id: string; plan_type: string; amount: number; payment_method: string | null; transaction_id: string | null; status: string; created_at: string; expires_at: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [purchasing, setPurchasing] = useState(false);
-  const [planType, setPlanType] = useState<PlanType>("yearly");
-  const [selectedMethod, setSelectedMethod] = useState<"bkash" | "nagad" | null>(null);
+  const [planType, setPlanType] = useState<PlanType>(() => readPlanType(searchParams.get("plan")));
+  const [selectedMethod, setSelectedMethod] = useState<"bkash" | "nagad" | null>(() => readPaymentMethod(searchParams.get("method")));
   const [transactionId, setTransactionId] = useState("");
   const [screenshot, setScreenshot] = useState<File | null>(null);
   const [screenshotPreview, setScreenshotPreview] = useState<string | null>(null);
   const [copiedNumber, setCopiedNumber] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"money" | "coins" | "ai-credits">("money");
+  const [activeTab, setActiveTab] = useState<SubscriptionTab>(() => readSubscriptionTab(searchParams.get("tab")));
   const [coinBalance, setCoinBalance] = useState<number | null>(null);
   const [coinHistory, setCoinHistory] = useState<{ id: string; amount: number; reason: string; created_at: string; transaction_type: string }[]>([]);
   const [loadingCoins, setLoadingCoins] = useState(false);
   const [coinLoadError, setCoinLoadError] = useState("");
   const [redeemingCoins, setRedeemingCoins] = useState<number | null>(null);
   const [trialStarting, setTrialStarting] = useState(false);
+  const [aiCreditStatus, setAiCreditStatus] = useState<ChatCreditStatus | null>(null);
+  const [aiCreditTransactions, setAiCreditTransactions] = useState<Array<{ id: string; charged_credits: number; created_at: string; usage_date: string; premium_at_send: boolean }>>([]);
+  const [aiCreditLoading, setAiCreditLoading] = useState(false);
+  const [aiCreditError, setAiCreditError] = useState("");
 
   const plan = PLANS[planType];
+
+  const setQueryValue = (key: string, value: string | null) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setSearchParams(next, { replace: true });
+  };
+
+  const chooseTab = (value: SubscriptionTab) => {
+    setActiveTab(value);
+    setQueryValue("tab", value === "money" ? null : value);
+  };
+
+  const choosePlan = (value: PlanType) => {
+    setPlanType(value);
+    setQueryValue("plan", value);
+  };
+
+  const choosePaymentMethod = (value: "bkash" | "nagad" | null) => {
+    setSelectedMethod(value);
+    setQueryValue("method", value);
+  };
+
+  const loadAiCreditData = useCallback(async () => {
+    if (!user) {
+      setAiCreditStatus(null);
+      setAiCreditTransactions([]);
+      setAiCreditError("");
+      return;
+    }
+    setAiCreditLoading(true);
+    setAiCreditError("");
+    try {
+      const [statusResult, historyResult] = await Promise.all([
+        supabase.functions.invoke("chat", { body: { action: "credit-status" } }),
+        supabase.from("chat_message_transactions")
+          .select("id,charged_credits,created_at,usage_date,premium_at_send")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .limit(30),
+      ]);
+      const parsedStatus = parseChatCreditStatus(statusResult.data);
+      setAiCreditStatus(parsedStatus);
+      setAiCreditTransactions(historyResult.data ?? []);
+      if (statusResult.error || !parsedStatus || historyResult.error) {
+        setAiCreditError("AI credit তথ্য এখন আনা যাচ্ছে না। আবার চেষ্টা করো।");
+      }
+    } catch {
+      setAiCreditError("AI credit তথ্য এখন আনা যাচ্ছে না। আবার চেষ্টা করো।");
+    } finally {
+      setAiCreditLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    setActiveTab(readSubscriptionTab(searchParams.get("tab")));
+    setPlanType(readPlanType(searchParams.get("plan")));
+    setSelectedMethod(readPaymentMethod(searchParams.get("method")));
+    const targetId = window.location.hash.slice(1);
+    if (targetId) {
+      const frame = window.requestAnimationFrame(() => document.getElementById(targetId)?.scrollIntoView({ block: "start" }));
+      return () => window.cancelAnimationFrame(frame);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (activeTab === "ai-credits") void loadAiCreditData();
+  }, [activeTab, loadAiCreditData]);
 
   const loadCoinWallet = async () => {
     setLoadingCoins(true);
@@ -194,7 +281,7 @@ const SubscriptionPage = () => {
     } else {
       toast({ title: "পেমেন্ট অনুরোধ জমা হয়েছে", description: "Admin পেমেন্ট যাচাই করার পর Premium চালু হবে।" });
       await fetchSubscription();
-      setSelectedMethod(null);
+      choosePaymentMethod(null);
       setTransactionId("");
       setScreenshot(null);
       setScreenshotPreview(null);
@@ -229,9 +316,9 @@ const SubscriptionPage = () => {
       </div>
 
       <div className="mx-5 mt-4 grid grid-cols-3 gap-2" role="tablist" aria-label="Premium payment type">
-        <Button type="button" role="tab" aria-selected={activeTab === "money"} variant={activeTab === "money" ? "default" : "outline"} onClick={() => setActiveTab("money")} className="rounded-lg">Money</Button>
-        <Button type="button" role="tab" aria-selected={activeTab === "coins"} variant={activeTab === "coins" ? "default" : "outline"} onClick={() => setActiveTab("coins")} className="rounded-lg">Coins</Button>
-        <Button type="button" role="tab" aria-selected={activeTab === "ai-credits"} variant={activeTab === "ai-credits" ? "default" : "outline"} onClick={() => setActiveTab("ai-credits")} className="rounded-lg">AI Credits</Button>
+        <Button type="button" role="tab" aria-selected={activeTab === "money"} variant={activeTab === "money" ? "default" : "outline"} onClick={() => chooseTab("money")} className="rounded-lg">Money</Button>
+        <Button type="button" role="tab" aria-selected={activeTab === "coins"} variant={activeTab === "coins" ? "default" : "outline"} onClick={() => chooseTab("coins")} className="rounded-lg">Coins</Button>
+        <Button type="button" role="tab" aria-selected={activeTab === "ai-credits"} variant={activeTab === "ai-credits" ? "default" : "outline"} onClick={() => chooseTab("ai-credits")} className="rounded-lg">AI Credits</Button>
       </div>
 
       {activeTab === "money" && <div className="px-5 pt-4 space-y-4 pb-4">
@@ -251,8 +338,7 @@ const SubscriptionPage = () => {
           {isGuest && <p className="text-xs text-muted-foreground">একদিনের Trial চালু করতে student account দিয়ে লগইন করো।</p>}
         </section>
         {isActive && (
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-            className="bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-5">
+          <motion.div id="active-plan" className="scroll-mt-20 bg-emerald-50 dark:bg-emerald-900/30 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-5" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
             <div className="flex items-center gap-2 mb-2">
               <CheckCircle2 className="w-5 h-5 text-emerald-600" />
               <span className="font-bold text-emerald-700 dark:text-emerald-400">Premium Active ✨</span>
@@ -265,8 +351,7 @@ const SubscriptionPage = () => {
         )}
 
         {pendingSubscription && !isActive && (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
-            className="rounded-lg border border-accent/30 bg-accent/10 p-4">
+          <motion.div id="active-plan" className="scroll-mt-20 rounded-lg border border-accent/30 bg-accent/10 p-4" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
             <p className="text-xs font-bold text-foreground">PAYMENT UNDER REVIEW</p>
             <p className="mt-1 text-sm font-semibold text-foreground">
               {PLANS[pendingSubscription.plan_type as PlanType]?.label ?? pendingSubscription.plan_type}
@@ -278,16 +363,23 @@ const SubscriptionPage = () => {
           </motion.div>
         )}
 
+        {!isActive && !pendingSubscription && (
+          <section id="active-plan" className="scroll-mt-20 border-y border-border py-3" aria-label="Current subscription status">
+            <h2 className="text-sm font-bold text-foreground">My Active Plan</h2>
+            <p className="mt-1 text-xs text-muted-foreground">{trialActive ? `Free Trial চলছে · ${trialDaysLeft} দিন বাকি` : "এখন কোনো paid Premium plan চালু নেই।"}</p>
+          </section>
+        )}
+
         {!isActive && (
           <>
             {/* Plan Toggle */}
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
+            <motion.div id="plan-options" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
               className="grid grid-cols-2 gap-3">
               {(["monthly", "three_month", "halfYearly", "yearly", "lifetime"] as const).map(p => {
                 const sel = planType === p;
                 const pl: { label: string; price: number; sub: string; save?: string } = PLANS[p];
                 return (
-                  <button key={p} onClick={() => setPlanType(p)}
+                  <button key={p} onClick={() => choosePlan(p)}
                     className={`relative rounded-2xl p-4 text-left transition-all border-2 ${
                       sel ? "border-primary bg-primary/5 shadow-card" : "border-border bg-card"
                     }`}>
@@ -304,7 +396,7 @@ const SubscriptionPage = () => {
               })}
             </motion.div>
 
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
+            <motion.div id="premium-features" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }}
               className="bg-card rounded-2xl p-5 shadow-card border border-border space-y-2">
               <h3 className="text-sm font-bold text-foreground mb-2">✨ Premium Features</h3>
               {[
@@ -324,11 +416,10 @@ const SubscriptionPage = () => {
             </motion.div>
 
             {/* Payment */}
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-              className="bg-card rounded-2xl p-5 shadow-card space-y-3 border border-border">
+            <motion.div id="payment-methods" className="scroll-mt-20 bg-card rounded-2xl p-5 shadow-card space-y-3 border border-border" initial={{ opacity: 0, y: 0 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
               <h3 className="text-sm font-semibold text-foreground">পেমেন্ট মেথড বেছে নাও</h3>
 
-              <button onClick={() => setSelectedMethod("bkash")}
+              <button onClick={() => choosePaymentMethod("bkash")}
                 className={`w-full flex items-center justify-between p-3 rounded-xl border-2 transition-all ${
                   selectedMethod === "bkash" ? "border-pink-500 bg-pink-50 dark:bg-pink-900/20" : "border-border"
                 }`}>
@@ -345,7 +436,7 @@ const SubscriptionPage = () => {
                 </div>
               </button>
 
-              <button onClick={() => setSelectedMethod("nagad")}
+              <button onClick={() => choosePaymentMethod("nagad")}
                 className={`w-full flex items-center justify-between p-3 rounded-xl border-2 transition-all ${
                   selectedMethod === "nagad" ? "border-orange-500 bg-orange-50 dark:bg-orange-900/20" : "border-border"
                 }`}>
@@ -399,7 +490,7 @@ const SubscriptionPage = () => {
         )}
       </div>}
 
-      {activeTab === "money" && <section className="space-y-3 px-5 pb-5" aria-label="Subscription payment history">
+      {activeTab === "money" && <section id="payment-history" className="scroll-mt-20 space-y-3 px-5 pb-5" aria-label="Subscription payment history">
         <div className="border-b border-border pb-2"><h2 className="text-sm font-bold text-foreground">Payment History</h2><p className="mt-1 text-[10px] text-muted-foreground">সাম্প্রতিক ২০টি অনুরোধ</p></div>
         {paymentHistory.length === 0 ? <p className="py-4 text-center text-xs text-muted-foreground">এখনও কোনো পেমেন্ট অনুরোধ নেই।</p> : paymentHistory.map((item) => (
           <article key={item.id} className="grid grid-cols-2 gap-2 border-b border-border py-3 text-xs">
@@ -412,14 +503,39 @@ const SubscriptionPage = () => {
         ))}
       </section>}
 
-      {activeTab === "ai-credits" && <section className="space-y-3 px-5 py-6" aria-label="AI credit packages">
-        <h2 className="text-base font-bold text-foreground">AI Credit Marketplace</h2>
-        <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">এখনো Admin কোনো AI-credit package-এর credit amount ও মূল্য প্রকাশ করেননি। তাই কেনার জন্য কোনো প্যাকেজ বা দাম দেখানো হচ্ছে না।</p>
-      </section>}
+      {activeTab === "ai-credits" && <div className="space-y-6 px-5 py-6">
+        <section id="credit-packages" className="scroll-mt-20 space-y-3 border-b border-border pb-5" aria-label="AI credit packages">
+          <h2 className="text-base font-bold text-foreground">AI Credit Packages</h2>
+          <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">এখনো Admin কোনো AI-credit package-এর credit amount ও মূল্য প্রকাশ করেননি। তাই কেনার জন্য কোনো প্যাকেজ বা দাম দেখানো হচ্ছে না।</p>
+        </section>
+        <section id="credit-history" className="scroll-mt-20 space-y-4" aria-label="AI credit history">
+          <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+            <div><h2 className="text-base font-bold text-foreground">AI Credit Balance & History</h2><p className="mt-1 text-[10px] text-muted-foreground">শুধু এই account-এর credit usage</p></div>
+            {aiCreditLoading && <Loader2 className="h-4 w-4 animate-spin text-primary" aria-label="ক্রেডিট দেখা হচ্ছে" />}
+          </div>
+          {aiCreditError && <p role="alert" className="border-l-2 border-destructive py-2 pl-3 text-xs text-destructive">{aiCreditError}</p>}
+          {!user && <p className="py-3 text-center text-xs text-muted-foreground">AI credit balance ও history দেখতে account-এ sign in করো।</p>}
+          {aiCreditStatus && (
+            <section aria-label="Current AI credit balance" className="grid grid-cols-2 gap-3 border-b border-border pb-4">
+              <div><p className="text-[10px] text-muted-foreground">অবস্থা</p><p className="mt-1 text-sm font-bold text-foreground">{aiCreditStatus.premium ? aiCreditStatus.plan_label : "Daily Free AI"}</p></div>
+              <div><p className="text-[10px] text-muted-foreground">অবশিষ্ট credits</p><p className="mt-1 text-sm font-bold text-foreground">{aiCreditStatus.premium ? "Unlimited" : `${aiCreditStatus.remaining ?? 0} / ${aiCreditStatus.limit ?? 0}`}</p></div>
+              {!aiCreditStatus.premium && <div><p className="text-[10px] text-muted-foreground">অবশিষ্ট বার্তা</p><p className="mt-1 text-sm font-bold text-foreground">{aiCreditStatus.messages_remaining ?? 0} / {aiCreditStatus.message_limit ?? 0}</p></div>}
+              {aiCreditStatus.reset_at && !aiCreditStatus.premium && <div><p className="text-[10px] text-muted-foreground">Reset time</p><p className="mt-1 text-xs font-semibold text-foreground">{new Date(aiCreditStatus.reset_at).toLocaleString("bn-BD")}</p></div>}
+            </section>
+          )}
+          {aiCreditTransactions.length === 0 && !aiCreditLoading && !aiCreditError && user && <p className="py-3 text-center text-xs text-muted-foreground">এখনো কোনো AI credit transaction নেই।</p>}
+          {aiCreditTransactions.map((transaction) => (
+            <article key={transaction.id} className="flex items-start justify-between gap-3 border-b border-border py-2.5">
+              <div><p className="text-xs font-semibold text-foreground">{transaction.premium_at_send ? "Premium chat usage" : "AI Chat credit usage"}</p><time className="mt-1 block text-[10px] text-muted-foreground">{new Date(transaction.created_at).toLocaleString("bn-BD")}</time></div>
+              <span className="shrink-0 text-xs font-bold text-foreground">−{transaction.charged_credits.toLocaleString("bn-BD")} credits</span>
+            </article>
+          ))}
+        </section>
+      </div>}
 
       {activeTab === "coins" && (
         <div className="space-y-4 px-5 pb-6 pt-4">
-          <section className="border-y border-border py-4" aria-label="Coin Premium trial packages">
+          <section id="coin-trial" className="scroll-mt-20 border-y border-border py-4" aria-label="Coin Premium trial packages">
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-[10px] font-bold text-muted-foreground">AVAILABLE COINS</p>

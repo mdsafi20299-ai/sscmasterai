@@ -15,6 +15,12 @@ const AiModelsPage = () => {
 
   const visibleModels = view === "current"
     ? AI_MODELS.filter((model) => model.id === active)
+    : view === "prova"
+      ? AI_MODELS.filter((model) => model.id.startsWith("prova-"))
+      : view === "hena"
+        ? AI_MODELS.filter((model) => model.id.startsWith("hena-"))
+        : view === "super-vision"
+          ? AI_MODELS.filter((model) => model.id === "super-visation-4.5")
     : view === "free"
       ? AI_MODELS.filter((model) => !model.premium)
       : view === "premium"
@@ -25,6 +31,9 @@ const AiModelsPage = () => {
   const headings: Record<string, string> = {
     all: "All Models",
     current: "Current Model",
+    prova: "Prova AI Models",
+    hena: "Hena AI Models",
+    "super-vision": "Super Visation AI Model",
     free: "Free Models",
     premium: "Premium Models",
     comparison: "Model Comparison",

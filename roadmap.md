@@ -1,5 +1,10 @@
 # Roadmap
 
+## Profile Dashboard Redesign — prompt-16
+- [x] Replace the four old Profile shortcuts and duplicate feature grid with separate HOME, AI, and PREMIUM category screens.
+- [x] Map menu items to existing destinations; keep Profile settings, auth, payment review, coin balances, AI access, and user records intact. Money-to-coin checkout is not available, and credit packages stay hidden until configured.
+- [x] Verify mobile/desktop navigation, model filters, MCQ/CQ entry, payment routes, and account-scoped credit history. APK-specific testing was not run.
+
 ## SSC Master AI Steps 11–15 — Uploaded brief
 - [x] Step 11: Replace the device-based three-day trial with a one-day, one-account server-verified trial; retain reviewed bKash/Nagad payments and show no unconfigured AI-credit packages.
 - [ ] Step 11: Configure the ৳249 subscription term after the user specifies its duration; existing offers remain until then, with Admin-reviewed activation and expiry handling preserved.

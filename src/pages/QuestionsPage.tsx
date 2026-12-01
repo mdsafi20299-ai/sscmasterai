@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowUpRight, BookOpen, Search } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useTrial } from "@/contexts/TrialContext";
 import { boards, chapters, groups, questionTypes, subjects, years, type SubjectGroup } from "@/data/sscData";
 import { fetchContent, type AppContentRow, type ContentQuestion } from "@/lib/adminContent";
-import { isVerifiedOfficialQuestionSource } from "@/lib/questionBankRules";
+import { getQuestionTypeFromParam, isVerifiedOfficialQuestionSource } from "@/lib/questionBankRules";
 
 type QuestionSource = "board" | "school" | "cadet" | "unknown";
 type QuestionMetadata = {
@@ -71,6 +71,7 @@ const parseQuestions = (row: AppContentRow): ContentQuestion[] => {
 
 const QuestionsPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { requireAccess } = useTrial();
   const [rows, setRows] = useState<AppContentRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -83,7 +84,7 @@ const QuestionsPage = () => {
   const [board, setBoard] = useState("all");
   const [year, setYear] = useState("all");
   const [source, setSource] = useState("all");
-  const [questionType, setQuestionType] = useState("all");
+  const [questionType, setQuestionType] = useState(() => getQuestionTypeFromParam(searchParams.get("type")));
   const [page, setPage] = useState(0);
 
   useEffect(() => {
@@ -96,6 +97,7 @@ const QuestionsPage = () => {
   }, []);
 
   useEffect(() => { setPage(0); }, [query, group, subject, chapter, board, year, source, questionType]);
+  useEffect(() => { setQuestionType(getQuestionTypeFromParam(searchParams.get("type"))); }, [searchParams]);
 
   const availableSubjects = subjects.filter((item) => group === "all" || item.group === group);
   const selectedSubject = subjects.find((item) => item.name === subject);

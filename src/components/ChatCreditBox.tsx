@@ -35,7 +35,7 @@ const ChatCreditBox = ({ status, loading, onUpgrade }: {
     : 0;
 
   return (
-    <section aria-label="SSC Master AI credits" className="mb-3 rounded-lg border border-primary/20 bg-primary/5 p-3">
+    <section id="ai-credit-balance" aria-label="SSC Master AI credits" className="mb-3 scroll-mt-20 rounded-lg border border-primary/20 bg-primary/5 p-3">
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
