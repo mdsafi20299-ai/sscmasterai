@@ -377,9 +377,6 @@
   @keyframes ph-fade { 0%,45% { opacity: 1; } 55%,100% { opacity: 0; } }
   .ph-cycle { animation: ph-fade 3.2s ease-in-out infinite; }
 
-  @keyframes caret-blink { 50% { opacity: 0; } }
-  .caret::after { content: "▍"; margin-left: 2px; animation: caret-blink 1s steps(1) infinite; color: hsl(var(--primary)); }
-
   .ai-answer-markdown {
     color: hsl(var(--foreground));
     font-size: var(--chat-font-size);

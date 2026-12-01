@@ -84,7 +84,7 @@ const MessageActions = ({ content, source, onReview, onCompare }: {
     } catch {}
   };
   return (
-    <div className="mt-3 flex items-center gap-2 relative flex-nowrap">
+    <div className="mt-2 flex items-center gap-2 relative flex-nowrap">
       {onReview && (
         <Button type="button" size="icon-sm" variant="secondary" title="Review" aria-label="Review"
           onClick={() => setReviewMenu(v => !v)} className="h-9 w-9 shrink-0 rounded-full bg-primary/10 p-0 text-primary hover:bg-primary/15">
@@ -896,7 +896,7 @@ const ChatPage = () => {
                             )}
                           </div>
                         ) : (
-                          <AIMessageRenderer mode={streaming ? "streaming" : "static"} className={streaming ? "caret" : ""}>
+                          <AIMessageRenderer mode={streaming ? "streaming" : "static"} className="h-auto">
                             {msg.content || " "}
                           </AIMessageRenderer>
                         )}
