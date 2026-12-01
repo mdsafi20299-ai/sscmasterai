@@ -24,6 +24,7 @@ import { useTrial } from "@/contexts/TrialContext";
 import { fetchNotifications, unreadCount } from "@/lib/notifications";
 import FancyToggle from "@/components/FancyToggle";
 import appLogo from "@/assets/app-logo.png";
+import bubbleAiOrb from "@/assets/bubble-ai-orb.png";
 import avatarPlaceholder from "@/assets/avatar-placeholder.png";
 import { BANGLADESH_DIVISIONS, DISTRICTS_BY_DIVISION } from "@/lib/studentRanking";
 import { PROFILE_CATEGORIES, PROFILE_CATEGORY_ORDER } from "@/data/profileCategories";
@@ -453,19 +454,29 @@ const ProfilePage = () => {
         </motion.div>
       </div>
 
-      <section className="mx-auto grid w-full max-w-6xl grid-cols-3 gap-2 px-3 pt-3" aria-label="Profile categories">
-        {PROFILE_CATEGORY_ORDER.map((id) => {
-          const category = PROFILE_CATEGORIES[id];
-          const Icon = category.icon;
-          return (
-            <Button key={id} type="button" variant={id === "home" ? "default" : "outline"} onClick={() => navigate(`/profile/category/${id}`)} className="h-auto min-h-20 flex-col gap-1 rounded-md px-2 py-3 text-center">
-              <Icon className="h-5 w-5" aria-hidden="true" />
-              <span className="text-xs font-black leading-tight">{category.label}</span>
-              <span className="hidden text-[9px] font-normal leading-tight text-muted-foreground sm:block">{category.description}</span>
-            </Button>
-          );
-        })}
-      </section>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => navigate("/profile/always-on-ai")}
+        aria-label="Always-On AI Assistant settings"
+        className="mx-3 mt-3 flex h-auto w-[calc(100%-1.5rem)] items-center justify-start gap-3 rounded-xl border-primary/25 bg-card px-3 py-2.5 text-left shadow-card"
+      >
+        <span className="relative flex h-14 w-14 shrink-0 items-center justify-center">
+          <img
+            src={bubbleAiOrb}
+            alt=""
+            loading="lazy"
+            width={1024}
+            height={1024}
+            className="bubble-ai-float h-full w-full object-contain"
+          />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold text-foreground">Always-On AI Assistant</span>
+          <span className="mt-0.5 block text-[10px] leading-snug text-muted-foreground">Bubble AI controls ও settings</span>
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </Button>
 
       <div className="px-5 mt-3 space-y-3 pb-6">
         {/* Stats Section */}
@@ -495,6 +506,34 @@ const ProfilePage = () => {
           <h2 className="text-xs font-semibold text-muted-foreground px-5 pt-4 pb-2 flex items-center gap-1.5">
             ⚙️ {t("settings")}
           </h2>
+
+          <nav className="border-t border-border/40" aria-label="Profile sections">
+            {PROFILE_CATEGORY_ORDER.map((id) => {
+              const category = PROFILE_CATEGORIES[id];
+              const Icon = category.icon;
+              return (
+                <Button
+                  key={id}
+                  type="button"
+                  variant="ghost"
+                  onClick={() => navigate(`/profile/category/${id}`)}
+                  aria-label={`${category.label}: ${category.description}`}
+                  className="flex h-auto min-h-16 w-full justify-between rounded-none border-b border-border/40 px-5 py-2.5 text-left last:border-b-0"
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-xs font-bold text-foreground">{category.label}</span>
+                      <span className="mt-0.5 block text-[10px] font-normal leading-snug text-muted-foreground">{category.description}</span>
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                </Button>
+              );
+            })}
+          </nav>
 
           {/* Dark Mode — toggle only; no row click to prevent double-fire */}
           <MenuItem

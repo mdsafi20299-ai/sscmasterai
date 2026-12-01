@@ -1,5 +1,11 @@
 # Roadmap
 
+## Profile Settings and Always-On Bubble AI — prompt-17
+- [x] Move the HOME, AI, and PREMIUM category links into Profile Settings in the shared catalogue order.
+- [x] Place an Always-On AI shortcut directly below the Profile nameplate and use the new animated Bubble AI artwork in the shortcut, floating bubble, and assistant preview.
+- [x] Respect reduced-motion preferences, update the app icon from the same artwork, and verify mobile/desktop navigation, category destinations, and overflow.
+- [x] Recheck the reported `src/lib/utils.ts` error; this file has no line 8 and the preview build reports OK.
+
 ## Profile Dashboard Redesign — prompt-16
 - [x] Replace the four old Profile shortcuts and duplicate feature grid with separate HOME, AI, and PREMIUM category screens.
 - [x] Map menu items to existing destinations; keep Profile settings, auth, payment review, coin balances, AI access, and user records intact. Money-to-coin checkout is not available, and credit packages stay hidden until configured.

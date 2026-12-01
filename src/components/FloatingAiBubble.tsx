@@ -10,7 +10,7 @@ import {
   askAssistant, requestMicPermission, visibleText,
   type AiAssistantSettings,
 } from "@/lib/aiAssistant";
-import logo from "@/assets/app-logo.png";
+import bubbleAiOrb from "@/assets/bubble-ai-orb.png";
 
 // Some routes should never show the bubble (auth screen)
 const HIDDEN_ROUTES = ["/auth"];
@@ -201,21 +201,19 @@ const FloatingAiBubble = () => {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
       >
-        <div className="relative w-full h-full">
+        <div className="relative h-full w-full rounded-full">
           <span className="absolute inset-0 rounded-full border-2 border-primary/40 animate-ping" />
-          <div
-            className={`relative w-full h-full rounded-full flex items-center justify-center overflow-hidden ${s.rgbGlow ? "rgb-glow" : ""}`}
-            style={{
-              background: "radial-gradient(circle at 30% 30%, hsl(217 91% 55%), hsl(240 60% 20%))",
-              border: "2.5px solid rgba(255,255,255,0.7)",
-              boxShadow: s.rgbGlow ? undefined : "0 8px 24px hsl(var(--primary) / 0.5)",
-            }}
-          >
-            <img src={logo} alt="AI" className="w-[70%] h-[70%] object-contain drop-shadow" />
+          <img
+            src={bubbleAiOrb}
+            alt="SSC Master AI assistant bubble"
+            loading="lazy"
+            width={1024}
+            height={1024}
+            className={`relative h-full w-full object-contain bubble-ai-float ${s.rgbGlow ? "rgb-glow" : ""}`}
+          />
             {(listening || thinking || speaking) && (
               <span className="absolute inset-0 rounded-full ring-4 ring-emerald-400 animate-pulse" />
             )}
-          </div>
           {(listening || thinking || speaking) && (
             <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 bg-emerald-500 text-white text-[9px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap flex items-center gap-1">
               <Volume2 className="w-2.5 h-2.5" />
@@ -246,7 +244,7 @@ const FloatingAiBubble = () => {
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <div className="w-9 h-9 rounded-full bg-primary/15 flex items-center justify-center">
-                    <img src={logo} alt="" className="w-6 h-6 object-contain" />
+                    <img src={bubbleAiOrb} alt="" loading="lazy" width={1024} height={1024} className="h-6 w-6 object-contain" />
                   </div>
                   <div>
                     <p className="text-sm font-bold text-foreground">{s.aiName}</p>

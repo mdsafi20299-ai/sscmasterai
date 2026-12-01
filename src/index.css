@@ -207,6 +207,14 @@
   .gradient-primary {
     background: var(--gradient-primary);
   }
+  @keyframes bubble-ai-float {
+    0%, 100% { transform: perspective(420px) translateY(0) rotateX(-4deg) rotateY(-7deg); }
+    50% { transform: perspective(420px) translateY(-4px) rotateX(5deg) rotateY(8deg); }
+  }
+  .bubble-ai-float {
+    transform-style: preserve-3d;
+    animation: bubble-ai-float 4s ease-in-out infinite;
+  }
   .gradient-hero {
     background: var(--gradient-hero);
   }
@@ -424,6 +432,9 @@
   .auth-aurora-loading,
   .home-ad-canvas,
   .rainbow-credit-progress {
+    animation: none;
+  }
+  .bubble-ai-float {
     animation: none;
   }
 }
