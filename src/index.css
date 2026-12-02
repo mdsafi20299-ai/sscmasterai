@@ -365,6 +365,7 @@
 
   .app-shell { background-color: hsl(var(--shell-screen)); }
   .dark .app-shell { background-color: hsl(var(--background)); }
+  .app-shell:has([data-reels-page]) { background-color: hsl(var(--card)); }
   .shell-footer { background-color: hsl(var(--shell-footer)); }
   .dark .shell-footer { background-color: hsl(var(--card)); }
   .edu-scene { background-color: hsl(var(--edu-scene)); }

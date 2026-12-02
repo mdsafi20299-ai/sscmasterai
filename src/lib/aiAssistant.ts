@@ -106,9 +106,9 @@ export function subscribeAiSettings(cb: (s: AiAssistantSettings) => void) {
   return () => window.removeEventListener("ssc-ai-settings", handler);
 }
 
-export function speak(text: string, s: AiAssistantSettings, callbacks?: VoicePlaybackCallbacks) {
+export function speak(text: string, s: AiAssistantSettings, callbacks?: VoicePlaybackCallbacks): boolean {
   try {
-    if (!("speechSynthesis" in window)) { callbacks?.onUnavailable?.(); return; }
+    if (!("speechSynthesis" in window)) { callbacks?.onUnavailable?.(); return false; }
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = s.voiceLanguage;
@@ -116,14 +116,16 @@ export function speak(text: string, s: AiAssistantSettings, callbacks?: VoicePla
     u.pitch = s.voicePitch;
     const voices = window.speechSynthesis.getVoices();
     const match = selectDeviceVoice(voices, s.voiceLanguage, s.voiceGender);
-    if (!match) { callbacks?.onUnavailable?.(); return; }
+    if (!match) { callbacks?.onUnavailable?.(); return false; }
     u.voice = match;
     u.onstart = () => callbacks?.onStart?.();
     u.onend = () => callbacks?.onEnd?.();
     u.onerror = () => callbacks?.onUnavailable?.();
     window.speechSynthesis.speak(u);
+    return true;
   } catch {
     callbacks?.onUnavailable?.();
+    return false;
   }
 }
 
@@ -210,8 +212,7 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
     callbacks?.onUnavailable?.();
     return "off";
   }
-  speak(clean, s, callbacks);
-  return "device";
+  return speak(clean, s, callbacks) ? "device" : "off";
 }
 
 export function pauseSpeaking() {

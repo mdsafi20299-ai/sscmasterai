@@ -817,13 +817,13 @@ const SscReelsPage = () => {
   const profileId = profile ? `SSR-${profile.user_id.slice(0, 8).toUpperCase()}` : "";
 
   if (loading) {
-    return <AppLayout wide><div className="grid min-h-[50dvh] place-items-center"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div></AppLayout>;
+    return <AppLayout wide><div data-reels-page className="grid min-h-[50dvh] place-items-center"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div></AppLayout>;
   }
 
   if (!user || isGuest) {
     return (
       <AppLayout wide>
-        <main className="mx-auto max-w-2xl space-y-4 px-4 py-10 text-center">
+        <main data-reels-page className="mx-auto max-w-2xl space-y-4 px-4 py-10 text-center">
           <Clapperboard className="mx-auto h-10 w-10 text-primary" />
           <h1 className="text-xl font-bold text-foreground">SSC Reels</h1>
           <p className="text-sm text-muted-foreground">Reels ID, প্রকাশনা ও ব্যক্তিগত Inbox-এর জন্য একটি account দরকার।</p>
@@ -835,7 +835,7 @@ const SscReelsPage = () => {
   if (!profile) {
     return (
       <AppLayout wide>
-        <main className="mx-auto max-w-xl space-y-6 px-4 py-8">
+        <main data-reels-page className="mx-auto max-w-xl space-y-6 px-4 py-8">
           <header className="flex items-center gap-3 border-b border-border pb-5">
             <span className="grid h-12 w-12 place-items-center rounded-lg bg-primary/10 text-primary"><Clapperboard className="h-6 w-6" /></span>
             <div><p className="text-xs font-semibold text-muted-foreground">SSC MASTER AI · COMMUNITY</p><h1 className="text-2xl font-black text-foreground">SSC Reels ID</h1></div>
@@ -862,15 +862,15 @@ const SscReelsPage = () => {
 
   return (
     <AppLayout wide>
-      <main className="mx-auto w-full max-w-5xl px-3 pb-6 sm:px-5">
-        <header className="header-dark -mx-3 flex items-center gap-3 px-4 pb-4 pt-5 sm:-mx-5 sm:px-6">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary-foreground/10 text-primary-foreground"><Clapperboard className="h-5 w-5" /></span>
-          <div className="min-w-0 flex-1"><p className="text-[10px] font-semibold text-primary-foreground/70">SSC MASTER AI · CREATOR COMMUNITY</p><h1 className="truncate text-lg font-black text-primary-foreground">SSC Reels</h1></div>
-          <Button type="button" variant="ghost" size="icon" aria-label="Search creators" title="Search creators" onClick={() => changeTab("profile")} className="shrink-0 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><Search className="h-5 w-5" /></Button>
-          <Button type="button" variant="ghost" size="icon" aria-label="Notifications" title="Notifications" onClick={openNotifications} className="relative shrink-0 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
+      <main data-reels-page className="mx-auto w-full max-w-5xl px-3 pb-6 sm:px-5">
+        <header className="-mx-3 flex items-center gap-3 border-b border-border bg-card text-card-foreground px-4 pb-4 pt-5 sm:-mx-5 sm:px-6">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><Clapperboard className="h-5 w-5" /></span>
+          <div className="min-w-0 flex-1"><p className="text-[10px] font-semibold text-muted-foreground">SSC MASTER AI · CREATOR COMMUNITY</p><h1 className="truncate text-lg font-black text-foreground">SSC Reels</h1></div>
+          <Button type="button" variant="ghost" size="icon" aria-label="Search creators" title="Search creators" onClick={() => changeTab("profile")} className="shrink-0"><Search className="h-5 w-5" /></Button>
+          <Button type="button" variant="ghost" size="icon" aria-label="Notifications" title="Notifications" onClick={openNotifications} className="relative shrink-0">
             <Bell className="h-5 w-5" />{unreadNotifications > 0 && <span className="absolute right-0 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground">{unreadNotifications > 9 ? "9+" : unreadNotifications}</span>}
           </Button>
-          <Button type="button" variant="ghost" size="icon" aria-label="Create a Reel" title="Create a Reel" onClick={() => setVideoDialogOpen(true)} className="shrink-0 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><Plus className="h-5 w-5" /></Button>
+          <Button type="button" variant="ghost" size="icon" aria-label="Create a Reel" title="Create a Reel" onClick={() => setVideoDialogOpen(true)} className="shrink-0"><Plus className="h-5 w-5" /></Button>
         </header>
 
         <div className="space-y-4 py-4">

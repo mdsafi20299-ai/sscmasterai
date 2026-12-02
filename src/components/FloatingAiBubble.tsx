@@ -151,7 +151,7 @@ const FloatingAiBubble = () => {
     setNotice(null);
     try {
       const full = await askAssistant(question, currentContext, setAnswer, { lang: "বাংলা", history: historyRef.current }, imageDataUrl);
-      historyRef.current = [...historyRef.current, { role: "user", content: question }, { role: "assistant", content: full }].slice(-16);
+      historyRef.current = [...historyRef.current, { role: "user" as const, content: question }, { role: "assistant" as const, content: full }].slice(-16);
       setThinking(false);
       if (s.voiceReply && full) {
         await new Promise<void>((resolve) => {
