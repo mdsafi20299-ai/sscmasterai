@@ -9,7 +9,7 @@
 - [x] Add Super Admin skill/course editing, read-only student progress search, ranking-rule access, and HTTPS lesson-resource links.
 - [x] Run focused tests (30 passed), preview build, Edge Function check/deploy, and signed-in mobile/desktop flows; `src/lib/utils.ts` has six lines, so line 8 does not exist.
 - [ ] Verify Admin catalog/progress controls end-to-end with a confirmed Super Admin account; none was available for this check.
-- [ ] Add Shreya Ghoshal playback only after an official YouTube song URL is confirmed; the existing playable list remains verified.
+- [x] Add Shreya Ghoshal’s “Bairi Piya” as a verified official YouTube embed; public fallback and active Music catalog both include it.
 
 ## SSC Reels & Song Platform — prompt-45
 - [x] Restore the wider Ask Bar and prior model/More control sizing without removing existing tools; phone and desktop measurements showed no horizontal overflow.

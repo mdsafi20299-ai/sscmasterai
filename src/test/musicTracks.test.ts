@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARIJIT_SINGH_TRACKS, AUTHORIZED_MUSIC_TRACKS, isOfficialYoutubeTrack, matchesMusicTrackSearch, TANVEER_EVAN_CHANNEL, TANVEER_EVAN_TRACKS } from "@/data/tanveerEvanTracks";
+import { ARIJIT_SINGH_TRACKS, AUTHORIZED_MUSIC_TRACKS, isOfficialYoutubeTrack, matchesMusicTrackSearch, SHREYA_GHOSHAL_CHANNEL, SHREYA_GHOSHAL_TRACKS, TANVEER_EVAN_CHANNEL, TANVEER_EVAN_TRACKS } from "@/data/tanveerEvanTracks";
 
 describe("authorized music library", () => {
   it("points the artist collection to the official YouTube channel", () => {
@@ -16,6 +16,15 @@ describe("authorized music library", () => {
     expect(ARIJIT_SINGH_TRACKS).toHaveLength(1);
     expect(ARIJIT_SINGH_TRACKS[0]?.videoId).toBe("BddP6PYo2gs");
     expect(ARIJIT_SINGH_TRACKS.every(isOfficialYoutubeTrack)).toBe(true);
+  });
+
+  it("includes Shreya Ghoshal's verified official Bairi Piya video", () => {
+    expect(SHREYA_GHOSHAL_CHANNEL).toBe("https://www.youtube.com/@ShreyaGhoshalOfficial");
+    expect(SHREYA_GHOSHAL_TRACKS).toHaveLength(1);
+    expect(SHREYA_GHOSHAL_TRACKS[0]?.videoId).toBe("qJa_WD5mNho");
+    expect(SHREYA_GHOSHAL_TRACKS[0]?.sourceUrl).toBe("https://www.youtube.com/watch?v=qJa_WD5mNho");
+    expect(SHREYA_GHOSHAL_TRACKS.every(isOfficialYoutubeTrack)).toBe(true);
+    expect(AUTHORIZED_MUSIC_TRACKS.some((track) => track.videoId === "qJa_WD5mNho")).toBe(true);
   });
 
   it("rejects sources that do not exactly match the YouTube video ID", () => {

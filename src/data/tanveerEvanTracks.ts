@@ -39,7 +39,13 @@ export const ARIJIT_SINGH_TRACKS: AuthorizedTrack[] = [
 ];
 
 export const ARIJIT_SINGH_CHANNEL = "https://www.youtube.com/@Official_ArijitSingh";
-export const AUTHORIZED_MUSIC_TRACKS: AuthorizedTrack[] = [...TANVEER_EVAN_TRACKS, ...ARIJIT_SINGH_TRACKS];
+
+export const SHREYA_GHOSHAL_TRACKS: AuthorizedTrack[] = [
+  { id: "qJa_WD5mNho", title: "Bairi Piya", artist: "Shreya Ghoshal", videoId: "qJa_WD5mNho", sourceUrl: "https://www.youtube.com/watch?v=qJa_WD5mNho", language: "hi", category: "famous", isFeatured: true },
+];
+
+export const SHREYA_GHOSHAL_CHANNEL = "https://www.youtube.com/@ShreyaGhoshalOfficial";
+export const AUTHORIZED_MUSIC_TRACKS: AuthorizedTrack[] = [...TANVEER_EVAN_TRACKS, ...ARIJIT_SINGH_TRACKS, ...SHREYA_GHOSHAL_TRACKS];
 
 export const isOfficialYoutubeTrack = (track: Pick<AuthorizedTrack, "videoId" | "sourceUrl">): boolean =>
   /^[\w-]{11}$/.test(track.videoId) &&
