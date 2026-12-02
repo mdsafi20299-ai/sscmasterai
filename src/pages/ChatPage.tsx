@@ -1118,7 +1118,7 @@ const ChatPage = () => {
       </div>
 
       <div className="fixed bottom-16 left-0 right-0 px-3 py-3">
-        <div className="mx-auto max-w-5xl">
+        <div className="mx-auto max-w-7xl">
           {(pendingImage || pendingTextAttachment || isReadingAttachment) && (
             <div className="mb-2 flex flex-wrap items-center gap-2">
               {pendingImage && (
@@ -1143,7 +1143,7 @@ const ChatPage = () => {
           )}
 
           <div className={`${uiCustomization.rgbLight ? "rgb-glow" : ""} rounded-2xl`}>
-            <div data-ask-bar-size={uiCustomization.askBarSize} className="chat-composer-surface relative rounded-2xl border border-border/60 bg-card p-2.5">
+            <div data-ask-bar-size={uiCustomization.askBarSize} className="chat-composer-surface relative rounded-2xl border border-border/60 bg-card p-3">
               <input ref={fileRef} type="file" accept="image/*" onChange={onImagePick} className="hidden" />
               <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={onImagePick} className="hidden" />
               <input ref={docRef} type="file" accept=".txt,.md,.json,.csv,.js,.ts,.py,.html,.css,.pdf,application/pdf" onChange={(event) => void onDocPick(event)} className="hidden" />
@@ -1253,7 +1253,7 @@ const ChatPage = () => {
                   className="chat-composer-model h-10 min-w-[64px] shrink-0 gap-1 rounded-full px-1.5"
                 >
                   <Bot className="h-4 w-4 text-primary" />
-                  <span className="max-w-[30px] truncate text-[8px] font-semibold">{aiModel.name.replace("Prova ", "P")}</span>
+                  <span className="max-w-[30px] truncate text-[9px] font-semibold">{aiModel.name.replace("Prova ", "P")}</span>
                 </Button>
                 <textarea
                   value={input}

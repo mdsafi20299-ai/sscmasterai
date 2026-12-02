@@ -57,6 +57,7 @@ import NotificationsPage from "./pages/NotificationsPage";
 import RankingPage from "./pages/RankingPage";
 import QuestionSolverPage from "./pages/QuestionSolverPage";
 import ReelsPage from "./pages/ReelsPage";
+import SscReelsPage from "./pages/SscReelsPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import LifetimeFreeBanner from "./components/LifetimeFreeBanner";
@@ -75,6 +76,7 @@ import AdminAuditPage from "./pages/admin/AdminAuditPage";
 import AdminModelsPage from "./pages/admin/AdminModelsPage";
 import AdminBannersPage from "./pages/admin/AdminBannersPage";
 import AdminRewardsPage from "./pages/admin/AdminRewardsPage";
+import AdminReelsPage from "./pages/admin/AdminReelsPage";
 import { AdminProvider, useAdmin } from "@/contexts/AdminContext";
 
 import FloatingAiBubble from "./components/FloatingAiBubble";
@@ -121,6 +123,7 @@ const AppRoutes = () => {
         <Route path="/admin/users/:userId" element={<AdminUserDetailsPage />} />
         <Route path="/admin/coins" element={<AdminCoinsPage />} />
         <Route path="/admin/rewards" element={<AdminRewardsPage />} />
+        <Route path="/admin/reels" element={<AdminReelsPage />} />
         <Route path="/admin/payments" element={<AdminPaymentsPage />} />
         <Route path="/admin/audit" element={<AdminAuditPage />} />
         <Route path="/admin/models" element={<AdminModelsPage />} />
@@ -153,6 +156,7 @@ const AppRoutes = () => {
         <Route path="/admin/users/:userId" element={<AdminUserDetailsPage />} />
         <Route path="/admin/coins" element={<AdminCoinsPage />} />
         <Route path="/admin/rewards" element={<AdminRewardsPage />} />
+        <Route path="/admin/reels" element={<AdminReelsPage />} />
         <Route path="/admin/payments" element={<AdminPaymentsPage />} />
         <Route path="/admin/audit" element={<AdminAuditPage />} />
         <Route path="/admin/models" element={<AdminModelsPage />} />
@@ -222,6 +226,7 @@ const AppRoutes = () => {
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/ranking" element={<RankingPage />} />
         <Route path="/solve-question" element={<QuestionSolverPage />} />
+        <Route path="/ssc-reels" element={<SscReelsPage />} />
         <Route path="/reels" element={<ReelsPage />} />
 
 

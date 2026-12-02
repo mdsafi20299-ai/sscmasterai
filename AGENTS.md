@@ -30,3 +30,5 @@
 - Keep AI model IDs, provider mappings, and Premium authorization in shared server-side policy; this keeps chat and parallel execution consistent and prevents client-selected access from granting Premium models.
 - Keep AI memory and chat-history preferences in owner-scoped profile settings, and retrieve prior chats only for authenticated recall requests outside Temporary or Incognito Chat; this prevents cross-account and privacy-mode leakage.
 - Keep appearance controls under one UI Change destination with shared validated settings; this prevents duplicate Studio controls and inconsistent app styling.
+- Keep social SSC Reels separate from private student-learning videos, store social media in owner-prefixed private storage, and issue short-lived signed links only after checking post visibility or conversation membership; this preserves student privacy while allowing approved sharing.
+- Keep the Music catalogue limited to verified official provider embeds; store Reels soundtrack choices as nullable catalogue references and never copy or fabricate audio, preserving licensing and provider controls.

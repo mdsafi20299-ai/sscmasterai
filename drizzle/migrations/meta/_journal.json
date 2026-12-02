@@ -57,6 +57,125 @@
       "when": 1796185081769,
       "tag": "0007_create_education_lesson_admin_rpc",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796196494377,
+      "tag": "0008_ssc_reels_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796196545506,
+      "tag": "0009_ssc_reels_feed",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796196568081,
+      "tag": "0010_ssc_reels_interactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796196592156,
+      "tag": "0011_ssc_reels_private_communication",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796196623918,
+      "tag": "0012_ssc_reels_activity_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796196645264,
+      "tag": "0013_ssc_reels_private_media_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796196669799,
+      "tag": "0014_ssc_music_library",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796196751052,
+      "tag": "0015_ssc_reels_admin_moderation",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796196805670,
+      "tag": "0016_ssc_reels_story_activity",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796197154248,
+      "tag": "0017_ssc_reels_admin_catalog_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796197235922,
+      "tag": "0018_ssc_reels_view_counts",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796197280082,
+      "tag": "0019_ssc_reels_profile_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796197681917,
+      "tag": "0020_ssc_reels_blocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796197776219,
+      "tag": "0021_ssc_reels_thumbnails",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796197895641,
+      "tag": "0022_ssc_reels_message_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796197934981,
+      "tag": "0023_ssc_reels_request_status_enforcement",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796198956418,
+      "tag": "0024_music_genre_and_reel_soundtrack",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Search, Bell, ChevronRight, Menu, Users, CreditCard, Coins, Gift, ArrowUpRight } from "lucide-react";
+import { Search, Bell, ChevronRight, Menu, Users, CreditCard, Coins, Gift, ArrowUpRight, Clapperboard } from "lucide-react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { ADMIN_CATEGORIES, adminStatRoute } from "@/data/adminCategories";
 import { useAuth } from "@/contexts/AuthContext";
@@ -112,6 +112,9 @@ const AdminHomePage = () => {
           </Button>
           <Button type="button" variant="outline" onClick={() => navigate("/admin/rewards")} className="h-10 justify-start rounded-lg px-3 text-xs">
             <Gift className="h-4 w-4 text-primary" /> Rewards & ranking
+          </Button>
+          <Button type="button" variant="outline" onClick={() => navigate("/admin/reels")} className="h-10 justify-start rounded-lg px-3 text-xs">
+            <Clapperboard className="h-4 w-4 text-primary" /> SSC Reels & Song
           </Button>
         </div>
 

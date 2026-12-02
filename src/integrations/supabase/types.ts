@@ -762,6 +762,247 @@ export type Database = {
         }
         Relationships: []
       }
+      music_albums: {
+        Row: {
+          cover_url: string | null
+          created_at: string
+          id: string
+          name: string
+          singer_id: string
+          source_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          cover_url?: string | null
+          created_at?: string
+          id: string
+          name: string
+          singer_id: string
+          source_url?: string | null
+        }
+        Update: {
+          cover_url?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          singer_id?: string
+          source_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_albums_singer_id_fkey"
+            columns: ["singer_id"]
+            isOneToOne: false
+            referencedRelation: "music_singers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_favorites: {
+        Row: {
+          created_at: string
+          song_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          song_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          song_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_favorites_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "music_songs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_listening_history: {
+        Row: {
+          id: string
+          played_at: string
+          song_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          played_at?: string
+          song_id: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          played_at?: string
+          song_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_listening_history_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "music_songs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_playlist_songs: {
+        Row: {
+          playlist_id: string
+          position: number
+          song_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          playlist_id: string
+          position?: number
+          song_id: string
+        }
+        Update: {
+          playlist_id?: string
+          position?: number
+          song_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_playlist_songs_playlist_id_fkey"
+            columns: ["playlist_id"]
+            isOneToOne: false
+            referencedRelation: "music_playlists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "music_playlist_songs_song_id_fkey"
+            columns: ["song_id"]
+            isOneToOne: false
+            referencedRelation: "music_songs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      music_playlists: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      music_singers: {
+        Row: {
+          channel_url: string
+          id: string
+          is_featured: boolean
+          name: string
+          region: string
+        }
+        ComputedFields: never
+        Insert: {
+          channel_url: string
+          id: string
+          is_featured?: boolean
+          name: string
+          region?: string
+        }
+        Update: {
+          channel_url?: string
+          id?: string
+          is_featured?: boolean
+          name?: string
+          region?: string
+        }
+        Relationships: []
+      }
+      music_songs: {
+        Row: {
+          album_id: string | null
+          category: string
+          created_at: string
+          duration_seconds: number | null
+          genre: string | null
+          id: string
+          is_active: boolean
+          is_featured: boolean
+          language: string
+          singer_id: string
+          source_url: string
+          title: string
+          video_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          album_id?: string | null
+          category?: string
+          created_at?: string
+          duration_seconds?: number | null
+          genre?: string | null
+          id: string
+          is_active?: boolean
+          is_featured?: boolean
+          language?: string
+          singer_id: string
+          source_url: string
+          title: string
+          video_id: string
+        }
+        Update: {
+          album_id?: string | null
+          category?: string
+          created_at?: string
+          duration_seconds?: number | null
+          genre?: string | null
+          id?: string
+          is_active?: boolean
+          is_featured?: boolean
+          language?: string
+          singer_id?: string
+          source_url?: string
+          title?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "music_songs_album_id_fkey"
+            columns: ["album_id"]
+            isOneToOne: false
+            referencedRelation: "music_albums"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "music_songs_singer_id_fkey"
+            columns: ["singer_id"]
+            isOneToOne: false
+            referencedRelation: "music_singers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           body: string | null
@@ -872,6 +1113,478 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      reels_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      reels_comments: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          user_id: string
+          video_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          user_id: string
+          video_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reels_comments_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "reels_videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reels_conversations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          participant_a: string
+          participant_b: string
+          request_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          participant_a: string
+          participant_b: string
+          request_status?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          participant_a?: string
+          participant_b?: string
+          request_status?: string
+        }
+        Relationships: []
+      }
+      reels_followers: {
+        Row: {
+          created_at: string
+          followed_id: string
+          follower_id: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          followed_id: string
+          follower_id: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          followed_id?: string
+          follower_id?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      reels_likes: {
+        Row: {
+          created_at: string
+          id: string
+          user_id: string
+          video_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          user_id: string
+          video_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          user_id?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reels_likes_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "reels_videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reels_messages: {
+        Row: {
+          attachment_path: string | null
+          attachment_type: string | null
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+          read_at: string | null
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attachment_path?: string | null
+          attachment_type?: string | null
+          body?: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id: string
+        }
+        Update: {
+          attachment_path?: string | null
+          attachment_type?: string | null
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reels_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "reels_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reels_notifications: {
+        Row: {
+          actor_id: string
+          created_at: string
+          entity_id: string | null
+          id: string
+          kind: string
+          read_at: string | null
+          recipient_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          created_at?: string
+          entity_id?: string | null
+          id?: string
+          kind: string
+          read_at?: string | null
+          recipient_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          entity_id?: string | null
+          id?: string
+          kind?: string
+          read_at?: string | null
+          recipient_id?: string
+        }
+        Relationships: []
+      }
+      reels_profiles: {
+        Row: {
+          avatar_path: string | null
+          bio: string
+          created_at: string
+          full_name: string
+          handle: string
+          ssc_batch: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_path?: string | null
+          bio?: string
+          created_at?: string
+          full_name: string
+          handle: string
+          ssc_batch?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_path?: string | null
+          bio?: string
+          created_at?: string
+          full_name?: string
+          handle?: string
+          ssc_batch?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reels_reports: {
+        Row: {
+          created_at: string
+          id: string
+          reason: string
+          reporter_id: string
+          status: string
+          target_id: string
+          target_type: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          reason: string
+          reporter_id: string
+          status?: string
+          target_id: string
+          target_type: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          reason?: string
+          reporter_id?: string
+          status?: string
+          target_id?: string
+          target_type?: string
+        }
+        Relationships: []
+      }
+      reels_saved_videos: {
+        Row: {
+          created_at: string
+          user_id: string
+          video_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+          video_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reels_saved_videos_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "reels_videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reels_stories: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          media_type: string
+          privacy: string
+          storage_path: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          media_type: string
+          privacy?: string
+          storage_path: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          media_type?: string
+          privacy?: string
+          storage_path?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      reels_story_reactions: {
+        Row: {
+          created_at: string
+          id: string
+          reaction: string
+          story_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          reaction: string
+          story_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          reaction?: string
+          story_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reels_story_reactions_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "reels_stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reels_story_views: {
+        Row: {
+          story_id: string
+          viewed_at: string
+          viewer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          story_id: string
+          viewed_at?: string
+          viewer_id: string
+        }
+        Update: {
+          story_id?: string
+          viewed_at?: string
+          viewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reels_story_views_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "reels_stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reels_video_views: {
+        Row: {
+          created_at: string
+          video_id: string
+          viewed_on: string
+          viewer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          video_id: string
+          viewed_on?: string
+          viewer_id: string
+        }
+        Update: {
+          created_at?: string
+          video_id?: string
+          viewed_on?: string
+          viewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reels_video_views_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "reels_videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reels_videos: {
+        Row: {
+          caption: string
+          created_at: string
+          hashtags: string[]
+          id: string
+          music_song_id: string | null
+          privacy: string
+          status: string
+          storage_path: string
+          thumbnail_path: string | null
+          updated_at: string
+          user_id: string
+          view_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string
+          created_at?: string
+          hashtags?: string[]
+          id?: string
+          music_song_id?: string | null
+          privacy?: string
+          status?: string
+          storage_path: string
+          thumbnail_path?: string | null
+          updated_at?: string
+          user_id: string
+          view_count?: number
+        }
+        Update: {
+          caption?: string
+          created_at?: string
+          hashtags?: string[]
+          id?: string
+          music_song_id?: string | null
+          privacy?: string
+          status?: string
+          storage_path?: string
+          thumbnail_path?: string | null
+          updated_at?: string
+          user_id?: string
+          view_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reels_videos_music_song_id_fkey"
+            columns: ["music_song_id"]
+            isOneToOne: false
+            referencedRelation: "music_songs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       skill_practice_attempts: {
         Row: {

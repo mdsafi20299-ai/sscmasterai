@@ -5,7 +5,7 @@ import {
   History, MessageSquare, Moon, Globe, Bell,
   KeyRound, Link2, Phone, HelpCircle, FileText, Shield,
   BarChart3, Target, Brain, Edit2, Headphones, Camera, Save,
-  BadgeCheck, Users
+  BadgeCheck, Users, Clapperboard
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -291,12 +291,32 @@ const ProfilePage = () => {
         avatar_url: editAvatar,
       }).eq("user_id", user.id);
       if (error) throw error;
+      let reelsAvatarSyncFailed = false;
+      if (editAvatar?.startsWith("data:image/")) {
+        const { data: reelsProfile } = await supabase.from("reels_profiles").select("avatar_path").eq("user_id", user.id).maybeSingle();
+        if (reelsProfile) {
+          const imageBlob = await fetch(editAvatar).then((response) => response.blob());
+          const avatarPath = `${user.id}/profile/${crypto.randomUUID()}.jpg`;
+          const { error: avatarUploadError } = await supabase.storage.from("ssc-social-media").upload(avatarPath, imageBlob, { contentType: imageBlob.type || "image/jpeg", upsert: false });
+          if (avatarUploadError) {
+            reelsAvatarSyncFailed = true;
+          } else {
+            const { error: reelsUpdateError } = await supabase.from("reels_profiles").update({ avatar_path: avatarPath }).eq("user_id", user.id);
+            if (reelsUpdateError) {
+              reelsAvatarSyncFailed = true;
+              await supabase.storage.from("ssc-social-media").remove([avatarPath]);
+            } else if (reelsProfile.avatar_path) {
+              await supabase.storage.from("ssc-social-media").remove([reelsProfile.avatar_path]);
+            }
+          }
+        }
+      }
       setProfileName(editName.trim());
       setProfileBatch(editBatch.trim());
       setProfilePhone(editPhone.trim());
       setProfileAvatar(editAvatar);
       setEditOpen(false);
-      toast({ title: "✅ প্রোফাইল আপডেট হয়েছে" });
+      toast({ title: "✅ প্রোফাইল আপডেট হয়েছে", ...(reelsAvatarSyncFailed ? { description: "SSC Reels ছবিটি আলাদাভাবে আপডেট করা যায়নি।" } : {}) });
     } catch {
       toast({ title: "ত্রুটি", description: "প্রোফাইল সেভ হয়নি। আবার চেষ্টা করো।", variant: "destructive" });
     } finally {
@@ -461,6 +481,18 @@ const ProfilePage = () => {
           </div>
         </motion.div>
       </div>
+
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => navigate("/ssc-reels?tab=profile")}
+        aria-label="SSC Reels Profile"
+        className="mx-3 mt-3 flex h-auto w-[calc(100%-1.5rem)] items-center justify-start gap-3 px-3 py-3 text-left"
+      >
+        <span className="grid h-11 w-11 shrink-0 place-items-center border border-primary/20 bg-primary/10 text-primary"><Clapperboard className="h-5 w-5" /></span>
+        <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-foreground">SSC Reels Profile</span><span className="mt-0.5 block text-[10px] text-muted-foreground">তোমার Creator profile, videos ও Inbox</span></span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+      </Button>
 
       <Button
         type="button"
