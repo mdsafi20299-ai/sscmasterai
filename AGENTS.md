@@ -28,3 +28,5 @@
 - Keep Profile Home, AI, and Premium menus in a shared data-driven category catalogue that links only to real screens; this avoids duplicate shortcuts and false purchase flows.
 - Centralize global light/dark mode in a shared color-mode helper and synchronize profile, home, and chat controls; this prevents screen-specific theme drift and preserves the user's explicit choice.
 - Keep AI model IDs, provider mappings, and Premium authorization in shared server-side policy; this keeps chat and parallel execution consistent and prevents client-selected access from granting Premium models.
+- Keep AI memory and chat-history preferences in owner-scoped profile settings, and retrieve prior chats only for authenticated recall requests outside Temporary or Incognito Chat; this prevents cross-account and privacy-mode leakage.
+- Keep appearance controls under one UI Change destination with shared validated settings; this prevents duplicate Studio controls and inconsistent app styling.

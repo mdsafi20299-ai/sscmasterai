@@ -21,6 +21,19 @@ const cacheMessages = (messages: StoredMsg[]) => messages.map((message) =>
   message.imagePath ? { ...message, image: undefined } : message,
 );
 
+export const buildChatTitle = (messages: StoredMsg[]) => {
+  const firstUserMessage = messages.find((message) => message.role === "user")?.content || "নতুন চ্যাট";
+  const text = firstUserMessage.replace(/\s+/gu, " ").trim();
+  const lower = text.toLocaleLowerCase("bn-BD");
+  if (/(math|mathematics|গণিত|অংক)/iu.test(lower)) return "SSC Mathematics Help";
+  if (/(grammar|ইংরেজি|english)/iu.test(lower)) return "English Grammar";
+  if (/(programming|code|coding|প্রোগ্রামিং|কোড)/iu.test(lower)) return "Programming Discussion";
+  if (/(science|বিজ্ঞান)/iu.test(lower)) return "SSC Science Help";
+  const firstSentence = text.split(/[.!?।\n]/u)[0]?.trim() || text;
+  if (firstSentence.length <= 60) return firstSentence;
+  return `${firstSentence.slice(0, 57).replace(/\s+\S*$/u, "").trim()}…`;
+};
+
 export const listChats = (options: ChatListOptions = {}): ChatSession[] => {
   try {
     const all = JSON.parse(localStorage.getItem(KEY) || "[]") as ChatSession[];
@@ -60,11 +73,10 @@ const updateChat = (id: string, update: (chat: ChatSession) => ChatSession) => {
 export const upsertChat = (id: string, messages: StoredMsg[], ownerId?: string) => {
   if (!messages.length) return;
   const all = listChats({ includeArchived: true, includeDeleted: true });
-  const firstUser = messages.find((m) => m.role === "user")?.content || "নতুন চ্যাট";
   const existing = all.find((c) => c.id === id);
   const next: ChatSession = {
     id,
-    title: existing?.title || firstUser.replace(/\s+/g, " ").slice(0, 60),
+    title: existing?.title || buildChatTitle(messages),
     ownerId: ownerId ?? existing?.ownerId,
     saved: existing?.saved ?? false,
     updatedAt: Date.now(),

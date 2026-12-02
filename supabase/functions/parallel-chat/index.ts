@@ -10,6 +10,7 @@ import { z } from "npm:zod@3.25.76";
 import type {} from "../_shared/ai-gateway/models.d.ts";
 import { getChatCollaborators, getFinalCoordinator, hasSuccessfulModelFinish } from "../_shared/ai-model-policy.ts";
 import { addProfileMemoryToRequest, getEnabledProfileMemory } from "../_shared/profile-personalization.ts";
+import { buildConversationHistoryContext, isChatHistoryEnabled, isHistoryRecallRequest } from "../_shared/history-retrieval.ts";
 import { getResponseStyleInstruction, NATURAL_RESPONSE_STYLE } from "../_shared/response-style.ts";
 
 const MessageContentSchema = z.union([
@@ -28,6 +29,8 @@ const BodySchema = z.object({
   requestId: z.string().uuid(),
   messages: z.array(MessageSchema).min(1).max(40),
   mode: z.string().max(100).nullable().optional(),
+  privacyMode: z.enum(["normal", "temporary", "incognito"]).optional(),
+  sessionId: z.string().uuid().optional(),
   modes: z.object({ webSearch: z.boolean(), codeMode: z.boolean(), thinkingMode: z.boolean() }).optional(),
 }).strict();
 
@@ -160,12 +163,38 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "message_required" }, 400);
     }
 
+    const privacyMode = validation.data.privacyMode ?? "normal";
+    const profileMemory = privacyMode === "normal" ? getEnabledProfileMemory(profilePreferences) : "";
+    let historyContext = "";
+    const historyQuery = textFromContent(latestMessage.content);
+    if (privacyMode === "normal" && isChatHistoryEnabled(profilePreferences) && isHistoryRecallRequest(historyQuery)) {
+      const { data: historyThreads, error: historyThreadError } = await serviceClient.from("chat_threads")
+        .select("id,title,updated_at")
+        .eq("user_id", authData.user.id)
+        .is("deleted_at", null)
+        .order("updated_at", { ascending: false })
+        .limit(30);
+      const candidates = (historyThreads ?? []).filter((thread) => thread.id !== validation.data.sessionId);
+      const ids = candidates.map((thread) => thread.id);
+      if (!historyThreadError && ids.length > 0) {
+        const { data: historyMessages, error: historyMessageError } = await serviceClient.from("chat_messages")
+          .select("thread_id,role,content,created_at")
+          .eq("user_id", authData.user.id)
+          .in("thread_id", ids)
+          .order("created_at", { ascending: false })
+          .limit(150);
+        if (!historyMessageError) {
+          historyContext = buildConversationHistoryContext(candidates, historyMessages ?? [], historyQuery, validation.data.sessionId);
+        }
+      }
+    }
+
     const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
     });
     const { data: profileSettings } = await serviceClient.from("profiles")
       .select("preferences").eq("user_id", authData.user.id).maybeSingle();
-    const profileMemory = getEnabledProfileMemory(profileSettings?.preferences);
+    const profilePreferences = profileSettings?.preferences;
     const recordExecution = async (slotId: string, modelId: string, status: "completed" | "failed", latencyMs: number, errorCode: string | null) => {
       const { error } = await serviceClient.from("ai_model_execution_logs").insert({
         user_id: authData.user.id,
@@ -202,7 +231,9 @@ Deno.serve(async (req) => {
       "তুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের সহায়ক শিক্ষক। ব্যবহারকারীর ভাষায় সরাসরি উত্তর দাও; অনিশ্চিত হলে তা স্পষ্ট করো।",
       getResponseStyleInstruction(validation.data.mode ?? null),
       "কোনো URL নিশ্চিত না হলে বানিয়ে দিও না। অন্য ব্যক্তির ব্যক্তিগত তথ্য প্রকাশ কোরো না। কোনো বিগত বোর্ড/স্কুল/Cadet College প্রশ্ন বা সালকে উৎস ছাড়া সত্য বলে দাবি কোরো না; বানানো প্রশ্নকে AI-generated practice বলো।",
+      "আগের আলাপের তথ্য prompt-এ না থাকলে তা মনে আছে বলে দাবি কোরো না; পাওয়া না গেলে স্পষ্টভাবে বলো।",
       modeGuidance,
+      historyContext,
     ].filter(Boolean).join("\n\n");
     const personalizedMessages: Message[] = inputMessages.map((message, index) => {
       if (message.role === "assistant") return { role: "assistant", content: message.content };

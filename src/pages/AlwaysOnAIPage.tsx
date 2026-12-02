@@ -138,7 +138,7 @@ const AlwaysOnAIPage = () => {
           <div className="flex-1 min-w-0">
             <p className="text-sm font-bold text-primary-foreground truncate">Always-On AI Assistant</p>
             <p className="text-[10px] text-primary-foreground/70 truncate">
-              Enable to keep {s.aiName} floating on your screen 24/7
+              চালু করলে {s.aiName} এই অ্যাপ খোলা থাকা অবস্থায় ভাসমান থাকবে
             </p>
           </div>
           <FancyToggle value={s.enabled} onChange={(v) => update({ enabled: v, pausedUntil: null })} />
@@ -152,7 +152,7 @@ const AlwaysOnAIPage = () => {
             <div className="flex items-center gap-2">
               <span className={`w-2.5 h-2.5 rounded-full ${s.enabled ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground"}`} />
               <span className="text-xs font-bold text-foreground">
-                Status: {s.enabled ? (s.pausedUntil && s.pausedUntil > Date.now() ? "Paused" : "Active") : "Off"}
+                Status: {s.enabled ? (s.pausedUntil && s.pausedUntil > Date.now() ? "Paused" : "Active in app") : "Inactive"}
               </span>
             </div>
             <button onClick={() => toast({ title: "ℹ️ Always-On AI keeps assisting you across all app screens." })}>
@@ -162,8 +162,8 @@ const AlwaysOnAIPage = () => {
           <div className="grid grid-cols-4 gap-2">
             <StatBox icon={Activity} label="Uptime" value={uptime} />
             <StatBox icon={Cpu} label="AI Model" value="Gemini" />
-            <StatBox icon={Battery} label="Battery" value="Low" />
-            <StatBox icon={MemoryStick} label="RAM" value="~40MB" />
+            <StatBox icon={Battery} label="Battery" value="Not measured" />
+            <StatBox icon={MemoryStick} label="RAM" value="Not measured" />
           </div>
           <p className="text-[10px] text-muted-foreground mt-2 text-center">
             AI Version: 1.0.0 · {s.aiPersonality} · {s.voiceLanguage}
@@ -208,14 +208,36 @@ const AlwaysOnAIPage = () => {
           <Row icon={Volume2} label="Sound on tap" right={<FancyToggle value={s.soundOnTap} onChange={(v) => update({ soundOnTap: v })} />} />
           <Row icon={EyeOff} label="Auto Hide (idle)" right={<FancyToggle value={s.autoHide} onChange={(v) => update({ autoHide: v })} />} />
           <Row icon={EyeOff} label="Hide in Fullscreen" right={<FancyToggle value={s.hideInFullscreen} onChange={(v) => update({ hideInFullscreen: v })} />} />
-          <Row icon={Lock} label="Always on Top" right={<FancyToggle value={s.alwaysOnTop} onChange={(v) => update({ alwaysOnTop: v })} />} />
+          <Row icon={Lock} label="Floating bubble" hint="শুধু SSC Master AI-এর ভেতরে দেখা যায়" right={<span className="text-[10px] font-bold text-muted-foreground">App only</span>} />
         </Section>
 
         {/* AI Behavior */}
         <Section title="AI Assistant Behavior" icon={Brain}>
-          <Row icon={Play} label="Auto Start after boot" right={<FancyToggle value={s.autoStart} onChange={(v) => update({ autoStart: v })} />} />
           <Row icon={Sparkles} label="Smart Suggestions" right={<FancyToggle value={s.smartSuggestions} onChange={(v) => update({ smartSuggestions: v })} />} />
           <Row icon={Bot} label="Context Awareness" hint="AI knows which screen you're on" right={<FancyToggle value={s.contextAwareness} onChange={(v) => update({ contextAwareness: v })} />} />
+        </Section>
+
+        <Section title="Notifications" icon={Bell}>
+          <Row icon={Bell} label="Browser notification permission" hint="Only asks after you turn this on" right={<FancyToggle value={s.notificationsEnabled} onChange={async (enabled) => {
+            if (!enabled) {
+              update({ notificationsEnabled: false });
+              return;
+            }
+            if (!("Notification" in window)) {
+              toast({ title: "এই browser-এ notification নেই", description: "সহকারীটি অ্যাপের ভেতরেই কাজ করবে।" });
+              return;
+            }
+            const permission = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
+            const allowed = permission === "granted";
+            update({ notificationsEnabled: allowed });
+            if (!allowed) toast({ title: "Notification অনুমতি দেওয়া হয়নি", description: "চাইলে browser settings থেকে পরে অনুমতি দিতে পারো।" });
+          }} />} />
+          <p className="text-[10px] leading-relaxed text-muted-foreground">এই web preview-তে background notification service নেই; অনুমতি না দিলে browser notification-ও চালু হয় না।</p>
+        </Section>
+
+        <Section title="Background Activity" icon={Activity}>
+          <Row icon={Activity} label="Assistant availability" hint="অন্য app বা বন্ধ অবস্থায় কাজ করে না" right={<span className="text-[10px] font-bold text-muted-foreground">App খোলা থাকলে</span>} />
+          <Row icon={Play} label="Auto start after boot" hint="এই web preview-তে সমর্থিত নয়" right={<span className="text-[10px] font-bold text-muted-foreground">Unavailable</span>} />
         </Section>
 
         {/* Voice */}
@@ -340,7 +362,6 @@ const AlwaysOnAIPage = () => {
             }}>{screenPerm === "granted" ? "Allowed" : "Allow"}</Chip>
           } />
           <Row icon={Eye} label="Display over app (Bubble)" right={<span className="text-[10px] font-bold text-emerald-500">Allowed</span>} />
-          <Row icon={Bell} label="Notification access" right={<span className="text-[10px] font-bold text-emerald-500">Allowed</span>} />
           <Row icon={HardDrive} label="Local Storage (settings save)" right={<span className="text-[10px] font-bold text-emerald-500">Allowed</span>} />
         </Section>
 

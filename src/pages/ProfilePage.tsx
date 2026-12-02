@@ -24,7 +24,7 @@ import { useTrial } from "@/contexts/TrialContext";
 import { fetchNotifications, unreadCount } from "@/lib/notifications";
 import FancyToggle from "@/components/FancyToggle";
 import appLogo from "@/assets/app-logo.png";
-import bubbleAiOrb from "@/assets/bubble-ai-orb.png";
+import AnimatedBubbleOrb from "@/components/AnimatedBubbleOrb";
 import avatarPlaceholder from "@/assets/avatar-placeholder.png";
 import { BANGLADESH_DIVISIONS, DISTRICTS_BY_DIVISION } from "@/lib/studentRanking";
 import { PROFILE_CATEGORIES, PROFILE_CATEGORY_ORDER } from "@/data/profileCategories";
@@ -55,6 +55,9 @@ const ProfilePage = () => {
   const [appLock, setAppLock] = useState(() => localStorage.getItem("ssc-applock") === "1");
   const [offlineMode, setOfflineMode] = useState(() => localStorage.getItem("ssc-offline") === "1");
   const [themeStudio, setThemeStudio] = useState<ProfileJson | null>(null);
+  const [uiCustomization, setUiCustomization] = useState<ProfileJson | null>(null);
+  const [memoryProfile, setMemoryProfile] = useState<ProfileJson | null>(null);
+  const [chatHistoryEnabled, setChatHistoryEnabled] = useState(true);
   const [profileName, setProfileName] = useState("");
   const [profileBatch, setProfileBatch] = useState("");
   const [profilePhone, setProfilePhone] = useState("");
@@ -97,6 +100,9 @@ const ProfilePage = () => {
       setAiMemoryEnabled(false);
       setAiMemory("");
       setThemeStudio(null);
+      setUiCustomization(null);
+      setMemoryProfile(null);
+      setChatHistoryEnabled(true);
       return;
     }
 
@@ -135,6 +141,15 @@ const ProfilePage = () => {
         setAppLock(saved.appLock);
         setOfflineMode(saved.offlineMode);
         setThemeStudio(saved.themeStudio);
+        setUiCustomization(saved.uiCustomization);
+        setMemoryProfile(saved.memoryProfile ?? {
+          enabled: saved.aiMemoryEnabled,
+          name: data.full_name ?? "",
+          role: "Student",
+          batch: data.ssc_batch ?? "",
+          description: saved.aiMemory || String(user.user_metadata?.profile_description || ""),
+        });
+        setChatHistoryEnabled(saved.chatHistoryEnabled);
         setAssistantName(saved.assistantName);
         setAiMemoryEnabled(saved.aiMemoryEnabled);
         setAiMemory(saved.aiMemory);
@@ -159,9 +174,12 @@ const ProfilePage = () => {
       appLock,
       offlineMode,
       themeStudio,
+      uiCustomization,
+      memoryProfile,
       assistantName,
       aiMemoryEnabled,
       aiMemory,
+      chatHistoryEnabled,
     };
     const timer = window.setTimeout(() => {
       void supabase.from("profiles").update({ preferences }).eq("user_id", user.id).then(({ error }) => {
@@ -169,7 +187,7 @@ const ProfilePage = () => {
       });
     }, 450);
     return () => window.clearTimeout(timer);
-  }, [user, profileUserId, lang, darkMode, aiMode, answerStyle, fontSize, notif, sound, studyGoal, appLock, offlineMode, themeStudio, assistantName, aiMemoryEnabled, aiMemory, toast]);
+  }, [user, profileUserId, lang, darkMode, aiMode, answerStyle, fontSize, notif, sound, studyGoal, appLock, offlineMode, themeStudio, uiCustomization, memoryProfile, assistantName, aiMemoryEnabled, aiMemory, chatHistoryEnabled, toast]);
 
   useEffect(() => { localStorage.setItem("ssc-ai-mode", aiMode); }, [aiMode]);
   useEffect(() => { localStorage.setItem("ssc-answer-style", answerStyle); }, [answerStyle]);
@@ -452,14 +470,7 @@ const ProfilePage = () => {
         className="mx-3 mt-3 flex h-auto w-[calc(100%-1.5rem)] items-center justify-start gap-3 rounded-xl border-primary/25 bg-card px-3 py-2.5 text-left shadow-card"
       >
         <span className="relative flex h-14 w-14 shrink-0 items-center justify-center">
-          <img
-            src={bubbleAiOrb}
-            alt=""
-            loading="lazy"
-            width={1024}
-            height={1024}
-            className="bubble-ai-float h-full w-full object-contain"
-          />
+          <AnimatedBubbleOrb className="h-full w-full" alt="Bubble AI" active />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold text-foreground">Always-On AI Assistant</span>
@@ -536,11 +547,17 @@ const ProfilePage = () => {
           {/* UI Change — dedicated screen */}
           <MenuItem
             icon={Camera}
-            label="🎨 UI Change (Wallpaper & Theme)"
+            label="🎨 UI Change"
             onClick={() => navigate("/profile/ui-change")}
             iconColor="text-fuchsia-500"
             gradient="bg-gradient-to-br from-fuchsia-500/20 via-pink-500/10 to-transparent"
           />
+
+          <Button type="button" variant="ghost" onClick={() => navigate("/chat/memory")} className="flex h-12 w-full justify-start gap-3 rounded-none border-t border-border/40 px-5 text-left">
+            <Brain className="h-4 w-4 text-primary" />
+            <span className="text-sm font-medium text-foreground">AI Memory ও Chat History</span>
+            <ChevronRight className="ml-auto h-4 w-4 text-muted-foreground" />
+          </Button>
 
 
           {/* Language */}

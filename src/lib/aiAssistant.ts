@@ -15,6 +15,7 @@ export interface AiAssistantSettings {
   hideInFullscreen: boolean;
   alwaysOnTop: boolean;
   autoStart: boolean;
+  notificationsEnabled: boolean;
   smartSuggestions: boolean;
   contextAwareness: boolean;
   voiceWake: boolean;
@@ -55,6 +56,7 @@ const DEFAULTS: AiAssistantSettings = {
   hideInFullscreen: true,
   alwaysOnTop: true,
   autoStart: true,
+  notificationsEnabled: false,
   smartSuggestions: true,
   contextAwareness: true,
   voiceWake: false,

@@ -29,6 +29,12 @@ describe("chat history menu operations", () => {
     expect(listChats()[0]).toMatchObject({ id, saved: true, pinned: true, favorite: true });
   });
 
+  it("creates an automatic subject title from the opening question", () => {
+    const id = "math-title";
+    upsertChat(id, [{ role: "user", content: "Help me solve this math equation" }]);
+    expect(getChat(id)?.title).toBe("SSC Mathematics Help");
+  });
+
   it("moves archived chats out of the default list and keeps them available in the archive view", () => {
     const id = seed();
     toggleArchived(id);

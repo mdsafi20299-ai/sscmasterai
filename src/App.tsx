@@ -11,6 +11,7 @@ import { TrialProvider } from "@/contexts/TrialContext";
 import PaywallModal from "@/components/PaywallModal";
 import Index from "./pages/Index";
 import ChatPage from "./pages/ChatPage";
+import ChatMemoryPage from "./pages/ChatMemoryPage";
 import ChatCommandCategoryPage from "./pages/ChatCommandCategoryPage";
 import ChatCommandDestinationPage from "./pages/ChatCommandDestinationPage";
 import QuestionsPage from "./pages/QuestionsPage";
@@ -167,6 +168,9 @@ const AppRoutes = () => {
     <TrialProvider>
       <Routes>
         <Route path="/" element={<Index />} />
+        <Route path="/chat/temporary" element={<ChatPage key="temporary" />} />
+        <Route path="/chat/incognito" element={<ChatPage key="incognito" />} />
+        <Route path="/chat/memory" element={<ChatMemoryPage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/chat/commands/category/:groupId" element={<ChatCommandCategoryPage />} />
         <Route path="/chat/commands/item/:groupId/:itemId" element={<ChatCommandDestinationPage />} />
@@ -178,6 +182,7 @@ const AppRoutes = () => {
         <Route path="/profile/achievements" element={<ProfileProgressPage />} />
         <Route path="/profile/activity" element={<ProfileProgressPage />} />
         <Route path="/coins" element={<MasterCoinPage />} />
+        <Route path="/profile/ui-change" element={<ThemeStudioPage />} />
         <Route path="/profile/:section" element={<ProfileSectionPage />} />
         <Route path="/subscription" element={<SubscriptionPage />} />
         <Route path="/exam" element={<ExamPage />} />

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
-import { ArrowLeft, Check, Heart, Paintbrush, RotateCcw, Save, Search, SwatchBook, Trash2, Undo2 } from "lucide-react";
+import { ArrowLeft, Check, Heart, Paintbrush, RotateCcw, Save, Search, SwatchBook, Trash2, Undo2, Sun, Moon, Sparkles, Zap } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import FancyToggle from "@/components/FancyToggle";
+import { useColorMode } from "@/hooks/useColorMode";
+import { DEFAULT_UI_CUSTOMIZATION, parseUICustomization, readUICustomization, saveUICustomization, type UICustomization } from "@/lib/uiCustomization";
 import {
   applyShellSettings,
   DEFAULT_SHELL_SETTINGS,
@@ -47,7 +50,9 @@ const ThemeStudioPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
+  const { colorMode, setColorMode } = useColorMode();
   const [settings, setSettings] = useState(readShellSettings);
+  const [customization, setCustomization] = useState(readUICustomization);
   const [customPresets, setCustomPresets] = useState(readCustomShellPresets);
   const [favorites, setFavorites] = useState(() => readFavoriteIds(`ssc-theme-favorites:${user?.id ?? "device"}`));
   const [history, setHistory] = useState<ShellSettings[]>([]);
@@ -94,6 +99,9 @@ const ThemeStudioPage = () => {
           setSettings(next);
         }
       }
+      if (!error && isRecord(data?.preferences) && data.preferences.uiCustomization) {
+        setCustomization(saveUICustomization(data.preferences.uiCustomization));
+      }
       setCloudReady(true);
     });
     return () => { active = false; };
@@ -114,14 +122,14 @@ const ThemeStudioPage = () => {
       return;
     }
     const preferences = isRecord(data?.preferences) ? data.preferences : {};
-    const { error: updateError } = await supabase.from("profiles").update({ preferences: { ...preferences, themeStudio: target } }).eq("user_id", user.id);
+    const { error: updateError } = await supabase.from("profiles").update({ preferences: { ...preferences, themeStudio: target, uiCustomization: customization } }).eq("user_id", user.id);
     if (updateError) {
       setSaveMessage("এই ডিভাইসে সেভ আছে");
       toast({ title: "ক্লাউডে সেভ হয়নি", description: "থিমটি ডিভাইসে রাখা হয়েছে; আবার চেষ্টা করো।", variant: "destructive" });
     } else {
       setSaveMessage("অ্যাকাউন্টে সেভ আছে");
     }
-  }, [snapshot, toast, user?.id]);
+  }, [customization, snapshot, toast, user?.id]);
 
   useEffect(() => {
     replaceCustomShellPresets(customPresets);
@@ -189,7 +197,18 @@ const ThemeStudioPage = () => {
     setHistory((current) => current.slice(0, -1));
   };
 
-  const reset = () => commitSettings(DEFAULT_SHELL_SETTINGS);
+  const updateCustomization = <K extends keyof UICustomization>(key: K, value: UICustomization[K]) => {
+    const next = parseUICustomization({ ...customization, [key]: value });
+    setCustomization(next);
+    saveUICustomization(next);
+  };
+
+  const reset = () => {
+    commitSettings(DEFAULT_SHELL_SETTINGS);
+    setCustomization(DEFAULT_UI_CUSTOMIZATION);
+    saveUICustomization(DEFAULT_UI_CUSTOMIZATION);
+    setColorMode("dark");
+  };
 
   return (
     <AppLayout wide>
@@ -197,13 +216,48 @@ const ThemeStudioPage = () => {
         <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="h-9 w-9 text-primary-foreground"><ArrowLeft /></Button>
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-semibold text-primary-foreground/70">চেহারা ও রং</p>
-          <h1 className="text-xl font-bold text-primary-foreground">Theme Studio</h1>
+          <h1 className="text-xl font-bold text-primary-foreground">UI Change</h1>
         </div>
         <Button type="button" variant="secondary" size="icon" aria-label="Undo" title="Undo" onClick={undo} disabled={history.length === 0}><Undo2 className="h-4 w-4" /></Button>
-        <Button type="button" variant="secondary" size="icon" aria-label="Reset theme" title="Default theme" onClick={reset}><RotateCcw className="h-4 w-4" /></Button>
+        <Button type="button" variant="secondary" size="icon" aria-label="Reset UI settings" title="Reset UI settings" onClick={reset}><RotateCcw className="h-4 w-4" /></Button>
       </header>
 
       <main className="mx-auto w-full max-w-6xl px-4 py-5 space-y-7">
+        <section className="space-y-4 border-b border-border pb-6" aria-label="UI Change settings">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div><h2 className="text-lg font-bold text-foreground">চ্যাট ও স্ক্রিন</h2><p className="text-xs text-muted-foreground">পছন্দগুলো এই ডিভাইসে এবং সাইন ইন করা অ্যাকাউন্টে রাখা হয়।</p></div>
+            <div className="flex gap-2" role="group" aria-label="Color mode">
+              <Button type="button" size="sm" variant={colorMode === "dark" ? "default" : "outline"} aria-pressed={colorMode === "dark"} onClick={() => setColorMode("dark")}><Moon className="mr-1.5 h-4 w-4" />Dark</Button>
+              <Button type="button" size="sm" variant={colorMode === "light" ? "default" : "outline"} aria-pressed={colorMode === "light"} onClick={() => setColorMode("light")}><Sun className="mr-1.5 h-4 w-4" />Light</Button>
+            </div>
+          </div>
+          <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
+            {([
+              ["chatBackground", "Chat background", [["default", "Default"], ["soft", "Soft"]]],
+              ["bubbleStyle", "Chat bubble", [["clean", "Clean"], ["outlined", "Outlined"], ["soft", "Soft"]]],
+              ["fontFamily", "Font style", [["app", "App font"], ["serif", "Serif"], ["mono", "Mono"]]],
+              ["fontSize", "Font size", [["small", "Small"], ["medium", "Medium"], ["large", "Large"]]],
+              ["messageSpacing", "Message spacing", [["compact", "Compact"], ["standard", "Standard"], ["relaxed", "Relaxed"]]],
+              ["askBarSize", "Ask Bar size", [["compact", "Compact"], ["standard", "Standard"]]],
+              ["headerStyle", "Header", [["standard", "Standard"], ["minimal", "Minimal"]]],
+              ["navigationStyle", "Navigation", [["standard", "Standard"], ["compact", "Compact"]]],
+              ["layout", "Layout", [["standard", "Standard"], ["wide", "Wide"]]],
+            ] as const).map(([key, label, options]) => (
+              <label key={key} className="flex items-center justify-between gap-3 border-b border-border/70 py-2 text-xs font-medium text-foreground">
+                <span>{label}</span>
+                <Select value={customization[key]} onValueChange={(value) => updateCustomization(key, value as UICustomization[typeof key])}>
+                  <SelectTrigger className="h-9 w-36"><SelectValue /></SelectTrigger>
+                  <SelectContent>{options.map(([value, name]) => <SelectItem key={value} value={value}>{name}</SelectItem>)}</SelectContent>
+                </Select>
+              </label>
+            ))}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex items-center justify-between gap-3 border-b border-border py-2"><span className="flex items-center gap-2 text-xs font-medium text-foreground"><Sparkles className="h-4 w-4 text-primary" />3D motion</span><FancyToggle value={customization.motion3d} onChange={(value) => updateCustomization("motion3d", value)} /></div>
+            <div className="flex items-center justify-between gap-3 border-b border-border py-2"><span className="flex items-center gap-2 text-xs font-medium text-foreground"><Zap className="h-4 w-4 text-primary" />RGB light</span><FancyToggle value={customization.rgbLight} onChange={(value) => updateCustomization("rgbLight", value)} /></div>
+          </div>
+        </section>
+
         <section className="grid gap-5 lg:grid-cols-[1.4fr_1fr]">
           <div className="theme-shell-preview overflow-hidden rounded-md border border-border" aria-label="Current theme preview">
             <div className="theme-shell-preview-header flex items-center justify-between px-4 py-3 text-sm font-bold text-primary-foreground"><span>SSC MASTER AI</span><SwatchBook className="h-4 w-4" /></div>

@@ -6,6 +6,7 @@ describe("Always-On AI bubble persistence", () => {
 
   it("defaults to off", () => {
     expect(getAiSettings().enabled).toBe(false);
+    expect(getAiSettings().notificationsEnabled).toBe(false);
   });
 
   it("keeps ON across a simulated app restart", () => {

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Send, Brain, Loader2, Image as ImageIcon, Mic, X, MicOff, VolumeX, Radio, Heart, Bookmark, Download, MoreHorizontal, Copy, Share2, Volume2, Camera, Plus, Code2, CheckCircle2, GitCompare, Headphones, FileUp, Search, UserRound, Bot, FileText } from "lucide-react";
+import { Send, Brain, Loader2, Image as ImageIcon, Mic, X, MicOff, VolumeX, Radio, Heart, Bookmark, Download, MoreHorizontal, Copy, Share2, Volume2, Camera, Plus, Code2, CheckCircle2, GitCompare, Headphones, FileUp, Search, UserRound, Bot, FileText, ShieldCheck } from "lucide-react";
 import AIMessageRenderer from "@/components/AIMessageRenderer";
 import AppLayout from "@/components/AppLayout";
 import { useToast } from "@/hooks/use-toast";
@@ -26,6 +26,9 @@ import { applyParallelAiEvent, type MultiModelResponse, type MultiModelStatus } 
 import { DEFAULT_PROFILE_PREFERENCES, parseProfilePreferences } from "@/lib/profilePreferences";
 import { extractPdfText, formatChatAttachmentPrompt, MAX_CHAT_ATTACHMENT_TEXT_LENGTH, MAX_CHAT_TEXT_ATTACHMENT_BYTES, type ChatTextAttachment } from "@/lib/chatAttachments";
 import { useColorMode } from "@/hooks/useColorMode";
+import { resolveChatPrivacyMode, shouldPersistChatSession } from "@/lib/chatPrivacy";
+import { matchChatSlashCommands, resolveChatSlashCommand } from "@/lib/chatSlashCommands";
+import { UI_CUSTOMIZATION_EVENT, readUICustomization, saveUICustomization } from "@/lib/uiCustomization";
 
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
@@ -137,19 +140,24 @@ const MessageActions = ({ content, source, onReview, onCompare }: {
 
 const ChatPage = () => {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const { toast } = useToast();
   const board = searchParams.get("board");
   const subject = searchParams.get("subject");
   const year = searchParams.get("year");
   const chapter = searchParams.get("chapter");
   const topic = searchParams.get("topic");
-  const mode = searchParams.get("mode");
+  const requestedMode = searchParams.get("mode");
+  const routePrivacyMode = location.pathname === "/chat/temporary" ? "temporary" : location.pathname === "/chat/incognito" ? "incognito" : null;
+  const privacyMode = resolveChatPrivacyMode(routePrivacyMode || requestedMode);
+  const isPrivateChat = privacyMode !== "normal";
+  const mode = isPrivateChat ? null : requestedMode;
   const usesAutomaticCollaboration = mode === null || mode === "ask";
   const qtype = searchParams.get("qtype");
   const action = searchParams.get("action");
   const queryQ = searchParams.get("q");
 
-  const sessionParam = searchParams.get("session");
+  const sessionParam = isPrivateChat ? null : searchParams.get("session");
   const commandRunId = searchParams.get("run");
   const [sessionId, setSessionId] = useState<string>(() => sessionParam || crypto.randomUUID());
   const [messages, setMessages] = useState<Message[]>(() =>
@@ -175,6 +183,7 @@ const ChatPage = () => {
   const cameraRef = useRef<HTMLInputElement>(null);
   const docRef = useRef<HTMLInputElement>(null);
   const plusButtonRef = useRef<HTMLButtonElement>(null);
+  const modelButtonRef = useRef<HTMLButtonElement>(null);
   const toolsMenuRef = useRef<HTMLDivElement>(null);
   const recogRef = useRef<any>(null);
   const autoStartedRef = useRef(false);
@@ -183,6 +192,10 @@ const ChatPage = () => {
   const lastSpokenRef = useRef<string>("");
   const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [modelOpen, setModelOpen] = useState(false);
+  const [slashIndex, setSlashIndex] = useState(0);
+  const [historyEnabled, setHistoryEnabled] = useState(true);
+  const [historyPreferenceLoaded, setHistoryPreferenceLoaded] = useState(false);
+  const [uiCustomization, setUiCustomization] = useState(readUICustomization);
   const [parallelMode, setParallelMode] = useState(false);
   const [headerMenu, setHeaderMenu] = useState(false);
   const [creditStatus, setCreditStatus] = useState<ChatCreditStatus | null>(null);
@@ -210,7 +223,7 @@ const ChatPage = () => {
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target;
       if (!(target instanceof Node)) return;
-      if (plusButtonRef.current?.contains(target) || toolsMenuRef.current?.contains(target)) return;
+      if (plusButtonRef.current?.contains(target) || modelButtonRef.current?.contains(target) || toolsMenuRef.current?.contains(target)) return;
       setToolsMenuOpen(false);
       setModelOpen(false);
     };
@@ -248,6 +261,35 @@ const ChatPage = () => {
   useEffect(() => { void refreshCreditStatus(); }, [refreshCreditStatus]);
 
   useEffect(() => {
+    let active = true;
+    const loadHistoryPreference = () => {
+      if (!user?.id) {
+        setHistoryEnabled(true);
+        setHistoryPreferenceLoaded(true);
+        return;
+      }
+      setHistoryPreferenceLoaded(false);
+      void supabase.from("profiles").select("preferences").eq("user_id", user.id).maybeSingle().then(({ data, error }) => {
+        if (!active) return;
+        setHistoryEnabled(!error && parseProfilePreferences(data?.preferences).chatHistoryEnabled);
+        setHistoryPreferenceLoaded(true);
+      });
+    };
+    loadHistoryPreference();
+    window.addEventListener("ssc-chat-history-preference", loadHistoryPreference);
+    return () => {
+      active = false;
+      window.removeEventListener("ssc-chat-history-preference", loadHistoryPreference);
+    };
+  }, [user?.id]);
+
+  useEffect(() => {
+    const refresh = () => setUiCustomization(readUICustomization());
+    window.addEventListener(UI_CUSTOMIZATION_EVENT, refresh);
+    return () => window.removeEventListener(UI_CUSTOMIZATION_EVENT, refresh);
+  }, []);
+
+  useEffect(() => {
     if (!user) {
       setAssistantName(DEFAULT_PROFILE_PREFERENCES.assistantName);
       return;
@@ -261,7 +303,7 @@ const ChatPage = () => {
   }, [user]);
 
   useEffect(() => {
-    if (!sessionParam || !user?.id) return;
+    if (!sessionParam || !user?.id || isPrivateChat) return;
     let active = true;
     void loadCloudChat(user.id, sessionParam)
       .then((chat) => {
@@ -274,7 +316,7 @@ const ChatPage = () => {
         if (active) toast({ title: "চ্যাট লোড হয়নি", description: "ইন্টারনেট যাচাই করে আবার চেষ্টা করো।", variant: "destructive" });
       });
     return () => { active = false; };
-  }, [sessionParam, user?.id, toast]);
+  }, [sessionParam, user?.id, toast, isPrivateChat]);
 
   useEffect(() => {
     if (headerMenu) void refreshCreditStatus();
@@ -415,7 +457,7 @@ const ChatPage = () => {
   };
 
   useEffect(() => {
-    if (isLoading || !messages.length) return;
+    if (isLoading || !messages.length || !historyPreferenceLoaded || !shouldPersistChatSession(privacyMode, historyEnabled)) return;
     const existing = getChat(sessionId);
     const canSync = !existing || existing.ownerId === user?.id;
     upsertChat(sessionId, messages, canSync ? user?.id : undefined);
@@ -426,7 +468,7 @@ const ChatPage = () => {
         toast({ title: "চ্যাট এই ডিভাইসে রাখা হয়েছে", description: "ইন্টারনেট ফিরলে আবার সিঙ্ক করার চেষ্টা করো।" });
       });
     }
-  }, [messages, isLoading, sessionId, user?.id, toast]);
+  }, [messages, isLoading, sessionId, user?.id, toast, historyPreferenceLoaded, historyEnabled, privacyMode]);
 
   const newChat = () => {
     setToolsMenuOpen(false);
@@ -605,6 +647,8 @@ const ChatPage = () => {
         body: JSON.stringify({
           requestId,
           mode,
+          privacyMode,
+          sessionId,
           modes: { webSearch, codeMode, thinkingMode },
           messages: [...messages, userMsg].map((message, index) => {
             const isLatest = index === messages.length;
@@ -674,13 +718,14 @@ const ChatPage = () => {
 
   const sendMessage = async (text: string, imageData?: string, options: { forceSingle?: boolean; displayContent?: string } = {}) => {
     if (isReadingAttachment) return;
+    const requestText = resolveChatSlashCommand(text);
     if ((usesAutomaticCollaboration || parallelMode) && !options.forceSingle) {
-      await sendParallelMessage(text, imageData);
+      await sendParallelMessage(requestText, imageData);
       return;
     }
     const img = imageData ?? pendingImage;
     const textAttachment = pendingTextAttachment;
-    const messageText = formatChatAttachmentPrompt(text, textAttachment);
+    const messageText = formatChatAttachmentPrompt(requestText, textAttachment);
     if ((!messageText && !img) || submittingRef.current) return;
     if (!user || !session?.access_token) {
       setInput(text);
@@ -729,6 +774,8 @@ const ChatPage = () => {
           requestId,
           mode,
           aiModel: aiModel.id,
+          privacyMode,
+          sessionId,
           modes: { webSearch, codeMode, thinkingMode },
         }),
       });
@@ -900,12 +947,23 @@ const ChatPage = () => {
       else startVoice(false);
     } else if (action.key === "voice-panel") {
       setVoicePanel((value) => !value);
+    } else if (action.key === "rgb-light") {
+      setUiCustomization(saveUICustomization({ ...uiCustomization, rgbLight: !uiCustomization.rgbLight }));
+    } else if (action.key === "motion-3d") {
+      setUiCustomization(saveUICustomization({ ...uiCustomization, motion3d: !uiCustomization.motion3d }));
     }
+  };
+
+  const slashSuggestions = matchChatSlashCommands(input);
+  const slashInputActive = input.trimStart().startsWith("/") && !/^\s*\/\S+\s/u.test(input);
+  const chooseSlashCommand = (command: string) => {
+    setInput(`${command} `);
+    setSlashIndex(0);
   };
 
   return (
     <AppLayout>
-      <div className="header-dark px-5 pt-7 pb-5 rounded-b-3xl relative">
+      <div data-chat-header={uiCustomization.headerStyle} className="chat-page-header header-dark px-5 pt-7 pb-5 rounded-b-3xl relative">
         <div className="grid grid-cols-[40px_1fr_40px] items-center gap-3">
           <Button variant="ghost" size="icon" onClick={() => setHeaderMenu(true)} aria-label="Open AI command menu"
             className="w-10 h-10 rounded-lg bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground">
@@ -933,13 +991,24 @@ const ChatPage = () => {
         creditLoading={creditLoading}
         isAuthenticated={Boolean(user && session?.access_token)}
         colorMode={colorMode}
-        activeTools={{ webSearch, thinkingMode, codeMode, parallelMode: usesAutomaticCollaboration || parallelMode, isRecording }}
+        activeTools={{ webSearch, thinkingMode, codeMode, parallelMode: usesAutomaticCollaboration || parallelMode, isRecording, rgbLight: uiCustomization.rgbLight, motion3d: uiCustomization.motion3d }}
       />
 
-      <div ref={scrollRef} onScroll={(event) => {
+      {isPrivateChat && (
+        <div className="mx-auto w-full max-w-5xl px-4 pt-3">
+          <div className="flex items-center gap-2 border-b border-border pb-2 text-xs" role="status" aria-label={`${privacyMode} chat privacy`}>
+            <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
+            <span className="font-semibold text-foreground">{privacyMode === "incognito" ? "Incognito Chat" : "Temporary Chat"}</span>
+            <span className="min-w-0 flex-1 text-[10px] leading-snug text-muted-foreground">এখানকার বার্তা History বা Memory-তে রাখা হয় না।</span>
+            <Button type="button" variant="ghost" size="sm" onClick={() => navigate("/chat")} className="h-7 shrink-0 px-2 text-[10px]">সাধারণ Chat</Button>
+          </div>
+        </div>
+      )}
+
+      <div ref={scrollRef} data-chat-background={uiCustomization.chatBackground} data-message-spacing={uiCustomization.messageSpacing} onScroll={(event) => {
         const element = event.currentTarget;
         shouldAutoScrollRef.current = element.scrollHeight - element.scrollTop - element.clientHeight < 140;
-      }} className="mx-auto w-full max-w-5xl flex-1 overflow-y-auto px-4 pt-4 pb-40 space-y-3" style={{ height: "calc(100vh - 350px)" }}>
+      }} className={`chat-conversation-list mx-auto w-full ${uiCustomization.layout === "wide" ? "max-w-6xl" : "max-w-5xl"} flex-1 overflow-y-auto px-4 pt-4 pb-40 space-y-3`} style={{ height: "calc(100vh - 350px)" }}>
         {messages.length === 0 && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
             className="flex flex-col items-center justify-center h-full text-center py-12">
@@ -960,8 +1029,8 @@ const ChatPage = () => {
             return (
               <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                 className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-                <div className={`max-w-[92%] text-base leading-[1.75] ${
-                  msg.role === "user" ? "rounded-2xl px-4 py-3 gradient-primary text-primary-foreground rounded-br-md" : "w-full bg-transparent px-0 py-0 text-foreground"
+                <div className={`chat-message-body max-w-[92%] text-base leading-[1.75] ${
+                  msg.role === "user" ? "chat-message-user rounded-2xl px-4 py-3 gradient-primary text-primary-foreground rounded-br-md" : "chat-message-assistant w-full bg-transparent px-0 py-0 text-foreground"
                 }`}>
                   {msg.image && (
                     <img src={msg.image} alt="uploaded" className="rounded-lg mb-2 max-h-48 object-contain" />
@@ -1073,8 +1142,8 @@ const ChatPage = () => {
             </div>
           )}
 
-          <div className="rgb-glow rounded-2xl">
-            <div className="relative rounded-2xl border border-border/60 bg-card p-2.5">
+          <div className={`${uiCustomization.rgbLight ? "rgb-glow" : ""} rounded-2xl`}>
+            <div data-ask-bar-size={uiCustomization.askBarSize} className="chat-composer-surface relative rounded-2xl border border-border/60 bg-card p-2.5">
               <input ref={fileRef} type="file" accept="image/*" onChange={onImagePick} className="hidden" />
               <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={onImagePick} className="hidden" />
               <input ref={docRef} type="file" accept=".txt,.md,.json,.csv,.js,.ts,.py,.html,.css,.pdf,application/pdf" onChange={(event) => void onDocPick(event)} className="hidden" />
@@ -1148,7 +1217,18 @@ const ChatPage = () => {
                 )}
               </AnimatePresence>
 
-              <div className="flex items-end gap-2">
+              {slashInputActive && slashSuggestions.length > 0 && (
+                <div role="listbox" aria-label="Slash commands" className="absolute bottom-full left-0 z-[60] mb-2 max-h-[45dvh] w-[min(90vw,340px)] overflow-y-auto rounded-lg border border-border bg-card p-1 shadow-elevated">
+                  {slashSuggestions.map((command, index) => (
+                    <Button key={command.command} type="button" role="option" aria-selected={index === slashIndex} variant={index === slashIndex ? "secondary" : "ghost"} onMouseEnter={() => setSlashIndex(index)} onClick={() => chooseSlashCommand(command.command)} className="h-10 w-full justify-start gap-3 px-2 text-left">
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-primary/10 text-[10px] font-bold text-primary">/</span>
+                      <span className="min-w-0 flex-1"><span className="block text-xs font-semibold">{command.command}</span><span className="block truncate text-[10px] text-muted-foreground">{command.label}</span></span>
+                    </Button>
+                  ))}
+                </div>
+              )}
+
+              <div className="chat-composer-actions flex items-end gap-2">
                 <Button
                   ref={plusButtonRef}
                   type="button"
@@ -1157,23 +1237,56 @@ const ChatPage = () => {
                   aria-label="টুলস যোগ করো"
                   aria-expanded={toolsMenuOpen}
                   onClick={() => { setToolsMenuOpen((value) => !value); setModelOpen(false); }}
-                  className="h-9 w-9 shrink-0 rounded-full"
+                  className="chat-composer-plus h-10 w-10 shrink-0 rounded-full"
                 >
                   <Plus className="h-5 w-5" />
+                </Button>
+                <Button
+                  ref={modelButtonRef}
+                  type="button"
+                  variant={modelOpen ? "secondary" : "ghost"}
+                  size="icon"
+                  title={`AI model: ${aiModel.name}`}
+                  aria-label={`AI model নির্বাচন: ${aiModel.name}`}
+                  aria-expanded={modelOpen}
+                  onClick={() => { setToolsMenuOpen(true); setModelOpen((value) => !value); }}
+                  className="chat-composer-model h-10 min-w-[64px] shrink-0 gap-1 rounded-full px-1.5"
+                >
+                  <Bot className="h-4 w-4 text-primary" />
+                  <span className="max-w-[30px] truncate text-[8px] font-semibold">{aiModel.name.replace("Prova ", "P")}</span>
                 </Button>
                 <textarea
                   value={input}
                   aria-label="Ask anything"
-                  onChange={(event) => setInput(event.target.value)}
-                  onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(input); } }}
+                  aria-autocomplete={slashInputActive ? "list" : "none"}
+                  aria-expanded={slashInputActive && slashSuggestions.length > 0}
+                  onChange={(event) => { setInput(event.target.value); setSlashIndex(0); }}
+                  onKeyDown={(event) => {
+                    if (slashInputActive && slashSuggestions.length > 0 && event.key === "ArrowDown") {
+                      event.preventDefault();
+                      setSlashIndex((index) => (index + 1) % slashSuggestions.length);
+                      return;
+                    }
+                    if (slashInputActive && slashSuggestions.length > 0 && event.key === "ArrowUp") {
+                      event.preventDefault();
+                      setSlashIndex((index) => (index - 1 + slashSuggestions.length) % slashSuggestions.length);
+                      return;
+                    }
+                    if (event.key === "Enter" && !event.shiftKey) {
+                      event.preventDefault();
+                      const selected = slashSuggestions[Math.min(slashIndex, slashSuggestions.length - 1)];
+                      if (slashInputActive && selected && !/\s/u.test(input.trim())) chooseSlashCommand(selected.command);
+                      else sendMessage(input);
+                    }
+                  }}
                   rows={1}
-                  className="min-h-9 min-w-0 flex-1 resize-none self-center bg-transparent px-1 py-2 text-sm leading-5 text-foreground focus:outline-none"
+                  className="min-h-10 min-w-0 flex-1 resize-none self-center bg-transparent px-1 py-2 text-sm leading-5 text-foreground focus:outline-none"
                   placeholder="Ask anything..."
                 />
-                <Button type="button" variant={isRecording ? "destructive" : "ghost"} size="icon" title="Voice input" aria-label={isRecording ? "ভয়েস ইনপুট বন্ধ করো" : "ভয়েস ইনপুট"} aria-pressed={isRecording} onClick={() => (isRecording ? stopVoice() : startVoice(false))} className={`h-9 w-9 shrink-0 rounded-full ${isRecording ? "animate-pulse" : ""}`}>
+                <Button type="button" variant={isRecording ? "destructive" : "ghost"} size="icon" title="Voice input" aria-label={isRecording ? "ভয়েস ইনপুট বন্ধ করো" : "ভয়েস ইনপুট"} aria-pressed={isRecording} onClick={() => (isRecording ? stopVoice() : startVoice(false))} className={`chat-composer-mic h-10 w-10 shrink-0 rounded-full ${isRecording ? "animate-pulse" : ""}`}>
                   {isRecording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                 </Button>
-                <Button type="button" aria-label="বার্তা পাঠাও" title="Send" onClick={() => sendMessage(input)} disabled={(!input.trim() && !pendingImage && !pendingTextAttachment) || isLoading || isReadingAttachment} size="icon" className="h-9 w-9 shrink-0 rounded-full gradient-primary">
+                <Button type="button" aria-label="বার্তা পাঠাও" title="Send" onClick={() => sendMessage(input)} disabled={(!input.trim() && !pendingImage && !pendingTextAttachment) || isLoading || isReadingAttachment} size="icon" className="chat-composer-send h-10 w-10 shrink-0 rounded-full gradient-primary">
                   <Send className="h-4 w-4" />
                 </Button>
               </div>

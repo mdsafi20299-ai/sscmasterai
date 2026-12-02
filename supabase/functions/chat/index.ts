@@ -15,6 +15,7 @@ import type {} from "../_shared/ai-gateway/models.d.ts";
 import { canAccessModel, DEFAULT_SINGLE_MODEL_POLICY, getModelPolicy } from "../_shared/ai-model-policy.ts";
 import { isSimpleGreeting } from "../_shared/chat-prompt.ts";
 import { addProfileMemoryToRequest, getEnabledProfileMemory } from "../_shared/profile-personalization.ts";
+import { buildConversationHistoryContext, isChatHistoryEnabled, isHistoryRecallRequest } from "../_shared/history-retrieval.ts";
 import { getResponseStyleInstruction } from "../_shared/response-style.ts";
 
 const CREATOR_CORE = `তুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের জন্য সহায়ক AI tutor। সাধারণ কথোপকথনে creator, owner, founder বা developer-এর পরিচয় নিজে থেকে উল্লেখ করবে না। সরাসরি জিজ্ঞেস করা হলে শুধু অ্যাপের About-এ থাকা নিশ্চিত তথ্য বলবে: SSC Master AI-এর creator Safi Shekh। অন্য ব্যক্তিগত তথ্য বানাবে না বা প্রকাশ করবে না। পাসওয়ার্ড, পাসওয়ার্ড hash বা অন্যের ব্যক্তিগত account data কখনো প্রকাশ করবে না।`;
@@ -39,6 +40,8 @@ const ChatBodySchema = z.object({
   requestId: z.string().uuid(),
   mode: z.string().max(100).nullable().optional(),
   aiModel: z.string().max(100).optional(),
+  privacyMode: z.enum(["normal", "temporary", "incognito"]).optional(),
+  sessionId: z.string().uuid().optional(),
   jsonResponse: z.boolean().optional(),
   modes: z.object({ webSearch: z.boolean(), codeMode: z.boolean(), thinkingMode: z.boolean() }).optional(),
 });
@@ -106,7 +109,7 @@ Deno.serve(async (req) => {
     });
     const { data: profileSettings } = await serviceClient.from("profiles")
       .select("preferences").eq("user_id", authData.user.id).maybeSingle();
-    const profileMemory = getEnabledProfileMemory(profileSettings?.preferences);
+    const profilePreferences = profileSettings?.preferences;
 
     let rawBody: unknown;
     try {
@@ -126,6 +129,30 @@ Deno.serve(async (req) => {
     const validation = ChatBodySchema.safeParse(rawBody);
     if (!validation.success) return jsonResponse({ error: "invalid_request", fields: validation.error.flatten().fieldErrors }, 400);
     const body = validation.data;
+    const privacyMode = body.privacyMode ?? "normal";
+    const profileMemory = privacyMode === "normal" ? getEnabledProfileMemory(profilePreferences) : "";
+    let historyContext = "";
+    if (privacyMode === "normal" && isChatHistoryEnabled(profilePreferences) && isHistoryRecallRequest(body.message)) {
+      const { data: historyThreads, error: historyThreadError } = await serviceClient.from("chat_threads")
+        .select("id,title,updated_at")
+        .eq("user_id", authData.user.id)
+        .is("deleted_at", null)
+        .order("updated_at", { ascending: false })
+        .limit(30);
+      const candidates = (historyThreads ?? []).filter((thread) => thread.id !== body.sessionId);
+      const ids = candidates.map((thread) => thread.id);
+      if (!historyThreadError && ids.length > 0) {
+        const { data: historyMessages, error: historyMessageError } = await serviceClient.from("chat_messages")
+          .select("thread_id,role,content,created_at")
+          .eq("user_id", authData.user.id)
+          .in("thread_id", ids)
+          .order("created_at", { ascending: false })
+          .limit(150);
+        if (!historyMessageError) {
+          historyContext = buildConversationHistoryContext(candidates, historyMessages ?? [], body.message, body.sessionId);
+        }
+      }
+    }
     const selectedModel = body.aiModel ? getModelPolicy(body.aiModel) : DEFAULT_SINGLE_MODEL_POLICY;
     if (!selectedModel) return jsonResponse({ error: "invalid_ai_model" }, 400);
     const latestMessage = body.messages[body.messages.length - 1];
@@ -263,8 +290,8 @@ Deno.serve(async (req) => {
     const responseRules = body.mode === "skill-practice" || body.mode === "skill-practice-generate"
       ? "এই mode-এর নির্দিষ্ট task বা JSON output format বজায় রাখো; এর বাইরে conversational text যোগ কোরো না।"
       : getResponseStyleInstruction(body.mode);
-    const privacyRules = "কোনো URL নিশ্চিত না হলে বানিয়ে দিও না। Password, password hash বা অন্য ব্যক্তির ব্যক্তিগত account তথ্য কখনো প্রকাশ কোরো না।";
-    const systemContent = [CREATOR_CORE, basePrompt, personaLine, modeGuidance, responseRules, privacyRules].filter(Boolean).join("\n\n");
+    const privacyRules = "কোনো URL নিশ্চিত না হলে বানিয়ে দিও না। Password, password hash বা অন্য ব্যক্তির ব্যক্তিগত account তথ্য কখনো প্রকাশ কোরো না। আগের আলাপের তথ্য prompt-এ না থাকলে তা মনে আছে বলে দাবি কোরো না; পাওয়া না গেলে স্পষ্টভাবে বলো।";
+    const systemContent = [CREATOR_CORE, basePrompt, personaLine, modeGuidance, responseRules, privacyRules, historyContext].filter(Boolean).join("\n\n");
     const currentText = body.message.trim() || (imageParts.length > 0 ? "এই প্রশ্নটা সলভ করে দাও 📷" : "");
     const personalizedText = addProfileMemoryToRequest(profileMemory, currentText);
     const currentContent = imageParts.length > 0

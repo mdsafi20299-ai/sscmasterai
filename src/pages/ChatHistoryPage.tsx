@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Archive, ArrowLeft, Bookmark, BookmarkCheck, CloudUpload, Download, Pin, RotateCcw, Star, Trash2, MessageSquare } from "lucide-react";
+import { Archive, ArrowLeft, Bookmark, BookmarkCheck, CloudUpload, Download, Pin, RotateCcw, Star, Trash2, Pencil } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { deleteChatFromCloud, loadCloudChats, saveChatToCloud, updateCloudChatMetadata } from "@/lib/chatCloudHistory";
-import { listChats, moveChatToDeleted, permanentlyDeleteChat, replaceChatSession, restoreChat, toggleArchived, toggleFavorite, togglePinned, toggleSaved, exportChat, type ChatSession } from "@/lib/chatHistory";
+import { listChats, moveChatToDeleted, permanentlyDeleteChat, replaceChatSession, restoreChat, renameChat, toggleArchived, toggleFavorite, togglePinned, toggleSaved, exportChat, type ChatSession } from "@/lib/chatHistory";
+import ChatHistoryLogo from "@/components/ChatHistoryLogo";
 
 const ChatHistoryPage = () => {
   const navigate = useNavigate();
@@ -115,6 +116,15 @@ const ChatHistoryPage = () => {
     return rows;
   }, [chats, query, view]);
 
+  const dateGroups = useMemo(() => {
+    const groups = new Map<string, ChatSession[]>();
+    shown.forEach((chat) => {
+      const label = new Date(chat.updatedAt).toLocaleDateString("bn-BD", { year: "numeric", month: "long", day: "numeric" });
+      groups.set(label, [...(groups.get(label) ?? []), chat]);
+    });
+    return [...groups.entries()];
+  }, [shown]);
+
   const setView = (nextView: string) => {
     const next = new URLSearchParams(searchParams);
     next.set("view", nextView);
@@ -154,34 +164,40 @@ const ChatHistoryPage = () => {
         {shown.length === 0 && (
           <p className="text-center text-sm text-muted-foreground py-12">No conversations in this view.</p>
         )}
-        {shown.map((c) => (
-          <div key={c.id} className="py-3 flex items-center gap-2">
-            <Button variant="ghost" disabled={Boolean(c.deletedAt)} onClick={() => openChat(c)} className="flex-1 min-w-0 h-auto justify-start px-1 py-2 text-left">
-              <span className="w-9 h-9 rounded-md bg-primary/10 flex items-center justify-center shrink-0">
-                <MessageSquare className="w-4 h-4 text-primary" />
-              </span>
-              <span className="min-w-0 text-left">
-                <span className="block text-sm font-bold text-foreground truncate">{c.title}</span>
-                <span className="block text-[10px] text-muted-foreground">{c.messages.length} messages · {new Date(c.updatedAt).toLocaleString()} · {cloudIds.has(c.id) ? "Account" : "This device"}</span>
-              </span>
-            </Button>
-            {view === "deleted" ? (
-              <>
-                <Button variant="ghost" size="icon" aria-label={`Restore ${c.title}`} title="Restore" onClick={() => restoreChat(c.id)}><RotateCcw className="w-4 h-4" /></Button>
-                <Button variant="ghost" size="icon" aria-label={`Delete ${c.title} permanently`} title="Delete permanently" onClick={() => permanentlyRemove(c)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
-              </>
-            ) : (
-              <>
-                {user && !cloudIds.has(c.id) && <Button variant="ghost" size="icon" aria-label={`Save ${c.title} to account`} title="Save to account" onClick={() => void saveToAccount(c)}><CloudUpload className="w-4 h-4" /></Button>}
-                <Button variant="ghost" size="icon" aria-label={c.saved ? `Unsave ${c.title}` : `Save ${c.title}`} title="Save" onClick={() => toggleSaved(c.id)}>{c.saved ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}</Button>
-                <Button variant="ghost" size="icon" aria-label={c.pinned ? `Unpin ${c.title}` : `Pin ${c.title}`} title="Pin" onClick={() => togglePinned(c.id)}><Pin className={`w-4 h-4 ${c.pinned ? "text-primary" : "text-muted-foreground"}`} /></Button>
-                <Button variant="ghost" size="icon" aria-label={c.favorite ? `Unfavorite ${c.title}` : `Favorite ${c.title}`} title="Favorite" onClick={() => toggleFavorite(c.id)}><Star className={`w-4 h-4 ${c.favorite ? "fill-current text-primary" : "text-muted-foreground"}`} /></Button>
-                <Button variant="ghost" size="icon" aria-label={c.archived ? `Unarchive ${c.title}` : `Archive ${c.title}`} title="Archive" onClick={() => toggleArchived(c.id)}><Archive className="w-4 h-4" /></Button>
-                <Button variant="ghost" size="icon" aria-label={`Export ${c.title}`} title="Export as text" onClick={() => exportChat(c)}><Download className="w-4 h-4" /></Button>
-                <Button variant="ghost" size="icon" aria-label={`Move ${c.title} to deleted`} title="Move to deleted" onClick={() => window.confirm("Move this conversation to Deleted Chats?") && moveChatToDeleted(c.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
-              </>
-            )}
-          </div>
+        {dateGroups.map(([date, group]) => (
+          <section key={date} className="border-b border-border/70">
+            <h2 className="py-2 text-[10px] font-bold text-muted-foreground">{date}</h2>
+            {group.map((c) => (
+              <div key={c.id} className="flex flex-wrap items-center gap-2 border-t border-border/50 py-3">
+                <Button variant="ghost" disabled={Boolean(c.deletedAt)} onClick={() => openChat(c)} className="order-0 h-auto w-full min-w-0 justify-start px-1 py-2 text-left sm:w-auto sm:flex-1">
+                  <ChatHistoryLogo className="h-9 w-9" />
+                  <span className="min-w-0 text-left">
+                    <span className="block truncate text-sm font-bold text-foreground">{c.title}</span>
+                    <span className="block text-[10px] text-muted-foreground">{c.messages.length} messages · {new Date(c.updatedAt).toLocaleTimeString("bn-BD", { hour: "numeric", minute: "2-digit" })} · {cloudIds.has(c.id) ? "Account" : "This device"}</span>
+                  </span>
+                </Button>
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-0.5">
+                  {view === "deleted" ? (
+                    <>
+                      <Button variant="ghost" size="icon" aria-label={`Restore ${c.title}`} title="Restore" onClick={() => restoreChat(c.id)}><RotateCcw className="w-4 h-4" /></Button>
+                      <Button variant="ghost" size="icon" aria-label={`Delete ${c.title} permanently`} title="Delete permanently" onClick={() => permanentlyRemove(c)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                    </>
+                  ) : (
+                    <>
+                      {user && !cloudIds.has(c.id) && <Button variant="ghost" size="icon" aria-label={`Save ${c.title} to account`} title="Save to account" onClick={() => void saveToAccount(c)}><CloudUpload className="w-4 h-4" /></Button>}
+                      <Button variant="ghost" size="icon" aria-label={`Rename ${c.title}`} title="Rename" onClick={() => { const name = window.prompt("চ্যাটের নতুন নাম", c.title); if (name?.trim()) renameChat(c.id, name); }}><Pencil className="w-4 h-4" /></Button>
+                      <Button variant="ghost" size="icon" aria-label={c.saved ? `Unsave ${c.title}` : `Save ${c.title}`} title="Save" onClick={() => toggleSaved(c.id)}>{c.saved ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}</Button>
+                      <Button variant="ghost" size="icon" aria-label={c.pinned ? `Unpin ${c.title}` : `Pin ${c.title}`} title="Pin" onClick={() => togglePinned(c.id)}><Pin className={`w-4 h-4 ${c.pinned ? "text-primary" : "text-muted-foreground"}`} /></Button>
+                      <Button variant="ghost" size="icon" aria-label={c.favorite ? `Unfavorite ${c.title}` : `Favorite ${c.title}`} title="Favorite" onClick={() => toggleFavorite(c.id)}><Star className={`w-4 h-4 ${c.favorite ? "fill-current text-primary" : "text-muted-foreground"}`} /></Button>
+                      <Button variant="ghost" size="icon" aria-label={c.archived ? `Unarchive ${c.title}` : `Archive ${c.title}`} title="Archive" onClick={() => toggleArchived(c.id)}><Archive className="w-4 h-4" /></Button>
+                      <Button variant="ghost" size="icon" aria-label={`Export ${c.title}`} title="Export as text" onClick={() => exportChat(c)}><Download className="w-4 h-4" /></Button>
+                      <Button variant="ghost" size="icon" aria-label={`Move ${c.title} to deleted`} title="Move to deleted" onClick={() => window.confirm("Move this conversation to Deleted Chats?") && moveChatToDeleted(c.id)}><Trash2 className="w-4 h-4 text-destructive" /></Button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))}
+          </section>
         ))}
       </div>
     </AppLayout>

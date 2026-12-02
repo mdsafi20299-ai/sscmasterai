@@ -1,14 +1,15 @@
 import { motion } from "framer-motion";
 
-type Props = { value: boolean; onChange: (v: boolean) => void; className?: string };
+type Props = { value: boolean; onChange: (v: boolean) => void; className?: string; disabled?: boolean };
 
-const FancyToggle = ({ value, onChange, className = "" }: Props) => {
+const FancyToggle = ({ value, onChange, className = "", disabled = false }: Props) => {
   return (
     <button
       type="button"
+      disabled={disabled}
       onClick={() => onChange(!value)}
       aria-pressed={value}
-      className={`relative w-14 h-7 rounded-full overflow-hidden shrink-0 shadow-inner border border-white/10 active:scale-95 transition-transform ${className}`}
+      className={`relative w-14 h-7 rounded-full overflow-hidden shrink-0 shadow-inner border border-white/10 active:scale-95 transition-transform disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
       style={{
         background: value
           ? "linear-gradient(135deg,#2a1157 0%,#6d28d9 45%,#c026d3 100%)"

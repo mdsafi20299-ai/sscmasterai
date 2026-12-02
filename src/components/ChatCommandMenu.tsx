@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  Archive, ArrowRight, Bell, Bot, Brain, CalendarDays, Camera, ChevronDown, CircleHelp, Code2,
+  Archive, ArrowRight, Bell, Bot, Brain, CalendarDays, Camera, ChevronDown, CircleHelp, Code2, Box,
   FileText, FileUp, FlaskConical, FolderOpen, GitCompare, Globe2, Headphones, History, Image, Languages,
   LockKeyhole, Menu, MessageSquare, Mic2, Moon, Palette, Pin, Search, Settings,
   Share2, Sparkles, Sun, User, Wand2, Wrench, X, Zap,
@@ -16,7 +16,7 @@ export type ChatCommandAction =
   | { type: "new-chat" }
   | { type: "navigate"; path: string }
   | { type: "prompt"; prompt: string }
-  | { type: "toggle"; key: "web" | "code" | "voice" | "model" | "thinking" | "parallel" | "voice-panel" }
+  | { type: "toggle"; key: "web" | "code" | "voice" | "model" | "thinking" | "parallel" | "voice-panel" | "rgb-light" | "motion-3d" }
   | { type: "upload"; kind: "image" | "camera" | "file" }
   | { type: "download" }
   | { type: "copy" }
@@ -38,7 +38,7 @@ const t = (label: string): MenuItem => ({ label, action: { type: "toast", label 
 
 export const CHAT_COMMAND_GROUPS: MenuGroup[] = [
   { label: "New Chat", icon: MessageSquare, featured: true, items: [
-    { label: "New Chat", action: { type: "new-chat" } }, p("Temporary Chat"), p("New Incognito Chat"), { label: "Clear Current Chat", action: { type: "chat-operation", operation: "clear" } }, p("Start from Template"),
+    { label: "New Chat", action: { type: "new-chat" } }, n("Temporary Chat", "/chat/temporary"), n("New Incognito Chat", "/chat/incognito"), { label: "Clear Current Chat", action: { type: "chat-operation", operation: "clear" } }, p("Start from Template"),
   ]},
   { label: "Chat History", icon: History, featured: true, items: [n("All Chats", "/chat-history?view=all"), n("Recent Chats", "/chat-history?view=recent"), n("Search Chats", "/chat-history?view=search"), n("Pinned Chats", "/chat-history?view=pinned"), n("Saved Chats", "/chat-history?view=saved"), n("Archived Chats", "/chat-history?view=archived"), n("Deleted Chats", "/chat-history?view=deleted"), n("Favorites", "/chat-history?view=favorites")]},
   { label: "Universal Search", icon: Search, items: [p("Search Chats"), p("Search Messages"), p("Search Files"), p("Search Images"), { label: "Search Web", action: { type: "toggle", key: "web" } }, p("Search Sources"), p("Search Saved Items")]},
@@ -64,10 +64,10 @@ export const CHAT_COMMAND_GROUPS: MenuGroup[] = [
   { label: "Export & Share", icon: Share2, items: [{ label: "Copy Chat", action: { type: "copy" } }, { label: "Download Chat", action: { type: "download" } }, { label: "Export PDF", action: { type: "download" } }, { label: "Export Text", action: { type: "download" } }, { label: "Export Document", action: { type: "download" } }, { label: "Share Chat", action: { type: "share" } }, { label: "Share Answer", action: { type: "share" } }, { label: "Share Image", action: { type: "share" } }]},
   { label: "Prompt Tools", icon: Wand2, items: [p("Prompt Library"), n("Saved Prompts", "/notes?view=saved-prompts"), p("Prompt Templates"), p("Improve Prompt"), p("Shorten Prompt"), p("Expand Prompt"), p("Translate Prompt"), p("Create Prompt")]},
   { label: "Notifications", icon: Bell, items: [n("All Notifications", "/notifications?filter=all"), n("Unread", "/notifications?filter=unread"), n("AI Updates", "/notifications?filter=ai"), n("Study Reminders", "/notifications?filter=study"), n("System Notifications", "/notifications?filter=system"), n("Admin Notifications", "/notifications?filter=admin")]},
-  { label: "Chat Appearance", icon: Palette, items: [{ label: "Light Mode", action: { type: "theme", value: "light" } }, { label: "Dark Mode", action: { type: "theme", value: "dark" } }, { label: "Auto Theme", action: { type: "theme", value: "auto" } }, t("Message Style"), t("Font Size"), n("Chat Background", "/profile/ui-change"), t("Animation"), t("Bubble Style"), t("Ask Bar Style")]},
+  { label: "Chat Appearance", icon: Palette, items: [{ label: "Light Mode", action: { type: "theme", value: "light" } }, { label: "Dark Mode", action: { type: "theme", value: "dark" } }, { label: "Auto Theme", action: { type: "theme", value: "auto" } }, n("Message Style", "/profile/ui-change"), n("Font Size", "/profile/ui-change"), n("Chat Background", "/profile/ui-change"), { label: "3D Motion", action: { type: "toggle", key: "motion-3d" } }, n("Bubble Style", "/profile/ui-change"), n("Ask Bar Style", "/profile/ui-change"), n("UI Change", "/profile/ui-change")]},
   { label: "Response Settings", icon: Settings, items: [t("Response Language"), p("Response Length"), t("Reading Voice"), n("Read Aloud", "/chat?action=read-aloud"), t("Streaming Effect"), t("Auto Speak"), t("Speaker Settings")]},
   { label: "Privacy & Security", icon: LockKeyhole, items: [n("Privacy", "/profile/privacy?view=privacy"), n("Chat Privacy", "/profile/privacy?view=chat"), n("File Privacy", "/profile/privacy?view=files"), n("Data Controls", "/profile/privacy?view=data"), n("Active Sessions", "/profile/privacy?view=sessions"), n("Login Security", "/profile/privacy?view=login"), n("Permission Settings", "/profile/privacy?view=permissions"), n("Account Security", "/profile/privacy?view=account")]},
-  { label: "Memory", icon: Brain, items: [t("Saved Preferences"), t("Conversation Context"), t("Saved Information"), t("Memory Settings"), p("Temporary Chat")]},
+  { label: "Memory", icon: Brain, items: [n("Saved Preferences", "/chat/memory"), n("Conversation Context", "/chat-history?view=all"), n("Saved Information", "/chat/memory"), n("Memory Settings", "/chat/memory"), n("Temporary Chat", "/chat/temporary")]},
   { label: "Premium", icon: Sparkles, items: [n("Premium Models", "/profile/ai-models?view=premium"), n("Premium Tools", "/subscription"), n("Image Generation", "/image-create"), p("Deep Research"), t("Usage"), n("Subscription", "/subscription"), n("Plans", "/subscription")]},
   { label: "Usage & Activity", icon: Archive, items: [t("AI Usage"), t("Message Count"), t("Image Count"), t("Research Count"), t("File Usage"), t("Daily Activity"), t("Monthly Activity")]},
   { label: "Experimental Features", icon: FlaskConical, items: [t("Beta Features"), t("New AI Tools"), n("Experimental Models", "/profile/ai-models?view=experimental"), t("Early Access"), n("Feature Labs", "/features")]},
@@ -132,7 +132,7 @@ const QUICK_MENU_ACTIONS = [
 ] as const;
 const QUICK_MENU_ITEM_LABELS = new Set<string>(QUICK_MENU_ACTIONS.map((item) => item.sourceLabel));
 const ACTIVE_COMPOSER_CONTROL_LABELS = new Set([
-  "Search Web", "Thinking", "Coding Mode", "Web Search", "Upload File", "Image Analysis", "Code",
+  "Search Web", "Thinking", "Coding Mode", "Web Search", "Upload File", "Image Analysis", "Code", "RGB Light", "3D Motion",
   "Voice Chat", "Voice Input", "Camera", "Gallery", "Screenshot", "Light Mode", "Dark Mode", "Auto Theme",
 ]);
 export const shouldShowChatCatalogItem = (item: MenuItem) =>
@@ -164,7 +164,7 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
   creditLoading: boolean;
   isAuthenticated: boolean;
   colorMode: ColorMode;
-  activeTools: { webSearch: boolean; thinkingMode: boolean; codeMode: boolean; parallelMode: boolean; isRecording: boolean };
+  activeTools: { webSearch: boolean; thinkingMode: boolean; codeMode: boolean; parallelMode: boolean; isRecording: boolean; rgbLight: boolean; motion3d: boolean };
 }) {
   const [expanded, setExpanded] = useState<string | null>("New Chat");
   const [showAll, setShowAll] = useState(false);
@@ -224,6 +224,8 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
                 <Button type="button" variant={activeTools.parallelMode ? "default" : "ghost"} aria-pressed={activeTools.parallelMode} onClick={() => runAction({ type: "toggle", key: "parallel" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><GitCompare className="h-4 w-4 shrink-0" />Model Team</Button>
                 <Button type="button" variant="ghost" onClick={() => runAction({ type: "toggle", key: "model" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><Bot className="h-4 w-4 shrink-0" />Choose Model</Button>
                 <Button type="button" variant={activeTools.isRecording ? "destructive" : "ghost"} aria-pressed={activeTools.isRecording} onClick={() => runAction({ type: "toggle", key: "voice" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><Mic2 className="h-4 w-4 shrink-0" />Voice Input</Button>
+                <Button type="button" variant={activeTools.rgbLight ? "default" : "ghost"} aria-pressed={activeTools.rgbLight} onClick={() => runAction({ type: "toggle", key: "rgb-light" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><Zap className="h-4 w-4 shrink-0" />RGB Light</Button>
+                <Button type="button" variant={activeTools.motion3d ? "default" : "ghost"} aria-pressed={activeTools.motion3d} onClick={() => runAction({ type: "toggle", key: "motion-3d" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><Box className="h-4 w-4 shrink-0" />3D Motion</Button>
                 <Button type="button" variant="ghost" onClick={() => runAction({ type: "upload", kind: "image" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><Image className="h-4 w-4 shrink-0" />Upload Image</Button>
                 <Button type="button" variant="ghost" onClick={() => runAction({ type: "upload", kind: "camera" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><Camera className="h-4 w-4 shrink-0" />Camera</Button>
                 <Button type="button" variant="ghost" onClick={() => runAction({ type: "upload", kind: "file" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><FileUp className="h-4 w-4 shrink-0" />File or PDF</Button>

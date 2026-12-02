@@ -11,9 +11,9 @@ import {
 describe("AI Chat command destination registry", () => {
   it("discovers every category, nested option, and footer shortcut", () => {
     expect(CHAT_COMMAND_GROUPS).toHaveLength(35);
-    expect(CHAT_COMMAND_GROUPS.reduce((count, group) => count + group.items.length, 0)).toBe(294);
+    expect(CHAT_COMMAND_GROUPS.reduce((count, group) => count + group.items.length, 0)).toBe(295);
     expect(CHAT_COMMAND_SHORTCUTS).toHaveLength(4);
-    expect(CHAT_COMMAND_DESTINATIONS).toHaveLength(298);
+    expect(CHAT_COMMAND_DESTINATIONS).toHaveLength(299);
   });
 
   it("assigns a unique route to every menu entry and category", () => {
@@ -21,9 +21,9 @@ describe("AI Chat command destination registry", () => {
     const categoryRoutes = CHAT_COMMAND_GROUPS.map((_, index) => getChatCommandCategoryPath(index, "session-check"));
     const allRoutes = [...entryRoutes, ...categoryRoutes];
 
-    expect(entryRoutes).toHaveLength(298);
+    expect(entryRoutes).toHaveLength(299);
     expect(categoryRoutes).toHaveLength(35);
-    expect(new Set(allRoutes).size).toBe(333);
+    expect(new Set(allRoutes).size).toBe(334);
     expect(entryRoutes.every((route) => route.includes("menuEntry="))).toBe(true);
   });
 
@@ -43,5 +43,14 @@ describe("AI Chat command destination registry", () => {
 
     expect(existing && getChatCommandDestinationPath(existing)).toMatch(/^\/image-create\?/);
     expect(prompt && getChatCommandDestinationPath(prompt)).toMatch(/^\/chat\/commands\/item\//);
+  });
+
+  it("routes temporary, incognito, and memory controls to their dedicated screens", () => {
+    const temporary = CHAT_COMMAND_DESTINATIONS.find((entry) => entry.groupLabel === "New Chat" && entry.item.label === "Temporary Chat");
+    const incognito = CHAT_COMMAND_DESTINATIONS.find((entry) => entry.groupLabel === "New Chat" && entry.item.label === "New Incognito Chat");
+    const memory = CHAT_COMMAND_DESTINATIONS.find((entry) => entry.groupLabel === "Memory" && entry.item.label === "Memory Settings");
+    expect(temporary?.route).toBe("/chat/temporary");
+    expect(incognito?.route).toBe("/chat/incognito");
+    expect(memory?.route).toBe("/chat/memory");
   });
 });

@@ -32,6 +32,11 @@ describe("profile preferences", () => {
     expect(preferences.aiMemory).toBe("Answer in Bengali");
   });
 
+  it("keeps chat history enabled by default and respects the owner's history control", () => {
+    expect(parseProfilePreferences(null).chatHistoryEnabled).toBe(true);
+    expect(parseProfilePreferences({ chatHistoryEnabled: false }).chatHistoryEnabled).toBe(false);
+  });
+
   it("limits custom assistant display names and profile memory to 40 and 500 characters", () => {
     const preferences = parseProfilePreferences({ assistantName: ` ${"A".repeat(50)} `, aiMemory: "M".repeat(510) });
     expect(preferences.assistantName).toBe("A".repeat(40));

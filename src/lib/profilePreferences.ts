@@ -13,9 +13,12 @@ export type ProfilePreferences = {
   appLock: boolean;
   offlineMode: boolean;
   themeStudio: ProfileJson | null;
+  uiCustomization: ProfileJson | null;
+  memoryProfile: ProfileJson | null;
   assistantName: string;
   aiMemoryEnabled: boolean;
   aiMemory: string;
+  chatHistoryEnabled: boolean;
 };
 
 export const DEFAULT_PROFILE_PREFERENCES: ProfilePreferences = {
@@ -31,9 +34,12 @@ export const DEFAULT_PROFILE_PREFERENCES: ProfilePreferences = {
   appLock: false,
   offlineMode: false,
   themeStudio: null,
+  uiCustomization: null,
+  memoryProfile: null,
   assistantName: "SSC Master AI",
   aiMemoryEnabled: false,
   aiMemory: "",
+  chatHistoryEnabled: true,
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -66,10 +72,13 @@ export const parseProfilePreferences = (value: unknown): ProfilePreferences => {
     appLock: saved.appLock === true,
     offlineMode: saved.offlineMode === true,
     themeStudio: isRecord(saved.themeStudio) && isJsonValue(saved.themeStudio) ? saved.themeStudio : null,
+    uiCustomization: isRecord(saved.uiCustomization) && isJsonValue(saved.uiCustomization) ? saved.uiCustomization : null,
+    memoryProfile: isRecord(saved.memoryProfile) && isJsonValue(saved.memoryProfile) ? saved.memoryProfile : null,
     assistantName: typeof saved.assistantName === "string" && saved.assistantName.trim()
       ? saved.assistantName.trim().slice(0, 40)
       : DEFAULT_PROFILE_PREFERENCES.assistantName,
     aiMemoryEnabled: saved.aiMemoryEnabled === true,
     aiMemory: typeof saved.aiMemory === "string" ? saved.aiMemory.slice(0, 500) : "",
+    chatHistoryEnabled: saved.chatHistoryEnabled !== false,
   };
 };

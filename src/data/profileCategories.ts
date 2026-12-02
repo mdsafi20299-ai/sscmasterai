@@ -23,6 +23,7 @@ import {
   Home,
   Image,
   MessageSquare,
+  MessagesSquare,
   Music2,
   Palette,
   Pin,
@@ -117,7 +118,7 @@ export const PROFILE_CATEGORIES: Record<ProfileCategoryId, ProfileCategory> = {
         title: "আরও শেখার সুবিধা",
         items: [
           { label: "Notifications", description: "app notifications", route: "/notifications", icon: Bell },
-          { label: "Theme Studio", description: "নিজের app theme সাজাও", route: "/theme-studio", icon: Palette },
+          { label: "UI Change", description: "থিম, chat ও layout পছন্দ বদলাও", route: "/profile/ui-change", icon: Palette },
           { label: "Music & Media", description: "অফিশিয়াল YouTube media player", route: "/music", icon: Music2 },
           { label: "SSC Reels", description: "নিজের education video ও playlist", route: "/reels", icon: Camera },
           { label: "Freelancing Tools", description: "ফ্রিল্যান্সিং বিষয়ক tools", route: "/freelancing", icon: Briefcase },
@@ -139,7 +140,7 @@ export const PROFILE_CATEGORIES: Record<ProfileCategoryId, ProfileCategory> = {
           { label: "AI Chat", description: "প্রশ্ন করো ও উত্তর নাও", route: "/chat", icon: MessageSquare },
           { label: "All-in-One AI", description: "সাধারণ AI assistant mode", route: "/chat?mode=omni-assistant", icon: WandSparkles },
           { label: "Voice Chat", description: "কথা বলে AI-এর সঙ্গে যোগাযোগ", route: "/chat?mode=ask&action=voice", icon: Headphones },
-          { label: "AI History", description: "আগের chat conversations", route: "/chat-history", icon: History },
+          { label: "AI History", description: "আগের chat conversations", route: "/chat-history", icon: MessagesSquare },
         ],
       },
       {

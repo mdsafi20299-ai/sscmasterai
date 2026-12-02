@@ -1,5 +1,14 @@
 # Roadmap
 
+## AI Chat, Profile Memory & UI Change — prompt-44
+- [x] Restore the requested Ask Bar layout with model selection beside (+), microphone, send, 15 slash commands, and user-controlled RGB/3D motion effects.
+- [x] Consolidate Theme Studio into UI Change, include chat/layout controls and reset, and keep dark mode default/persistent.
+- [x] Add distinct Always-On AI, Chat History, Memory, Temporary Chat, and Incognito Chat experiences with explicit permissions and owner-scoped memory/history.
+- [x] Reuse cloud chat history, add automatic subject titles and prior-chat retrieval, and ensure Temporary/Incognito messages never persist or enter memory.
+- [x] Recheck the reported TypeScript error; current `src/lib/utils.ts` has six lines, so line 8 is absent.
+- [x] Verify 32 focused client tests, 20 Edge tests, deployed chat functions, preview build, and signed-in memory/history/privacy flows on mobile.
+- [ ] Add a registration Date field after the user clarifies whether it means birth date or account creation date.
+
 ## AI Ask Bar & Global Theme — prompt-41
 - [x] Keep only (+), the message field, voice input, and send visible; move secondary tools into the categorized (+) menu and expose live controls in the three-line menu without duplicate entries or broken catalogue routes.
 - [x] Support removable image, camera, text, and text-based PDF attachments in the existing authenticated chat flow; scanned PDFs need OCR, which is not available here.
