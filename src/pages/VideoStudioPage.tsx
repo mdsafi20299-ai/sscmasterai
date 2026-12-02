@@ -451,7 +451,8 @@ const VideoStudioPage = () => {
       const canvasStream = canvas.captureStream(project.frameRate);
       const outputStream = new MediaStream(canvasStream.getVideoTracks());
       activeOutputStream = outputStream;
-      const sourceStream = typeof sourceVideo.captureStream === "function" ? sourceVideo.captureStream() : null;
+      const capturable = sourceVideo as HTMLVideoElement & { captureStream?: () => MediaStream };
+      const sourceStream = typeof capturable.captureStream === "function" ? capturable.captureStream() : null;
       sourceStream?.getAudioTracks().forEach((track) => outputStream.addTrack(track));
       let audioContext: AudioContext | null = null;
       let audioElement: HTMLAudioElement | null = null;

@@ -1,5 +1,12 @@
 # Roadmap
 
+## Ranking, Word Mining, Reels & Song — prompt-9
+- [x] Student Ranking back as the first Home tile; light-neumorphism page without extra filters.
+- [x] Word Mining: Basic, Pro (Useful/Advance), Grammar — word and meaning only.
+- [x] SSC Reels: new header, pill section buttons, TikTok-style feed, Friends section, profile like the reference.
+- [x] Rename to Song 🤫 with a new logo; Sad Fonk and A-Z lists; Play toggles, Audio keeps playing everywhere.
+- [ ] Sad Fonk needs verified official tracks added before it shows songs.
+
 ## Always-On AI & Reels — prompt-8
 - [x] Apply theme-aware Reels surfaces and a new two-eye Three.js face with cute, angry, sad, happy, surprised, listening and speaking states.
 - [x] Keep microphone sessions active until stopped, pause recognition during replies, add Bengali conversation context, and map distinct Male/Female voices without mislabeling an unavailable device voice.

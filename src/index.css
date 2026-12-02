@@ -353,6 +353,14 @@
   .home-neo-tile:active {
     box-shadow: var(--shadow-neomorphic-inset);
   }
+  .neo-soft {
+    background: hsl(var(--background));
+    box-shadow: 5px 5px 12px hsl(var(--foreground) / 0.08), -5px -5px 12px hsl(var(--card) / 0.9);
+  }
+  .neo-soft-inset {
+    background: hsl(var(--background));
+    box-shadow: inset 3px 3px 7px hsl(var(--foreground) / 0.08), inset -3px -3px 7px hsl(var(--card) / 0.9);
+  }
   .home-category-label {
     background: hsl(var(--card));
     box-shadow: var(--shadow-neomorphic-inset);

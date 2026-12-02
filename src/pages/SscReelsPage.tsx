@@ -1,7 +1,7 @@
 import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  Bell, Bookmark, Camera, Check, ChevronRight, Clapperboard, Eye, FileVideo2,
+  ArrowLeft, Bell, Bookmark, Grid3X3, Play, Settings, UserPlus, Camera, Check, ChevronRight, Clapperboard, Eye, FileVideo2,
   Flame, Heart, ImagePlus, Loader2, MessageCircle, MoreHorizontal, Music2,
   Plus, Search, Send, Share2, ShieldAlert, Sparkles, Upload, UserRound,
   UserRoundPlus, Users, X,
@@ -37,13 +37,13 @@ type StoryRow = Database["public"]["Tables"]["reels_stories"]["Row"];
 type ConversationRow = Database["public"]["Tables"]["reels_conversations"]["Row"];
 type MessageRow = Database["public"]["Tables"]["reels_messages"]["Row"];
 type NotificationRow = Database["public"]["Tables"]["reels_notifications"]["Row"];
-type TabKey = "reels" | "stories" | "inbox" | "profile";
+type TabKey = "reels" | "friends" | "inbox" | "profile";
 type VideoItem = VideoRow & { signedUrl: string | null; thumbnailUrl: string | null; creator: ProfileRow | null; avatarUrl: string | null; musicTrack: MusicOption | null; likeCount: number; commentCount: number; liked: boolean; saved: boolean; following: boolean };
 type StoryItem = StoryRow & { signedUrl: string | null; creator: ProfileRow | null; avatarUrl: string | null };
 type MessageItem = MessageRow & { signedUrl: string | null };
 type SearchProfile = ProfileRow & { avatarUrl: string | null; followed: boolean };
 
-const validTabs: TabKey[] = ["reels", "stories", "inbox", "profile"];
+const validTabs: TabKey[] = ["reels", "friends", "inbox", "profile"];
 
 const extensionFor = (file: File, fallback: string) => mediaFileExtension(file.name, fallback);
 
@@ -64,10 +64,29 @@ const Avatar = ({ src, name, size = "md" }: { src: string | null | undefined; na
   );
 };
 
+const FeedVideo = ({ src, poster, label, onFirstPlay }: { src: string; poster?: string; label: string; onFirstPlay: () => void }) => {
+  const ref = useRef<HTMLVideoElement>(null);
+  const counted = useRef(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        void node.play().catch(() => { node.muted = true; void node.play().catch(() => undefined); });
+        if (!counted.current) { counted.current = true; onFirstPlay(); }
+      } else node.pause();
+    }, { threshold: 0.65 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [onFirstPlay]);
+  return <video ref={ref} src={src} poster={poster} loop playsInline preload="metadata" onClick={(event) => { const v = event.currentTarget; if (v.paused) void v.play(); else v.pause(); }} className="h-full w-full object-cover" aria-label={label} />;
+};
+
 const SscReelsPage = () => {
   const { user, isGuest } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const requestedTab = searchParams.get("tab");
+  const navigate = useNavigate();
+  const requestedTab = searchParams.get("tab") === "stories" ? "friends" : searchParams.get("tab");
   const tab: TabKey = validTabs.includes(requestedTab as TabKey) ? requestedTab as TabKey : "reels";
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -863,72 +882,57 @@ const SscReelsPage = () => {
   return (
     <AppLayout wide>
       <main data-reels-page className="mx-auto w-full max-w-5xl px-3 pb-6 sm:px-5">
-        <header className="-mx-3 flex items-center gap-3 border-b border-border bg-card text-card-foreground px-4 pb-4 pt-5 sm:-mx-5 sm:px-6">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary"><Clapperboard className="h-5 w-5" /></span>
-          <div className="min-w-0 flex-1"><p className="text-[10px] font-semibold text-muted-foreground">SSC MASTER AI · CREATOR COMMUNITY</p><h1 className="truncate text-lg font-black text-foreground">SSC Reels</h1></div>
-          <Button type="button" variant="ghost" size="icon" aria-label="Search creators" title="Search creators" onClick={() => changeTab("profile")} className="shrink-0"><Search className="h-5 w-5" /></Button>
-          <Button type="button" variant="ghost" size="icon" aria-label="Notifications" title="Notifications" onClick={openNotifications} className="relative shrink-0">
-            <Bell className="h-5 w-5" />{unreadNotifications > 0 && <span className="absolute right-0 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-destructive px-1 text-[9px] font-bold text-destructive-foreground">{unreadNotifications > 9 ? "9+" : unreadNotifications}</span>}
-          </Button>
-          <Button type="button" variant="ghost" size="icon" aria-label="Create a Reel" title="Create a Reel" onClick={() => setVideoDialogOpen(true)} className="shrink-0"><Plus className="h-5 w-5" /></Button>
+        <header className="-mx-3 grid grid-cols-[2.5rem_1fr_2.5rem] items-center bg-background px-3 pb-3 pt-5 sm:-mx-5 sm:px-5">
+          <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)}><ArrowLeft className="h-5 w-5" /></Button>
+          <h1 className="text-center text-lg font-black text-foreground">SSC Reels</h1>
+          <button type="button" aria-label="SSC Reels profile" onClick={() => changeTab("profile")} className="justify-self-end rounded-full ring-2 ring-primary"><Avatar src={avatarUrls[user.id]} name={profile.full_name} size="sm" /></button>
         </header>
 
-        <div className="space-y-4 py-4">
-          <nav className="grid grid-cols-4 border-y border-border" aria-label="SSC Reels sections">
+        <div className="space-y-4 pb-4">
+          <nav className="grid grid-cols-4 gap-2" aria-label="SSC Reels sections">
             {([
-              ["reels", "Reels", Clapperboard], ["stories", "Stories", Sparkles], ["inbox", "Inbox", MessageCircle], ["profile", "Profile", UserRound],
-            ] as const).map(([key, label, Icon]) => (
-              <Button key={key} type="button" variant="ghost" aria-pressed={tab === key} onClick={() => changeTab(key)} className={`h-14 flex-col gap-1 rounded-none text-[10px] font-bold ${tab === key ? "border-b-2 border-primary text-primary" : "text-muted-foreground"}`}>
-                <Icon className="h-4 w-4" /><span>{label}</span>
-              </Button>
+              ["reels", "Reels"], ["friends", "Friends"], ["inbox", "Inbox"], ["profile", "Profile"],
+            ] as const).map(([key, label]) => (
+              <Button key={key} type="button" variant={tab === key ? "default" : "outline"} aria-pressed={tab === key} onClick={() => changeTab(key)} className="h-10 rounded-full text-xs font-bold">{label}</Button>
             ))}
           </nav>
+          <input ref={storyInputRef} type="file" accept="image/*,video/mp4,video/webm,video/quicktime" className="hidden" onChange={chooseStory} />
 
           {tab === "reels" && (
-            <section className="space-y-4" aria-label="Explore Reels">
-              <form onSubmit={(event) => { event.preventDefault(); void submitCreatorSearch(); }} className="flex gap-2">
-                <div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ভিডিও, #হ্যাশট্যাগ বা Creator খুঁজো" aria-label="Reels search" className="pl-9" /></div>
-                <Button type="submit" variant="outline" size="icon" aria-label="Search creators" title="Search"><Search className="h-4 w-4" /></Button>
-              </form>
-              {trendingTags.length > 0 && <div className="flex flex-wrap gap-2" aria-label="Trending hashtags">{trendingTags.map((tag) => <Button key={tag} type="button" variant="outline" size="sm" onClick={() => setSearch(tag)} className="h-8 gap-1 px-2 text-[10px]"><Flame className="h-3 w-3 text-primary" />{tag}</Button>)}</div>}
-              {searchResults.length > 0 && (
-                <section className="divide-y divide-border border-y border-border" aria-label="Creator search results">
-                  {searchResults.map((creator) => <div key={creator.user_id} className="flex items-center gap-3 py-3"><Avatar src={creator.avatarUrl} name={creator.full_name} /><button type="button" onClick={() => void beginConversation(creator.user_id)} className="min-w-0 flex-1 text-left"><span className="block truncate text-sm font-semibold text-foreground">{creator.full_name}</span><span className="text-xs text-muted-foreground">@{creator.handle} · Batch {creator.ssc_batch}</span></button><Button type="button" variant={creator.followed ? "outline" : "default"} size="sm" onClick={() => void toggleFollow(creator.user_id, creator.followed)}>{creator.followed ? "Following" : "Follow"}</Button>{creator.user_id !== user.id && !blockedByIds.includes(creator.user_id) && <Button type="button" variant="ghost" size="sm" onClick={() => void toggleBlock(creator.user_id)}>{blockedIds.includes(creator.user_id) ? "Unblock" : "Block"}</Button>}</div>)}
-                </section>
-              )}
+            <section aria-label="Explore Reels" className="relative">
               {loading ? <LoadingLine /> : displayedVideos.length ? (
-                <div className="mx-auto max-w-2xl snap-y snap-mandatory space-y-5 overflow-y-auto">
+                <div className="mx-auto h-[calc(100dvh-13rem)] max-w-md snap-y snap-mandatory overflow-y-auto rounded-2xl bg-foreground/95 scrollbar-hide" data-testid="reels-feed">
                   {displayedVideos.map((video) => (
-                    <article key={video.id} className="snap-start border-b border-border pb-5" aria-label={`Reel by ${video.creator?.full_name ?? "SSC creator"}`}>
-                      <div className="mb-3 flex items-center gap-3">
-                        <Avatar src={video.avatarUrl} name={video.creator?.full_name ?? "SSC"} size="sm" />
-                        <button type="button" onClick={() => { setSearch(`@${video.creator?.handle ?? ""}`); changeTab("profile"); }} className="min-w-0 flex-1 text-left"><span className="block truncate text-sm font-bold text-foreground">{video.creator?.full_name ?? "SSC Creator"}</span><span className="text-[10px] text-muted-foreground">@{video.creator?.handle ?? "creator"} · Batch {video.creator?.ssc_batch ?? "—"}</span></button>
-                        {video.user_id !== user.id && <Button type="button" size="sm" variant={video.following ? "outline" : "default"} onClick={() => void toggleFollow(video.user_id, video.following)} className="h-8 gap-1 px-3 text-xs"><UserRoundPlus className="h-3.5 w-3.5" />{video.following ? "Following" : "Follow"}</Button>}
-                        <Button type="button" variant="ghost" size="icon" aria-label="Report this Reel" title="Report" onClick={() => setReportVideo(video)} className="h-8 w-8 shrink-0"><MoreHorizontal className="h-4 w-4" /></Button>
+                    <article key={video.id} className="relative h-full snap-start snap-always" aria-label={`Reel by ${video.creator?.full_name ?? "SSC creator"}`}>
+                      {video.signedUrl ? <FeedVideo src={video.signedUrl} poster={video.thumbnailUrl ?? undefined} onFirstPlay={() => void registerVideoView(video.id)} label={`Video by ${video.creator?.full_name ?? "SSC creator"}`} /> : <div className="grid h-full place-items-center text-center text-sm text-background/70"><FileVideo2 className="mb-2 h-8 w-8" /><span>এই ভিডিওটি এখন দেখা যাচ্ছে না</span></div>}
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 space-y-1 bg-gradient-to-t from-foreground/80 to-transparent p-4 pr-16 text-background">
+                        <p className="text-sm font-bold">@{video.creator?.handle ?? "creator"}</p>
+                        {video.caption && <p className="line-clamp-2 whitespace-pre-wrap break-words text-xs">{video.caption}</p>}
+                        {video.musicTrack && <p className="flex items-center gap-1.5 truncate text-[10px]"><Music2 className="h-3 w-3 shrink-0" />{video.musicTrack.title} · {video.musicTrack.artist}</p>}
                       </div>
-                      {video.signedUrl ? <video src={video.signedUrl} poster={video.thumbnailUrl ?? undefined} controls playsInline preload="metadata" onPlay={() => void registerVideoView(video.id)} className="aspect-[9/14] max-h-[72dvh] w-full bg-muted object-contain" aria-label={`Video by ${video.creator?.full_name ?? "SSC creator"}`} /> : <div className="grid aspect-[9/14] max-h-[72dvh] place-items-center bg-muted text-center text-sm text-muted-foreground"><FileVideo2 className="mb-2 h-8 w-8" /><span>এই ভিডিওটি এখন দেখা যাচ্ছে না</span></div>}
-                      <div className="flex items-center gap-1 pt-2">
-                        <Button type="button" variant="ghost" size="sm" aria-label={`${video.likeCount} likes`} aria-pressed={video.liked} onClick={() => void toggleLike(video)} className="gap-1.5 px-2"><Heart className={`h-4 w-4 ${video.liked ? "fill-current text-primary" : ""}`} />{video.likeCount}</Button>
-                        <Button type="button" variant="ghost" size="sm" aria-label={`${video.commentCount} comments`} onClick={() => void openComments(video)} className="gap-1.5 px-2"><MessageCircle className="h-4 w-4" />{video.commentCount}</Button>
-                        <Button type="button" variant="ghost" size="icon" aria-label={video.saved ? "Remove saved Reel" : "Save Reel"} title={video.saved ? "Saved" : "Save"} aria-pressed={video.saved} onClick={() => void toggleSave(video)} className="h-9 w-9"><Bookmark className={`h-4 w-4 ${video.saved ? "fill-current text-primary" : ""}`} /></Button>
-                        <Button type="button" variant="ghost" size="icon" aria-label="Share Reel" title="Share" onClick={() => { void navigator.clipboard.writeText(`${window.location.origin}/ssc-reels?video=${video.id}`).then(() => toast.success("Reel link কপি হয়েছে")).catch(() => toast.error("Link কপি হয়নি")); }} className="h-9 w-9"><Share2 className="h-4 w-4" /></Button>
-                        <span className="ml-auto flex items-center gap-1 text-[10px] text-muted-foreground"><Eye className="h-3 w-3" />{video.view_count} views</span>
+                      <div className="absolute bottom-6 right-2 flex flex-col items-center gap-3 text-background">
+                        <div className="relative"><Avatar src={video.avatarUrl} name={video.creator?.full_name ?? "SSC"} size="sm" />{video.user_id !== user.id && !video.following && <button type="button" aria-label="Follow" onClick={() => void toggleFollow(video.user_id, video.following)} className="absolute -bottom-2 left-1/2 grid h-5 w-5 -translate-x-1/2 place-items-center rounded-full bg-primary text-primary-foreground"><Plus className="h-3 w-3" /></button>}</div>
+                        <button type="button" aria-label={`${video.likeCount} likes`} aria-pressed={video.liked} onClick={() => void toggleLike(video)} className="flex flex-col items-center text-[10px]"><Heart className={`h-7 w-7 ${video.liked ? "fill-current text-destructive" : ""}`} />{video.likeCount}</button>
+                        <button type="button" aria-label={`${video.commentCount} comments`} onClick={() => void openComments(video)} className="flex flex-col items-center text-[10px]"><MessageCircle className="h-7 w-7" />{video.commentCount}</button>
+                        <button type="button" aria-label={video.saved ? "Remove saved Reel" : "Save Reel"} aria-pressed={video.saved} onClick={() => void toggleSave(video)}><Bookmark className={`h-7 w-7 ${video.saved ? "fill-current" : ""}`} /></button>
+                        <button type="button" aria-label="Share Reel" onClick={() => { void navigator.clipboard.writeText(`${window.location.origin}/ssc-reels?video=${video.id}`).then(() => toast.success("Reel link কপি হয়েছে")).catch(() => toast.error("Link কপি হয়নি")); }}><Share2 className="h-7 w-7" /></button>
+                        <button type="button" aria-label="Report this Reel" onClick={() => setReportVideo(video)}><MoreHorizontal className="h-6 w-6" /></button>
                       </div>
-                      {video.caption && <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">{video.caption}</p>}
-                      {video.musicTrack && <a href={video.musicTrack.sourceUrl} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex max-w-full items-center gap-1.5 text-[10px] text-primary"><Music2 className="h-3.5 w-3.5 shrink-0" /><span className="truncate">{video.musicTrack.title} · {video.musicTrack.artist}</span></a>}
-                      <p className="mt-1 text-[10px] text-muted-foreground">{new Date(video.created_at).toLocaleDateString("bn-BD", { day: "numeric", month: "short" })}{video.privacy !== "public" && <span> · {video.privacy === "followers" ? "Followers" : "Only you"}</span>}</p>
                     </article>
                   ))}
                 </div>
               ) : (
-                <EmptyState icon={<Clapperboard className="h-8 w-8" />} title={search ? "কোনো Reel মেলেনি" : "এখনো কোনো Reel নেই"} description={search ? "অন্য শব্দ বা hashtag দিয়ে খুঁজে দেখো।" : "নিজের শেখা, গল্প বা সৃজনশীল ভিডিও দিয়ে শুরু করো।"} action={<Button type="button" onClick={() => setVideoDialogOpen(true)} className="gap-2"><Upload className="h-4 w-4" />প্রথম Reel প্রকাশ করো</Button>} />
+                <EmptyState icon={<Clapperboard className="h-8 w-8" />} title="এখনো কোনো Reel নেই" description="নিজের শেখা, গল্প বা সৃজনশীল ভিডিও দিয়ে শুরু করো।" action={<Button type="button" onClick={() => setVideoDialogOpen(true)} className="gap-2"><Upload className="h-4 w-4" />প্রথম Reel প্রকাশ করো</Button>} />
               )}
+              <Button type="button" size="icon" aria-label="Create a Reel" onClick={() => setVideoDialogOpen(true)} className="absolute left-3 top-3 h-10 w-10 rounded-full shadow-elevated"><Plus className="h-5 w-5" /></Button>
             </section>
           )}
 
-          {tab === "stories" && (
-            <section className="space-y-4" aria-label="Stories">
-              <div className="flex items-center justify-between gap-3 border-b border-border pb-3"><div><h2 className="text-base font-bold text-foreground">Stories</h2><p className="text-xs text-muted-foreground">২৪ ঘণ্টা পর নিজে থেকেই অদৃশ্য হবে</p></div><Button type="button" variant="outline" onClick={() => storyInputRef.current?.click()} className="gap-2"><Plus className="h-4 w-4" />Story যোগ করো</Button><input ref={storyInputRef} type="file" accept="image/*,video/mp4,video/webm,video/quicktime" className="hidden" onChange={chooseStory} /></div>
+          {tab === "friends" && (
+            <section className="space-y-4" aria-label="Friends">
+              <form onSubmit={(event) => { event.preventDefault(); void submitCreatorSearch(); }} className="flex gap-2"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Friend-এর নাম বা @handle খুঁজো" aria-label="Find friends" className="rounded-full pl-9" /></div><Button type="submit" variant="outline" size="icon" aria-label="Search friends" className="rounded-full"><Search className="h-4 w-4" /></Button></form>
+              {searchResults.length > 0 && <div className="divide-y divide-border">{searchResults.map((creator) => <div key={creator.user_id} className="flex items-center gap-3 py-3"><Avatar src={creator.avatarUrl} name={creator.full_name} size="sm" /><div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-foreground">{creator.full_name}</p><p className="text-[10px] text-muted-foreground">@{creator.handle}</p></div>{creator.user_id !== user.id && <><Button type="button" size="sm" variant={creator.followed ? "outline" : "default"} onClick={() => void toggleFollow(creator.user_id, creator.followed)} className="rounded-full">{creator.followed ? "Following" : "Follow"}</Button><Button type="button" size="icon" variant="ghost" aria-label={`Message ${creator.full_name}`} onClick={() => void beginConversation(creator.user_id)}><MessageCircle className="h-4 w-4" /></Button></>}</div>)}</div>}
+              <div className="flex items-center justify-between gap-3 border-b border-border pb-3"><div><h2 className="text-base font-bold text-foreground">Friends · Stories</h2><p className="text-xs text-muted-foreground">২৪ ঘণ্টা পর নিজে থেকেই অদৃশ্য হবে</p></div><Button type="button" variant="outline" onClick={() => storyInputRef.current?.click()} className="gap-2"><Plus className="h-4 w-4" />Story যোগ করো</Button></div>
               {stories.length ? <div className="flex gap-4 overflow-x-auto py-2">{stories.map((story) => <button key={story.id} type="button" onClick={() => void openStory(story)} className="flex w-20 shrink-0 flex-col items-center gap-2 text-center"><span className="rounded-full border-2 border-primary p-1"><Avatar src={story.avatarUrl} name={story.creator?.full_name ?? "SSC"} size="md" /></span><span className="w-full truncate text-[10px] font-semibold text-foreground">{story.user_id === user.id ? "Your story" : story.creator?.full_name ?? "SSC Creator"}</span></button>)}</div> : <EmptyState icon={<Sparkles className="h-8 w-8" />} title="কোনো Active Story নেই" description="তোমার পড়াশোনা বা দিনের মুহূর্ত ২৪ ঘণ্টার Story হিসেবে শেয়ার করো।" action={<Button type="button" onClick={() => storyInputRef.current?.click()} className="gap-2"><ImagePlus className="h-4 w-4" />Story তৈরি করো</Button>} />}
               <div className="border-t border-border pt-3"><h3 className="mb-3 text-sm font-bold text-foreground">Stories দেখতে পারো</h3><div className="divide-y divide-border">{stories.map((story) => <div key={`story-list-${story.id}`} className="flex items-center gap-3 py-2.5"><Avatar src={story.avatarUrl} name={story.creator?.full_name ?? "SSC"} size="sm" /><button type="button" onClick={() => void openStory(story)} className="min-w-0 flex-1 text-left"><span className="block truncate text-xs font-semibold text-foreground">{story.creator?.full_name ?? "SSC Creator"}</span><span className="text-[10px] text-muted-foreground">মেয়াদ শেষ {new Date(story.expires_at).toLocaleTimeString("bn-BD", { hour: "numeric", minute: "2-digit" })}</span></button><Button type="button" variant="ghost" size="icon" aria-label="Open story" onClick={() => void openStory(story)} className="h-8 w-8"><ChevronRight className="h-4 w-4" /></Button></div>)}</div></div>
             </section>
@@ -957,12 +961,33 @@ const SscReelsPage = () => {
 
           {tab === "profile" && (
             <section className="space-y-5" aria-label="SSC Reels profile">
-              <div className="flex flex-wrap items-center gap-4 border-b border-border pb-4">
-                <Avatar src={avatarUrls[user.id]} name={profile.full_name} size="lg" />
-                <div className="min-w-0 flex-1"><h2 className="break-words text-lg font-black text-foreground">{profile.full_name}</h2><p className="max-w-full truncate text-xs text-muted-foreground">@{profile.handle}</p><p className="max-w-full truncate text-[10px] text-muted-foreground">SSC Batch {profile.ssc_batch} · {profileId}</p>{profile.bio && <p className="mt-2 whitespace-pre-wrap text-sm text-foreground">{profile.bio}</p>}</div>
-                <div className="flex gap-2"><Button type="button" variant="outline" size="icon" aria-label="Share Profile" title="Share Profile" onClick={() => void shareProfile()}><Share2 className="h-4 w-4" /></Button><Button type="button" variant="outline" size="sm" onClick={openProfileEdit}>Edit Profile</Button></div>
+              <div className="flex items-center gap-5">
+                <button type="button" onClick={openProfileEdit} aria-label="Profile ছবি বদলাও" className="relative shrink-0 rounded-full p-1 ring-4 ring-primary">
+                  {avatarUrls[user.id] ? <img src={avatarUrls[user.id]} alt={profile.full_name} className="h-20 w-20 rounded-full object-cover" /> : <span className="grid h-20 w-20 place-items-center rounded-full bg-muted text-2xl font-bold text-primary">{profile.full_name.slice(0, 1).toUpperCase()}</span>}
+                  <span className="absolute -bottom-1 -right-1 grid h-7 w-7 place-items-center rounded-full border-2 border-background bg-primary text-primary-foreground"><Plus className="h-4 w-4" /></span>
+                </button>
+                <div className="grid flex-1 grid-cols-3 text-center">
+                  <div><p className="text-lg font-bold text-foreground">{videos.filter((item) => item.user_id === user.id).length}</p><p className="text-xs text-muted-foreground">Posts</p></div>
+                  <div><p className="text-lg font-bold text-foreground">{followerCount}</p><p className="text-xs text-muted-foreground">Followers</p></div>
+                  <div><p className="text-lg font-bold text-foreground">{followingCount}</p><p className="text-xs text-muted-foreground">Following</p></div>
+                </div>
               </div>
-              <div className="grid grid-cols-4 divide-x divide-border border-y border-border py-3 text-center"><div><p className="text-base font-bold text-foreground">{videos.filter((item) => item.user_id === user.id).length}</p><p className="text-[10px] text-muted-foreground">Reels</p></div><div><p className="text-base font-bold text-foreground">{followerCount}</p><p className="text-[10px] text-muted-foreground">Followers</p></div><div><p className="text-base font-bold text-foreground">{followingCount}</p><p className="text-[10px] text-muted-foreground">Following</p></div><div><p className="text-base font-bold text-foreground">{videos.filter((item) => item.user_id === user.id).reduce((total, item) => total + item.likeCount, 0)}</p><p className="text-[10px] text-muted-foreground">Likes</p></div></div>
+              <div><h2 className="break-words text-lg font-black text-foreground">{profile.full_name}</h2><p className="text-xs text-muted-foreground">@{profile.handle} · SSC Batch {profile.ssc_batch}</p>{profile.bio && <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{profile.bio}</p>}</div>
+              <div className="flex items-center gap-2">
+                <Button type="button" variant="secondary" onClick={openProfileEdit} className="h-11 flex-1 rounded-full font-bold">Edit Profile</Button>
+                <Button type="button" variant="secondary" size="icon" aria-label="Find friends" onClick={() => changeTab("friends")} className="h-11 w-11 rounded-full"><UserPlus className="h-4 w-4" /></Button>
+                <Button type="button" variant="secondary" size="icon" aria-label="Notifications" onClick={openNotifications} className="relative h-11 w-11 rounded-full"><Bell className="h-4 w-4" />{unreadNotifications > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive" />}</Button>
+                <Button type="button" variant="secondary" size="icon" aria-label="Share Profile" onClick={() => void shareProfile()} className="h-11 w-11 rounded-full"><Settings className="h-4 w-4" /></Button>
+              </div>
+              <div className="flex gap-5">
+                <button type="button" onClick={() => storyInputRef.current?.click()} className="flex w-16 flex-col items-center gap-1.5"><span className="grid h-16 w-16 place-items-center rounded-full border-2 border-dashed border-primary bg-primary/5 text-foreground"><Plus className="h-5 w-5" /></span><span className="text-[11px] font-semibold text-foreground">Create Story</span></button>
+                {stories.filter((story) => story.user_id === user.id).slice(0, 1).map((story) => <button key={story.id} type="button" onClick={() => void openStory(story)} className="flex w-16 flex-col items-center gap-1.5"><span className="grid h-16 w-16 place-items-center rounded-full border-2 border-primary bg-primary/10 text-foreground"><Play className="h-5 w-5" /></span><span className="w-full truncate text-[11px] font-semibold text-foreground">{profile.full_name}</span></button>)}
+              </div>
+              <div className="grid grid-cols-3 border-b border-border" aria-label="Profile content">
+                <span className="flex justify-center border-b-2 border-primary py-2 text-primary"><Grid3X3 className="h-5 w-5" /></span>
+                <button type="button" aria-label="Reels feed" onClick={() => changeTab("reels")} className="flex justify-center py-2 text-muted-foreground"><Play className="h-5 w-5" /></button>
+                <button type="button" aria-label="Friends" onClick={() => changeTab("friends")} className="flex justify-center py-2 text-muted-foreground"><Users className="h-5 w-5" /></button>
+              </div>
               <form onSubmit={(event) => { event.preventDefault(); void submitCreatorSearch(); }} className="flex gap-2"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Creator-এর নাম বা @handle খুঁজো" aria-label="Find creators" className="pl-9" /></div><Button type="submit" variant="outline" size="icon" aria-label="Search creators" disabled={searching}>{searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></form>
               {searchResults.length > 0 && <div className="divide-y divide-border border-y border-border">{searchResults.map((creator) => <div key={creator.user_id} className="flex items-center gap-3 py-3"><Avatar src={creator.avatarUrl} name={creator.full_name} size="sm" /><div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-foreground">{creator.full_name}</p><p className="text-[10px] text-muted-foreground">@{creator.handle} · Batch {creator.ssc_batch}</p></div>{creator.user_id !== user.id && <><Button type="button" size="sm" variant={creator.followed ? "outline" : "default"} onClick={() => void toggleFollow(creator.user_id, creator.followed)}>{creator.followed ? "Following" : "Follow"}</Button><Button type="button" size="icon" variant="ghost" aria-label={`Message ${creator.full_name}`} onClick={() => void beginConversation(creator.user_id)}><MessageCircle className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" aria-label={`Report profile ${creator.full_name}`} title="Report profile" onClick={() => setReportProfile(creator)}><ShieldAlert className="h-4 w-4" /></Button>{!blockedByIds.includes(creator.user_id) && <Button type="button" variant="ghost" size="sm" onClick={() => void toggleBlock(creator.user_id)}>{blockedIds.includes(creator.user_id) ? "Unblock" : "Block"}</Button>}</>}</div>)}</div>}
               <div><div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-bold text-foreground">তোমার প্রকাশিত Reels</h3><Button type="button" variant="outline" size="sm" onClick={() => setVideoDialogOpen(true)} className="gap-1.5"><Plus className="h-4 w-4" />Create</Button></div>{videos.filter((item) => item.user_id === user.id).length ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{videos.filter((item) => item.user_id === user.id).map((video) => <button key={video.id} type="button" onClick={() => changeTab("reels")} className="overflow-hidden border border-border text-left"><div className="grid aspect-[3/4] place-items-center bg-muted">{video.thumbnailUrl ? <img src={video.thumbnailUrl} alt="Reel thumbnail" className="h-full w-full object-cover" /> : video.signedUrl ? <video src={video.signedUrl} preload="metadata" muted className="h-full w-full object-cover" /> : <FileVideo2 className="h-6 w-6 text-muted-foreground" />}</div><span className="block truncate p-2 text-[10px] text-foreground">{video.caption || "Untitled Reel"}</span></button>)}</div> : <p className="border-y border-border py-6 text-center text-xs text-muted-foreground">এখনো কোনো Reel প্রকাশ করোনি।</p>}</div>

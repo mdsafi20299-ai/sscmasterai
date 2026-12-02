@@ -6,7 +6,7 @@ const AppLayout = ({ children, wide = false }: { children: ReactNode; wide?: boo
   const { track } = useMusicPlayer();
   return (
     <div className={`app-shell min-h-screen w-full ${wide ? "max-w-7xl" : "max-w-md md:max-w-5xl xl:max-w-7xl"} mx-auto relative`}>
-      <div className={track ? "pb-72" : "pb-20"}>{children}</div>
+      <div className={track ? "pb-36" : "pb-20"}>{children}</div>
       <BottomNav />
     </div>
   );
