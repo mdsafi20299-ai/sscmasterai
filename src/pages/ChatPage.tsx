@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Send, Brain, Loader2, Image as ImageIcon, Mic, X, MicOff, VolumeX, Radio, Heart, Bookmark, Download, MoreHorizontal, Copy, Share2, Volume2, Camera, Plus, Code2, CheckCircle2, GitCompare, Headphones, FileUp, Search, UserRound, Bot, FileText, ShieldCheck } from "lucide-react";
+import { ChevronDown, Send, Brain, Loader2, Image as ImageIcon, Mic, X, MicOff, VolumeX, Radio, Heart, Bookmark, Download, MoreHorizontal, Copy, Share2, Volume2, Camera, Plus, Code2, CheckCircle2, GitCompare, Headphones, FileUp, Search, UserRound, Bot, FileText, ShieldCheck } from "lucide-react";
 import AIMessageRenderer from "@/components/AIMessageRenderer";
 import AppLayout from "@/components/AppLayout";
 import { useToast } from "@/hooks/use-toast";
@@ -1143,7 +1143,7 @@ const ChatPage = () => {
           )}
 
           <div className="rounded-2xl">
-            <div data-ask-bar-size={uiCustomization.askBarSize} className="chat-composer-surface relative rounded-2xl border border-border/60 bg-card p-3">
+            <div data-ask-bar-size={uiCustomization.askBarSize} className="chat-composer-surface clay-surface relative rounded-[1.75rem] p-3">
               <input ref={fileRef} type="file" accept="image/*" onChange={onImagePick} className="hidden" />
               <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={onImagePick} className="hidden" />
               <input ref={docRef} type="file" accept=".txt,.md,.json,.csv,.js,.ts,.py,.html,.css,.pdf,application/pdf" onChange={(event) => void onDocPick(event)} className="hidden" />
@@ -1228,33 +1228,6 @@ const ChatPage = () => {
                 </div>
               )}
 
-              <div className="chat-composer-actions flex items-end gap-2">
-                <Button
-                  ref={plusButtonRef}
-                  type="button"
-                  variant={toolsMenuOpen ? "secondary" : "ghost"}
-                  size="icon"
-                  aria-label="টুলস যোগ করো"
-                  aria-expanded={toolsMenuOpen}
-                  onClick={() => { setToolsMenuOpen((value) => !value); setModelOpen(false); }}
-                  className="chat-composer-plus h-10 w-10 shrink-0 rounded-full"
-                >
-                  <Plus className="h-5 w-5" />
-                </Button>
-                <Button
-                  ref={modelButtonRef}
-                  type="button"
-                  variant={modelOpen ? "secondary" : "ghost"}
-                  size="icon"
-                  title={`AI model: ${aiModel.name}`}
-                  aria-label={`AI model নির্বাচন: ${aiModel.name}`}
-                  aria-expanded={modelOpen}
-                  onClick={() => { setToolsMenuOpen(true); setModelOpen((value) => !value); }}
-                  className="chat-composer-model h-10 min-w-[64px] shrink-0 gap-1 rounded-full px-1.5"
-                >
-                  <Bot className="h-4 w-4 text-primary" />
-                  <span className="max-w-[30px] truncate text-[9px] font-semibold">{aiModel.name.replace("Prova ", "P")}</span>
-                </Button>
                 <textarea
                   value={input}
                   aria-label="Ask anything"
@@ -1280,13 +1253,39 @@ const ChatPage = () => {
                     }
                   }}
                   rows={1}
-                  className="min-h-10 min-w-0 flex-1 resize-none self-center bg-transparent px-1 py-2 text-sm leading-5 text-foreground focus:outline-none"
-                  placeholder="Ask anything..."
+                  className="min-h-11 w-full resize-none bg-transparent px-2 pt-1 pb-2 text-base leading-6 text-foreground placeholder:text-muted-foreground focus:outline-none"
+                  placeholder="Ask AI • All Question"
                 />
-                <Button type="button" variant={isRecording ? "destructive" : "ghost"} size="icon" title="Voice input" aria-label={isRecording ? "ভয়েস ইনপুট বন্ধ করো" : "ভয়েস ইনপুট"} aria-pressed={isRecording} onClick={() => (isRecording ? stopVoice() : startVoice(false))} className={`chat-composer-mic h-10 w-10 shrink-0 rounded-full ${isRecording ? "animate-pulse" : ""}`}>
+              <div className="chat-composer-actions flex items-center gap-2">
+                <Button
+                  ref={plusButtonRef}
+                  type="button"
+                  variant={toolsMenuOpen ? "secondary" : "ghost"}
+                  size="icon"
+                  aria-label="টুলস যোগ করো"
+                  aria-expanded={toolsMenuOpen}
+                  onClick={() => { setToolsMenuOpen((value) => !value); setModelOpen(false); }}
+                  className="chat-composer-plus clay-chip h-10 w-10 shrink-0 rounded-full text-primary"
+                >
+                  <Plus className="h-5 w-5" />
+                </Button>
+                <Button type="button" variant={isRecording ? "destructive" : "ghost"} size="icon" title="Voice input" aria-label={isRecording ? "ভয়েস ইনপুট বন্ধ করো" : "ভয়েস ইনপুট"} aria-pressed={isRecording} onClick={() => (isRecording ? stopVoice() : startVoice(false))} className={`chat-composer-mic clay-chip h-10 w-10 shrink-0 rounded-full text-primary ${isRecording ? "animate-pulse" : ""}`}>
                   {isRecording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                 </Button>
-                <Button type="button" aria-label="বার্তা পাঠাও" title="Send" onClick={() => sendMessage(input)} disabled={(!input.trim() && !pendingImage && !pendingTextAttachment) || isLoading || isReadingAttachment} size="icon" className="chat-composer-send h-10 w-10 shrink-0 rounded-full gradient-primary">
+                <Button
+                  ref={modelButtonRef}
+                  type="button"
+                  variant={modelOpen ? "secondary" : "ghost"}
+                  title={`AI model: ${aiModel.name}`}
+                  aria-label={`AI model নির্বাচন: ${aiModel.name}`}
+                  aria-expanded={modelOpen}
+                  onClick={() => { setToolsMenuOpen(true); setModelOpen((value) => !value); }}
+                  className="chat-composer-model clay-chip h-10 shrink-0 gap-2 rounded-full px-4 text-sm font-semibold text-foreground"
+                >
+                  <span className="max-w-[110px] truncate">{aiModel.name}</span>
+                  <ChevronDown className="h-4 w-4" />
+                </Button>
+                <Button type="button" aria-label="বার্তা পাঠাও" title="Send" onClick={() => sendMessage(input)} disabled={(!input.trim() && !pendingImage && !pendingTextAttachment) || isLoading || isReadingAttachment} size="icon" className="chat-composer-send ml-auto h-11 w-11 shrink-0 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary/90">
                   <Send className="h-4 w-4" />
                 </Button>
               </div>
