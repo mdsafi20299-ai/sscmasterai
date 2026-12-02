@@ -1,3 +1,5 @@
+import { CHAT_IMAGE_COMMANDS } from "./chatImageCommands";
+
 export type ChatSlashCommand = { command: string; label: string; prompt: string };
 
 export const CHAT_SLASH_COMMANDS: ChatSlashCommand[] = [
@@ -21,7 +23,7 @@ export const CHAT_SLASH_COMMANDS: ChatSlashCommand[] = [
 export const matchChatSlashCommands = (value: string) => {
   if (!value.startsWith("/")) return [];
   const firstWord = value.split(/\s/u, 1)[0]?.toLocaleLowerCase("en-US") || "/";
-  return CHAT_SLASH_COMMANDS.filter((item) => item.command.startsWith(firstWord));
+  return [...CHAT_IMAGE_COMMANDS.map(({ command, label }) => ({ command, label, prompt: "" })), ...CHAT_SLASH_COMMANDS].filter((item) => item.command.startsWith(firstWord));
 };
 
 export const resolveChatSlashCommand = (value: string) => {

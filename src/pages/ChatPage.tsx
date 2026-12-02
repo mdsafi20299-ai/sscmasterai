@@ -2,6 +2,8 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, Send, Brain, Loader2, Image as ImageIcon, Mic, X, MicOff, VolumeX, Radio, Heart, Bookmark, Download, MoreHorizontal, Copy, Share2, Volume2, Camera, Plus, Code2, CheckCircle2, GitCompare, Headphones, FileUp, Search, UserRound, Bot, FileText, ShieldCheck } from "lucide-react";
+import { resolveChatImageRequest } from "@/lib/chatImageCommands";
+import TypewriterText from "@/components/TypewriterText";
 import AIMessageRenderer from "@/components/AIMessageRenderer";
 import AppLayout from "@/components/AppLayout";
 import { useToast } from "@/hooks/use-toast";
@@ -192,6 +194,7 @@ const ChatPage = () => {
   const lastSpokenRef = useRef<string>("");
   const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [modelOpen, setModelOpen] = useState(false);
+  const modelMenuRef = useRef<HTMLDivElement>(null);
   const [slashIndex, setSlashIndex] = useState(0);
   const [historyEnabled, setHistoryEnabled] = useState(true);
   const [historyPreferenceLoaded, setHistoryPreferenceLoaded] = useState(false);
@@ -219,11 +222,11 @@ const ChatPage = () => {
   };
 
   useEffect(() => {
-    if (!toolsMenuOpen) return;
+    if (!toolsMenuOpen && !modelOpen) return;
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target;
       if (!(target instanceof Node)) return;
-      if (plusButtonRef.current?.contains(target) || modelButtonRef.current?.contains(target) || toolsMenuRef.current?.contains(target)) return;
+      if (plusButtonRef.current?.contains(target) || modelButtonRef.current?.contains(target) || toolsMenuRef.current?.contains(target) || modelMenuRef.current?.contains(target)) return;
       setToolsMenuOpen(false);
       setModelOpen(false);
     };
@@ -239,7 +242,7 @@ const ChatPage = () => {
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [toolsMenuOpen]);
+  }, [toolsMenuOpen, modelOpen]);
 
   const refreshCreditStatus = useCallback(async () => {
     if (!user || !session?.access_token) {
@@ -716,8 +719,46 @@ const ChatPage = () => {
     }
   };
 
+  const generateChatImage = async (text: string, prompt: string) => {
+    if (submittingRef.current) return;
+    if (!user || !session?.access_token) {
+      toast({ title: "লগইন করো", description: "ছবি বানাতে অ্যাকাউন্ট দরকার।", variant: "destructive" });
+      return;
+    }
+    submittingRef.current = true;
+    const base = [...messages, { role: "user" as const, content: text.trim() }];
+    shouldAutoScrollRef.current = true;
+    setMessages([...base, { role: "assistant", content: "🎨 ছবি তৈরি হচ্ছে..." }]);
+    setInput("");
+    setIsLoading(true);
+    try {
+      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-image`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ prompt }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.image) {
+        const reason = response.status === 429 ? "এখন অনেক অনুরোধ, একটু পরে চেষ্টা করো।" : response.status === 402 ? "ছবি তৈরির AI ক্রেডিট শেষ।" : "ছবি তৈরি করা যায়নি, আবার চেষ্টা করো।";
+        setMessages([...base, { role: "assistant", content: reason }]);
+        return;
+      }
+      setMessages([...base, { role: "assistant", content: "তোমার ছবি তৈরি হয়েছে ✨", image: data.image }]);
+    } catch {
+      setMessages([...base, { role: "assistant", content: "ছবি তৈরি করা যায়নি, ইন্টারনেট দেখে আবার চেষ্টা করো।" }]);
+    } finally {
+      setIsLoading(false);
+      submittingRef.current = false;
+    }
+  };
+
   const sendMessage = async (text: string, imageData?: string, options: { forceSingle?: boolean; displayContent?: string } = {}) => {
     if (isReadingAttachment) return;
+    const imagePrompt = !imageData && !pendingImage ? resolveChatImageRequest(text) : null;
+    if (imagePrompt) {
+      await generateChatImage(text, imagePrompt);
+      return;
+    }
     const requestText = resolveChatSlashCommand(text);
     if ((usesAutomaticCollaboration || parallelMode) && !options.forceSingle) {
       await sendParallelMessage(requestText, imageData);
@@ -1033,7 +1074,7 @@ const ChatPage = () => {
                   msg.role === "user" ? "chat-message-user rounded-2xl px-4 py-3 gradient-primary text-primary-foreground rounded-br-md" : "chat-message-assistant w-full bg-transparent px-0 py-0 text-foreground"
                 }`}>
                   {msg.image && (
-                    <img src={msg.image} alt="uploaded" className="rounded-lg mb-2 max-h-48 object-contain" />
+                    <img src={msg.image} alt={msg.role === "assistant" ? "AI তৈরি ছবি" : "uploaded"} className={`mb-2 rounded-lg object-contain ${msg.role === "assistant" ? "max-h-96 w-full max-w-sm" : "max-h-48"}`} />
                   )}
                     {msg.role === "assistant" ? (
                     <>
@@ -1142,13 +1183,43 @@ const ChatPage = () => {
             </div>
           )}
 
-          <div className="rounded-2xl">
-            <div data-ask-bar-size={uiCustomization.askBarSize} className="chat-composer-surface clay-surface relative rounded-[1.75rem] p-3">
+          <div className={`rounded-2xl ${uiCustomization.rgbLight ? "rgb-glow" : ""}`}>
+            <div data-ask-bar-size={uiCustomization.askBarSize} className="chat-composer-surface relative rounded-2xl border border-border/60 bg-card p-2.5">
               <input ref={fileRef} type="file" accept="image/*" onChange={onImagePick} className="hidden" />
               <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={onImagePick} className="hidden" />
               <input ref={docRef} type="file" accept=".txt,.md,.json,.csv,.js,.ts,.py,.html,.css,.pdf,application/pdf" onChange={(event) => void onDocPick(event)} className="hidden" />
 
               <AnimatePresence>
+                {modelOpen && !toolsMenuOpen && (
+                  <motion.div
+                    ref={modelMenuRef}
+                    role="menu"
+                    aria-label="AI model"
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 8 }}
+                    transition={{ duration: 0.16 }}
+                    className="absolute bottom-full left-0 right-0 z-50 mb-2 max-h-72 overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-elevated"
+                  >
+                    {AI_MODELS.map((model) => (
+                      <button key={model.id} type="button" role="menuitemradio" aria-checked={model.id === aiModel.id} onClick={() => {
+                        setModelOpen(false);
+                        if (model.premium && !creditStatus?.premium) {
+                          navigate("/subscription");
+                          toast({ title: "Super Vision হলো Pro মডেল", description: "Premium plan দেখো, তারপর Super Vision ব্যবহার করো।" });
+                          return;
+                        }
+                        setActiveModel(model.id);
+                        setAiModel(model);
+                        toast({ title: `${model.name} সিলেক্ট হয়েছে` });
+                      }} className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left hover:bg-muted ${model.id === aiModel.id ? "bg-muted" : ""}`}>
+                        <span className={`flex h-4 w-4 items-center justify-center rounded-full border-2 ${model.id === aiModel.id ? "border-primary" : "border-muted-foreground"}`}>{model.id === aiModel.id && <span className="h-2 w-2 rounded-full bg-primary" />}</span>
+                        <span className="flex-1 text-xs font-bold text-foreground">{model.name}</span>
+                        {model.premium && <span className="text-[9px] text-muted-foreground">Pro</span>}
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
                 {toolsMenuOpen && (
                   <motion.div
                     ref={toolsMenuRef}
@@ -1228,6 +1299,7 @@ const ChatPage = () => {
                 </div>
               )}
 
+                <div className="relative">
                 <textarea
                   value={input}
                   aria-label="Ask anything"
@@ -1253,10 +1325,16 @@ const ChatPage = () => {
                     }
                   }}
                   rows={1}
-                  className="min-h-11 w-full resize-none bg-transparent px-2 pt-1 pb-2 text-base leading-6 text-foreground placeholder:text-muted-foreground focus:outline-none"
-                  placeholder="Ask AI • All Question"
+                  className="relative z-10 max-h-28 min-h-9 w-full resize-none bg-transparent px-1 py-1.5 text-sm text-foreground placeholder:text-transparent focus:outline-none"
+                  placeholder="Ask AI • All Question Solved"
                 />
-              <div className="chat-composer-actions flex items-center gap-2">
+                {!input && (
+                  <span className="pointer-events-none absolute left-1 top-1.5 z-0 text-sm text-muted-foreground">
+                    <TypewriterText text="Ask AI • All Question Solved" />
+                  </span>
+                )}
+                </div>
+              <div className="chat-composer-actions mt-1.5 flex items-center gap-1.5">
                 <Button
                   ref={plusButtonRef}
                   type="button"
@@ -1265,11 +1343,11 @@ const ChatPage = () => {
                   aria-label="টুলস যোগ করো"
                   aria-expanded={toolsMenuOpen}
                   onClick={() => { setToolsMenuOpen((value) => !value); setModelOpen(false); }}
-                  className="chat-composer-plus clay-chip h-10 w-10 shrink-0 rounded-full text-primary"
+                  className="chat-composer-plus h-8 w-8 shrink-0 rounded-lg"
                 >
                   <Plus className="h-5 w-5" />
                 </Button>
-                <Button type="button" variant={isRecording ? "destructive" : "ghost"} size="icon" title="Voice input" aria-label={isRecording ? "ভয়েস ইনপুট বন্ধ করো" : "ভয়েস ইনপুট"} aria-pressed={isRecording} onClick={() => (isRecording ? stopVoice() : startVoice(false))} className={`chat-composer-mic clay-chip h-10 w-10 shrink-0 rounded-full text-primary ${isRecording ? "animate-pulse" : ""}`}>
+                <Button type="button" variant={isRecording ? "destructive" : "ghost"} size="icon" title="Voice input" aria-label={isRecording ? "ভয়েস ইনপুট বন্ধ করো" : "ভয়েস ইনপুট"} aria-pressed={isRecording} onClick={() => (isRecording ? stopVoice() : startVoice(false))} className={`chat-composer-mic h-8 w-8 shrink-0 rounded-lg ${isRecording ? "animate-pulse" : ""}`}>
                   {isRecording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                 </Button>
                 <Button
@@ -1279,13 +1357,13 @@ const ChatPage = () => {
                   title={`AI model: ${aiModel.name}`}
                   aria-label={`AI model নির্বাচন: ${aiModel.name}`}
                   aria-expanded={modelOpen}
-                  onClick={() => { setToolsMenuOpen(true); setModelOpen((value) => !value); }}
-                  className="chat-composer-model clay-chip h-10 shrink-0 gap-2 rounded-full px-4 text-sm font-semibold text-foreground"
+                  onClick={() => { setToolsMenuOpen(false); setModelOpen((value) => !value); }}
+                  className="chat-composer-model h-8 shrink-0 gap-1 rounded-lg px-2 text-[11px] font-bold text-foreground"
                 >
-                  <span className="max-w-[110px] truncate">{aiModel.name}</span>
-                  <ChevronDown className="h-4 w-4" />
+                  <span className="max-w-[96px] truncate">{aiModel.name}</span>
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${modelOpen ? "rotate-180" : ""}`} />
                 </Button>
-                <Button type="button" aria-label="বার্তা পাঠাও" title="Send" onClick={() => sendMessage(input)} disabled={(!input.trim() && !pendingImage && !pendingTextAttachment) || isLoading || isReadingAttachment} size="icon" className="chat-composer-send ml-auto h-11 w-11 shrink-0 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary/90">
+                <Button type="button" aria-label="বার্তা পাঠাও" title="Send" onClick={() => sendMessage(input)} disabled={(!input.trim() && !pendingImage && !pendingTextAttachment) || isLoading || isReadingAttachment} size="icon" className="chat-composer-send ml-auto h-8 w-8 shrink-0 rounded-full gradient-primary">
                   <Send className="h-4 w-4" />
                 </Button>
               </div>
