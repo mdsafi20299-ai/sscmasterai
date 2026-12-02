@@ -1,29 +1,36 @@
 import { describe, expect, it } from "vitest";
 import { applyParallelAiEvent, type MultiModelResponse } from "@/lib/parallelAi";
 
-describe("parallel AI response updates", () => {
-  it("keeps independent model responses in separate cards", () => {
+describe("parallel AI activity updates", () => {
+  it("keeps each model in a truthful waiting, processing, analyzing, and completed state", () => {
     let responses: MultiModelResponse[] = [];
-    responses = applyParallelAiEvent(responses, { type: "model-start", id: "a", name: "Model A" });
-    responses = applyParallelAiEvent(responses, { type: "model-start", id: "b", name: "Model B" });
-    responses = applyParallelAiEvent(responses, { type: "model-delta", id: "a", content: "উত্তর A" });
-    responses = applyParallelAiEvent(responses, { type: "model-delta", id: "b", content: "উত্তর B" });
+    responses = applyParallelAiEvent(responses, { type: "model-status", id: "prova-2.7", name: "Prova 2.7", status: "waiting" });
+    expect(responses[0]?.status).toBe("waiting");
+    responses = applyParallelAiEvent(responses, { type: "model-start", id: "prova-2.7", name: "Prova 2.7" });
+    expect(responses[0]?.status).toBe("processing");
+    responses = applyParallelAiEvent(responses, { type: "model-stage", id: "prova-2.7", status: "analyzing" });
+    expect(responses[0]?.status).toBe("analyzing");
+    responses = applyParallelAiEvent(responses, { type: "model-complete", id: "prova-2.7", latencyMs: 1200 });
+    expect(responses[0]).toMatchObject({ status: "completed", latencyMs: 1200 });
+  });
+
+  it("keeps a failed model failed while other models can complete", () => {
+    let responses: MultiModelResponse[] = [
+      { id: "prova-2.7", name: "Prova 2.7", status: "analyzing", content: "" },
+      { id: "prova-3.7", name: "Prova 3.7", status: "processing", content: "" },
+    ];
+    responses = applyParallelAiEvent(responses, { type: "model-complete", id: "prova-2.7", latencyMs: 950 });
+    responses = applyParallelAiEvent(responses, { type: "model-failed", id: "prova-3.7", message: "এখন উত্তর দিতে পারেনি।" });
     expect(responses).toMatchObject([
-      { id: "a", content: "উত্তর A", status: "generating" },
-      { id: "b", content: "উত্তর B", status: "generating" },
+      { id: "prova-2.7", status: "completed", latencyMs: 950 },
+      { id: "prova-3.7", status: "failed", error: "এখন উত্তর দিতে পারেনি।" },
     ]);
   });
 
-  it("keeps completed results when a different model fails", () => {
-    let responses: MultiModelResponse[] = [
-      { id: "a", name: "Model A", status: "generating", content: "done" },
-      { id: "b", name: "Model B", status: "generating", content: "" },
+  it("does not mark a model complete for an unrecognized event", () => {
+    const waiting: MultiModelResponse[] = [
+      { id: "prova-5.6", name: "Prova 5.6", status: "waiting", content: "" },
     ];
-    responses = applyParallelAiEvent(responses, { type: "model-complete", id: "a", latencyMs: 1200 });
-    responses = applyParallelAiEvent(responses, { type: "model-failed", id: "b", message: "এখন উত্তর দিতে পারেনি।" });
-    expect(responses).toMatchObject([
-      { id: "a", status: "completed", content: "done", latencyMs: 1200 },
-      { id: "b", status: "failed", content: "", error: "এখন উত্তর দিতে পারেনি।" },
-    ]);
+    expect(applyParallelAiEvent(waiting, { type: "provider-ping", id: "prova-5.6" })).toEqual(waiting);
   });
 });

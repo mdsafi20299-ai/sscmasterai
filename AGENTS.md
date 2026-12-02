@@ -27,3 +27,4 @@
 - Store Admin AI chat history under authenticated-account-scoped browser keys and never reuse owner-unknown legacy history, preventing cross-admin leakage.
 - Keep Profile Home, AI, and Premium menus in a shared data-driven category catalogue that links only to real screens; this avoids duplicate shortcuts and false purchase flows.
 - Centralize global light/dark mode in a shared color-mode helper and synchronize profile, home, and chat controls; this prevents screen-specific theme drift and preserves the user's explicit choice.
+- Keep AI model IDs, provider mappings, and Premium authorization in shared server-side policy; this keeps chat and parallel execution consistent and prevents client-selected access from granting Premium models.

@@ -32,7 +32,6 @@ import {
   Target,
   Trophy,
   UserRound,
-  Users,
   WandSparkles,
   type LucideIcon,
 } from "lucide-react";
@@ -148,8 +147,7 @@ export const PROFILE_CATEGORIES: Record<ProfileCategoryId, ProfileCategory> = {
         items: [
           { label: "All AI Models", description: "উপলভ্য model profile ও নির্বাচন", route: "/profile/ai-models?view=all", icon: Brain },
           { label: "Prova AI Models", description: "Prova model profiles", route: "/profile/ai-models?view=prova", icon: Sparkles },
-          { label: "Hena AI Models", description: "Hena model profiles", route: "/profile/ai-models?view=hena", icon: Users },
-          { label: "Super Vision AI", description: "তালিকাভুক্ত Super Visation 4.5 model profile", route: "/profile/ai-models?view=super-vision", icon: Crown },
+          { label: "Super Vision AI", description: "Premium Super Vision model profile ও access status", route: "/profile/ai-models?view=super-vision", icon: Crown },
         ],
       },
       {

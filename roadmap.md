@@ -151,3 +151,10 @@
 - [x] Apply one readable Markdown style to the main chat, parallel model answers, and other Markdown-rendered AI replies without changing structured outputs.
 - [x] Apply the same readable guidance to the question solver and adapt the spoken assistant while preserving its speech-only output.
 - [x] Run focused response-style tests, verify the reported `src/lib/utils.ts` error, and check the five requested question types plus a live simple-answer retest.
+
+## AI Model Collaboration — prompt-43
+- [x] Replace retired model profiles with Prova 2.7/3.7/5.6 and Pro-only Super Vision without changing saved chat history.
+- [x] Route profiles to four real, zero-retention model endpoints; run the Prova trio together; synthesize one final answer; include server-verified Super Vision for Pro access; retain one deduplicated message-credit charge.
+- [x] Show truthful waiting/processing/analyzing/completed/failed states; preserve image/text/PDF paths and specialized chat modes; keep provider calls and execution metrics server-side.
+- [x] Verify 13 focused tests, Deno checks, latest preview build, and signed-in Free chats with text plus image/document input; all Prova models and the coordinator completed with correct extracted details. The earlier PDF text-extraction path remains supported; `src/lib/utils.ts` has 5 lines, so the reported line 8 does not exist.
+- [ ] Verify a live Premium collaboration and Super Vision solo answer with an authorized Pro account; only a Free test account was available, so Premium was not simulated.

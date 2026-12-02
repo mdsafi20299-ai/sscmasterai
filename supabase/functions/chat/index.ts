@@ -7,11 +7,12 @@ import {
   generateChatCompletion,
   streamChatCompletion,
   type ChatRequest,
-} from "npm:@lovable.dev/ai-gateway@0.1.14";
+} from "npm:@lovable.dev/ai-gateway";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
-import type {} from "../_shared/ai-gateway.types.ts";
+import type {} from "../_shared/ai-gateway/models.d.ts";
+import { canAccessModel, DEFAULT_SINGLE_MODEL_POLICY, getModelPolicy } from "../_shared/ai-model-policy.ts";
 import { isSimpleGreeting } from "../_shared/chat-prompt.ts";
 import { addProfileMemoryToRequest, getEnabledProfileMemory } from "../_shared/profile-personalization.ts";
 import { getResponseStyleInstruction } from "../_shared/response-style.ts";
@@ -26,9 +27,14 @@ const MessageContentSchema = z.union([
   ])).max(4),
 ]);
 
+const ChatMessageSchema = z.discriminatedUnion("role", [
+  z.object({ role: z.literal("user"), content: MessageContentSchema }),
+  z.object({ role: z.literal("assistant"), content: z.string().max(200_000) }),
+]);
+
 const ChatBodySchema = z.object({
   action: z.literal("chat").optional(),
-  messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: MessageContentSchema })).min(1).max(200),
+  messages: z.array(ChatMessageSchema).min(1).max(200),
   message: z.string().max(200_000),
   requestId: z.string().uuid(),
   mode: z.string().max(100).nullable().optional(),
@@ -72,15 +78,6 @@ const creditHeaders = (creditStatus: Record<string, unknown>) => ({
   "X-Chat-Credit-Status": encodeURIComponent(JSON.stringify(creditStatus)),
   "Access-Control-Expose-Headers": "X-Chat-Credit-Status",
 });
-
-const MODEL_PERSONAS: Record<string, string> = {
-  "prova-2.2": "Active model: Prova 2.2 (Fast Answer) — দ্রুত ও সরাসরি উত্তর দাও; প্রশ্নে ব্যাখ্যা দরকার হলে প্রয়োজনীয় detail দাও, কোনো fixed line limit নয়.",
-  "prova-3.7": "Active model: Prova 3.7 (SSC Syllabus Master) — SSC বোর্ড সিলেবাস অনুযায়ী, অধ্যায়/বোর্ড/সাল উল্লেখ করে Made Easy স্টাইলে উত্তর।",
-  "prova-5.6": "Active model: Prova 5.6 (Math & Science Solver) — গণিত/বিজ্ঞান ধাপে ধাপে সমাধান, সূত্র আলাদা, শেষে বোল্ড উত্তর।",
-  "hena-5.7": "Active model: Hena 5.7 (Bangla & Writing Expert) — ভাষার সৌন্দর্য, শুদ্ধ বানান, পরীক্ষার উপযোগী পূর্ণাঙ্গ রচনা/চিঠি/প্যারাগ্রাফ।",
-  "hena-6.9": "Active model: Hena 6.9 (Coding & Tech Brain) — সম্পূর্ণ রান-যোগ্য কোড, ফাইলের নামসহ code block, পরে সংক্ষিপ্ত ব্যাখ্যা।",
-  "hena-8.9": "Active model: Hena 8.9 (Deep Reasoning Pro) — গভীর বিশ্লেষণ, একাধিক দৃষ্টিভঙ্গি, ধাপে ধাপে যুক্তি, শেষে পরিষ্কার সিদ্ধান্ত।",
-};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -129,12 +126,24 @@ Deno.serve(async (req) => {
     const validation = ChatBodySchema.safeParse(rawBody);
     if (!validation.success) return jsonResponse({ error: "invalid_request", fields: validation.error.flatten().fieldErrors }, 400);
     const body = validation.data;
+    const selectedModel = body.aiModel ? getModelPolicy(body.aiModel) : DEFAULT_SINGLE_MODEL_POLICY;
+    if (!selectedModel) return jsonResponse({ error: "invalid_ai_model" }, 400);
     const latestMessage = body.messages[body.messages.length - 1];
     if (latestMessage?.role !== "user") return jsonResponse({ error: "last_message_must_be_user" }, 400);
     const imageParts = Array.isArray(latestMessage.content)
       ? latestMessage.content.filter((part) => part.type === "image_url")
       : [];
     if (!body.message.trim() && imageParts.length === 0) return jsonResponse({ error: "message_required" }, 400);
+
+    if (selectedModel.premium) {
+      const { data: accessStatus, error: accessError } = await serviceClient.rpc("get_ai_message_credit_status", {
+        _user_id: authData.user.id,
+      });
+      if (accessError || !isRecord(accessStatus)) return jsonResponse({ error: "premium_access_unavailable" }, 500);
+      if (!canAccessModel(selectedModel.id, accessStatus.premium === true)) {
+        return jsonResponse({ error: "premium_required" }, 403);
+      }
+    }
 
     const { data: creditData, error: creditError } = await serviceClient.rpc("consume_ai_message_credit", {
       _user_id: authData.user.id,
@@ -153,7 +162,7 @@ Deno.serve(async (req) => {
     }
     if (creditData.allowed !== true) return jsonResponse({ error: "credit_check_unavailable" }, 500);
 
-    const { messages, mode, aiModel } = body;
+    const { messages, mode } = body;
     const modeFlags = body.modes ?? { webSearch: false, codeMode: false, thinkingMode: false };
 
     const SYSTEM_PROMPTS: Record<string, string> = {
@@ -245,7 +254,7 @@ Deno.serve(async (req) => {
     const simpleGreeting = isSimpleGreeting(body.message);
     const greetingPrompt = "The user is greeting you or starting a casual conversation. Reply warmly and naturally in the same language, matching their level of formality and their chosen form of address; in Bengali, mirror whether they use 'তুমি' or 'আপনি'. Acknowledge what they said, and if they ask how you are, answer briefly and ask at most one relevant reciprocal question. Do not append a generic offer to help or another question unless the user asks. Use their verified first name once only when it is reliably known from the conversation or approved profile context. Do not use a canned phrase, invent familiarity or personal details, turn the greeting into an exam prompt, or mention the creator.";
     const basePrompt = simpleGreeting ? greetingPrompt : (mode && SYSTEM_PROMPTS[mode]) || defaultPrompt;
-    const personaLine = simpleGreeting ? "" : (aiModel && MODEL_PERSONAS[aiModel]) || "";
+    const personaLine = simpleGreeting ? "" : selectedModel.persona;
     const modeGuidance = [
       modeFlags.webSearch ? "Use Google Search for current facts when helpful; only include real, relevant links, and never invent URLs." : "",
       modeFlags.codeMode ? "For code requests, provide runnable code blocks and a concise explanation." : "",
@@ -265,11 +274,28 @@ Deno.serve(async (req) => {
       ...messages.slice(0, -1),
       { role: "user" as const, content: currentContent },
     ];
-    const requestBase = {
-      model: "google/gemini-3-flash-preview" as const,
-      messages: [{ role: "system" as const, content: systemContent }, ...modelMessages],
-      ...(modeFlags.webSearch ? { tools: [{ type: "google_search" as const }] } : {}),
-    };
+    const gatewayMessages = [{ role: "system" as const, content: systemContent }, ...modelMessages];
+    const requestBase = (() => {
+      switch (selectedModel.engineId) {
+        case "google/gemini-3.8-flash":
+          return {
+            model: "google/gemini-3.8-flash",
+            messages: gatewayMessages,
+            ...(modeFlags.webSearch ? { tools: [{ type: "google_search" as const }] } : {}),
+          } satisfies ChatRequest;
+        case "google/gemini-3.1-pro-preview":
+          return {
+            model: "google/gemini-3.1-pro-preview",
+            messages: gatewayMessages,
+            ...(modeFlags.webSearch ? { tools: [{ type: "google_search" as const }] } : {}),
+          } satisfies ChatRequest;
+        case "openai/gpt-6-astra":
+          return { model: "openai/gpt-6-astra", messages: gatewayMessages } satisfies ChatRequest;
+        case "openai/gpt-6.2-astra":
+          return { model: "openai/gpt-6.2-astra", messages: gatewayMessages } satisfies ChatRequest;
+      }
+    })();
+    if (!requestBase) return jsonResponse({ error: "invalid_ai_model" }, 400);
 
     if (body.jsonResponse) {
       const completion = await generateChatCompletion({ ...requestBase } satisfies ChatRequest);
