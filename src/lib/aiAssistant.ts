@@ -1,5 +1,6 @@
 // Always-On AI Assistant settings + tiny event bus
 import { supabase } from "@/integrations/supabase/client";
+import { selectDeviceVoice } from "@/lib/assistantFace";
 export type BubblePosition = "left" | "right";
 export type BubbleSize = "sm" | "md" | "lg";
 export type VoiceGender = "male" | "female";
@@ -107,21 +108,22 @@ export function subscribeAiSettings(cb: (s: AiAssistantSettings) => void) {
 
 export function speak(text: string, s: AiAssistantSettings, callbacks?: VoicePlaybackCallbacks) {
   try {
-    if (!("speechSynthesis" in window)) return;
+    if (!("speechSynthesis" in window)) { callbacks?.onUnavailable?.(); return; }
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = s.voiceLanguage;
     u.rate = s.voiceSpeed;
     u.pitch = s.voicePitch;
     const voices = window.speechSynthesis.getVoices();
-    const match = voices.find((v) => v.lang.startsWith(s.voiceLanguage.split("-")[0]));
-    if (match) u.voice = match;
+    const match = selectDeviceVoice(voices, s.voiceLanguage, s.voiceGender);
+    if (!match) { callbacks?.onUnavailable?.(); return; }
+    u.voice = match;
     u.onstart = () => callbacks?.onStart?.();
     u.onend = () => callbacks?.onEnd?.();
     u.onerror = () => callbacks?.onUnavailable?.();
     window.speechSynthesis.speak(u);
   } catch {
-    // ignore
+    callbacks?.onUnavailable?.();
   }
 }
 
@@ -137,10 +139,17 @@ const authorizedHeaders = async () => {
 };
 
 let currentAudio: HTMLAudioElement | null = null;
+let audioUrl: string | null = null;
+let speechGeneration = 0;
+let finishCurrentSpeech: (() => void) | null = null;
 
 export function stopSpeaking() {
+  speechGeneration++;
   try { window.speechSynthesis?.cancel(); } catch {}
   if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+  if (audioUrl) { URL.revokeObjectURL(audioUrl); audioUrl = null; }
+  finishCurrentSpeech?.();
+  finishCurrentSpeech = null;
 }
 
 export type VoiceProvider = "elevenlabs" | "openai" | "device" | "off";
@@ -159,6 +168,8 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
   const clean = text.replace(/[#*_`>~]/g, "").replace(/\s+/g, " ").trim().slice(0, 4000);
   if (!clean) return "off";
   stopSpeaking();
+  const generation = speechGeneration;
+  finishCurrentSpeech = () => callbacks?.onEnd?.();
   try {
     const res = await fetch(FN("tts"), {
       method: "POST",
@@ -169,7 +180,9 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
     if (res.ok) {
       const provider = (res.headers.get("X-TTS-Provider") as VoiceProvider) || "openai";
       const blob = await res.blob();
-      const audio = new Audio(URL.createObjectURL(blob));
+      if (generation !== speechGeneration) return "off";
+      audioUrl = URL.createObjectURL(blob);
+      const audio = new Audio(audioUrl);
       audio.playbackRate = Math.min(2, Math.max(0.5, s.voiceSpeed));
       currentAudio = audio;
       audio.onplay = () => callbacks?.onStart?.();
@@ -180,12 +193,11 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
       };
       audio.onended = () => {
         callbacks?.onProgress?.(1);
-        callbacks?.onEnd?.();
-        if (currentAudio === audio) currentAudio = null;
+        if (currentAudio === audio) stopSpeaking();
       };
       audio.onerror = () => {
         callbacks?.onUnavailable?.();
-        if (currentAudio === audio) currentAudio = null;
+        if (currentAudio === audio) stopSpeaking();
       };
       await audio.play();
       return provider;
@@ -193,6 +205,7 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
   } catch {
     // network / not configured → fall through
   }
+  if (generation !== speechGeneration) return "off";
   if (!("speechSynthesis" in window)) {
     callbacks?.onUnavailable?.();
     return "off";

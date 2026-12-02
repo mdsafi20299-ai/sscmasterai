@@ -508,14 +508,14 @@ const ProfilePage = () => {
         variant="ghost"
         onClick={() => navigate("/ssc-reels?tab=profile")}
         aria-label="SSC Reels Profile"
-        className="mx-3 mt-3 flex h-auto w-[calc(100%-1.5rem)] items-center justify-start gap-3 rounded-[1.5rem] border border-white bg-white px-3 py-3 text-left text-slate-900 shadow-[0_12px_28px_-14px_rgba(59,130,246,0.45),inset_0_-4px_8px_rgba(148,163,184,0.25),inset_0_3px_6px_rgba(255,255,255,0.9)] hover:bg-white"
+        className="mx-3 mt-3 flex h-auto w-[calc(100%-1.5rem)] items-center justify-start gap-3 rounded-xl border border-border bg-card px-3 py-3 text-left text-card-foreground shadow-card hover:bg-muted"
       >
-        <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-white bg-slate-100 shadow-[0_6px_14px_-6px_rgba(59,130,246,0.5)]">
+        <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border-2 border-border bg-muted shadow-card">
           <img src={profileAvatar || user?.user_metadata?.avatar_url || avatarPlaceholder} alt="" className="h-full w-full object-cover" />
-          <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full border-2 border-white bg-primary text-primary-foreground"><Clapperboard className="h-2.5 w-2.5" /></span>
+          <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full border-2 border-card bg-primary text-primary-foreground"><Clapperboard className="h-2.5 w-2.5" /></span>
         </span>
-        <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-slate-900">SSC Reels Profile</span><span className="mt-0.5 block text-[10px] text-slate-500">তোমার Creator profile, videos ও Inbox</span></span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+        <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-foreground">SSC Reels Profile</span><span className="mt-0.5 block text-[10px] text-muted-foreground">তোমার Creator profile, videos ও Inbox</span></span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
       </Button>
 
       <div className="px-5 mt-3 space-y-3 pb-6">

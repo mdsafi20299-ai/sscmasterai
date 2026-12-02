@@ -1,5 +1,10 @@
 # Roadmap
 
+## Always-On AI & Reels — prompt-8
+- [ ] Apply theme-aware Reels surfaces and a new expressive two-eye 3D assistant logo.
+- [ ] Keep microphone sessions active until stopped, with Bengali replies and distinct Male/Female voice selection.
+- [ ] Verify focused tests, signed-in assistant flow, phone/desktop rendering, and current error logs.
+
 ## Remix setup
 - [x] Update the OPENAI_API_KEY secret value through the secure form.
 

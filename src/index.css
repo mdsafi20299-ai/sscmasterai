@@ -256,6 +256,7 @@
   }
   @keyframes bubble-ai-rgb-cycle { to { transform: rotate(360deg); } }
   .bubble-ai-orb-shell { isolation: isolate; }
+  .assistant-face-scene { background: hsl(var(--bubble-face)); box-shadow: var(--shadow-card); }
   .bubble-ai-rgb-ring {
     position: absolute;
     z-index: 0;

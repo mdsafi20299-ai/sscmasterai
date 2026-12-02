@@ -34,3 +34,4 @@
 - Keep appearance controls under one UI Change destination with shared validated settings; this prevents duplicate Studio controls and inconsistent app styling.
 - Keep social SSC Reels separate from private student-learning videos, store social media in owner-prefixed private storage, and issue short-lived signed links only after checking post visibility or conversation membership; this preserves student privacy while allowing approved sharing.
 - Keep the Music catalogue limited to verified official provider embeds; store Reels soundtrack choices as nullable catalogue references and never copy or fabricate audio, preserving licensing and provider controls.
+- Render the shared assistant face with Three.js and resolve expressions and voice-session restart rules through pure helpers; this keeps all logo placements consistent and makes microphone behavior testable.

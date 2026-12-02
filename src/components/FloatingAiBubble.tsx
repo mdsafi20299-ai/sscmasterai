@@ -13,6 +13,7 @@ import {
 import AIMessageRenderer from "@/components/AIMessageRenderer";
 import AnimatedBubbleOrb from "@/components/AnimatedBubbleOrb";
 import { Button } from "@/components/ui/button";
+import { questionExpression, shouldRestartListening, type AssistantExpression } from "@/lib/assistantFace";
 
 // Some routes should never show the bubble (auth screen)
 const HIDDEN_ROUTES = ["/auth"];
@@ -23,6 +24,8 @@ const FloatingAiBubble = () => {
   const [s, setS] = useState<AiAssistantSettings>(() => getAiSettings());
   const [open, setOpen] = useState(false);
   const [listening, setListening] = useState(false);
+  const [voiceActive, setVoiceActive] = useState(false);
+  const [expression, setExpression] = useState<AssistantExpression>("cute");
   const [transcript, setTranscript] = useState("");
   const [answer, setAnswer] = useState("");
   const [thinking, setThinking] = useState(false);
@@ -46,8 +49,30 @@ const FloatingAiBubble = () => {
   const assistantBusyRef = useRef(false);
   const restartTimerRef = useRef<number | null>(null);
   const startRecognizerRef = useRef<(() => void) | null>(null);
+  const finishSpeechRef = useRef<(() => void) | null>(null);
+  const historyRef = useRef<{ role: "user" | "assistant"; content: string }[]>([]);
 
   useEffect(() => subscribeAiSettings(setS), []);
+
+  useEffect(() => {
+    if (!s.enabled || s.pausedUntil && s.pausedUntil > Date.now() || HIDDEN_ROUTES.some((route) => location.pathname.startsWith(route))) {
+      voiceSessionRef.current = false;
+      setVoiceActive(false);
+      setListening(false);
+      if (restartTimerRef.current !== null) window.clearTimeout(restartTimerRef.current);
+      recRef.current?.abort();
+      stopSpeaking();
+      finishSpeechRef.current?.();
+    }
+  }, [s.enabled, s.pausedUntil, location.pathname]);
+
+  useEffect(() => () => {
+    voiceSessionRef.current = false;
+    if (restartTimerRef.current !== null) window.clearTimeout(restartTimerRef.current);
+    recRef.current?.abort();
+    stopSpeaking();
+    finishSpeechRef.current?.();
+  }, []);
 
   // reposition to right/left based on setting
   useEffect(() => {
@@ -109,12 +134,13 @@ const FloatingAiBubble = () => {
     if (restartTimerRef.current !== null) window.clearTimeout(restartTimerRef.current);
     restartTimerRef.current = window.setTimeout(() => {
       restartTimerRef.current = null;
-      if (voiceSessionRef.current && !assistantBusyRef.current) startRecognizerRef.current?.();
+      if (shouldRestartListening(voiceSessionRef.current, assistantBusyRef.current)) startRecognizerRef.current?.();
     }, 650);
   };
 
   const ask = async (question: string, imageDataUrl?: string): Promise<boolean> => {
-    if (!question.trim()) return false;
+    if (!question.trim() || assistantBusyRef.current) return false;
+    setExpression(questionExpression(question));
     assistantBusyRef.current = true;
     if (voiceSessionRef.current) {
       try { recRef.current?.stop(); } catch { /* recognition may already have ended */ }
@@ -124,7 +150,8 @@ const FloatingAiBubble = () => {
     setThinking(true);
     setNotice(null);
     try {
-      const full = await askAssistant(`বাংলায় উত্তর দাও: ${question}`, currentContext, setAnswer, { lang: "বাংলা" }, imageDataUrl);
+      const full = await askAssistant(question, currentContext, setAnswer, { lang: "বাংলা", history: historyRef.current }, imageDataUrl);
+      historyRef.current = [...historyRef.current, { role: "user", content: question }, { role: "assistant", content: full }].slice(-16);
       setThinking(false);
       if (s.voiceReply && full) {
         await new Promise<void>((resolve) => {
@@ -133,8 +160,10 @@ const FloatingAiBubble = () => {
             if (settled) return;
             settled = true;
             setSpeaking(false);
+            finishSpeechRef.current = null;
             resolve();
           };
+          finishSpeechRef.current = finish;
           void speakSmart(full, { ...s, voiceLanguage: "bn-BD" }, {
             onStart: () => setSpeaking(true),
             onEnd: finish,
@@ -167,12 +196,13 @@ const FloatingAiBubble = () => {
     const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SR) {
       voiceSessionRef.current = false;
+      setVoiceActive(false);
       setListening(false);
       setNotice("এই ব্রাউজারে Voice সাপোর্ট নেই — Chrome/Edge-এ চেষ্টা করো।");
       return;
     }
     const rec = new SR();
-    rec.lang = s.voiceLanguage || "bn-BD";
+    rec.lang = "bn-BD";
     rec.continuous = true;
     rec.interimResults = true;
     rec.onresult = (e: any) => {
@@ -197,6 +227,7 @@ const FloatingAiBubble = () => {
       setListening(false);
       if (event?.error === "not-allowed" || event?.error === "service-not-allowed") {
         voiceSessionRef.current = false;
+        setVoiceActive(false);
         setNotice("মাইক্রোফোনের অনুমতি বন্ধ — ব্রাউজার সেটিংস থেকে অনুমতি দাও।");
       } else if (voiceSessionRef.current && !assistantBusyRef.current) scheduleVoiceRestart();
     };
@@ -217,6 +248,7 @@ const FloatingAiBubble = () => {
       return;
     }
     voiceSessionRef.current = true;
+    setVoiceActive(true);
     setOpen(true);
     setTranscript("");
     setNotice(null);
@@ -225,6 +257,7 @@ const FloatingAiBubble = () => {
 
   const stopVoice = () => {
     voiceSessionRef.current = false;
+    setVoiceActive(false);
     if (restartTimerRef.current !== null) window.clearTimeout(restartTimerRef.current);
     restartTimerRef.current = null;
     try { recRef.current?.stop(); } catch {}
@@ -242,7 +275,7 @@ const FloatingAiBubble = () => {
   };
 
   const actions = [
-    { icon: Mic, label: "Voice Chat", onClick: () => (voiceSessionRef.current ? stopVoice() : void startVoice()) },
+    { icon: voiceActive ? Square : Mic, label: voiceActive ? "Stop microphone" : "Voice Chat", onClick: () => (voiceSessionRef.current ? stopVoice() : void startVoice()) },
     { icon: MessageSquare, label: "Ask", onClick: () => { navigate("/chat"); setOpen(false); } },
     { icon: ScanLine, label: "Screen share", onClick: () => void requestScreenCapture("Screen share", `আমি এখন "${currentContext}" স্ক্রিনে আছি। ছবিতে যা দেখা যাচ্ছে তা step-by-step বাংলায় বুঝিয়ে দাও।`) },
     { icon: Camera, label: "Screenshot", onClick: () => void requestScreenCapture("Screenshot review", `এই স্ক্রিনশটটি বিশ্লেষণ করো। দৃশ্যমান সমস্যা, ভুল বা গুরুত্বপূর্ণ অংশগুলো বাংলায় ব্যাখ্যা করো।`) },
@@ -254,7 +287,7 @@ const FloatingAiBubble = () => {
       ask(`আমি "${currentContext}" স্ক্রিনে আছি। এখন আমার জন্য সেরা ৩টি smart suggestion দাও।`) },
     { icon: Settings2, label: "Settings", onClick: () => { navigate("/profile/always-on-ai"); setOpen(false); } },
     { icon: EyeOff, label: "Hide 5m", onClick: () => { setAiSettings({ pausedUntil: Date.now() + 5 * 60 * 1000 }); setOpen(false); } },
-    { icon: Power, label: "Turn OFF", danger: true, onClick: () => { stopSpeaking(); setAiSettings({ enabled: false }); setOpen(false); } },
+    { icon: Power, label: "Turn OFF", danger: true, onClick: () => { stopVoice(); stopSpeaking(); finishSpeechRef.current?.(); setAiSettings({ enabled: false }); setOpen(false); } },
   ];
 
   return (
@@ -277,7 +310,7 @@ const FloatingAiBubble = () => {
         onPointerUp={onPointerUp}
       >
         <div className="relative h-full w-full rounded-full">
-          <AnimatedBubbleOrb className="h-full w-full" alt="SSC Master AI assistant bubble" active={listening || thinking || speaking} blinking rgbGlow={s.rgbGlow} />
+          <AnimatedBubbleOrb className="h-full w-full" alt="SSC Master AI assistant bubble" active={listening || thinking || speaking} expression={thinking ? "thinking" : listening ? "listening" : speaking && expression === "cute" ? "speaking" : expression} blinking rgbGlow={s.rgbGlow} />
             {(listening || thinking || speaking) && (
               <span className="absolute inset-0 rounded-full ring-4 ring-emerald-400 animate-pulse" />
             )}
@@ -314,7 +347,7 @@ const FloatingAiBubble = () => {
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <div className="w-9 h-9 rounded-full bg-primary/15 flex items-center justify-center">
-                    <AnimatedBubbleOrb className="h-6 w-6" active={speaking || thinking} blinking rgbGlow={s.rgbGlow} />
+                    <AnimatedBubbleOrb className="h-6 w-6" active={speaking || thinking} expression={thinking ? "thinking" : expression} blinking rgbGlow={s.rgbGlow} />
                   </div>
                   <div>
                     <p className="text-sm font-bold text-foreground">{s.aiName}</p>
@@ -323,10 +356,10 @@ const FloatingAiBubble = () => {
                 </div>
                 <div className="flex items-center gap-1.5">
                   {speaking && (
-                    <button onClick={() => { stopSpeaking(); setSpeaking(false); }}
+                    <Button variant="ghost" size="icon" onClick={() => { stopSpeaking(); finishSpeechRef.current?.(); setSpeaking(false); }}
                       className="w-8 h-8 rounded-full bg-destructive/10 flex items-center justify-center" aria-label="Stop voice">
                       <Square className="w-3.5 h-3.5 text-destructive" />
-                    </button>
+                    </Button>
                   )}
                   <button onClick={() => setOpen(false)} className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
                     <X className="w-4 h-4 text-muted-foreground" />
@@ -334,9 +367,9 @@ const FloatingAiBubble = () => {
                 </div>
               </div>
 
-              {listening && (
+              {voiceActive && (
                 <div className="mb-3 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30">
-                  <p className="text-[10px] font-bold text-emerald-600 mb-1">🎙️ শুনছি...</p>
+                  <div className="flex items-center justify-between gap-2"><p className="text-[10px] font-bold text-primary mb-1">{listening ? "🎙️ শুনছি..." : thinking ? "🎙️ মাইক্রোফোন চালু · ভাবছি…" : speaking ? "🎙️ মাইক্রোফোন চালু · উত্তর বলছি…" : "🎙️ মাইক্রোফোন চালু"}</p><Button type="button" variant="ghost" size="icon" aria-label="Stop microphone" title="মাইক্রোফোন বন্ধ করো" onClick={stopVoice}><Square className="h-4 w-4" /></Button></div>
                   <p className="text-sm text-foreground min-h-[20px]">{transcript || "…"}</p>
                 </div>
               )}
@@ -379,24 +412,24 @@ const FloatingAiBubble = () => {
                   placeholder="যেকোনো প্রশ্ন লিখো…"
                   className="flex-1 bg-muted/50 border border-border rounded-2xl px-3 py-2 text-sm outline-none focus:border-primary"
                 />
-                <button type="submit" className="w-9 h-9 rounded-2xl gradient-primary text-primary-foreground flex items-center justify-center" aria-label="Send">
+                <Button type="submit" size="icon" disabled={thinking || speaking || !typed.trim()} className="w-9 h-9 shrink-0" aria-label="Send">
                   <Send className="w-4 h-4" />
-                </button>
+                </Button>
               </form>
 
               <div className="grid grid-cols-4 gap-2">
                 {actions.map((a) => (
-                  <button
+                  <Button variant="outline"
                     key={a.label}
                     onClick={a.onClick}
-                    className={`flex flex-col items-center gap-1 p-2 rounded-2xl border active:scale-95 transition-transform ${
+                    className={`h-auto min-h-16 whitespace-normal flex flex-col items-center gap-1 p-2 rounded-lg border active:scale-95 transition-transform ${
                       (a as any).danger ? "bg-destructive/10 border-destructive/30 text-destructive"
                         : "bg-muted/40 border-border text-foreground"
                     }`}
                   >
                     <a.icon className="w-5 h-5" />
                     <span className="text-[9px] font-semibold text-center leading-tight">{a.label}</span>
-                  </button>
+                  </Button>
                 ))}
               </div>
 
