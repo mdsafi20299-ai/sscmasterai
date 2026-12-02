@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Line, OrbitControls, Stars } from "@react-three/drei";
 import type { Group } from "three";
 import { ArrowLeft, Maximize2, Minimize2, Pause, Play, RotateCcw, Sparkles } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -189,9 +189,11 @@ const ForceScene = ({ paused, speed, objectColor, forceColor }: { paused: boolea
 
 const EducationLabPage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedSimulation = searchParams.get("topic");
   const { user } = useAuth();
   const notesStorageKey = `ssc-3d-study-notes-v1:${user?.id ?? "device"}`;
-  const [simulationId, setSimulationId] = useState<SimulationTopic["id"]>("orbit");
+  const [simulationId, setSimulationId] = useState<SimulationTopic["id"]>(() => EDUCATION_SIMULATIONS.find((item) => item.id === requestedSimulation)?.id ?? "orbit");
   const [speed, setSpeed] = useState(0.6);
   const [radius, setRadius] = useState(3.2);
   const [paused, setPaused] = useState(false);
@@ -215,7 +217,7 @@ const EducationLabPage = () => {
   const subject = topic?.subject ?? "Physics";
   const subjectTopics = EDUCATION_SIMULATIONS.filter((item) => item.subject === subject);
   const chapterOptions = [...new Set(subjectTopics.map((item) => item.chapter))];
-  const [chapter, setChapter] = useState("পৃথিবী ও মহাকাশ");
+  const [chapter, setChapter] = useState(() => EDUCATION_SIMULATIONS.find((item) => item.id === requestedSimulation)?.chapter ?? "পৃথিবী ও মহাকাশ");
   const chapterTopics = subjectTopics.filter((item) => item.chapter === chapter);
 
   useEffect(() => {
@@ -223,6 +225,13 @@ const EducationLabPage = () => {
     document.addEventListener("fullscreenchange", updateFullscreen);
     return () => document.removeEventListener("fullscreenchange", updateFullscreen);
   }, []);
+
+  useEffect(() => {
+    const requested = EDUCATION_SIMULATIONS.find((item) => item.id === requestedSimulation);
+    if (!requested) return;
+    setSimulationId(requested.id);
+    setChapter(requested.chapter);
+  }, [requestedSimulation]);
 
   useEffect(() => {
     try {
@@ -292,7 +301,8 @@ const EducationLabPage = () => {
     <AppLayout wide>
       <header className="header-dark flex items-center gap-3 px-5 pb-5 pt-6">
         <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="h-9 w-9 text-primary-foreground"><ArrowLeft /></Button>
-        <div className="min-w-0"><p className="text-[11px] font-semibold text-primary-foreground/70">ইন্টারঅ্যাকটিভ বিজ্ঞান ও গণিত</p><h1 className="text-xl font-bold text-primary-foreground">3D Learning Lab</h1></div>
+        <div className="min-w-0 flex-1"><p className="text-[11px] font-semibold text-primary-foreground/70">ইন্টারঅ্যাকটিভ বিজ্ঞান ও গণিত</p><h1 className="text-xl font-bold text-primary-foreground">3D Learning Lab</h1></div>
+        <Button type="button" size="sm" variant="secondary" onClick={() => navigate("/learning-lab/curriculum")} className="shrink-0">সব বিষয়</Button>
       </header>
 
       <main className="space-y-5 pb-6">

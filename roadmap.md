@@ -1,5 +1,13 @@
 # Roadmap
 
+## Interactive Learning System — prompt-40
+- [x] Recheck the reported TypeScript error; `src/lib/utils.ts` has no line 8 and the latest preview build is OK.
+- [x] Animate the Always-On assistant’s eyes and reply states, illuminate its RGB ring, center its menu on phone/desktop, and reply to voice questions in Bengali.
+- [x] Expand the Learning Lab subject/chapter/topic catalog with AI lessons, practice, bookmarks, completion tracking, and caption progress; only the 8 existing topics have real 3D scenes, and audio was not verified because the sandbox had no local voice and the voice service returned a rate limit.
+- [x] Add owner-scoped cloud progress and Super Admin-managed lesson content with explicit database access controls and audit logging.
+- [x] Upgrade Word Mining Basic/Pro/Grammar, including Useful/Advanced sorting, search, pronunciation, practice, and the specified V0–V5 verb forms.
+- [x] Run 26 focused tests and verify phone/desktop layouts, lesson generation/progress, model navigation, and assistant menu positioning; voice playback remains unverified as noted above, and the Home tile stayed behind the existing trial gate in the sandbox account.
+
 ## Chat reply styling — prompt-22
 - [x] Remove the assistant response's dark message box while preserving user-message styling.
 - [x] Replace the response actions with compact, round icon buttons on one line, including the three-dot menu.
@@ -51,7 +59,7 @@
 - [x] Scaffold the Capacitor Android project; Java, Android SDK, and a production `dist` build are unavailable here, so no APK was built or signed.
 - [ ] Build and verify an Android APK after Java, Android Studio/SDK, and a local production web build are available.
 - [x] Add Tanveer Evan's official YouTube videos with an app-root player that preserves playback across SPA navigation; native Android background controls remain separate work.
-- [ ] Populate the V1–V6 grammar curriculum after the owner defines those labels; the interface has user-defined fields and does not guess the mappings.
+- [x] Replace the deferred V1–V6 placeholders with the owner-specified V0–V5 mapping and a searchable 200+ verb library.
 
 ## Recheck of Uploaded Theme, Music, Word Mining & 3D Brief
 - [x] Recheck the reported TypeScript error: current `src/lib/utils.ts` has six lines, no reported line 8, and `oj typecheck -b --noEmit` passes.

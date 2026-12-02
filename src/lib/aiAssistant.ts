@@ -131,12 +131,18 @@ export function stopSpeaking() {
 }
 
 export type VoiceProvider = "elevenlabs" | "openai" | "device" | "off";
+export type VoicePlaybackCallbacks = {
+  onStart?: () => void;
+  onProgress?: (fraction: number) => void;
+  onEnd?: () => void;
+  onUnavailable?: () => void;
+};
 
 /**
  * Professional voice: server-side ElevenLabs → OpenAI TTS → on-device speech
  * synthesis, so the assistant always talks. No key ever touches the client.
  */
-export async function speakSmart(text: string, s: AiAssistantSettings): Promise<VoiceProvider> {
+export async function speakSmart(text: string, s: AiAssistantSettings, callbacks?: VoicePlaybackCallbacks): Promise<VoiceProvider> {
   const clean = text.replace(/[#*_`>~]/g, "").replace(/\s+/g, " ").trim().slice(0, 4000);
   if (!clean) return "off";
   stopSpeaking();
@@ -153,14 +159,39 @@ export async function speakSmart(text: string, s: AiAssistantSettings): Promise<
       const audio = new Audio(URL.createObjectURL(blob));
       audio.playbackRate = Math.min(2, Math.max(0.5, s.voiceSpeed));
       currentAudio = audio;
+      audio.onplay = () => callbacks?.onStart?.();
+      audio.ontimeupdate = () => {
+        if (Number.isFinite(audio.duration) && audio.duration > 0) {
+          callbacks?.onProgress?.(Math.min(1, Math.max(0, audio.currentTime / audio.duration)));
+        }
+      };
+      audio.onended = () => {
+        callbacks?.onProgress?.(1);
+        callbacks?.onEnd?.();
+        if (currentAudio === audio) currentAudio = null;
+      };
+      audio.onerror = () => callbacks?.onUnavailable?.();
       await audio.play();
       return provider;
     }
   } catch {
     // network / not configured → fall through
   }
+  const hasMatchingDeviceVoice = window.speechSynthesis?.getVoices().some((voice) => voice.lang.toLocaleLowerCase().startsWith(s.voiceLanguage.split("-")[0]?.toLocaleLowerCase() ?? "")) ?? false;
+  if (hasMatchingDeviceVoice) callbacks?.onStart?.();
+  else callbacks?.onUnavailable?.();
   speak(clean, s);
   return "device";
+}
+
+export function pauseSpeaking() {
+  try { window.speechSynthesis?.pause(); } catch { /* No device voice is active. */ }
+  if (currentAudio && !currentAudio.paused) currentAudio.pause();
+}
+
+export function resumeSpeaking() {
+  try { window.speechSynthesis?.resume(); } catch { /* No device voice is active. */ }
+  if (currentAudio?.paused) void currentAudio.play().catch(() => undefined);
 }
 
 /** Short sample used by the voice preview / test UI. */

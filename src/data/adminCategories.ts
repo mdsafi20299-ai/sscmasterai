@@ -30,7 +30,7 @@ export const ADMIN_CATEGORIES: AdminCategory[] = [
     emoji: "📚",
     subtitle: "Courses & Content",
     gradient: "from-emerald-500 to-teal-600",
-    items: ["Courses", "Subjects", "Chapters", "Lessons", "Notes", "Textbooks", "PDF Books", "Video Classes", "Audio Classes", "Study Materials", "Mind Maps", "Formula Books", "Bookmarks", "Downloads", "Learning Progress"],
+    items: ["Learning Content", "Courses", "Subjects", "Chapters", "Lessons", "Notes", "Textbooks", "PDF Books", "Video Classes", "Audio Classes", "Study Materials", "Mind Maps", "Formula Books", "Bookmarks", "Downloads", "Learning Progress"],
   },
   {
     key: "exams",
@@ -174,6 +174,7 @@ export const adminCategoryOptionPath = (categoryKey: string, optionIndex: number
   const selectedOption = ADMIN_CATEGORIES.find((category) => category.key === categoryKey)?.items[optionIndex];
   if (categoryKey === "coin-operations") return selectedOption === "Reward rules, claims & ranking" ? "/admin/rewards" : "/admin/coins";
   if (categoryKey === "banner-ads") return "/admin/banners";
+  if (categoryKey === "education" && selectedOption === "Learning Content") return "/admin/learning-content";
   if (categoryKey === "payment-review") return "/admin/payments";
   if (categoryKey === "admin-ai") return "/admin/chat";
   if (categoryKey === "analytics") return "/admin/c/analytics/0";

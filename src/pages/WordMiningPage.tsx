@@ -10,7 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { BASIC_WORDS, PRO_WORDS, type WordMiningRecord } from "@/data/wordMiningWords";
-import { GRAMMAR_LEVELS, GRAMMAR_TOPICS, isMeaningAnswerCorrect } from "@/lib/wordMining";
+import { WORD_MINING_VERBS, type WordMiningVerb } from "@/data/wordMiningVerbs";
+import { ENGLISH_TENSES, GRAMMAR_LEVELS, GRAMMAR_TOPICS, isMeaningAnswerCorrect } from "@/lib/wordMining";
 import { supabase } from "@/integrations/supabase/client";
 import { getActiveModel } from "@/data/aiModels";
 
@@ -77,7 +78,7 @@ const readStore = (key: string): WordMiningStore => {
       correct: typeof saved.correct === "number" && saved.correct >= 0 ? saved.correct : 0,
       incorrect: typeof saved.incorrect === "number" && saved.incorrect >= 0 ? saved.incorrect : 0,
       recentLookups: Array.isArray(saved.recentLookups) ? [...new Set(saved.recentLookups.filter((term): term is string => typeof term === "string"))].slice(0, 8) : [],
-      completedGrammarTopics: Array.isArray(saved.completedGrammarTopics) ? [...new Set(saved.completedGrammarTopics.filter((topic): topic is string => typeof topic === "string" && GRAMMAR_TOPICS.includes(topic as (typeof GRAMMAR_TOPICS)[number])))] : [],
+      completedGrammarTopics: Array.isArray(saved.completedGrammarTopics) ? [...new Set(saved.completedGrammarTopics.filter((topic): topic is string => typeof topic === "string" && (GRAMMAR_TOPICS.some((known) => known === topic) || ENGLISH_TENSES.some((tense) => tense.name === topic))))] : [],
     };
   } catch {
     return emptyStore;
@@ -102,6 +103,9 @@ const WordMiningPage = () => {
   const [level, setLevel] = useState<WordLevel>("basic");
   const [mode, setMode] = useState<StudyMode>("learn");
   const [query, setQuery] = useState("");
+  const [proTier, setProTier] = useState<"useful" | "advanced">("useful");
+  const [verbQuery, setVerbQuery] = useState("");
+  const [verbLimit, setVerbLimit] = useState(30);
   const [lookupWord, setLookupWord] = useState("");
   const [lookupResult, setLookupResult] = useState("");
   const [lookupLoading, setLookupLoading] = useState(false);
@@ -134,17 +138,26 @@ const WordMiningPage = () => {
   }, [loadedKey, storageKey, store]);
 
   const bank = level === "basic" ? BASIC_WORDS : PRO_WORDS;
-  const categories = useMemo(() => ["All", ...new Set(bank.map((word) => word.category))].sort((a, b) => a === "All" ? -1 : b === "All" ? 1 : a.localeCompare(b)), [bank]);
+  const tierWords = level === "pro" ? PRO_WORDS.filter((word) => (word.tier ?? "advanced") === proTier) : bank;
+  const categories = useMemo(() => ["All", ...new Set(tierWords.map((word) => word.category))].sort((a, b) => a === "All" ? -1 : b === "All" ? 1 : a.localeCompare(b)), [tierWords]);
   const visibleWords = useMemo(() => {
     const search = query.trim().toLocaleLowerCase();
-    return bank.filter((word) => (category === "All" || word.category === category) && (!search || `${word.term} ${word.pronunciation} ${word.meaning} ${word.example} ${word.translation} ${word.category} ${word.synonyms.join(" ")} ${word.antonyms.join(" ")}`.toLocaleLowerCase().includes(search)));
-  }, [bank, category, query]);
+    return tierWords.filter((word) => (category === "All" || word.category === category) && (!search || `${word.term} ${word.pronunciation} ${word.meaning} ${word.example} ${word.translation} ${word.category} ${word.synonyms.join(" ")} ${word.antonyms.join(" ")}`.toLocaleLowerCase().includes(search)))
+      .sort((a, b) => a.term.localeCompare(b.term));
+  }, [tierWords, category, query]);
 
-  const practiceWords = useMemo<Array<WordMiningRecord | UserWord | GrammarEntry>>(() => {
-    if (level === "grammar") return store.grammarEntries;
+  const practiceWords = useMemo<Array<WordMiningRecord | UserWord | GrammarEntry | WordMiningVerb>>(() => {
+    if (level === "grammar") return [...WORD_MINING_VERBS, ...store.grammarEntries];
     return [...bank, ...store.customWords];
-  }, [bank, level, store.customWords]);
+  }, [bank, level, store.customWords, store.grammarEntries]);
   const practiceWord = practiceWords.length ? practiceWords[practiceIndex % practiceWords.length] : null;
+  const practiceTerm = practiceWord ? ("term" in practiceWord ? practiceWord.term : practiceWord.forms[0]) : "";
+  const practicePronunciation = practiceWord && "pronunciation" in practiceWord && typeof practiceWord.pronunciation === "string" ? practiceWord.pronunciation : "";
+  const practiceExample = practiceWord && "example" in practiceWord && typeof practiceWord.example === "string" ? practiceWord.example : "";
+  const filteredVerbs = useMemo(() => {
+    const term = verbQuery.trim().toLocaleLowerCase();
+    return WORD_MINING_VERBS.filter((verb) => !term || `${verb.forms.join(" ")} ${verb.meaning} ${verb.pronunciation}`.toLocaleLowerCase().includes(term));
+  }, [verbQuery]);
   const savedWords = useMemo(() => {
     const allWords = [...BASIC_WORDS, ...PRO_WORDS];
     return [
@@ -292,10 +305,12 @@ const WordMiningPage = () => {
         <div><p className="text-[11px] font-semibold text-primary-foreground/70">শব্দভান্ডার</p><h1 className="text-xl font-bold text-primary-foreground">Word Mining</h1></div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-5">
+      <main className="mx-auto w-full max-w-6xl space-y-6 px-4 pb-24 pt-5">
         <section className="grid grid-cols-3 gap-2 border-b border-border pb-3" role="group" aria-label="Vocabulary collection">
-          {([ ["basic", "Basic"], ["pro", "Pro"], ["grammar", "Grammar V1–V6"] ] as const).map(([id, label]) => <Button key={id} type="button" variant={level === id ? "default" : "outline"} onClick={() => { setLevel(id); setCategory("All"); setPracticeFeedback(null); }}>{label}</Button>)}
+          {([ ["basic", "Basic"], ["pro", "Pro"], ["grammar", "Grammar"] ] as const).map(([id, label]) => <Button key={id} type="button" variant={level === id ? "default" : "outline"} onClick={() => { setLevel(id); setCategory("All"); setPracticeFeedback(null); setVerbLimit(30); }}>{label}</Button>)}
         </section>
+
+        {level === "pro" && <section className="flex gap-2 border-b border-border pb-3" role="group" aria-label="Pro vocabulary level">{([ ["useful", "Useful"], ["advanced", "Advanced"] ] as const).map(([id, label]) => <Button key={id} type="button" size="sm" variant={proTier === id ? "default" : "outline"} onClick={() => { setProTier(id); setCategory("All"); }}>{label}</Button>)}</section>}
 
         <section className="flex flex-wrap gap-2" role="group" aria-label="Word learning modes">
           <Button type="button" size="sm" variant={mode === "learn" ? "default" : "outline"} onClick={() => setMode("learn")}><BookOpen className="h-4 w-4" />শব্দ শেখো</Button>
@@ -307,23 +322,23 @@ const WordMiningPage = () => {
           <div><p className="text-xs text-muted-foreground">অনুশীলন</p><p className="text-lg font-bold text-foreground">{store.correct + store.incorrect}</p></div>
           <div><p className="text-xs text-muted-foreground">সঠিক</p><p className="text-lg font-bold text-primary">{store.correct}</p></div>
           <div><p className="text-xs text-muted-foreground">ভুল</p><p className="text-lg font-bold text-destructive">{store.incorrect}</p></div>
-          <div><p className="text-xs text-muted-foreground">Grammar পাঠ</p><p className="text-lg font-bold text-foreground">{store.completedGrammarTopics.length}/{GRAMMAR_TOPICS.length}</p></div>
+          <div><p className="text-xs text-muted-foreground">Grammar পাঠ</p><p className="text-lg font-bold text-foreground">{store.completedGrammarTopics.length}/{GRAMMAR_TOPICS.length + ENGLISH_TENSES.length}</p></div>
         </section>
 
         {mode === "self-practice" ? (
           <section className="mx-auto w-full max-w-2xl" aria-label="Self practice">
             <div className="flex items-end justify-between gap-4 border-b border-border pb-3"><div><h2 className="text-lg font-bold text-foreground">নিজে Practice</h2><p className="text-sm text-muted-foreground">{practiceWords.length}টি শব্দ থেকে অর্থ মনে করো</p></div><span className="text-xs text-muted-foreground">{store.correct} সঠিক · {store.incorrect} ভুল</span></div>
             {practiceWord ? <form onSubmit={submitPractice} className="space-y-4 py-7">
-              <p className="text-xs font-semibold uppercase text-muted-foreground">বাংলা অর্থ লেখো</p><h3 className="break-words text-3xl font-bold text-foreground">{practiceWord.term}</h3>
-              {"pronunciation" in practiceWord && practiceWord.pronunciation && <p className="text-sm text-muted-foreground">উচ্চারণ: {practiceWord.pronunciation}</p>}
+              <p className="text-xs font-semibold uppercase text-muted-foreground">বাংলা অর্থ লেখো</p><h3 className="break-words text-3xl font-bold text-foreground">{practiceTerm}</h3>
+              {practicePronunciation && <p className="text-sm text-muted-foreground">উচ্চারণ: {practicePronunciation}</p>}
               <Input value={practiceAnswer} onChange={(event) => setPracticeAnswer(event.target.value)} placeholder="অর্থ লিখো" aria-label="বাংলা অর্থ" disabled={practiceFeedback !== null} />
-              {practiceFeedback && <div className={`border-l-2 py-2 pl-3 ${practiceFeedback === "correct" ? "border-primary" : "border-destructive"}`}><p className="text-sm font-bold text-foreground">{practiceFeedback === "correct" ? "সঠিক উত্তর" : "আবার দেখে শেখো"}</p><p className="mt-1 text-sm text-muted-foreground">অর্থ: {practiceWord.meaning}</p>{"example" in practiceWord && practiceWord.example && <p className="mt-1 text-sm italic text-muted-foreground">{practiceWord.example}</p>}</div>}
+              {practiceFeedback && <div className={`border-l-2 py-2 pl-3 ${practiceFeedback === "correct" ? "border-primary" : "border-destructive"}`}><p className="text-sm font-bold text-foreground">{practiceFeedback === "correct" ? "সঠিক উত্তর" : "আবার দেখে শেখো"}</p><p className="mt-1 text-sm text-muted-foreground">অর্থ: {practiceWord.meaning}</p>{practiceExample && <p className="mt-1 text-sm italic text-muted-foreground">{practiceExample}</p>}</div>}
               <div className="flex flex-wrap gap-2">{practiceFeedback ? <Button type="button" onClick={nextPractice}>পরের শব্দ <Check className="h-4 w-4" /></Button> : <Button type="submit" disabled={!practiceAnswer.trim()}>উত্তর যাচাই</Button>}<Button type="button" variant="outline" onClick={nextPractice}>Skip</Button></div>
             </form> : <p className="py-12 text-center text-sm text-muted-foreground">এই স্তরে অনুশীলনের শব্দ নেই।</p>}
           </section>
         ) : mode === "workspace" && level === "grammar" ? (
           <section className="space-y-5" aria-label="Grammar vocabulary workspace">
-            <div><h2 className="text-lg font-bold text-foreground">নিজের Grammar Workspace</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">V1–V6-এর অর্থ তুমি নিজে নির্ধারণ করবে; এখানে কোনো verb-form mapping অনুমান করে বসানো হয়নি।</p></div>
+            <div><h2 className="text-lg font-bold text-foreground">নিজের Grammar Workspace</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">V0–V5-এর নিজের উদাহরণ ও ব্যাখ্যা যোগ করো।</p></div>
             <form onSubmit={addGrammarEntry} className="grid gap-3 sm:grid-cols-2">
               <Input value={grammarTerm} onChange={(event) => setGrammarTerm(event.target.value)} placeholder="শব্দ" aria-label="Grammar word" required />
               <Input value={grammarPronunciation} onChange={(event) => setGrammarPronunciation(event.target.value)} placeholder="বাংলা উচ্চারণ" aria-label="Grammar pronunciation" />
@@ -358,7 +373,21 @@ const WordMiningPage = () => {
           <section className="space-y-4" aria-label={`${level} vocabulary library`}>
             {level === "grammar" ? (
               <div className="space-y-4">
-                <div><h2 className="text-lg font-bold text-foreground">Grammar · V1–V6</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">V1–V6 লেবেল রাখা হয়েছে। নির্দিষ্ট form-এর সংজ্ঞা না থাকায় কোনো বানানো verb তালিকা দেখানো হচ্ছে না। নিজের entry যোগ করতে “নিজের Vocabulary Workspace” খোলো।</p></div>
+                <div><h2 className="text-lg font-bold text-foreground">Grammar · V0–V5</h2><p className="mt-1 text-sm leading-relaxed text-muted-foreground">V0/V1 হলো base verb; V2 অতীত, V3 past participle, V4 third-person singular, V5 -ing form.</p></div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{GRAMMAR_LEVELS.map((label, index) => <div key={label} className="border border-border px-3 py-2"><p className="font-bold text-primary">{label}</p><p className="mt-1 text-xs text-muted-foreground">{["Base form", "Present/base", "Past", "Past participle", "He/she/it", "-ing form"][index]}</p></div>)}</div>
+                <div className="space-y-3 border-b border-border pb-4" aria-label="Verb forms library">
+                  <div className="flex flex-wrap items-end justify-between gap-2"><div><h3 className="text-base font-bold text-foreground">Verb Forms</h3><p className="text-xs text-muted-foreground">{WORD_MINING_VERBS.length}টি সাধারণ verb · বাংলা অর্থ ও উচ্চারণ</p></div><Input value={verbQuery} onChange={(event) => { setVerbQuery(event.target.value); setVerbLimit(30); }} placeholder="Verb বা বাংলা অর্থ খুঁজো" aria-label="Verb library search" className="sm:max-w-xs" /></div>
+                  <div className="divide-y divide-border">{filteredVerbs.slice(0, verbLimit).map((verb) => <article key={verb.id} className="py-3"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h4 className="font-bold text-foreground">{verb.forms[0]} <span className="text-sm font-normal text-muted-foreground">· {verb.meaning}</span></h4><p className="mt-1 text-xs text-muted-foreground">বাংলা উচ্চারণ: {verb.pronunciation}</p></div><Button type="button" variant="ghost" size="icon" aria-label={`${verb.forms[0]} উচ্চারণ শোনো`} onClick={() => playPronunciation(verb.forms[0])}><Volume2 className="h-4 w-4" /></Button></div><div className="mt-2 grid grid-cols-3 gap-1 sm:grid-cols-6">{GRAMMAR_LEVELS.map((label, index) => <div key={`${verb.id}-${label}`} className="min-w-0 border border-border px-2 py-2"><span className="block text-[10px] font-bold text-primary">{label}</span><span className="mt-1 block break-words text-xs text-foreground">{verb.forms[index]}</span></div>)}</div></article>)}</div>
+                  {verbLimit < filteredVerbs.length && <Button type="button" variant="outline" size="sm" onClick={() => setVerbLimit((limit) => limit + 30)}>আরও verb দেখো</Button>}
+                  {filteredVerbs.length === 0 && <p className="py-5 text-center text-sm text-muted-foreground">এই খোঁজে কোনো verb নেই। Word Meaning-এ খুঁজে AI সহায়তা নাও।</p>}
+                </div>
+                <div className="space-y-3 border-b border-border pb-4" aria-label="Twelve English tenses">
+                  <div><h3 className="text-base font-bold text-foreground">Tense · ১২টি রূপ</h3><p className="text-xs text-muted-foreground">Structure দেখা ও বাংলায় উদাহরণসহ শেখার জন্য AI lesson খোলো।</p></div>
+                  <div className="grid gap-2 sm:grid-cols-2">{ENGLISH_TENSES.map((tense) => {
+                    const completed = store.completedGrammarTopics.includes(tense.name);
+                    return <article key={tense.name} className="border border-border p-3"><div className="flex items-start justify-between gap-2"><div><h4 className="text-sm font-bold text-foreground">{tense.name}</h4><p className="text-xs text-muted-foreground">{tense.bengali}</p></div><Button type="button" size="sm" variant={completed ? "secondary" : "outline"} onClick={() => toggleGrammarComplete(tense.name)}>{completed ? "সম্পন্ন" : "চিহ্নিত"}</Button></div><p className="mt-2 text-xs leading-relaxed text-foreground">{tense.structure}</p><div className="mt-2 flex flex-wrap gap-2"><Button type="button" size="sm" onClick={() => openGrammarTopic(tense.name, false)}><Sparkles className="h-4 w-4" />শিখি</Button><Button type="button" size="sm" variant="outline" onClick={() => openGrammarTopic(tense.name, true)}>Practice</Button></div></article>;
+                  })}</div>
+                </div>
                 <div className="space-y-3 border-b border-border pb-4">
                   <div><h3 className="text-base font-bold text-foreground">SSC English Grammar</h3><p className="mt-1 text-xs leading-relaxed text-muted-foreground">ব্যাখ্যা ও অনুশীলন AI তৈরি করবে; বিগত বোর্ড প্রশ্ন বা যাচাইকৃত পাঠ্যবইয়ের বিষয়বস্তু হিসেবে দেখানো হবে না।</p></div>
                   <div className="grid gap-3 sm:grid-cols-2">
@@ -371,7 +400,6 @@ const WordMiningPage = () => {
                     })}
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{GRAMMAR_LEVELS.map((label) => <div key={label} className="border border-border px-3 py-3"><p className="font-bold text-primary">{label}</p><p className="mt-1 text-xs text-muted-foreground">নিজস্ব সংজ্ঞা অনুযায়ী পূরণযোগ্য</p></div>)}</div>
                 {store.grammarEntries.length > 0 ? store.grammarEntries.map((entry) => <article key={entry.id} className="border-b border-border py-3"><h3 className="font-bold text-foreground">{entry.term} · {entry.meaning}</h3><div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">{entry.forms.map((form, index) => <p key={`${entry.id}-${index}`}><span className="font-bold text-primary">{GRAMMAR_LEVELS[index]}</span> · {form || "—"}</p>)}</div></article>) : <p className="py-8 text-center text-sm text-muted-foreground">এখনও কোনো নিজস্ব Grammar entry নেই।</p>}
               </div>
             ) : (

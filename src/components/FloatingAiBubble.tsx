@@ -11,7 +11,7 @@ import {
   type AiAssistantSettings,
 } from "@/lib/aiAssistant";
 import AIMessageRenderer from "@/components/AIMessageRenderer";
-import bubbleAiOrb from "@/assets/bubble-ai-orb.png";
+import AnimatedBubbleOrb from "@/components/AnimatedBubbleOrb";
 
 // Some routes should never show the bubble (auth screen)
 const HIDDEN_ROUTES = ["/auth"];
@@ -105,11 +105,11 @@ const FloatingAiBubble = () => {
     setThinking(true);
     setNotice(null);
     try {
-      const full = await askAssistant(question, currentContext, setAnswer);
+      const full = await askAssistant(`বাংলায় উত্তর দাও: ${question}`, currentContext, setAnswer, { lang: "বাংলা" });
       setThinking(false);
       if (s.voiceReply && full) {
         setSpeaking(true);
-        const via = await speakSmart(full, s);
+        const via = await speakSmart(full, { ...s, voiceLanguage: "bn-BD" });
         if (via === "device") setNotice("ElevenLabs voice চালু নেই — ডিভাইস ভয়েসে বলছি।");
         setSpeaking(false);
       }
@@ -132,7 +132,7 @@ const FloatingAiBubble = () => {
     }
     const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     const rec = new SR();
-    rec.lang = s.voiceLanguage;
+    rec.lang = "bn-BD";
     rec.continuous = false;
     rec.interimResults = true;
     rec._finalText = "";
@@ -194,7 +194,7 @@ const FloatingAiBubble = () => {
           top: pos.y,
           width: size,
           height: size,
-          zIndex: 9999,
+          zIndex: open ? 9997 : 9999,
           opacity: s.opacity,
           touchAction: "none",
         }}
@@ -203,15 +203,7 @@ const FloatingAiBubble = () => {
         onPointerUp={onPointerUp}
       >
         <div className="relative h-full w-full rounded-full">
-          <span className="absolute inset-0 rounded-full border-2 border-primary/40 animate-ping" />
-          <img
-            src={bubbleAiOrb}
-            alt="SSC Master AI assistant bubble"
-            loading="lazy"
-            width={1024}
-            height={1024}
-            className={`relative h-full w-full object-contain bubble-ai-float ${s.rgbGlow ? "rgb-glow" : ""}`}
-          />
+          <AnimatedBubbleOrb className="h-full w-full" alt="SSC Master AI assistant bubble" active={listening || thinking || speaking} blinking rgbGlow={s.rgbGlow} />
             {(listening || thinking || speaking) && (
               <span className="absolute inset-0 rounded-full ring-4 ring-emerald-400 animate-pulse" />
             )}
@@ -231,7 +223,7 @@ const FloatingAiBubble = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[9998] bg-black/40 backdrop-blur-sm"
+            className="fixed inset-0 z-[9998] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
             onClick={() => setOpen(false)}
           >
             <motion.div
@@ -239,13 +231,16 @@ const FloatingAiBubble = () => {
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 40, opacity: 0 }}
               transition={{ type: "spring", damping: 22 }}
-              className="absolute bottom-24 left-1/2 -translate-x-1/2 w-[92%] max-w-md bg-card border border-border rounded-3xl shadow-elevated p-4"
+              className="relative w-[min(92vw,28rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain bg-card border border-border rounded-3xl shadow-elevated p-4"
               onClick={(e) => e.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-label={`${s.aiName} assistant menu`}
             >
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2">
                   <div className="w-9 h-9 rounded-full bg-primary/15 flex items-center justify-center">
-                    <img src={bubbleAiOrb} alt="" loading="lazy" width={1024} height={1024} className="h-6 w-6 object-contain" />
+                    <AnimatedBubbleOrb className="h-6 w-6" active={speaking || thinking} blinking rgbGlow={s.rgbGlow} />
                   </div>
                   <div>
                     <p className="text-sm font-bold text-foreground">{s.aiName}</p>

@@ -83,6 +83,8 @@ import { getAdminPathState } from "@/lib/adminAccess";
 import AdminAccessDeniedPage from "./pages/admin/AdminAccessDeniedPage";
 
 const EducationLabPage = lazy(() => import("./pages/EducationLabPage"));
+const EducationCurriculumPage = lazy(() => import("./pages/EducationCurriculumPage"));
+const AdminEducationContentPage = lazy(() => import("./pages/admin/AdminEducationContentPage"));
 
 const queryClient = new QueryClient();
 
@@ -122,6 +124,7 @@ const AppRoutes = () => {
         <Route path="/admin/audit" element={<AdminAuditPage />} />
         <Route path="/admin/models" element={<AdminModelsPage />} />
         <Route path="/admin/banners" element={<AdminBannersPage />} />
+        <Route path="/admin/learning-content" element={<Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">লোড হচ্ছে…</div>}><AdminEducationContentPage /></Suspense>} />
         <Route path="*" element={<AdminHomePage />} />
       </Routes>
     );
@@ -153,6 +156,7 @@ const AppRoutes = () => {
         <Route path="/admin/audit" element={<AdminAuditPage />} />
         <Route path="/admin/models" element={<AdminModelsPage />} />
         <Route path="/admin/banners" element={<AdminBannersPage />} />
+        <Route path="/admin/learning-content" element={<Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">লোড হচ্ছে…</div>}><AdminEducationContentPage /></Suspense>} />
         <Route path="*" element={<AdminHomePage />} />
       </Routes>
     );
@@ -205,6 +209,8 @@ const AppRoutes = () => {
         <Route path="/theme-studio" element={<ThemeStudioPage />} />
         <Route path="/word-mining" element={<WordMiningPage />} />
         <Route path="/learning-lab" element={<Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">লোড হচ্ছে…</div>}><EducationLabPage /></Suspense>} />
+        <Route path="/learning-lab/models" element={<Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">লোড হচ্ছে…</div>}><EducationLabPage /></Suspense>} />
+        <Route path="/learning-lab/curriculum" element={<Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">লোড হচ্ছে…</div>}><EducationCurriculumPage /></Suspense>} />
         <Route path="/music" element={<MusicPage />} />
         <Route path="/chat-history" element={<ChatHistoryPage />} />
         <Route path="/generate" element={<PromptGeneratorPage />} />

@@ -39,4 +39,8 @@ describe("Admin Control Center categories", () => {
     expect(adminStatRoute("admins")).toBe("/admin/users");
     expect(adminStatRoute("unknown_metric")).toBe("/admin");
   });
+
+  it("routes Education Learning Content to its protected editor", () => {
+    expect(adminCategoryOptionPath("education", 0)).toBe("/admin/learning-content");
+  });
 });

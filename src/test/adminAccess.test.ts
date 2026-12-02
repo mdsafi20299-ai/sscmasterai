@@ -16,6 +16,7 @@ describe("Admin route access", () => {
 
   it("requires sign-in before Admin routes", () => {
     expect(getAdminPathState("/admin", signedOut)).toBe("sign-in");
+    expect(getAdminPathState("/admin/learning-content", signedOut)).toBe("sign-in");
   });
 
   it("waits for the server role check before deciding access", () => {
@@ -29,6 +30,12 @@ describe("Admin route access", () => {
 
   it("denies signed-in users without the server-verified Super Admin role", () => {
     expect(getAdminPathState("/admin/users", {
+      authLoading: false,
+      hasUser: true,
+      roleChecking: false,
+      isSuperAdmin: false,
+    })).toBe("denied");
+    expect(getAdminPathState("/admin/learning-content", {
       authLoading: false,
       hasUser: true,
       roleChecking: false,

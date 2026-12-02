@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BASIC_WORDS, PRO_WORDS } from "@/data/wordMiningWords";
-import { GRAMMAR_LEVELS, GRAMMAR_TOPICS, isMeaningAnswerCorrect } from "@/lib/wordMining";
+import { WORD_MINING_VERBS } from "@/data/wordMiningVerbs";
+import { ENGLISH_TENSES, GRAMMAR_LEVELS, GRAMMAR_TOPICS, isMeaningAnswerCorrect } from "@/lib/wordMining";
 
 describe("Word Mining learning data", () => {
   it("includes a complete bilingual example for the requested basic Apple entry", () => {
@@ -15,16 +16,33 @@ describe("Word Mining learning data", () => {
     }
   });
 
-  it("keeps the six owner-defined grammar level labels without guessing their meanings", () => {
-    expect(GRAMMAR_LEVELS).toEqual(["V1", "V2", "V3", "V4", "V5", "V6"]);
+  it("uses the supplied V0–V5 labels and exact Go forms", () => {
+    expect(GRAMMAR_LEVELS).toEqual(["V0", "V1", "V2", "V3", "V4", "V5"]);
+    const go = WORD_MINING_VERBS.find((verb) => verb.id === "verb-go");
+    expect(go?.forms).toEqual(["go", "go", "went", "gone", "goes", "going"]);
+    expect(go?.meaning).toBe("যাওয়া");
+    expect(WORD_MINING_VERBS.find((verb) => verb.id === "verb-zip")?.forms).toEqual(["zip", "zip", "zipped", "zipped", "zips", "zipping"]);
   });
 
-  it("includes the 14 SSC grammar topics requested without prewriting unverified lessons", () => {
-    expect(GRAMMAR_TOPICS).toEqual([
-      "Parts of Speech", "Tense", "Article", "Preposition", "Voice Change", "Narration",
-      "Right Form of Verbs", "Transformation of Sentences", "Completing Sentences", "Sentence Correction",
-      "Subject-Verb Agreement", "Conditional Sentences", "Punctuation", "Appropriate Connectors",
-    ]);
+  it("provides a substantial searchable verb library with unique IDs and complete forms", () => {
+    expect(WORD_MINING_VERBS.length).toBeGreaterThanOrEqual(200);
+    expect(new Set(WORD_MINING_VERBS.map((verb) => verb.id)).size).toBe(WORD_MINING_VERBS.length);
+    expect(WORD_MINING_VERBS.every((verb) => verb.forms.length === 6 && verb.forms.every(Boolean) && verb.meaning.length > 0 && verb.pronunciation.length > 0)).toBe(true);
+  });
+
+  it("includes the requested SSC grammar topics", () => {
+    expect(GRAMMAR_TOPICS).toEqual(expect.arrayContaining([
+      "Parts of Speech", "Tense", "Article", "Preposition", "Conjunction", "Pronoun", "Adjective", "Adverb",
+      "Voice Change", "Narration", "Right Form of Verbs", "Subject-Verb Agreement", "Sentence Structure",
+      "Conditional Sentences", "Tag Questions", "Degree", "Modals", "Punctuation", "Completing Sentences",
+      "Clauses and Phrases", "Transformation of Sentences", "Sentence Correction", "Appropriate Connectors",
+      "Synonyms and Antonyms", "Phrasal Verbs",
+    ]));
+  });
+
+  it("includes all twelve tense lessons with explicit structures", () => {
+    expect(ENGLISH_TENSES).toHaveLength(12);
+    expect(ENGLISH_TENSES.every((tense) => tense.name && tense.bengali && tense.structure)).toBe(true);
   });
 
   it("accepts an exact Bengali meaning after trimming and punctuation normalization", () => {

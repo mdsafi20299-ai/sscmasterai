@@ -116,6 +116,10 @@
     --gradient-card: linear-gradient(145deg, hsl(0, 0%, 100%), hsl(210, 30%, 97%));
     --gradient-aurora: linear-gradient(110deg, hsl(196, 90%, 50%), hsl(264, 78%, 62%), hsl(331, 82%, 59%), hsl(44, 96%, 58%), hsl(196, 90%, 50%));
     --gradient-credit-spectrum: linear-gradient(90deg, hsl(0, 90%, 58%), hsl(28, 95%, 56%), hsl(53, 96%, 54%), hsl(120, 76%, 48%), hsl(180, 85%, 46%), hsl(220, 92%, 56%), hsl(275, 85%, 62%), hsl(320, 90%, 58%));
+    --bubble-face: 184 97% 93%;
+    --bubble-eye: 216 96% 28%;
+    --bubble-eye-highlight: 0 0% 100%;
+    --gradient-ai-ring: conic-gradient(from 0deg, hsl(var(--accent)), hsl(var(--skill-cyan)), hsl(var(--primary)), hsl(var(--accent)));
     --gradient-advert: linear-gradient(135deg, hsl(195, 75%, 88%), hsl(158, 70%, 82%) 36%, hsl(276, 75%, 89%) 68%, hsl(350, 85%, 88%));
     --shadow-card: 0 4px 20px -4px hsl(217 91% 55% / 0.12);
     --shadow-elevated: 0 8px 32px -8px hsl(217 91% 55% / 0.2);
@@ -177,6 +181,10 @@
     --gradient-card: linear-gradient(145deg, hsl(222, 25%, 14%), hsl(222, 22%, 11%));
     --gradient-aurora: linear-gradient(110deg, hsl(196, 88%, 58%), hsl(264, 78%, 68%), hsl(331, 82%, 64%), hsl(44, 96%, 62%), hsl(196, 88%, 58%));
     --gradient-advert: linear-gradient(135deg, hsl(198, 58%, 25%), hsl(168, 52%, 24%) 36%, hsl(273, 52%, 29%) 68%, hsl(340, 55%, 28%));
+    --bubble-face: 184 97% 93%;
+    --bubble-eye: 216 96% 28%;
+    --bubble-eye-highlight: 0 0% 100%;
+    --gradient-ai-ring: conic-gradient(from 0deg, hsl(var(--accent)), hsl(var(--skill-cyan)), hsl(var(--primary)), hsl(var(--accent)));
     --shadow-card: 0 4px 20px -4px hsl(0 0% 0% / 0.5);
     --shadow-elevated: 0 8px 32px -8px hsl(0 0% 0% / 0.7);
     --shadow-neomorphic: 7px 7px 16px hsl(222, 28%, 4%, 0.78), -5px -5px 13px hsl(222, 18%, 19%, 0.55);
@@ -216,6 +224,73 @@
     transform-style: preserve-3d;
     animation: bubble-ai-float 4s ease-in-out infinite;
   }
+  @keyframes bubble-ai-eye-blink {
+    0%, 88%, 100% { transform: scaleY(1); }
+    91%, 94% { transform: scaleY(0.06); }
+  }
+  @keyframes bubble-ai-react {
+    0%, 100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-2px) scale(1.055); }
+  }
+  @keyframes bubble-ai-rgb-cycle { to { transform: rotate(360deg); } }
+  .bubble-ai-orb-shell { isolation: isolate; }
+  .bubble-ai-rgb-ring {
+    position: absolute;
+    z-index: 0;
+    inset: -6%;
+    border: 2px solid hsl(var(--border));
+    border-radius: 9999px;
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .bubble-ai-rgb-active .bubble-ai-rgb-ring {
+    border: 3px solid transparent;
+    background: var(--gradient-ai-ring) border-box;
+    -webkit-mask: linear-gradient(hsl(var(--foreground)) 0 0) padding-box, linear-gradient(hsl(var(--foreground)) 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 1;
+    filter: drop-shadow(0 0 6px hsl(var(--skill-cyan) / 0.6));
+    animation: bubble-ai-rgb-cycle 4s linear infinite;
+  }
+  .bubble-ai-eye-mask {
+    position: absolute;
+    z-index: 2;
+    top: 40.4%;
+    width: 8%;
+    height: 15%;
+    border-radius: 9999px;
+    background: hsl(var(--bubble-face));
+    pointer-events: none;
+  }
+  .bubble-ai-eye-mask.bubble-ai-left,
+  .bubble-ai-eye.bubble-ai-left { left: 40%; }
+  .bubble-ai-eye-mask.bubble-ai-right,
+  .bubble-ai-eye.bubble-ai-right { left: 55%; }
+  .bubble-ai-eye {
+    position: absolute;
+    z-index: 3;
+    top: 43.1%;
+    width: 5.2%;
+    height: 10.4%;
+    overflow: hidden;
+    border-radius: 9999px;
+    background: hsl(var(--bubble-eye));
+    transform-origin: center;
+    pointer-events: none;
+  }
+  .bubble-ai-eye-blink { animation: bubble-ai-eye-blink 5s ease-in-out infinite; }
+  .bubble-ai-eye-delay { animation-delay: 0.11s; }
+  .bubble-ai-eye i {
+    position: absolute;
+    top: 15%;
+    left: 18%;
+    width: 24%;
+    height: 20%;
+    border-radius: 9999px;
+    background: hsl(var(--bubble-eye-highlight));
+  }
+  .bubble-ai-reacting { animation: bubble-ai-react 1.8s ease-in-out infinite; }
   .gradient-hero {
     background: var(--gradient-hero);
   }
@@ -436,6 +511,11 @@
     animation: none;
   }
   .bubble-ai-float {
+    animation: none;
+  }
+  .bubble-ai-eye-blink,
+  .bubble-ai-reacting,
+  .bubble-ai-rgb-active .bubble-ai-rgb-ring {
     animation: none;
   }
 }

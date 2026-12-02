@@ -16,7 +16,7 @@ import {
   type AiAssistantSettings, type BubbleSize, type BubblePosition, type PermState,
 } from "@/lib/aiAssistant";
 import { LANGUAGES } from "@/contexts/LanguageContext";
-import bubbleAiOrb from "@/assets/bubble-ai-orb.png";
+import AnimatedBubbleOrb from "@/components/AnimatedBubbleOrb";
 
 
 const Section = ({ title, icon: Icon, children }: any) => (
@@ -133,7 +133,7 @@ const AlwaysOnAIPage = () => {
             <ArrowLeft className="w-4 h-4 text-primary-foreground" />
           </button>
           <div className="w-11 h-11 rounded-full bg-primary-foreground/15 backdrop-blur flex items-center justify-center border-2 border-primary-foreground/30">
-            <img src={bubbleAiOrb} alt="" loading="lazy" width={1024} height={1024} className="h-10 w-10 object-contain bubble-ai-float" />
+            <AnimatedBubbleOrb className="h-10 w-10" active={s.enabled} blinking={s.enabled} rgbGlow={s.rgbGlow} />
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-bold text-primary-foreground truncate">Always-On AI Assistant</p>
@@ -174,10 +174,7 @@ const AlwaysOnAIPage = () => {
         <Section title="Live Preview" icon={Eye}>
           <div className="relative h-40 rounded-2xl bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 overflow-hidden flex items-center justify-end pr-6">
             <div className="absolute top-2 left-3 text-[9px] text-white/60">10:30 AM · Preview</div>
-            <div className="relative">
-              <span className="absolute inset-0 rounded-full border-2 border-primary/60 animate-ping" />
-              <img src={bubbleAiOrb} alt="" loading="lazy" width={1024} height={1024} className={`relative h-16 w-16 object-contain bubble-ai-float ${s.rgbGlow ? "rgb-glow" : ""}`} />
-            </div>
+            <AnimatedBubbleOrb className="h-16 w-16" active={s.enabled} blinking={s.enabled} rgbGlow={s.rgbGlow} />
           </div>
         </Section>
 
