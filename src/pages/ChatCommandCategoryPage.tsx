@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronRight, Search } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CHAT_COMMAND_DESTINATIONS, getChatCommandCategory, getChatCommandCategoryPath, getChatCommandDestinationPath } from "@/components/ChatCommandMenu";
+import { CHAT_COMMAND_DESTINATIONS, getChatCommandCategory, getChatCommandCategoryPath, getChatCommandDestinationPath, shouldShowChatCatalogItem } from "@/components/ChatCommandMenu";
 
 const actionLabel = (type: string) => {
   if (type === "prompt") return "AI task";
@@ -29,7 +29,8 @@ const ChatCommandCategoryPage = () => {
     else navigate(sessionId ? `/chat?session=${encodeURIComponent(sessionId)}` : "/chat");
   };
   const items = useMemo(() => CHAT_COMMAND_DESTINATIONS.filter((entry) =>
-    entry.groupId === groupId && !entry.shortcut && (!query.trim() || entry.item.label.toLowerCase().includes(query.trim().toLowerCase())),
+    entry.groupId === groupId && !entry.shortcut && shouldShowChatCatalogItem(entry.item)
+      && (!query.trim() || entry.item.label.toLowerCase().includes(query.trim().toLowerCase())),
   ), [groupId, query]);
 
   if (!category) {
@@ -55,7 +56,7 @@ const ChatCommandCategoryPage = () => {
           <div className="w-10 h-10 rounded-md bg-primary-foreground/10 flex items-center justify-center"><Icon className="w-5 h-5 text-primary-foreground" /></div>
           <div className="min-w-0">
             <h1 className="text-lg font-bold text-primary-foreground">{category.group.label}</h1>
-            <p className="text-xs text-primary-foreground/75">{category.group.items.length} menu destinations</p>
+            <p className="text-xs text-primary-foreground/75">{category.group.items.filter(shouldShowChatCatalogItem).length} menu destinations</p>
           </div>
         </div>
       </header>

@@ -4,6 +4,13 @@ import { DEFAULT_PROFILE_PREFERENCES, parseProfilePreferences } from "@/lib/prof
 describe("profile preferences", () => {
   it("uses safe app defaults for a new profile", () => {
     expect(parseProfilePreferences(null)).toEqual(DEFAULT_PROFILE_PREFERENCES);
+    expect(DEFAULT_PROFILE_PREFERENCES.darkMode).toBe(true);
+  });
+
+  it("keeps dark as the default until a user explicitly saves light mode", () => {
+    expect(parseProfilePreferences({ darkMode: false }).darkMode).toBe(true);
+    expect(parseProfilePreferences({ darkMode: false, darkModeSet: true }).darkMode).toBe(false);
+    expect(parseProfilePreferences({ darkMode: false, darkModeSet: true }).darkModeSet).toBe(true);
   });
 
   it("restores a saved language and AI response preference", () => {

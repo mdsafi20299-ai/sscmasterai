@@ -10,6 +10,8 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useLang } from "@/contexts/LanguageContext";
 import { useAuth } from "@/contexts/AuthContext";
 import appLogo from "@/assets/app-logo.png";
+import { useColorMode } from "@/hooks/useColorMode";
+import { Button } from "@/components/ui/button";
 
 type Item = { icon: any; label: string; route?: string; action?: () => void; badge?: string };
 
@@ -18,13 +20,10 @@ const HomeMenuDrawer = () => {
   const { t } = useLang();
   const { user, signOut } = useAuth() as any;
   const [open, setOpen] = useState(false);
-  const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
+  const { isDark, setColorMode } = useColorMode();
 
   const toggleDark = () => {
-    const next = !dark;
-    document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("ssc-theme", next ? "dark" : "light");
-    setDark(next);
+    setColorMode(isDark ? "light" : "dark");
   };
 
   const go = (route: string) => { setOpen(false); navigate(route); };
@@ -79,7 +78,7 @@ const HomeMenuDrawer = () => {
       items: [
         { icon: Sparkles, label: t("menu.uiChange", "UI Change"), route: "/profile/ui-change" },
         { icon: Languages, label: t("menu.language", "ভাষা"), route: "/profile/language" },
-        { icon: dark ? Sun : Moon, label: dark ? t("menu.light", "লাইট মোড") : t("menu.dark", "ডার্ক মোড"), action: toggleDark },
+        { icon: isDark ? Sun : Moon, label: isDark ? t("menu.light", "লাইট মোড") : t("menu.dark", "ডার্ক মোড"), action: toggleDark },
         { icon: ShieldCheck, label: t("menu.premiumDebug", "Premium Status Audit"), route: "/profile/premium-debug" },
         { icon: Settings, label: t("menu.support", "সাপোর্ট"), route: "/profile/support" },
       ],
@@ -116,10 +115,15 @@ const HomeMenuDrawer = () => {
               <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground px-1 mb-1.5">{g.title}</p>
               <div className="rounded-2xl border border-border bg-card overflow-hidden">
                 {g.items.map((it) => (
-                  <button
+                  <Button
+                    type="button"
                     key={it.label}
-                    onClick={() => (it.action ? it.action() : go(it.route!))}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 border-b border-border/40 last:border-0 active:bg-muted transition-colors"
+                    variant="ghost"
+                    onClick={() => {
+                      if (it.action) it.action();
+                      else if (it.route) go(it.route);
+                    }}
+                    className="h-auto min-h-11 w-full justify-start gap-3 rounded-none border-b border-border/40 px-3 py-2.5 text-left last:border-0 active:bg-muted"
                   >
                     <span className="w-8 h-8 rounded-xl gradient-primary flex items-center justify-center shrink-0">
                       <it.icon className="w-4 h-4 text-primary-foreground" />
@@ -128,7 +132,7 @@ const HomeMenuDrawer = () => {
                     {it.badge && (
                       <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-amber-400/20 text-amber-600">{it.badge}</span>
                     )}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </div>

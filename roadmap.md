@@ -1,10 +1,10 @@
 # Roadmap
 
 ## AI Ask Bar & Global Theme — prompt-41
-- [ ] Move secondary composer tools into a categorized (+) menu while keeping input, voice, and send visible.
-- [ ] Support removable image, camera, text, and PDF attachments with the existing chat request flow; keep Web Search and other live controls functional.
-- [ ] Make the three-line AI Chat menu the home for active composer settings and a persistent global light/dark toggle, defaulting to dark.
-- [ ] Verify the reported `utils.ts` error, focused tests, mobile/desktop layouts, menu actions, attachment behavior, and theme persistence.
+- [x] Keep only (+), the message field, voice input, and send visible; move secondary tools into the categorized (+) menu and expose live controls in the three-line menu without duplicate entries or broken catalogue routes.
+- [x] Support removable image, camera, text, and text-based PDF attachments in the existing authenticated chat flow; scanned PDFs need OCR, which is not available here.
+- [x] Apply one saved light/dark preference across the app, defaulting to dark unless a user explicitly selected light mode.
+- [x] Verify the reported TypeScript error (`src/lib/utils.ts` has six lines, not line 8), 35 focused tests, mobile/desktop layouts, actual PDF text sent to AI, image/PDF removal, menu toggles, and theme persistence; camera capture remains device/browser-dependent.
 
 ## Interactive Learning System — prompt-40
 - [x] Recheck the reported TypeScript error; `src/lib/utils.ts` has no line 8 and the latest preview build is OK.

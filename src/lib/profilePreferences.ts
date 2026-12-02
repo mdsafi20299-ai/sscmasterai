@@ -3,6 +3,7 @@ export type ProfileJson = string | number | boolean | null | ProfileJson[] | { [
 export type ProfilePreferences = {
   language: "bn" | "en";
   darkMode: boolean;
+  darkModeSet: boolean;
   aiMode: "fast" | "smart" | "advanced";
   answerStyle: "short" | "detailed" | "board";
   fontSize: "mini" | "sm" | "md" | "lg";
@@ -19,7 +20,8 @@ export type ProfilePreferences = {
 
 export const DEFAULT_PROFILE_PREFERENCES: ProfilePreferences = {
   language: "bn",
-  darkMode: false,
+  darkMode: true,
+  darkModeSet: false,
   aiMode: "smart",
   answerStyle: "detailed",
   fontSize: "md",
@@ -53,7 +55,8 @@ export const parseProfilePreferences = (value: unknown): ProfilePreferences => {
 
   return {
     language: saved.language === "en" ? "en" : "bn",
-    darkMode: saved.darkMode === true,
+    darkMode: saved.darkModeSet === true ? saved.darkMode === true : true,
+    darkModeSet: saved.darkModeSet === true,
     aiMode: saved.aiMode === "fast" || saved.aiMode === "advanced" ? saved.aiMode : "smart",
     answerStyle: saved.answerStyle === "short" || saved.answerStyle === "board" ? saved.answerStyle : "detailed",
     fontSize: saved.fontSize === "mini" || saved.fontSize === "sm" || saved.fontSize === "lg" ? saved.fontSize : "md",

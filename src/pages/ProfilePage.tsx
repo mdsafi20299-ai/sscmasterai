@@ -28,6 +28,8 @@ import bubbleAiOrb from "@/assets/bubble-ai-orb.png";
 import avatarPlaceholder from "@/assets/avatar-placeholder.png";
 import { BANGLADESH_DIVISIONS, DISTRICTS_BY_DIVISION } from "@/lib/studentRanking";
 import { PROFILE_CATEGORIES, PROFILE_CATEGORY_ORDER } from "@/data/profileCategories";
+import { useColorMode } from "@/hooks/useColorMode";
+import { hasExplicitColorMode } from "@/lib/colorMode";
 // wallpaper picker moved to /profile/ui-change
 
 type AiMode = "fast" | "smart" | "advanced";
@@ -41,11 +43,9 @@ const ProfilePage = () => {
   const { toast } = useToast();
   const { lang, setLang, t } = useLang();
   const [subscription, setSubscription] = useState<any>(null);
-  const [darkMode, setDarkMode] = useState(() => {
-    const saved = localStorage.getItem("ssc-dark-mode");
-    if (saved) return saved === "1";
-    return document.documentElement.classList.contains("dark");
-  });
+  const { colorMode, setColorMode } = useColorMode();
+  const darkMode = colorMode === "dark";
+  const setDarkMode = (isDark: boolean) => setColorMode(isDark ? "dark" : "light");
   const [aiMode, setAiMode] = useState<AiMode>(() => (localStorage.getItem("ssc-ai-mode") as AiMode) || "smart");
   const [answerStyle, setAnswerStyle] = useState<AnswerStyle>(() => (localStorage.getItem("ssc-answer-style") as AnswerStyle) || "detailed");
   const [fontSize, setFontSize] = useState<FontSize>(() => (localStorage.getItem("ssc-font-size") as FontSize) || "md");
@@ -125,7 +125,7 @@ const ProfilePage = () => {
         setDistrict(data.district ?? "");
         const saved = parseProfilePreferences(data.preferences);
         setLang(saved.language);
-        setDarkMode(saved.darkMode);
+        if (saved.darkModeSet && !hasExplicitColorMode()) setDarkMode(saved.darkMode);
         setAiMode(saved.aiMode);
         setAnswerStyle(saved.answerStyle);
         setFontSize(saved.fontSize);
@@ -149,6 +149,7 @@ const ProfilePage = () => {
     const preferences: ProfilePreferences = {
       language: lang,
       darkMode,
+      darkModeSet: true,
       aiMode,
       answerStyle,
       fontSize,
@@ -184,12 +185,6 @@ const ProfilePage = () => {
   useEffect(() => { localStorage.setItem("ssc-offline", offlineMode ? "1" : "0"); }, [offlineMode]);
   const [unread, setUnread] = useState(0);
   useEffect(() => { fetchNotifications().then((l) => setUnread(unreadCount(l))).catch(() => setUnread(0)); }, []);
-
-  useEffect(() => {
-    if (darkMode) document.documentElement.classList.add("dark");
-    else document.documentElement.classList.remove("dark");
-    localStorage.setItem("ssc-dark-mode", darkMode ? "1" : "0");
-  }, [darkMode]);
 
   useEffect(() => {
     if (user) {

@@ -5,6 +5,7 @@ import {
   CHAT_COMMAND_SHORTCUTS,
   getChatCommandCategoryPath,
   getChatCommandDestinationPath,
+  shouldShowChatCatalogItem,
 } from "@/components/ChatCommandMenu";
 
 describe("AI Chat command destination registry", () => {
@@ -24,6 +25,16 @@ describe("AI Chat command destination registry", () => {
     expect(categoryRoutes).toHaveLength(35);
     expect(new Set(allRoutes).size).toBe(333);
     expect(entryRoutes.every((route) => route.includes("menuEntry="))).toBe(true);
+  });
+
+  it("keeps active composer controls available without repeating them in the catalog", () => {
+    const items = CHAT_COMMAND_GROUPS.flatMap((group) => group.items);
+    for (const label of ["Search Web", "Web Search", "Code", "Voice Input", "Upload File", "Camera", "Light Mode", "Auto Theme"]) {
+      const item = items.find((candidate) => candidate.label === label);
+      expect(item ? shouldShowChatCatalogItem(item) : null).toBe(false);
+    }
+    const deepThinking = items.find((item) => item.label === "Deep Thinking");
+    expect(deepThinking ? shouldShowChatCatalogItem(deepThinking) : null).toBe(true);
   });
 
   it("routes existing destinations to their real page and new tools to dedicated command paths", () => {

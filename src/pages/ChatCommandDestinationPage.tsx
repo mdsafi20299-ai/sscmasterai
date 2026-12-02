@@ -27,6 +27,7 @@ import {
 } from "@/lib/chatHistory";
 import { saveNote } from "@/lib/notes";
 import { setPendingChatUpload, validateChatUpload, type PendingChatUpload } from "@/lib/chatUploadTransfer";
+import { readColorMode, saveColorMode } from "@/lib/colorMode";
 
 const ChatCommandDestinationPage = () => {
   const { groupId = "", itemId = "" } = useParams();
@@ -190,9 +191,7 @@ const ChatCommandDestinationPage = () => {
   };
 
   const runTheme = (value: "light" | "dark" | "auto") => {
-    const dark = value === "dark" || (value === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    document.documentElement.classList.toggle("dark", dark);
-    localStorage.setItem("ssc-dark-mode", dark ? "1" : "0");
+    saveColorMode(value === "auto" ? readColorMode() : value);
     toast({ title: `${value} theme চালু হয়েছে` });
   };
 

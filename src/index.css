@@ -202,13 +202,35 @@
 }
 
 @layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html[data-color-mode="dark"] {
+    color-scheme: dark;
+  }
+
   * {
     @apply border-border;
+  }
+
+  html[data-color-mode] body,
+  html[data-color-mode] body * {
+    transition-property: background-color, border-color, color;
+    transition-duration: 180ms;
+    transition-timing-function: ease;
   }
 
   body {
     @apply bg-background text-foreground font-sans antialiased;
     font-family: 'Inter', 'Noto Sans Bengali', sans-serif;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html[data-color-mode] body,
+    html[data-color-mode] body * {
+      transition-duration: 0ms;
+    }
   }
 }
 
@@ -341,7 +363,9 @@
   }
 
   .app-shell { background-color: hsl(var(--shell-screen)); }
+  .dark .app-shell { background-color: hsl(var(--background)); }
   .shell-footer { background-color: hsl(var(--shell-footer)); }
+  .dark .shell-footer { background-color: hsl(var(--card)); }
   .edu-scene { background-color: hsl(var(--edu-scene)); }
   .theme-shell-preview-header { background: linear-gradient(135deg, hsl(var(--shell-header)), hsl(var(--shell-header-alt))); }
   .theme-shell-preview-screen { background-color: hsl(var(--shell-screen)); }

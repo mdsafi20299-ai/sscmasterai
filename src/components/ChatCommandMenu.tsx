@@ -1,21 +1,22 @@
 import { useMemo, useState } from "react";
 import {
-  Archive, ArrowRight, Bell, Bot, Brain, CalendarDays, ChevronDown, CircleHelp, Code2,
-  FileText, FlaskConical, FolderOpen, Globe2, History, Image, Languages,
-  LockKeyhole, Menu, MessageSquare, Mic2, Palette, Pin, Search, Settings,
-  Share2, Sparkles, User, Wand2, Wrench, X, Zap,
+  Archive, ArrowRight, Bell, Bot, Brain, CalendarDays, Camera, ChevronDown, CircleHelp, Code2,
+  FileText, FileUp, FlaskConical, FolderOpen, GitCompare, Globe2, Headphones, History, Image, Languages,
+  LockKeyhole, Menu, MessageSquare, Mic2, Moon, Palette, Pin, Search, Settings,
+  Share2, Sparkles, Sun, User, Wand2, Wrench, X, Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import ChatCreditBox from "@/components/ChatCreditBox";
 import type { ChatCreditStatus } from "@/lib/chatCredits";
+import type { ColorMode } from "@/lib/colorMode";
 
 export type ChatCommandAction =
   | { type: "new-chat" }
   | { type: "navigate"; path: string }
   | { type: "prompt"; prompt: string }
-  | { type: "toggle"; key: "web" | "code" | "voice" | "model" }
+  | { type: "toggle"; key: "web" | "code" | "voice" | "model" | "thinking" | "parallel" | "voice-panel" }
   | { type: "upload"; kind: "image" | "camera" | "file" }
   | { type: "download" }
   | { type: "copy" }
@@ -130,6 +131,12 @@ const QUICK_MENU_ACTIONS = [
   { id: "temporary", label: "Temporary Chat", sourceLabel: "Temporary Chat", icon: CalendarDays },
 ] as const;
 const QUICK_MENU_ITEM_LABELS = new Set<string>(QUICK_MENU_ACTIONS.map((item) => item.sourceLabel));
+const ACTIVE_COMPOSER_CONTROL_LABELS = new Set([
+  "Search Web", "Thinking", "Coding Mode", "Web Search", "Upload File", "Image Analysis", "Code",
+  "Voice Chat", "Voice Input", "Camera", "Gallery", "Screenshot", "Light Mode", "Dark Mode", "Auto Theme",
+]);
+export const shouldShowChatCatalogItem = (item: MenuItem) =>
+  !QUICK_MENU_ITEM_LABELS.has(item.label) && !ACTIVE_COMPOSER_CONTROL_LABELS.has(item.label);
 
 export const getChatCommandDestination = (groupId: string, itemId: string) =>
   CHAT_COMMAND_DESTINATIONS.find((entry) => entry.groupId === groupId && entry.itemId === itemId);
@@ -148,7 +155,7 @@ export const getChatCommandCategoryPath = (groupIndex: number, sessionId?: strin
 export const getChatCommandDestinationPath = (entry: ChatCommandDestination, sessionId?: string) =>
   appendQuery(entry.route, { menuEntry: entry.id, ...(sessionId ? { session: sessionId } : {}) });
 
-export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionId, creditStatus, creditLoading, isAuthenticated }: {
+export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionId, creditStatus, creditLoading, isAuthenticated, colorMode, activeTools }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAction: (action: ChatCommandAction) => void;
@@ -156,6 +163,8 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
   creditStatus: ChatCreditStatus | null;
   creditLoading: boolean;
   isAuthenticated: boolean;
+  colorMode: ColorMode;
+  activeTools: { webSearch: boolean; thinkingMode: boolean; codeMode: boolean; parallelMode: boolean; isRecording: boolean };
 }) {
   const [expanded, setExpanded] = useState<string | null>("New Chat");
   const [showAll, setShowAll] = useState(false);
@@ -164,12 +173,16 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
     return [{
       group,
       groupIndex,
-      items: group.items.filter((item) => !QUICK_MENU_ITEM_LABELS.has(item.label)),
+      items: group.items.filter(shouldShowChatCatalogItem),
     }];
   }), [showAll]);
 
   const choose = (path: string) => {
     onAction({ type: "navigate", path });
+    onOpenChange(false);
+  };
+  const runAction = (action: ChatCommandAction) => {
+    onAction(action);
     onOpenChange(false);
   };
 
@@ -185,12 +198,38 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
           <Button variant="ghost" size="icon" aria-label="Close menu" onClick={() => onOpenChange(false)} className="h-9 w-9 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><X /></Button>
         </div>
 
-        <div className="shrink-0 px-3 pt-3">
+        <div className="shrink-0 space-y-2 px-3 pt-3">
           <ChatCreditBox status={creditStatus} loading={creditLoading} isAuthenticated={isAuthenticated} />
+          <Button
+            type="button"
+            variant="outline"
+            aria-pressed={colorMode === "light"}
+            onClick={() => runAction({ type: "theme", value: colorMode === "dark" ? "light" : "dark" })}
+            className="h-10 w-full justify-start gap-3 rounded-lg"
+          >
+            {colorMode === "dark" ? <Sun className="h-4 w-4 text-primary" /> : <Moon className="h-4 w-4 text-primary" />}
+            <span className="flex-1 text-left text-xs font-semibold">লাইট মোড</span>
+            <span className="text-[10px] font-bold text-muted-foreground">{colorMode === "light" ? "ON" : "OFF"}</span>
+          </Button>
         </div>
 
         <ScrollArea className="min-h-0 flex-1">
           <div className="p-3 space-y-1.5">
+            <section aria-label="Ask bar controls" className="space-y-2 pb-2">
+              <p className="px-1 text-[10px] font-bold uppercase text-muted-foreground">Ask bar & tools</p>
+              <div className="grid grid-cols-2 gap-1">
+                <Button type="button" variant={activeTools.webSearch ? "default" : "ghost"} aria-pressed={activeTools.webSearch} onClick={() => runAction({ type: "toggle", key: "web" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><Search className="h-4 w-4 shrink-0" />Web Search</Button>
+                <Button type="button" variant={activeTools.thinkingMode ? "default" : "ghost"} aria-pressed={activeTools.thinkingMode} onClick={() => runAction({ type: "toggle", key: "thinking" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><Brain className="h-4 w-4 shrink-0" />Thinking</Button>
+                <Button type="button" variant={activeTools.codeMode ? "default" : "ghost"} aria-pressed={activeTools.codeMode} onClick={() => runAction({ type: "toggle", key: "code" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><Code2 className="h-4 w-4 shrink-0" />Code Mode</Button>
+                <Button type="button" variant={activeTools.parallelMode ? "default" : "ghost"} aria-pressed={activeTools.parallelMode} onClick={() => runAction({ type: "toggle", key: "parallel" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><GitCompare className="h-4 w-4 shrink-0" />Compare Models</Button>
+                <Button type="button" variant="ghost" onClick={() => runAction({ type: "toggle", key: "model" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><Bot className="h-4 w-4 shrink-0" />Choose Model</Button>
+                <Button type="button" variant={activeTools.isRecording ? "destructive" : "ghost"} aria-pressed={activeTools.isRecording} onClick={() => runAction({ type: "toggle", key: "voice" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><Mic2 className="h-4 w-4 shrink-0" />Voice Input</Button>
+                <Button type="button" variant="ghost" onClick={() => runAction({ type: "upload", kind: "image" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><Image className="h-4 w-4 shrink-0" />Upload Image</Button>
+                <Button type="button" variant="ghost" onClick={() => runAction({ type: "upload", kind: "camera" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><Camera className="h-4 w-4 shrink-0" />Camera</Button>
+                <Button type="button" variant="ghost" onClick={() => runAction({ type: "upload", kind: "file" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><FileUp className="h-4 w-4 shrink-0" />File or PDF</Button>
+                <Button type="button" variant="ghost" onClick={() => runAction({ type: "toggle", key: "voice-panel" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><Headphones className="h-4 w-4 shrink-0" />Voice Panel</Button>
+              </div>
+            </section>
             <div className="space-y-1">
               {QUICK_MENU_ACTIONS.map(({ id, label, sourceLabel, icon: Icon }) => {
                 const entry = CHAT_COMMAND_DESTINATIONS.find((destination) => destination.item.label === sourceLabel);

@@ -1,18 +1,17 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Send, Brain, Loader2, Image as ImageIcon, Mic, X, MicOff, VolumeX, Radio, Heart, Bookmark, Download, MoreHorizontal, Copy, Share2, Volume2, Camera, FolderOpen, Plus, Globe, Code2, Settings2, Paperclip, CheckCircle2, GitCompare, Headphones, FileUp, Search, UserRound } from "lucide-react";
+import { Send, Brain, Loader2, Image as ImageIcon, Mic, X, MicOff, VolumeX, Radio, Heart, Bookmark, Download, MoreHorizontal, Copy, Share2, Volume2, Camera, Plus, Code2, CheckCircle2, GitCompare, Headphones, FileUp, Search, UserRound, Bot, FileText } from "lucide-react";
 import AIMessageRenderer from "@/components/AIMessageRenderer";
 import AppLayout from "@/components/AppLayout";
 import { useToast } from "@/hooks/use-toast";
 import { saveNote, downloadNote } from "@/lib/notes";
 import { useLang } from "@/contexts/LanguageContext";
-import TypewriterText from "@/components/TypewriterText";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import VoiceTeacherPanel, { type VoiceStatus } from "@/components/VoiceTeacherPanel";
 import { REVIEW_ACTIONS } from "@/data/codePrompts";
 import { AI_MODELS, getActiveModel, setActiveModel } from "@/data/aiModels";
-import { Menu as MenuIcon, ChevronDown, History as HistoryIcon } from "lucide-react";
+import { Menu as MenuIcon, History as HistoryIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -25,6 +24,8 @@ import { getChat, replaceChatSession, upsertChat } from "@/lib/chatHistory";
 import { loadCloudChat, saveChatToCloud } from "@/lib/chatCloudHistory";
 import { applyParallelAiEvent, type MultiModelResponse } from "@/lib/parallelAi";
 import { DEFAULT_PROFILE_PREFERENCES, parseProfilePreferences } from "@/lib/profilePreferences";
+import { extractPdfText, formatChatAttachmentPrompt, MAX_CHAT_ATTACHMENT_TEXT_LENGTH, MAX_CHAT_TEXT_ATTACHMENT_BYTES, type ChatTextAttachment } from "@/lib/chatAttachments";
+import { useColorMode } from "@/hooks/useColorMode";
 
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
@@ -155,6 +156,8 @@ const ChatPage = () => {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [pendingImage, setPendingImage] = useState<string | null>(null);
+  const [pendingTextAttachment, setPendingTextAttachment] = useState<ChatTextAttachment | null>(null);
+  const [isReadingAttachment, setIsReadingAttachment] = useState(false);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [voicePanel, setVoicePanel] = useState(false);
   const [transcript, setTranscript] = useState("");
@@ -170,13 +173,14 @@ const ChatPage = () => {
   const fileRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const docRef = useRef<HTMLInputElement>(null);
+  const plusButtonRef = useRef<HTMLButtonElement>(null);
+  const toolsMenuRef = useRef<HTMLDivElement>(null);
   const recogRef = useRef<any>(null);
   const autoStartedRef = useRef(false);
   const readAloudHandledRef = useRef(false);
   const voiceModeRef = useRef(false);
   const lastSpokenRef = useRef<string>("");
-  const [mediaMenu, setMediaMenu] = useState(false);
-  const [askMenu, setAskMenu] = useState(false);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [modelOpen, setModelOpen] = useState(false);
   const [parallelMode, setParallelMode] = useState(false);
   const [headerMenu, setHeaderMenu] = useState(false);
@@ -186,11 +190,35 @@ const ChatPage = () => {
   const [aiModel, setAiModel] = useState(() => getActiveModel());
   const navigate = useNavigate();
   const { user, session } = useAuth();
+  const { colorMode, setColorMode } = useColorMode();
   const [webSearch, setWebSearch] = useState(false);
   const [codeMode, setCodeMode] = useState(mode === "coder");
   const [thinkingMode, setThinkingMode] = useState(false);
   const shouldAutoScrollRef = useRef(true);
   const submittingRef = useRef(false);
+
+  useEffect(() => {
+    if (!toolsMenuOpen) return;
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (plusButtonRef.current?.contains(target) || toolsMenuRef.current?.contains(target)) return;
+      setToolsMenuOpen(false);
+      setModelOpen(false);
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setToolsMenuOpen(false);
+        setModelOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [toolsMenuOpen]);
 
   const refreshCreditStatus = useCallback(async () => {
     if (!user || !session?.access_token) {
@@ -322,6 +350,7 @@ const ChatPage = () => {
       setCodeMode(true);
     } else if (action === "model") {
       setModelOpen(true);
+      setToolsMenuOpen(true);
     } else if (action === "voice") {
       setTimeout(() => { setVoiceMode(true); startVoice(true); }, 300);
     }
@@ -345,16 +374,36 @@ const ChatPage = () => {
     e.target.value = "";
   };
 
-  const onDocPick = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    if (f.size > 2 * 1024 * 1024) {
-      toast({ title: "ফাইল বড়", description: "২MB এর কম টেক্সট ফাইল দাও", variant: "destructive" });
+  const onDocPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > MAX_CHAT_TEXT_ATTACHMENT_BYTES) {
+      toast({ title: "ফাইল বড়", description: "২ MB-এর কম টেক্সট বা PDF ফাইল দাও।", variant: "destructive" });
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => setInput((v) => `${v}\n\n[ফাইল: ${f.name}]\n${String(reader.result).slice(0, 6000)}`);
-    reader.readAsText(f);
+
+    setIsReadingAttachment(true);
+    try {
+      const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+      const extractedText = isPdf ? await extractPdfText(file) : await file.text();
+      const text = extractedText.trim().slice(0, MAX_CHAT_ATTACHMENT_TEXT_LENGTH);
+      if (!text) {
+        toast({ title: "ফাইলের লেখা পাওয়া যায়নি", description: "ফাইলটি খোলা বা পড়া যাচ্ছে না।", variant: "destructive" });
+        return;
+      }
+      setPendingTextAttachment({ name: file.name, text });
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "attachment_unavailable";
+      const description = reason === "pdf_has_no_selectable_text"
+        ? "স্ক্যান করা PDF-এর লেখা পড়া যায়নি; শুধু নির্বাচনযোগ্য লেখা থাকা PDF সমর্থিত।"
+        : reason === "attachment_too_large"
+          ? "২ MB-এর কম PDF ফাইল দাও।"
+          : "ফাইলটি পড়া যায়নি। অন্য ফাইল দিয়ে চেষ্টা করো।";
+      toast({ title: "ফাইল যুক্ত হয়নি", description, variant: "destructive" });
+    } finally {
+      setIsReadingAttachment(false);
+    }
   };
 
   useEffect(() => {
@@ -372,10 +421,10 @@ const ChatPage = () => {
   }, [messages, isLoading, sessionId, user?.id, toast]);
 
   const newChat = () => {
-    setAskMenu(false);
-    if ((input.trim() || pendingImage || messages.length) &&
+    setToolsMenuOpen(false);
+    if ((input.trim() || pendingImage || pendingTextAttachment || messages.length) &&
       !window.confirm("নতুন চ্যাট শুরু করলে বর্তমান লেখা ও কথোপকথন মুছে যাবে। চালিয়ে যাবে?")) return;
-    setMessages([]); setInput(""); setPendingImage(null);
+    setMessages([]); setInput(""); setPendingImage(null); setPendingTextAttachment(null);
     setSessionId(crypto.randomUUID());
     versionRef.current = 0;
     toast({ title: "🆕 নতুন চ্যাট শুরু" });
@@ -505,8 +554,8 @@ const ChatPage = () => {
 
   const sendParallelMessage = async (text: string, imageData?: string) => {
     const img = imageData ?? pendingImage;
-    const messageText = text.trim();
-    if (!messageText || submittingRef.current) return;
+    const messageText = formatChatAttachmentPrompt(text, pendingTextAttachment);
+    if (!messageText.trim() || submittingRef.current) return;
     if (img) {
       toast({ title: "Multi-Model text only", description: "ছবিসহ প্রশ্নের জন্য একটি AI Model বেছে নাও।", variant: "destructive" });
       return;
@@ -572,6 +621,7 @@ const ChatPage = () => {
         return;
       }
 
+      setPendingTextAttachment(null);
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = "";
@@ -598,12 +648,15 @@ const ChatPage = () => {
   };
 
   const sendMessage = async (text: string, imageData?: string, options: { forceSingle?: boolean; displayContent?: string } = {}) => {
+    if (isReadingAttachment) return;
     if (parallelMode && !options.forceSingle) {
       await sendParallelMessage(text, imageData);
       return;
     }
     const img = imageData ?? pendingImage;
-    if ((!text.trim() && !img) || submittingRef.current) return;
+    const textAttachment = pendingTextAttachment;
+    const messageText = formatChatAttachmentPrompt(text, textAttachment);
+    if ((!messageText && !img) || submittingRef.current) return;
     if (!user || !session?.access_token) {
       setInput(text);
       toast({ title: "লগইন করো", description: "দৈনিক ক্রেডিট নিরাপদে গণনার জন্য অ্যাকাউন্ট দরকার।", variant: "destructive" });
@@ -611,8 +664,8 @@ const ChatPage = () => {
     }
 
     submittingRef.current = true;
-    const messageText = text.trim();
-    const displayContent = options.displayContent ?? messageText;
+    const visibleMessage = [text.trim(), textAttachment ? `📎 ${textAttachment.name}` : ""].filter(Boolean).join("\n\n");
+    const displayContent = options.displayContent ?? visibleMessage;
     const requestId = crypto.randomUUID();
     const userMsg: Message = {
       role: "user",
@@ -690,6 +743,7 @@ const ChatPage = () => {
       if (response.status === 429) throw new Error("rate_limited");
       if (!response.ok || !response.body) throw new Error("ai_unavailable");
 
+      setPendingTextAttachment(null);
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let textBuffer = "";
@@ -791,7 +845,38 @@ const ChatPage = () => {
   };
 
   const handleCommand = (action: ChatCommandAction) => {
-    if (action.type === "navigate") navigate(action.path);
+    if (action.type === "navigate") {
+      navigate(action.path);
+      return;
+    }
+    if (action.type === "theme") {
+      if (action.value !== "auto") setColorMode(action.value);
+      return;
+    }
+    if (action.type === "upload") {
+      const inputRef = action.kind === "image" ? fileRef : action.kind === "camera" ? cameraRef : docRef;
+      window.setTimeout(() => inputRef.current?.click(), 150);
+      return;
+    }
+    if (action.type === "new-chat") {
+      newChat();
+      return;
+    }
+    if (action.type !== "toggle") return;
+
+    if (action.key === "web") setWebSearch((value) => !value);
+    else if (action.key === "code") setCodeMode((value) => !value);
+    else if (action.key === "thinking") setThinkingMode((value) => !value);
+    else if (action.key === "parallel") setParallelMode((value) => !value);
+    else if (action.key === "model") {
+      setToolsMenuOpen(true);
+      setModelOpen(true);
+    } else if (action.key === "voice") {
+      if (isRecording) stopVoice();
+      else startVoice(false);
+    } else if (action.key === "voice-panel") {
+      setVoicePanel((value) => !value);
+    }
   };
 
   return (
@@ -823,6 +908,8 @@ const ChatPage = () => {
         creditStatus={creditStatus}
         creditLoading={creditLoading}
         isAuthenticated={Boolean(user && session?.access_token)}
+        colorMode={colorMode}
+        activeTools={{ webSearch, thinkingMode, codeMode, parallelMode, isRecording }}
       />
 
       <div ref={scrollRef} onScroll={(event) => {
@@ -949,82 +1036,118 @@ const ChatPage = () => {
       </div>
 
       <div className="fixed bottom-16 left-0 right-0 px-3 py-3">
-        <div className="max-w-5xl mx-auto relative">
-          {/* Ask bar backdrop removed — RGB glow does the work */}
-          {pendingImage && (
-            <div className="relative inline-block mb-2">
-              <img src={pendingImage} alt="preview" className="h-16 rounded-lg border border-border" />
-              <button onClick={() => setPendingImage(null)}
-                className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center">
-                <X className="w-3 h-3" />
-              </button>
+        <div className="mx-auto max-w-5xl">
+          {(pendingImage || pendingTextAttachment || isReadingAttachment) && (
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              {pendingImage && (
+                <div className="relative inline-block">
+                  <img src={pendingImage} alt="সংযুক্ত ছবি" className="h-14 w-14 rounded-md border border-border object-cover" />
+                  <Button type="button" variant="destructive" size="icon" aria-label="ছবি সরাও" title="ছবি সরাও" onClick={() => setPendingImage(null)} className="absolute -right-1.5 -top-1.5 h-5 w-5 rounded-full">
+                    <X className="h-3 w-3" />
+                  </Button>
+                </div>
+              )}
+              {pendingTextAttachment && (
+                <div className="flex max-w-full items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5">
+                  <FileText className="h-4 w-4 shrink-0 text-primary" />
+                  <span className="max-w-[200px] truncate text-xs text-foreground">{pendingTextAttachment.name}</span>
+                  <Button type="button" variant="ghost" size="icon" aria-label={`${pendingTextAttachment.name} সরাও`} title="ফাইল সরাও" onClick={() => setPendingTextAttachment(null)} className="h-6 w-6 shrink-0">
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              )}
+              {isReadingAttachment && <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" />ফাইল পড়া হচ্ছে</span>}
             </div>
           )}
 
-          {/* ASK BAR — compact composer with model and core tools */}
           <div className="rgb-glow rounded-2xl">
-            <div className="rounded-2xl bg-card border border-border/60 p-2.5">
-              <div className="relative">
+            <div className="relative rounded-2xl border border-border/60 bg-card p-2.5">
+              <input ref={fileRef} type="file" accept="image/*" onChange={onImagePick} className="hidden" />
+              <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={onImagePick} className="hidden" />
+              <input ref={docRef} type="file" accept=".txt,.md,.json,.csv,.js,.ts,.py,.html,.css,.pdf,application/pdf" onChange={(event) => void onDocPick(event)} className="hidden" />
+
+              <AnimatePresence>
+                {toolsMenuOpen && (
+                  <motion.div
+                    ref={toolsMenuRef}
+                    role="menu"
+                    aria-label="চ্যাট টুলস"
+                    initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 8, scale: 0.98 }}
+                    transition={{ duration: 0.16 }}
+                    className="absolute bottom-full left-0 z-50 mb-2 max-h-[60dvh] w-[min(90vw,360px)] overflow-y-auto rounded-lg border border-border bg-card p-3 shadow-elevated"
+                  >
+                    <section className="space-y-2">
+                      <p className="px-1 text-[10px] font-bold uppercase text-muted-foreground">ফাইল ও ছবি</p>
+                      <div className="grid grid-cols-2 gap-1">
+                        <Button type="button" variant="ghost" onClick={() => { setToolsMenuOpen(false); fileRef.current?.click(); }} className="h-9 justify-start gap-2 px-2 text-xs"><ImageIcon className="h-4 w-4 text-primary" />ছবি যুক্ত করো</Button>
+                        <Button type="button" variant="ghost" onClick={() => { setToolsMenuOpen(false); cameraRef.current?.click(); }} className="h-9 justify-start gap-2 px-2 text-xs"><Camera className="h-4 w-4 text-primary" />ক্যামেরা</Button>
+                        <Button type="button" variant="ghost" onClick={() => { setToolsMenuOpen(false); docRef.current?.click(); }} className="h-9 justify-start gap-2 px-2 text-xs"><FileUp className="h-4 w-4 text-primary" />ফাইল বা PDF</Button>
+                      </div>
+                    </section>
+
+                    <section className="mt-3 space-y-2 border-t border-border pt-3">
+                      <p className="px-1 text-[10px] font-bold uppercase text-muted-foreground">AI টুলস</p>
+                      <div className="grid grid-cols-2 gap-1">
+                        <Button type="button" variant={webSearch ? "default" : "ghost"} aria-pressed={webSearch} onClick={() => setWebSearch((value) => !value)} className="h-9 justify-start gap-2 px-2 text-xs"><Search className="h-4 w-4" />ওয়েব খোঁজা</Button>
+                        <Button type="button" variant={thinkingMode ? "default" : "ghost"} aria-pressed={thinkingMode} onClick={() => setThinkingMode((value) => !value)} className="h-9 justify-start gap-2 px-2 text-xs"><Brain className="h-4 w-4" />Thinking</Button>
+                        <Button type="button" variant={codeMode ? "default" : "ghost"} aria-pressed={codeMode} onClick={() => setCodeMode((value) => !value)} className="h-9 justify-start gap-2 px-2 text-xs"><Code2 className="h-4 w-4" />কোড মোড</Button>
+                        <Button type="button" variant={parallelMode ? "default" : "ghost"} aria-pressed={parallelMode} onClick={() => setParallelMode((value) => !value)} className="h-9 justify-start gap-2 px-2 text-xs"><GitCompare className="h-4 w-4" />মডেল তুলনা</Button>
+                        <Button type="button" variant={modelOpen ? "secondary" : "ghost"} aria-expanded={modelOpen} onClick={() => setModelOpen((value) => !value)} className="h-9 justify-start gap-2 px-2 text-xs"><Bot className="h-4 w-4 text-primary" /><span className="truncate">{aiModel.name}</span></Button>
+                      </div>
+                      {modelOpen && (
+                        <div className="max-h-44 overflow-y-auto rounded-md border border-border p-1">
+                          {AI_MODELS.map((model) => (
+                            <Button key={model.id} type="button" variant={model.id === aiModel.id ? "secondary" : "ghost"} aria-pressed={model.id === aiModel.id} onClick={() => { setActiveModel(model.id); setAiModel(model); setModelOpen(false); setToolsMenuOpen(false); toast({ title: `${model.name} সিলেক্ট হয়েছে` }); }} className="h-9 w-full justify-start gap-2 px-2 text-left text-xs">
+                              <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${model.id === aiModel.id ? "border-primary" : "border-muted-foreground"}`}>{model.id === aiModel.id && <span className="h-2 w-2 rounded-full bg-primary" />}</span>
+                              <span className="min-w-0 flex-1 truncate">{model.name}</span>
+                            </Button>
+                          ))}
+                        </div>
+                      )}
+                    </section>
+
+                    <section className="mt-3 space-y-2 border-t border-border pt-3">
+                      <p className="px-1 text-[10px] font-bold uppercase text-muted-foreground">চ্যাট</p>
+                      <div className="grid grid-cols-2 gap-1">
+                        <Button type="button" variant="ghost" onClick={newChat} className="h-9 justify-start gap-2 px-2 text-xs"><Plus className="h-4 w-4 text-primary" />নতুন চ্যাট</Button>
+                        <Button type="button" variant="ghost" onClick={() => { setToolsMenuOpen(false); setHeaderMenu(true); }} className="h-9 justify-start gap-2 px-2 text-xs"><MenuIcon className="h-4 w-4 text-primary" />সব AI টুলস</Button>
+                        <Button type="button" variant="ghost" onClick={() => { setToolsMenuOpen(false); setVoicePanel(true); }} className="h-9 justify-start gap-2 px-2 text-xs"><Headphones className="h-4 w-4 text-primary" />Voice Panel</Button>
+                      </div>
+                    </section>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <div className="flex items-end gap-2">
+                <Button
+                  ref={plusButtonRef}
+                  type="button"
+                  variant={toolsMenuOpen ? "secondary" : "ghost"}
+                  size="icon"
+                  aria-label="টুলস যোগ করো"
+                  aria-expanded={toolsMenuOpen}
+                  onClick={() => { setToolsMenuOpen((value) => !value); setModelOpen(false); }}
+                  className="h-9 w-9 shrink-0 rounded-full"
+                >
+                  <Plus className="h-5 w-5" />
+                </Button>
                 <textarea
                   value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(input); } }}
+                  aria-label="Ask anything"
+                  onChange={(event) => setInput(event.target.value)}
+                  onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(input); } }}
                   rows={1}
-                  className="w-full px-1 py-1.5 bg-transparent text-sm resize-none focus:outline-none max-h-28 relative z-10 text-foreground placeholder:text-transparent"
-                  placeholder="."
+                  className="min-h-9 min-w-0 flex-1 resize-none self-center bg-transparent px-1 py-2 text-sm leading-5 text-foreground focus:outline-none"
+                  placeholder="Ask anything..."
                 />
-                {!input && (
-                  <span className="pointer-events-none absolute left-1 top-1.5 text-sm text-muted-foreground z-0">
-                    <TypewriterText text="Ask AI • All Question Solved" />
-                  </span>
-                )}
-              </div>
-
-              <div className="mt-1.5 flex items-center gap-1 relative">
-                <input ref={fileRef} type="file" accept="image/*" onChange={onImagePick} className="hidden" />
-                <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={onImagePick} className="hidden" />
-                <input ref={docRef} type="file" accept=".txt,.md,.json,.csv,.js,.ts,.py,.html,.css" onChange={onDocPick} className="hidden" />
-
-                <Button variant="secondary" onClick={() => setModelOpen(v => !v)} className="h-8 min-w-0 max-w-[88px] px-2 gap-1 rounded-lg text-[10px] font-bold">
-                  <span className="truncate">{aiModel.name}</span><ChevronDown className="w-3 h-3" />
+                <Button type="button" variant={isRecording ? "destructive" : "ghost"} size="icon" title="Voice input" aria-label={isRecording ? "ভয়েস ইনপুট বন্ধ করো" : "ভয়েস ইনপুট"} aria-pressed={isRecording} onClick={() => (isRecording ? stopVoice() : startVoice(false))} className={`h-9 w-9 shrink-0 rounded-full ${isRecording ? "animate-pulse" : ""}`}>
+                  {isRecording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                 </Button>
-                <Button type="button" variant={parallelMode ? "default" : "secondary"} size="icon" title="৭টি AI উত্তর তুলনা করো" aria-label="Multi-Model mode" aria-pressed={parallelMode} onClick={() => setParallelMode((value) => !value)} className="h-8 w-8 rounded-lg">
-                  <GitCompare className="h-4 w-4" />
+                <Button type="button" aria-label="বার্তা পাঠাও" title="Send" onClick={() => sendMessage(input)} disabled={(!input.trim() && !pendingImage && !pendingTextAttachment) || isLoading || isReadingAttachment} size="icon" className="h-9 w-9 shrink-0 rounded-full gradient-primary">
+                  <Send className="h-4 w-4" />
                 </Button>
-                <Button variant={thinkingMode ? "default" : "secondary"} size="icon" title="Thinking" onClick={() => setThinkingMode(v => !v)} className="h-8 w-7 rounded-lg"><Brain className="w-4 h-4" /></Button>
-                <Button variant={webSearch ? "default" : "secondary"} size="icon" title="Web Search" onClick={() => setWebSearch(v => !v)} className="h-8 w-7 rounded-lg"><Search className="w-4 h-4" /></Button>
-                <Button variant="secondary" size="icon" title="Add Image" onClick={() => fileRef.current?.click()} className="h-8 w-7 rounded-lg"><ImageIcon className="w-4 h-4" /></Button>
-                <Button variant="secondary" size="icon" title="Attach File" onClick={() => docRef.current?.click()} className="h-8 w-7 rounded-lg"><FileUp className="w-4 h-4" /></Button>
-                <Button variant="secondary" size="icon" title="More" onClick={() => { setAskMenu(v => !v); setMediaMenu(false); }} className="h-8 w-7 rounded-lg"><MoreHorizontal className="w-4 h-4" /></Button>
-                {askMenu && (
-                  <div className="absolute right-0 bottom-10 z-30 bg-card border border-border rounded-xl shadow-elevated py-1.5 min-w-[210px]">
-                    <button onClick={newChat} className="w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-muted"><Plus className="w-4 h-4 text-primary" /> New Chat</button>
-                    <button onClick={() => { setAskMenu(false); cameraRef.current?.click(); }} className="w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-muted"><Camera className="w-4 h-4 text-primary" /> Camera</button>
-                    <button onClick={() => { setCodeMode(v => !v); setAskMenu(false); }} className="w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-muted"><Code2 className="w-4 h-4 text-primary" /> Code {codeMode && "✓"}</button>
-                    <button onClick={() => { setAskMenu(false); setVoicePanel(true); }} className="w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-muted"><Settings2 className="w-4 h-4 text-primary" /> Chat Settings</button>
-                    <button onClick={() => { setAskMenu(false); setHeaderMenu(true); }} className="w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-muted"><MenuIcon className="w-4 h-4 text-primary" /> All AI Tools</button>
-                  </div>
-                )}
-                <Button variant={isRecording ? "destructive" : "secondary"} size="icon" title="Voice Input" onClick={() => (isRecording ? stopVoice() : startVoice(false))} className={`h-8 w-7 rounded-lg ${isRecording ? "animate-pulse" : ""}`}>{isRecording ? <MicOff /> : <Mic />}</Button>
-                <Button onClick={() => sendMessage(input)} disabled={(!input.trim() && !pendingImage) || isLoading} size="icon" className="ml-auto h-8 w-8 rounded-full gradient-primary"><Send /></Button>
-              </div>
-
-              {/* AI Model selector */}
-              <div className="relative">
-                {modelOpen && (
-                  <div className="absolute left-0 right-0 bottom-11 z-40 bg-card border border-border rounded-xl shadow-elevated p-1.5 max-h-72 overflow-y-auto">
-                    {AI_MODELS.map((m) => (
-                      <button key={m.id}
-                        onClick={() => { setActiveModel(m.id); setAiModel(m); setModelOpen(false); toast({ title: `${m.name} সিলেক্ট হয়েছে` }); }}
-                        className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-left rounded-lg hover:bg-muted ${m.id === aiModel.id ? "bg-muted" : ""}`}>
-                        <span className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${m.id === aiModel.id ? "border-primary" : "border-muted-foreground"}`}>
-                          {m.id === aiModel.id && <span className="w-2 h-2 rounded-full bg-primary" />}
-                        </span>
-                        <span className="flex-1 text-xs font-bold text-foreground">{m.name}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
               </div>
             </div>
           </div>
@@ -1038,11 +1161,6 @@ const ChatPage = () => {
           onConfirm={(url) => { setPendingImage(url); setCropSrc(null); }}
         />
       )}
-
-      <button onClick={() => setVoicePanel(v => !v)} title="Voice Teacher Panel"
-        className="fixed right-3 top-32 z-40 w-9 h-9 rounded-full gradient-primary text-primary-foreground flex items-center justify-center shadow-elevated">
-        <Headphones className="w-4 h-4" />
-      </button>
 
       <VoiceTeacherPanel
         open={voicePanel}
