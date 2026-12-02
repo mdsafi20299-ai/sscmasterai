@@ -1,5 +1,14 @@
 # Roadmap
 
+## SSC Master AI Learning, Media & Voice Upgrade — prompt-46
+- [ ] Rework Home and song destinations, remove the duplicate Song & Media entry, and keep only verified official music playback.
+- [ ] Make SSC Reels entry/profile placement match the requested creator flow while preserving existing private social-media protections.
+- [ ] Restore the requested Ask Bar controls with RGB off; review signup optional-field copy and implement supported voice/screen-capture behavior with clear browser limits.
+- [ ] Redesign student ranking as compact plates using the existing verified XP ranking and disclose when national data is insufficient.
+- [ ] Extend the shared Skill registry and four-mode learning/workspace flows with the requested career skills and owner-scoped progress.
+- [ ] Add Super Admin-managed Skill content and ranking rules without weakening server authorization or fabricating student rankings.
+- [ ] Run focused tests, typecheck, and mobile/desktop flow checks; the reported `utils.ts` line 8 is absent in this checkout.
+
 ## SSC Reels & Song Platform — prompt-45
 - [x] Restore the wider Ask Bar and prior model/More control sizing without removing existing tools; phone and desktop measurements showed no horizontal overflow.
 - [x] Add separate SSC Reels and Music destinations, place the Reels profile below the Profile nameplate, and preserve the private learning-video workspace.
