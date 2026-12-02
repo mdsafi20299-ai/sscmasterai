@@ -505,7 +505,7 @@ const ProfilePage = () => {
 
       <Button
         type="button"
-        variant="ghost"
+        variant="outline"
         onClick={() => navigate("/ssc-reels?tab=profile")}
         aria-label="SSC Reels Profile"
         className="mx-3 mt-3 flex h-auto w-[calc(100%-1.5rem)] items-center justify-start gap-3 rounded-xl border border-border bg-card px-3 py-3 text-left text-card-foreground shadow-card hover:bg-muted"

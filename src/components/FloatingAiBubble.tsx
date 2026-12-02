@@ -14,6 +14,7 @@ import AIMessageRenderer from "@/components/AIMessageRenderer";
 import AnimatedBubbleOrb from "@/components/AnimatedBubbleOrb";
 import { Button } from "@/components/ui/button";
 import { questionExpression, shouldRestartListening, type AssistantExpression } from "@/lib/assistantFace";
+import { useAuth } from "@/contexts/AuthContext";
 
 // Some routes should never show the bubble (auth screen)
 const HIDDEN_ROUTES = ["/auth"];
@@ -21,6 +22,7 @@ const HIDDEN_ROUTES = ["/auth"];
 const sizeMap = { sm: 52, md: 64, lg: 78 } as const;
 
 const FloatingAiBubble = () => {
+  const { user } = useAuth();
   const [s, setS] = useState<AiAssistantSettings>(() => getAiSettings());
   const [open, setOpen] = useState(false);
   const [listening, setListening] = useState(false);
@@ -51,11 +53,13 @@ const FloatingAiBubble = () => {
   const startRecognizerRef = useRef<(() => void) | null>(null);
   const finishSpeechRef = useRef<(() => void) | null>(null);
   const historyRef = useRef<{ role: "user" | "assistant"; content: string }[]>([]);
+  const requestGenerationRef = useRef(0);
 
   useEffect(() => subscribeAiSettings(setS), []);
 
   useEffect(() => {
     if (!s.enabled || s.pausedUntil && s.pausedUntil > Date.now() || HIDDEN_ROUTES.some((route) => location.pathname.startsWith(route))) {
+      requestGenerationRef.current++;
       voiceSessionRef.current = false;
       setVoiceActive(false);
       setListening(false);
@@ -66,7 +70,23 @@ const FloatingAiBubble = () => {
     }
   }, [s.enabled, s.pausedUntil, location.pathname]);
 
+  useEffect(() => {
+    historyRef.current = [];
+    requestGenerationRef.current++;
+    setAnswer("");
+    setTranscript("");
+    setPendingScreen(null);
+    setOpen(false);
+    voiceSessionRef.current = false;
+    setVoiceActive(false);
+    setListening(false);
+    recRef.current?.abort();
+    stopSpeaking();
+    finishSpeechRef.current?.();
+  }, [user?.id]);
+
   useEffect(() => () => {
+    requestGenerationRef.current++;
     voiceSessionRef.current = false;
     if (restartTimerRef.current !== null) window.clearTimeout(restartTimerRef.current);
     recRef.current?.abort();
@@ -142,6 +162,7 @@ const FloatingAiBubble = () => {
     if (!question.trim() || assistantBusyRef.current) return false;
     setExpression(questionExpression(question));
     assistantBusyRef.current = true;
+    const requestGeneration = requestGenerationRef.current;
     if (voiceSessionRef.current) {
       try { recRef.current?.stop(); } catch { /* recognition may already have ended */ }
     }
@@ -150,7 +171,8 @@ const FloatingAiBubble = () => {
     setThinking(true);
     setNotice(null);
     try {
-      const full = await askAssistant(question, currentContext, setAnswer, { lang: "বাংলা", history: historyRef.current }, imageDataUrl);
+      const full = await askAssistant(question, currentContext, (text) => { if (requestGeneration === requestGenerationRef.current) setAnswer(text); }, { lang: "বাংলা", history: historyRef.current }, imageDataUrl);
+      if (requestGeneration !== requestGenerationRef.current) return false;
       historyRef.current = [...historyRef.current, { role: "user" as const, content: question }, { role: "assistant" as const, content: full }].slice(-16);
       setThinking(false);
       if (s.voiceReply && full) {

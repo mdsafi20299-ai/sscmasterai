@@ -1,9 +1,10 @@
 # Roadmap
 
 ## Always-On AI & Reels — prompt-8
-- [ ] Apply theme-aware Reels surfaces and a new expressive two-eye 3D assistant logo.
-- [ ] Keep microphone sessions active until stopped, with Bengali replies and distinct Male/Female voice selection.
-- [ ] Verify focused tests, signed-in assistant flow, phone/desktop rendering, and current error logs.
+- [x] Apply theme-aware Reels surfaces and a new two-eye Three.js face with cute, angry, sad, happy, surprised, listening and speaking states.
+- [x] Keep microphone sessions active until stopped, pause recognition during replies, add Bengali conversation context, and map distinct Male/Female voices without mislabeling an unavailable device voice.
+- [x] Verify 14 client tests and 2 voice-policy tests, Bengali question/answer as a test account, phone/desktop rendering, simulated microphone restart/stop, and preview build OK; reported injected text is absent from use-mobile.tsx.
+- [ ] Verify audible Bengali Male/Female playback on a real microphone-enabled device: the replacement OpenAI key is accepted but both live audio requests return HTTP 429; provider capacity/quota must be restored first. Physical microphone transcription was not available in the sandbox.
 
 ## Remix setup
 - [x] Update the OPENAI_API_KEY secret value through the secure form.
