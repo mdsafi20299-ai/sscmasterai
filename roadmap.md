@@ -1,5 +1,8 @@
 # Roadmap
 
+## Remix setup
+- [ ] Update the OPENAI_API_KEY secret value through the secure form.
+
 ## SSC Master AI Learning, Media & Voice Upgrade — prompt-46
 - [x] Put one compact, data-backed Student Ranking plate first on Home; remove the duplicate tile and drawer Music entry; keep only verified official embeds.
 - [x] Keep SSC Reels ID setup and creator profile placement while preserving private social-media protections.
