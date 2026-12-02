@@ -1,5 +1,11 @@
 # Roadmap
 
+## AI Ask Bar & Global Theme — prompt-41
+- [ ] Move secondary composer tools into a categorized (+) menu while keeping input, voice, and send visible.
+- [ ] Support removable image, camera, text, and PDF attachments with the existing chat request flow; keep Web Search and other live controls functional.
+- [ ] Make the three-line AI Chat menu the home for active composer settings and a persistent global light/dark toggle, defaulting to dark.
+- [ ] Verify the reported `utils.ts` error, focused tests, mobile/desktop layouts, menu actions, attachment behavior, and theme persistence.
+
 ## Interactive Learning System — prompt-40
 - [x] Recheck the reported TypeScript error; `src/lib/utils.ts` has no line 8 and the latest preview build is OK.
 - [x] Animate the Always-On assistant’s eyes and reply states, illuminate its RGB ring, center its menu on phone/desktop, and reply to voice questions in Bengali.
