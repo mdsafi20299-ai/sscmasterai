@@ -20,6 +20,8 @@ export type SkillQuiz = {
   explanation: string;
 };
 
+export type SkillLessonResource = { label: string; url: string; kind: "video" | "article" };
+
 export type SkillLesson = {
   id: string;
   level: SkillLevel;
@@ -32,6 +34,7 @@ export type SkillLesson = {
   quiz: SkillQuiz;
   explanation?: string;
   aiHelpPrompt?: string;
+  resources?: SkillLessonResource[];
 };
 
 export type SkillWorkspaceProfile = {
@@ -58,6 +61,7 @@ export type SkillDefinition = {
   introduction: string;
   tools: string[];
   lessons: SkillLesson[];
+  practiceTasks?: string[];
   sources: string[];
 };
 
@@ -408,6 +412,49 @@ const buildLessons = (name: string, kind: WorkspaceKind, categoryKey: string): S
   );
 };
 
+export type SkillDefinitionInput = {
+  name: string;
+  category: string;
+  categoryKey: string;
+  icon: string;
+  introduction?: string;
+  workspaceKind?: WorkspaceKind;
+  workspaceLabel?: string;
+  workspaceProfile?: Partial<SkillWorkspaceProfile>;
+  lessons?: SkillLesson[];
+  practiceTasks?: string[];
+  sources?: string[];
+};
+
+export const createSkillDefinition = (entry: SkillDefinitionInput): SkillDefinition => {
+  const id = skillIdFor(entry.name);
+  const workspaceKind = entry.workspaceKind ?? workspaceFor(entry.name, entry.categoryKey, entry.category);
+  const defaultProfile = specializedWorkspace(entry.name, workspaceKind);
+  const workspaceProfile: SkillWorkspaceProfile = {
+    ...defaultProfile,
+    ...entry.workspaceProfile,
+    label: entry.workspaceLabel ?? entry.workspaceProfile?.label ?? defaultProfile.label,
+  };
+  const lessons = entry.lessons?.length
+    ? entry.lessons
+    : id === "video-editing" ? VIDEO_EDITING_LESSONS : buildLessons(entry.name, workspaceKind, entry.categoryKey);
+  return {
+    id,
+    name: entry.name,
+    category: entry.category,
+    categoryKey: entry.categoryKey,
+    icon: entry.icon,
+    workspaceKind,
+    workspaceLabel: workspaceProfile.label,
+    workspaceProfile,
+    introduction: entry.introduction ?? `${entry.name} শেখার জন্য পাঠ, নিরাপদ অনুশীলন এবং নিজের কাজ গড়ার পথ।`,
+    tools: workspaceProfile.tools.map((tool) => `${entry.name}: ${tool}`),
+    lessons,
+    practiceTasks: entry.practiceTasks ?? [],
+    sources: entry.sources ?? ["Skill Catalog"],
+  };
+};
+
 const sourceEntries: Array<{ name: string; category: string; categoryKey: string; icon: string; source: string }> = [];
 
 SKILL_CATEGORIES.forEach((group) => group.items.forEach((name) => sourceEntries.push({ name, category: group.title, categoryKey: group.key, icon: group.emoji, source: "Future Skills Hub" })));
@@ -459,22 +506,7 @@ sourceEntries.forEach((entry) => {
     if (!existing.sources.includes(entry.source)) existing.sources.push(entry.source);
     return;
   }
-  const kind = workspaceFor(entry.name, entry.categoryKey, entry.category);
-  const workspaceProfile = specializedWorkspace(entry.name, kind);
-  skillMap.set(id, {
-    id,
-    name: entry.name,
-    category: entry.category,
-    categoryKey: entry.categoryKey,
-    icon: entry.icon,
-    workspaceKind: kind,
-    workspaceLabel: workspaceProfile.label,
-    workspaceProfile,
-    introduction: `${entry.name} শেখার জন্য বাস্তব ধাপ, নিরাপদ অনুশীলন এবং নিজের কাজ গড়ার আলাদা workspace।`,
-    tools: workspaceProfile.tools.map((tool) => `${entry.name}: ${tool}`),
-    lessons: id === "video-editing" ? VIDEO_EDITING_LESSONS : buildLessons(entry.name, kind, entry.categoryKey),
-    sources: [entry.source],
-  });
+  skillMap.set(id, createSkillDefinition({ ...entry, sources: [entry.source] }));
 });
 
 export const SKILL_REGISTRY = [...skillMap.values()];

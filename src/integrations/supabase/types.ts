@@ -1076,6 +1076,8 @@ export type Database = {
           phone: string | null
           preferences: NonNullable<Json>
           public_nickname: string | null
+          public_student_id: string | null
+          ranking_details_public: boolean
           ranking_public: boolean
           ssc_batch: string | null
           updated_at: string
@@ -1092,6 +1094,8 @@ export type Database = {
           phone?: string | null
           preferences?: NonNullable<Json>
           public_nickname?: string | null
+          public_student_id?: string | null
+          ranking_details_public?: boolean
           ranking_public?: boolean
           ssc_batch?: string | null
           updated_at?: string
@@ -1107,6 +1111,8 @@ export type Database = {
           phone?: string | null
           preferences?: NonNullable<Json>
           public_nickname?: string | null
+          public_student_id?: string | null
+          ranking_details_public?: boolean
           ranking_public?: boolean
           ssc_batch?: string | null
           updated_at?: string
@@ -1586,6 +1592,64 @@ export type Database = {
           },
         ]
       }
+      skill_catalog: {
+        Row: {
+          category: string
+          category_key: string
+          created_at: string
+          created_by: string | null
+          description: string
+          icon: string
+          learning_level: string
+          lessons: NonNullable<Json>
+          name: string
+          practice_tasks: NonNullable<Json>
+          published: boolean
+          skill_id: string
+          updated_at: string
+          workspace_kind: string
+          workspace_label: string
+          workspace_profile: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          category_key: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          icon?: string
+          learning_level?: string
+          lessons?: NonNullable<Json>
+          name: string
+          practice_tasks?: NonNullable<Json>
+          published?: boolean
+          skill_id: string
+          updated_at?: string
+          workspace_kind?: string
+          workspace_label?: string
+          workspace_profile?: NonNullable<Json>
+        }
+        Update: {
+          category?: string
+          category_key?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          icon?: string
+          learning_level?: string
+          lessons?: NonNullable<Json>
+          name?: string
+          practice_tasks?: NonNullable<Json>
+          published?: boolean
+          skill_id?: string
+          updated_at?: string
+          workspace_kind?: string
+          workspace_label?: string
+          workspace_profile?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       skill_practice_attempts: {
         Row: {
           ai_feedback: string | null
@@ -1653,6 +1717,7 @@ export type Database = {
           last_lesson_id: string | null
           last_opened_screen: string
           learning_history: NonNullable<Json>
+          learning_seconds: number
           quiz_scores: NonNullable<Json>
           saved_lesson_ids: string[]
           skill_id: string
@@ -1666,6 +1731,7 @@ export type Database = {
           last_lesson_id?: string | null
           last_opened_screen?: string
           learning_history?: NonNullable<Json>
+          learning_seconds?: number
           quiz_scores?: NonNullable<Json>
           saved_lesson_ids?: string[]
           skill_id: string
@@ -1678,6 +1744,7 @@ export type Database = {
           last_lesson_id?: string | null
           last_opened_screen?: string
           learning_history?: NonNullable<Json>
+          learning_seconds?: number
           quiz_scores?: NonNullable<Json>
           saved_lesson_ids?: string[]
           skill_id?: string
@@ -1968,6 +2035,10 @@ export type Database = {
       }
       admin_delete_banner: { Args: { _id: string }; Returns: boolean }
       admin_delete_education_lesson: { Args: { _id: string }; Returns: boolean }
+      admin_delete_skill_catalog: {
+        Args: { _skill_id: string }
+        Returns: boolean
+      }
       admin_get_coin_reward_claim_evidence: {
         Args: { _claim_id: string }
         Returns: Json
@@ -2022,6 +2093,41 @@ export type Database = {
           plan_type: string
           screenshot_url: string
           transaction_id: string
+        }[]
+      }
+      admin_list_skill_catalog: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          category: string
+          category_key: string
+          created_at: string
+          description: string
+          icon: string
+          learning_level: string
+          lessons: Json
+          name: string
+          practice_tasks: Json
+          published: boolean
+          skill_id: string
+          updated_at: string
+          workspace_kind: string
+          workspace_label: string
+          workspace_profile: Json
+        }[]
+      }
+      admin_list_skill_progress: {
+        Args: { _limit?: number; _offset?: number; _query?: string }
+        Returns: {
+          active_projects: number
+          completed_lesson_ids: string[]
+          full_name: string
+          learning_seconds: number
+          skill_id: string
+          skill_name: string
+          ssc_batch: string
+          submitted_practices: number
+          updated_at: string
+          user_id: string
         }[]
       }
       admin_list_user_profiles: {
@@ -2143,6 +2249,24 @@ export type Database = {
         }
         Returns: boolean
       }
+      admin_upsert_skill_catalog: {
+        Args: {
+          _category: string
+          _category_key: string
+          _description: string
+          _icon: string
+          _learning_level: string
+          _lessons: Json
+          _name: string
+          _practice_tasks: Json
+          _published: boolean
+          _skill_id: string
+          _workspace_kind: string
+          _workspace_label: string
+          _workspace_profile: Json
+        }
+        Returns: string
+      }
       apply_study_coin_progress: { Args: { _user_id: string }; Returns: number }
       bootstrap_allowlisted_super_admin: {
         Args: { _user_id: string }
@@ -2184,6 +2308,23 @@ export type Database = {
           _scope?: string
         }
         Returns: Json
+      }
+      get_student_ranking_filtered: {
+        Args: {
+          _batch?: string
+          _category?: string
+          _district?: string
+          _division?: string
+          _limit?: number
+          _offset?: number
+          _period?: string
+          _scope?: string
+        }
+        Returns: Json
+      }
+      get_unpublished_skill_catalog_ids: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
       }
       has_role: {
         Args: {

@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { getSkillById, skillPath } from "@/data/skillRegistry";
+import { useTrial } from "@/contexts/TrialContext";
+import { skillPath } from "@/data/skillRegistry";
+import { useSkillById } from "@/hooks/useSkillCatalog";
 import { parsePracticeAiResult, requestSkillPracticeAi, type PracticeAiResult } from "@/lib/skillPractice";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
@@ -23,7 +25,8 @@ const SkillPracticePage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
-  const skill = getSkillById(skillId);
+  const { requireAccess, trialLoading } = useTrial();
+  const { skill, loading: catalogLoading } = useSkillById(skillId);
   const isAiPractice = pathname.endsWith("/practice-ai");
   const activityKey = isAiPractice ? "ai_practice" : "self_practice";
   const [lessonId, setLessonId] = useState(skill?.lessons[0]?.id ?? "");
@@ -41,17 +44,18 @@ const SkillPracticePage = () => {
   const [rewardEnabled, setRewardEnabled] = useState(false);
 
   useEffect(() => {
-    if (!skill) navigate("/skills-hub", { replace: true });
-  }, [navigate, skill]);
+    if (catalogLoading || trialLoading) return;
+    if (!skill || !requireAccess()) navigate("/skills-hub", { replace: true });
+  }, [catalogLoading, navigate, requireAccess, skill, trialLoading]);
 
   useEffect(() => {
-    setTask(lesson?.practice ?? "");
+    setTask(skill?.practiceTasks[0] ?? lesson?.practice ?? "");
     setSubmission("");
     setFeedback(null);
     setAttemptId(crypto.randomUUID());
     setTaskId(crypto.randomUUID());
     setAttachments([]);
-  }, [lesson?.id]);
+  }, [lesson?.id, skill?.id]);
 
   useEffect(() => {
     if (!user || !skill) {
@@ -199,13 +203,13 @@ const SkillPracticePage = () => {
   const startNew = () => {
     setAttemptId(crypto.randomUUID());
     setTaskId(crypto.randomUUID());
-    setTask(lesson?.practice ?? "");
+    setTask(skill?.practiceTasks[0] ?? lesson?.practice ?? "");
     setSubmission("");
     setAttachments([]);
     setFeedback(null);
   };
 
-  if (!skill || !lesson) return null;
+  if (!skill || !lesson) return catalogLoading ? <AppLayout><div role="status" className="grid min-h-40 place-items-center text-xs text-muted-foreground">Skill লোড হচ্ছে…</div></AppLayout> : null;
 
   return (
     <AppLayout wide>
@@ -226,6 +230,10 @@ const SkillPracticePage = () => {
               <select aria-label="Challenge difficulty" value={difficulty} onChange={(event) => setDifficulty(event.target.value as typeof difficulty)} className="mt-1 h-9 rounded-md border border-border bg-background px-2 text-xs text-foreground"><option value="beginner">শুরু</option><option value="intermediate">মাঝারি</option><option value="advanced">উন্নত</option></select>
             </label>
           </div>
+
+          {skill.practiceTasks.length > 0 && <label className="block space-y-1 text-[10px] font-medium text-muted-foreground">প্রকাশিত practice task
+            <select aria-label="Published practice task" value={task} onChange={(event) => { setTask(event.target.value); setTaskId(crypto.randomUUID()); setAttemptId(crypto.randomUUID()); setSubmission(""); setFeedback(null); }} className="h-10 w-full border border-border bg-background px-2 text-xs text-foreground">{skill.practiceTasks.map((taskOption, index) => <option key={`${index}-${taskOption.slice(0, 24)}`} value={taskOption}>{taskOption.slice(0, 120)}</option>)}</select>
+          </label>}
 
           <article className="space-y-3 border-y border-border py-4">
             <div className="flex items-center justify-between gap-3">

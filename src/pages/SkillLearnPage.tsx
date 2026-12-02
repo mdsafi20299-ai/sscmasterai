@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Bookmark, Check, ChevronRight, Clock3, Coins, History, Loader2, LockKeyhole, Sparkles } from "lucide-react";
+import { ArrowLeft, Bookmark, Check, ChevronRight, Clock3, Coins, ExternalLink, History, Loader2, LockKeyhole, Sparkles } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useTrial } from "@/contexts/TrialContext";
-import { getSkillById, getSkillResumeTarget, type SkillLevel, type SkillLesson, skillPath } from "@/data/skillRegistry";
+import { getSkillResumeTarget, type SkillLevel, type SkillLesson, skillPath } from "@/data/skillRegistry";
+import { useSkillById } from "@/hooks/useSkillCatalog";
 import { emptySkillProgress, loadSkillProgress, saveSkillProgress, type SkillProgressState } from "@/lib/skillWorkspace";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -22,11 +23,12 @@ const SkillLearnPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
-  const { requireAccess } = useTrial();
-  const skill = getSkillById(skillId);
+  const { requireAccess, trialLoading } = useTrial();
+  const { skill, loading: catalogLoading } = useSkillById(skillId);
   const [level, setLevel] = useState<SkillLevel>("beginner");
   const [activeLessonId, setActiveLessonId] = useState("");
   const [progress, setProgress] = useState<SkillProgressState>(emptySkillProgress);
+  const progressRef = useRef(progress);
   const [loading, setLoading] = useState(true);
   const [quizChoice, setQuizChoice] = useState<number | null>(null);
   const [quizAnswered, setQuizAnswered] = useState(false);
@@ -35,6 +37,7 @@ const SkillLearnPage = () => {
   const [rewardClaimed, setRewardClaimed] = useState(false);
 
   useEffect(() => {
+    if (catalogLoading || trialLoading) return;
     if (!skill) {
       navigate("/skills-hub", { replace: true });
       return;
@@ -49,13 +52,16 @@ const SkillLearnPage = () => {
       setLevel("beginner");
       setActiveLessonId("");
       if (!user) {
-        setProgress(emptySkillProgress());
+        const empty = emptySkillProgress();
+        progressRef.current = empty;
+        setProgress(empty);
         setLoading(false);
         return;
       }
       try {
         const saved = await loadSkillProgress(user.id, skill.id);
         if (cancelled) return;
+        progressRef.current = saved;
         setProgress(saved);
         const resumeTarget = getSkillResumeTarget(skill, saved.lastLessonId);
         setActiveLessonId(resumeTarget.lessonId);
@@ -69,7 +75,28 @@ const SkillLearnPage = () => {
     };
     void load();
     return () => { cancelled = true; };
-  }, [navigate, requireAccess, skill, toast, user]);
+  }, [catalogLoading, navigate, requireAccess, skill, toast, trialLoading, user]);
+
+  useEffect(() => {
+    if (!user || !skill || loading) return;
+    let lastTick = Date.now();
+    const resetTick = () => { lastTick = Date.now(); };
+    const interval = window.setInterval(() => {
+      const now = Date.now();
+      const elapsedSeconds = Math.min(90, Math.max(0, Math.floor((now - lastTick) / 1000)));
+      lastTick = now;
+      if (document.visibilityState !== "visible" || elapsedSeconds < 5) return;
+      const next = { ...progressRef.current, learningSeconds: progressRef.current.learningSeconds + elapsedSeconds };
+      progressRef.current = next;
+      setProgress(next);
+      void saveSkillProgress(user.id, skill.id, next, "learn").catch(() => undefined);
+    }, 30_000);
+    document.addEventListener("visibilitychange", resetTick);
+    return () => {
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", resetTick);
+    };
+  }, [loading, skill, user]);
 
   const lesson = useMemo(() => {
     if (!skill) return undefined;
@@ -99,6 +126,7 @@ const SkillLearnPage = () => {
   }, [lesson, skill, user]);
 
   const save = async (next: SkillProgressState) => {
+    progressRef.current = next;
     setProgress(next);
     if (!user || !skill) return;
     setSaving(true);
@@ -170,7 +198,7 @@ const SkillLearnPage = () => {
     if (next) selectLesson(next);
   };
 
-  if (!skill) return null;
+  if (!skill) return catalogLoading ? <AppLayout><div role="status" className="grid min-h-40 place-items-center text-xs text-muted-foreground">Skill লোড হচ্ছে…</div></AppLayout> : null;
   const completion = Math.round((progress.completedLessonIds.length / skill.lessons.length) * 100);
   const lessonsInLevel = skill.lessons.filter((item) => item.level === level);
 
@@ -192,7 +220,7 @@ const SkillLearnPage = () => {
       <main className="space-y-4 px-4 pb-24 pt-4">
         {!user && <p className="rounded-lg border border-border bg-muted/50 px-3 py-2 text-[11px] text-muted-foreground">Sign in না থাকলে অগ্রগতি শুধু এই পাতায় থাকবে; account-এ সংরক্ষণ করতে sign in করো।</p>}
         <div className="flex items-center justify-between rounded-lg border border-border bg-card px-3 py-2">
-          <span className="flex items-center gap-2 text-[11px] font-semibold text-foreground"><Clock3 className="h-4 w-4 text-primary" /> {progress.savedLessonIds.length}টি সংরক্ষিত পাঠ</span>
+          <span className="flex items-center gap-2 text-[11px] font-semibold text-foreground"><Clock3 className="h-4 w-4 text-primary" /> {progress.savedLessonIds.length}টি সংরক্ষিত পাঠ · {Math.floor(progress.learningSeconds / 60)} মিনিট শেখা</span>
           <span role="status" aria-live="polite" className="flex items-center gap-1 text-[10px] text-muted-foreground">{saving ? <><Loader2 className="h-3 w-3 animate-spin" />অগ্রগতি সংরক্ষণ হচ্ছে…</> : <><History className="h-3 w-3" />{progress.history.length} বার পড়া</>}</span>
         </div>
 
@@ -238,6 +266,7 @@ const SkillLearnPage = () => {
               <h3 className="mt-4 text-xs font-bold text-foreground">এই পাঠ শেষে</h3>
               <ul className="mt-1 list-disc space-y-1 pl-4 text-[11px] leading-relaxed text-muted-foreground">{lesson.objectives.map((objective) => <li key={objective}>{objective}</li>)}</ul>
               {lesson.explanation && <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">{lesson.explanation}</p>}
+              {lesson.resources?.length ? <div className="mt-4 border-t border-border pt-3"><h3 className="text-xs font-bold text-foreground">Learning resources</h3><div className="mt-2 space-y-1">{lesson.resources.map((resource) => <a key={`${resource.url}-${resource.label}`} href={resource.url} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-2 border-b border-border py-2 text-[10px] font-medium text-primary"><ExternalLink className="h-3.5 w-3.5 shrink-0" /><span className="min-w-0 flex-1 truncate">{resource.kind === "video" ? "Video tutorial · " : "Article · "}{resource.label}</span></a>)}</div></div> : null}
               <h3 className="mt-4 text-xs font-bold text-foreground">প্রয়োজনীয় উপকরণ</h3>
               <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{lesson.tools.join(" · ")}</p>
               <h3 className="mt-4 text-xs font-bold text-foreground">ধাপে ধাপে</h3>

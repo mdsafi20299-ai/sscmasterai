@@ -1,13 +1,15 @@
 # Roadmap
 
 ## SSC Master AI Learning, Media & Voice Upgrade — prompt-46
-- [ ] Rework Home and song destinations, remove the duplicate Song & Media entry, and keep only verified official music playback.
-- [ ] Make SSC Reels entry/profile placement match the requested creator flow while preserving existing private social-media protections.
-- [ ] Restore the requested Ask Bar controls with RGB off; review signup optional-field copy and implement supported voice/screen-capture behavior with clear browser limits.
-- [ ] Redesign student ranking as compact plates using the existing verified XP ranking and disclose when national data is insufficient.
-- [ ] Extend the shared Skill registry and four-mode learning/workspace flows with the requested career skills and owner-scoped progress.
-- [ ] Add Super Admin-managed Skill content and ranking rules without weakening server authorization or fabricating student rankings.
-- [ ] Run focused tests, typecheck, and mobile/desktop flow checks; the reported `utils.ts` line 8 is absent in this checkout.
+- [x] Put one compact, data-backed Student Ranking plate first on Home; remove the duplicate tile and drawer Music entry; keep only verified official embeds.
+- [x] Keep SSC Reels ID setup and creator profile placement while preserving private social-media protections.
+- [x] Restore the requested Ask Bar controls with RGB off, remove the signup Optional field, and add resumable voice listening plus preview-confirmed screen capture.
+- [x] Show participant count, batch filters, self ID/rank, and verified XP; disclose that historical ranks and official national exam scores are unavailable.
+- [x] Publish the requested 54 career skills through the shared catalog, keep all four learning modes, persist owner progress, and add a campaign planner workspace.
+- [x] Add Super Admin skill/course editing, read-only student progress search, ranking-rule access, and HTTPS lesson-resource links.
+- [x] Run focused tests (30 passed), preview build, Edge Function check/deploy, and signed-in mobile/desktop flows; `src/lib/utils.ts` has six lines, so line 8 does not exist.
+- [ ] Verify Admin catalog/progress controls end-to-end with a confirmed Super Admin account; none was available for this check.
+- [ ] Add Shreya Ghoshal playback only after an official YouTube song URL is confirmed; the existing playable list remains verified.
 
 ## SSC Reels & Song Platform — prompt-45
 - [x] Restore the wider Ask Bar and prior model/More control sizing without removing existing tools; phone and desktop measurements showed no horizontal overflow.

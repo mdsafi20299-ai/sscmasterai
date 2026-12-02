@@ -14,11 +14,14 @@ describe("all-Skills learning and creation registry", () => {
     expect(requiredSkills.every((name) => getSkillByName(name))).toBe(true);
   });
 
-  it("includes all 84 Future Skills Hub entries and every legacy topic", () => {
+  it("includes all 138 Future Skills Hub entries and every legacy topic", () => {
     const futureSkillNames = SKILL_CATEGORIES.flatMap((category) => category.items);
     const topicNames = Object.values(SKILL_TOPIC_SECTIONS).flatMap((section) => section.items.map((item) => item.title));
+    const requestedCareerSkills = SKILL_CATEGORIES.slice(-5).flatMap((category) => category.items);
 
-    expect(futureSkillNames).toHaveLength(84);
+    expect(futureSkillNames).toHaveLength(138);
+    expect(requestedCareerSkills).toHaveLength(54);
+    expect(requestedCareerSkills.every((name) => getSkillByName(name))).toBe(true);
     expect(topicNames).toHaveLength(63);
     expect(futureSkillNames.every((name) => getSkillByName(name))).toBe(true);
     expect(topicNames.every((name) => getSkillByName(name))).toBe(true);

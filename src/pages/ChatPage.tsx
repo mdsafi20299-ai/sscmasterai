@@ -1142,7 +1142,7 @@ const ChatPage = () => {
             </div>
           )}
 
-          <div className={`${uiCustomization.rgbLight ? "rgb-glow" : ""} rounded-2xl`}>
+          <div className="rounded-2xl">
             <div data-ask-bar-size={uiCustomization.askBarSize} className="chat-composer-surface relative rounded-2xl border border-border/60 bg-card p-3">
               <input ref={fileRef} type="file" accept="image/*" onChange={onImagePick} className="hidden" />
               <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={onImagePick} className="hidden" />

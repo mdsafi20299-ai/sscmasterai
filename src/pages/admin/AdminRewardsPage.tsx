@@ -99,7 +99,7 @@ const AdminRewardsPage = () => {
     if (rankingScope !== "national" && !rankingDivision) { setRankingPreview(null); return; }
     if (rankingScope === "district" && !rankingDistrict) { setRankingPreview(null); return; }
     let active = true;
-    void fetchStudentRanking({ period: rankingPeriod, category: rankingCategory, scope: rankingScope, division: rankingScope === "national" ? null : rankingDivision, district: rankingScope === "district" ? rankingDistrict : null, offset: 0 })
+    void fetchStudentRanking({ period: rankingPeriod, category: rankingCategory, scope: rankingScope, division: rankingScope === "national" ? null : rankingDivision, district: rankingScope === "district" ? rankingDistrict : null, batch: null, offset: 0 })
       .then((result) => { if (active) setRankingPreview(result); })
       .catch(() => { if (active) setRankingPreview(null); });
     return () => { active = false; };

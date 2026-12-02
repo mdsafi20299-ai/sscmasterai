@@ -65,6 +65,7 @@ const ProfilePage = () => {
   const [profileAvatar, setProfileAvatar] = useState<string | null>(null);
   const [profileUserId, setProfileUserId] = useState<string | null>(null);
   const [rankingPublic, setRankingPublic] = useState(false);
+  const [rankingDetailsPublic, setRankingDetailsPublic] = useState(false);
   const [publicNickname, setPublicNickname] = useState("");
   const [division, setDivision] = useState("");
   const [district, setDistrict] = useState("");
@@ -93,6 +94,7 @@ const ProfilePage = () => {
       setProfileAge(null);
       setProfileAvatar(null);
       setRankingPublic(false);
+      setRankingDetailsPublic(false);
       setPublicNickname("");
       setDivision("");
       setDistrict("");
@@ -115,7 +117,7 @@ const ProfilePage = () => {
 
     supabase
       .from("profiles")
-      .select("full_name, ssc_batch, phone, age, avatar_url, preferences, ranking_public, public_nickname, division, district")
+      .select("full_name, ssc_batch, phone, age, avatar_url, preferences, ranking_public, ranking_details_public, public_nickname, division, district")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data, error }) => {
@@ -126,6 +128,7 @@ const ProfilePage = () => {
         setProfileAge(data.age ?? null);
         setProfileAvatar(data.avatar_url);
         setRankingPublic(data.ranking_public);
+        setRankingDetailsPublic(data.ranking_details_public);
         setPublicNickname(data.public_nickname ?? "");
         setDivision(data.division ?? "");
         setDistrict(data.district ?? "");
@@ -333,6 +336,7 @@ const ProfilePage = () => {
     setSavingRanking(true);
     const { error } = await supabase.from("profiles").update({
       ranking_public: rankingPublic,
+      ranking_details_public: rankingDetailsPublic,
       public_nickname: publicNickname.trim() || null,
       division: division || null,
       district: district || null,
@@ -485,18 +489,6 @@ const ProfilePage = () => {
       <Button
         type="button"
         variant="outline"
-        onClick={() => navigate("/ssc-reels?tab=profile")}
-        aria-label="SSC Reels Profile"
-        className="mx-3 mt-3 flex h-auto w-[calc(100%-1.5rem)] items-center justify-start gap-3 px-3 py-3 text-left"
-      >
-        <span className="grid h-11 w-11 shrink-0 place-items-center border border-primary/20 bg-primary/10 text-primary"><Clapperboard className="h-5 w-5" /></span>
-        <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-foreground">SSC Reels Profile</span><span className="mt-0.5 block text-[10px] text-muted-foreground">তোমার Creator profile, videos ও Inbox</span></span>
-        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-      </Button>
-
-      <Button
-        type="button"
-        variant="outline"
         onClick={() => navigate("/profile/always-on-ai")}
         aria-label="Always-On AI Assistant settings"
         className="mx-3 mt-3 flex h-auto w-[calc(100%-1.5rem)] items-center justify-start gap-3 rounded-xl border-primary/25 bg-card px-3 py-2.5 text-left shadow-card"
@@ -509,6 +501,18 @@ const ProfilePage = () => {
           <span className="mt-0.5 block text-[10px] leading-snug text-muted-foreground">Bubble AI controls ও settings</span>
         </span>
         <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+      </Button>
+
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => navigate("/ssc-reels?tab=profile")}
+        aria-label="SSC Reels Profile"
+        className="mx-3 mt-3 flex h-auto w-[calc(100%-1.5rem)] items-center justify-start gap-3 px-3 py-3 text-left"
+      >
+        <span className="grid h-11 w-11 shrink-0 place-items-center border border-primary/20 bg-primary/10 text-primary"><Clapperboard className="h-5 w-5" /></span>
+        <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-foreground">SSC Reels Profile</span><span className="mt-0.5 block text-[10px] text-muted-foreground">তোমার Creator profile, videos ও Inbox</span></span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
       </Button>
 
       <div className="px-5 mt-3 space-y-3 pb-6">
@@ -741,8 +745,9 @@ const ProfilePage = () => {
         </motion.div>
 
         <section className="space-y-3 border-y border-border py-4" aria-label="Bangladesh ranking profile">
-          <div><h2 className="text-sm font-bold text-foreground">Student Ranking profile</h2><p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">শুধু প্রকাশ্য নাম ও জেলা leaderboard-এ দেখাবে; ফোন, email, batch এবং preferences গোপন থাকবে।</p></div>
+          <div><h2 className="text-sm font-bold text-foreground">Student Ranking profile</h2><p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">Leaderboard-এ অংশ নিলে শুধু প্রকাশ্য নাম, জেলা ও verified XP দেখাবে। ফোন, email ও preferences গোপন থাকবে। আলাদা সম্মতি দিলে SSC ID, Batch ও profile ছবি দেখাবে।</p></div>
           <label className="flex items-center gap-2 text-xs font-medium text-foreground"><input type="checkbox" checked={rankingPublic} onChange={(event) => setRankingPublic(event.target.checked)} disabled={!user || profileUserId !== user.id} />বাংলাদেশ leaderboard-এ অংশ নাও</label>
+          {rankingPublic && <label className="flex items-start gap-2 text-xs font-medium text-foreground"><input type="checkbox" checked={rankingDetailsPublic} onChange={(event) => setRankingDetailsPublic(event.target.checked)} disabled={!user || profileUserId !== user.id} />SSC Student ID, Batch এবং profile ছবি leaderboard-এ প্রকাশ করো</label>}
           {rankingPublic && <div className="grid gap-2 sm:grid-cols-2">
             <Input value={publicNickname} onChange={(event) => setPublicNickname(event.target.value)} maxLength={40} placeholder="Leaderboard-এ দেখানোর নাম" aria-label="Public student name" />
             <select aria-label="নিজের বিভাগ" value={division} onChange={(event) => { setDivision(event.target.value); setDistrict(""); }} className="h-10 rounded-md border border-border bg-background px-3 text-xs text-foreground"><option value="">বিভাগ বেছে নাও</option>{BANGLADESH_DIVISIONS.map((item) => <option key={item} value={item}>{item}</option>)}</select>

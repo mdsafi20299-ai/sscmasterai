@@ -5,36 +5,38 @@ import { ArrowLeft, Search, ChevronRight } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { useTrial } from "@/contexts/TrialContext";
 import { Button } from "@/components/ui/button";
-import { getSkillById, getSkillByName, SKILL_REGISTRY, skillPath } from "@/data/skillRegistry";
+import { skillPath } from "@/data/skillRegistry";
+import { useSkillCatalog } from "@/hooks/useSkillCatalog";
 
 const SkillsHubPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { requireAccess } = useTrial();
+  const { requireAccess, trialLoading } = useTrial();
+  const { skills, loading } = useSkillCatalog();
   const [q, setQ] = useState("");
   const [categoryKey, setCategoryKey] = useState("all");
 
   const categories = useMemo(() => {
     const seen = new Set<string>();
-    return SKILL_REGISTRY.filter((skill) => {
+    return skills.filter((skill) => {
       if (seen.has(skill.categoryKey)) return false;
       seen.add(skill.categoryKey);
       return true;
     }).map(({ categoryKey: key, category, icon }) => ({ key, category, icon }));
-  }, []);
+  }, [skills]);
 
   useEffect(() => {
     const requestedSkill = searchParams.get("skill");
     if (!requestedSkill) return;
-    const skill = getSkillByName(requestedSkill) ?? getSkillById(requestedSkill);
+    const skill = skills.find((item) => item.id === requestedSkill.toLowerCase() || item.name.toLowerCase() === requestedSkill.trim().toLowerCase());
     if (skill && requireAccess()) navigate(skillPath(skill), { replace: true });
-  }, [navigate, requireAccess, searchParams]);
+  }, [navigate, requireAccess, searchParams, skills]);
 
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
-    return SKILL_REGISTRY.filter((skill) => categoryKey === "all" || skill.categoryKey === categoryKey)
+    return skills.filter((skill) => categoryKey === "all" || skill.categoryKey === categoryKey)
       .filter((skill) => !term || `${skill.name} ${skill.category} ${skill.workspaceLabel}`.toLowerCase().includes(term));
-  }, [q, categoryKey]);
+  }, [q, categoryKey, skills]);
 
   const grouped = useMemo(() => {
     const groups = new Map<string, { title: string; icon: string; skills: typeof filtered }>();
@@ -47,8 +49,8 @@ const SkillsHubPage = () => {
   }, [filtered]);
 
   const open = (skillId: string) => {
-    if (!requireAccess()) return;
-    const skill = getSkillById(skillId);
+    if (trialLoading || !requireAccess()) return;
+    const skill = skills.find((item) => item.id === skillId);
     if (skill) navigate(skillPath(skill));
   };
 
@@ -59,7 +61,7 @@ const SkillsHubPage = () => {
           <ArrowLeft className="w-4 h-4" /> ফিরে যাও
         </button>
         <h1 className="text-lg font-bold text-primary-foreground">🚀 Future Skills Hub</h1>
-        <p className="text-[11px] text-primary-foreground/85 mt-1">{SKILL_REGISTRY.length}টি দক্ষতা, ফিচার ও বিষয়ের আলাদা শেখা ও তৈরির পথ</p>
+        <p className="text-[11px] text-primary-foreground/85 mt-1">{skills.length}টি দক্ষতা</p>
       </div>
 
       <div className="px-5 -mt-4 space-y-4 pb-6">
@@ -78,13 +80,14 @@ const SkillsHubPage = () => {
           ))}
         </div>
 
+        {loading && <p role="status" className="py-3 text-center text-xs text-muted-foreground">Skill তালিকা আপডেট হচ্ছে…</p>}
         {grouped.map(([key, group], i) => (
           <motion.section key={key} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i * 0.015, 0.24) }}
             className="rainbow-border rounded-2xl p-4">
             <h3 className="text-sm font-bold text-foreground mb-2">{group.icon} {group.title}</h3>
             <div className="grid grid-cols-2 gap-1.5">
-              {group.skills.map((skill) => (
-                <Button key={skill.id} type="button" variant="outline" onClick={() => open(skill.id)}
+                {group.skills.map((skill) => (
+                <Button key={skill.id} type="button" variant="outline" disabled={trialLoading} onClick={() => open(skill.id)}
                   aria-label={`${skill.name} — শিখো অথবা নিজে বানাও`}
                   className="h-auto min-h-16 justify-between gap-2 whitespace-normal rounded-lg px-2.5 py-2 text-left">
                   <span className="min-w-0 flex-1">

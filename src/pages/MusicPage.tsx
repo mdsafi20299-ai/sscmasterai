@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, ExternalLink, Heart, ListMusic, Loader2, Music2, Play, Search, Settings, UserRound } from "lucide-react";
+import { ArrowLeft, ExternalLink, Heart, ListMusic, Loader2, Music2, Play, Search, Settings, UserRound, Volume2, VolumeX } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -26,7 +26,7 @@ const readIds = (key: string) => {
 const MusicPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { track: activeTrack, playing, playTrack } = useMusicPlayer();
+  const { track: activeTrack, playing, volume, setPlayerVolume, playTrack } = useMusicPlayer();
   const [catalog, setCatalog] = useState<MusicRow[]>(AUTHORIZED_MUSIC_TRACKS.map((item) => ({ ...item, singerId: item.artist.toLocaleLowerCase().replace(/ /g, "-") })));
   const [singers, setSingers] = useState<SingerRow[]>([]);
   const [favorites, setFavorites] = useState<string[]>([]);
@@ -185,15 +185,18 @@ const MusicPage = () => {
       <header className="header-dark flex items-center gap-2 px-4 pb-4 pt-5 sm:px-6">
         <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="shrink-0 text-primary-foreground"><ArrowLeft className="h-5 w-5" /></Button>
         <span className="grid h-10 w-10 shrink-0 place-items-center border border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground"><Music2 className="h-5 w-5" /></span>
-        <div className="min-w-0 flex-1"><p className="text-[10px] font-semibold text-primary-foreground/70">SSC REELS & SONG</p><h1 className="truncate text-lg font-black text-primary-foreground">Music Library</h1></div>
+        <div className="min-w-0 flex-1"><p className="text-[10px] font-semibold text-primary-foreground/70">SSC MASTER AI</p><h1 className="truncate text-lg font-black text-primary-foreground">Song &amp; Media</h1></div>
         <Button type="button" variant="ghost" size="icon" aria-label="Music profile" title="Profile" onClick={() => navigate("/profile")} className="shrink-0 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><UserRound className="h-5 w-5" /></Button>
         <Button type="button" variant="ghost" size="icon" aria-label="Music source settings" title="Music source" onClick={() => setProviderInfoOpen(true)} className="shrink-0 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><Settings className="h-5 w-5" /></Button>
       </header>
 
       <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5">
         <section className="border-b border-border pb-4">
-          <div className="mb-3 flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase text-primary">Famous songs · Top section</p><h2 className="text-lg font-black text-foreground">Famous Songs</h2></div><p className="text-[10px] text-muted-foreground">Official video embeds</p></div>
-          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{catalog.filter((song) => song.isFeatured).map((song) => <article key={song.id} className="flex min-w-0 items-center gap-3 border border-border p-3"><span className="grid h-11 w-11 shrink-0 place-items-center border border-border bg-muted text-primary"><Music2 className="h-5 w-5" /></span><div className="min-w-0 flex-1"><h3 className="truncate text-xs font-bold text-foreground">{song.title}</h3><p className="truncate text-[10px] text-muted-foreground">{song.artist}</p></div><Button type="button" size="icon" variant={activeTrack?.id === song.id && playing ? "default" : "outline"} aria-label={`Play ${song.title}`} title="Play official video" onClick={() => startTrack(song)} className="h-9 w-9 shrink-0"><Play className="h-4 w-4" /></Button></article>)}</div>
+          <div className="mb-3 flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase text-primary">Official video collection</p><h2 className="text-lg font-black text-foreground">Internet Famous Viral All Songs</h2></div><p className="text-[10px] text-muted-foreground">Verified official embeds</p></div>
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{catalog.filter((song) => song.isFeatured).map((song) => {
+            const active = activeTrack?.id === song.id;
+            return <article key={song.id} className="flex min-w-0 items-center gap-3 border border-border p-3"><span className="grid h-11 w-11 shrink-0 place-items-center border border-border bg-muted text-primary"><Music2 className="h-5 w-5" /></span><div className="min-w-0 flex-1"><h3 className="truncate text-xs font-bold text-foreground">{song.title}</h3><p className="truncate text-[10px] text-muted-foreground">{song.artist}</p></div><Button type="button" size="icon" variant={active && playing ? "default" : "outline"} aria-label={`Play ${song.title}`} title="Play official video" onClick={() => startTrack(song)} className="h-9 w-9 shrink-0"><Play className="h-4 w-4" /></Button><Button type="button" size="icon" variant={active && volume === 0 ? "secondary" : "ghost"} aria-label={`${active && volume === 0 ? "Enable" : "Mute"} audio for ${song.title}`} title={active && volume === 0 ? "Enable audio" : "Mute audio"} disabled={!active} onClick={() => setPlayerVolume(volume === 0 ? 80 : 0)} className="h-9 w-9 shrink-0"><span className="sr-only">Audio</span>{active && volume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}</Button></article>;
+          })}</div>
         </section>
 
         {trendingSongs.length > 0 && <section className="space-y-2 border-b border-border pb-4"><div><p className="text-[10px] font-bold uppercase text-primary">Trending now</p><h2 className="text-base font-black text-foreground">Trending Songs</h2></div><div className="divide-y divide-border">{trendingSongs.map((song) => <article key={song.id} className="flex items-center gap-3 py-2.5"><span className="grid h-10 w-10 shrink-0 place-items-center border border-border bg-muted text-primary"><Play className="h-4 w-4" /></span><div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-foreground">{song.title}</p><p className="truncate text-[10px] text-muted-foreground">{song.artist}</p></div><Button type="button" size="icon" variant="outline" aria-label={`Play ${song.title}`} onClick={() => startTrack(song)}><Play className="h-4 w-4" /></Button></article>)}</div></section>}

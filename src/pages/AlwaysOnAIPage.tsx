@@ -350,16 +350,16 @@ const AlwaysOnAIPage = () => {
               toast({ title: r === "granted" ? "🎤 মাইক চালু" : r === "denied" ? "মাইক ব্লক করা" : "ভয়েস সাপোর্ট নেই" });
             }}>{micPerm === "granted" ? "Allowed" : "Allow"}</Chip>
           } />
-          <Row icon={Camera} label="Screen Capture / OCR" hint={
-            screenPerm === "granted" ? "✅ স্ক্রিন দেখতে পারবে"
-              : screenPerm === "denied" ? "⛔ বাতিল — শুধু পেজের লেখা পড়বে"
-              : screenPerm === "unsupported" ? "এই ডিভাইসে সাপোর্ট নেই" : "এখনো চাওয়া হয়নি"
+          <Row icon={Camera} label="Visible page text" hint={
+            screenPerm === "granted" ? "✅ বর্তমান পেজের লেখা পড়া যাবে"
+              : screenPerm === "denied" ? "⛔ অনুমতি বাতিল"
+              : screenPerm === "unsupported" ? "পেজের লেখা পড়া যাচ্ছে না" : "Screen share শুধু Bubble থেকে, প্রতিবার নিশ্চিত করে"
           } right={
             <Chip active={screenPerm === "granted"} onClick={async () => {
               const r = await captureScreenText();
               setScreenPerm(r.ok ? "granted" : r.reason === "denied" ? "denied" : "unsupported");
-              toast({ title: r.ok ? "🖥️ স্ক্রিন অ্যাক্সেস চালু" : "সীমিত মোডে চলবে" });
-            }}>{screenPerm === "granted" ? "Allowed" : "Allow"}</Chip>
+              toast({ title: r.ok ? "বর্তমান পেজের লেখা পড়া যায়" : "সীমিত মোডে চলবে" });
+            }}>{screenPerm === "granted" ? "Tested" : "Test"}</Chip>
           } />
           <Row icon={Eye} label="Display over app (Bubble)" right={<span className="text-[10px] font-bold text-emerald-500">Allowed</span>} />
           <Row icon={HardDrive} label="Local Storage (settings save)" right={<span className="text-[10px] font-bold text-emerald-500">Allowed</span>} />

@@ -9,6 +9,7 @@ export type SkillProgressState = {
   completedLessonIds: string[];
   savedLessonIds: string[];
   quizScores: Record<string, number>;
+  learningSeconds: number;
   lastLessonId: string | null;
   history: LearningHistoryEntry[];
 };
@@ -30,6 +31,7 @@ export const emptySkillProgress = (): SkillProgressState => ({
   completedLessonIds: [],
   savedLessonIds: [],
   quizScores: {},
+  learningSeconds: 0,
   lastLessonId: null,
   history: [],
 });
@@ -42,6 +44,12 @@ const quizScoresFrom = (value: Json): Record<string, number> => {
     if (typeof score === "number" && Number.isFinite(score)) scores[key] = score;
     return scores;
   }, {});
+};
+
+export const isSkillCoursePassed = (lessonIds: string[], completedLessonIds: string[], quizScores: Json): boolean => {
+  if (lessonIds.length === 0) return false;
+  const scores = quizScoresFrom(quizScores);
+  return lessonIds.every((lessonId) => completedLessonIds.includes(lessonId) && scores[lessonId] === 1);
 };
 
 const historyFrom = (value: Json): LearningHistoryEntry[] => {
@@ -60,6 +68,7 @@ export const progressFromRow = (row: ProgressRow | null): SkillProgressState => 
     completedLessonIds: stringsFrom(row.completed_lesson_ids),
     savedLessonIds: stringsFrom(row.saved_lesson_ids),
     quizScores: quizScoresFrom(row.quiz_scores),
+    learningSeconds: Math.max(0, row.learning_seconds),
     lastLessonId: row.last_lesson_id,
     history: historyFrom(row.learning_history),
   };
@@ -90,6 +99,7 @@ export const saveSkillProgress = async (
     completed_lesson_ids: progress.completedLessonIds,
     saved_lesson_ids: progress.savedLessonIds,
     quiz_scores: toJson(progress.quizScores),
+    learning_seconds: Math.max(0, Math.floor(progress.learningSeconds)),
     last_lesson_id: progress.lastLessonId,
     learning_history: toJson(progress.history.slice(-100)),
     last_opened_screen: lastOpenedScreen,

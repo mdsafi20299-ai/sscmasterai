@@ -14,12 +14,14 @@
 - Build historical question-bank views only from published Admin content and label AI outputs as practice; this prevents fabricated board-year claims.
 - Gate every `/admin` route and sensitive action with server-verified Super Admin checks; append account/security changes to the audit history, and never trust client-only state or return passwords or password hashes.
 - Bootstrap Super Admin access through a private server-only email allowlist and confirmed account; keep face liveness local and non-authoritative because server-verified roles alone grant Admin privileges.
-- Keep the shared Skill registry authoritative for per-Skill curriculum and workspace profiles so Home, topic lists, lessons, and tools cannot diverge.
+- Keep the shared Skill registry as the learner-facing contract, resolve published courses from the database with registry fallbacks, suppress unpublished IDs from those fallbacks, and expose learner progress only through owner-scoped queries or Super Admin-verified read-only RPCs; this preserves stable IDs and student privacy.
+- Issue stable public student IDs on the server, disclose ID/batch/avatar publicly only with explicit consent, and read a student's own ID through owner-scoped profile access; this separates self-service identity from public ranking details.
 - Keep Learn, AI Practice, Self Practice, and Create action definitions in the shared Skill registry so all Skills expose the same four modes.
 - Keep student videos in private owner-scoped storage with owner-scoped metadata; never expose Reels uploads through public URLs.
 - Keep the Graphics Skill editor in a dedicated Fabric workspace and store imported images in a private user-prefixed bucket; this isolates canvas behavior and protects student assets.
 - Keep the Video Editing studio separate from the generic Skill Create form and store its media in private owner-prefixed storage; this keeps editor behavior specialized without exposing student files.
 - Store cross-device chats in owner-scoped tables and attachments in private owner-prefixed storage; issue short-lived signed URLs only on demand and never cache them, preventing cross-account access and token persistence.
+- Keep screen captures in memory, require a preview and explicit send action, and authenticate voice-assistant requests; this prevents silent screen transmission and cross-account exposure.
 - Use `AppLayout` as the shared responsive shell so mobile keeps compact navigation while desktop pages can use wider content.
 - Keep Theme Studio colors in global semantic tokens, Word Mining in a user-scoped workflow, and Education Lab curriculum/progress in dedicated modules and owner-scoped records; this prevents learning state from drifting across features or altering shared Skill curricula.
 - Manage published Education Lab lessons through Super Admin-verified content functions and keep learner completion/bookmarks in owner-scoped records; this separates curated content from private progress.

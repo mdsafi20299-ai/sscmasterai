@@ -1,10 +1,21 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3.25.76";
 import { SPOKEN_RESPONSE_STYLE } from "../_shared/response-style.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+const MessageContentSchema = z.union([
+  z.string().max(20_000),
+  z.array(z.union([
+    z.object({ type: z.literal("text"), text: z.string().max(20_000) }),
+    z.object({ type: z.literal("image_url"), image_url: z.object({ url: z.string().max(2_800_000) }) }),
+  ])).max(2),
+]);
+const BodySchema = z.object({
+  messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: MessageContentSchema })).min(1).max(20),
+  lang: z.string().min(1).max(40).optional(),
+  screen: z.string().max(120).optional(),
+});
 
 /**
  * Voice Assistant brain.
@@ -24,18 +35,35 @@ ${SPOKEN_RESPONSE_STYLE}
 ${screen ? `- ব্যবহারকারী এখন "${screen}" স্ক্রিনে আছে; পরামর্শ সেই অনুযায়ী দাও।` : ""}`;
 
 serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return new Response(JSON.stringify({ error: "method_not_allowed" }), { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
   try {
-    const body = await req.json();
-    const messages = Array.isArray(body?.messages) ? body.messages : [];
-    const lang = typeof body?.lang === "string" ? body.lang : "বাংলা";
-    const screen = typeof body?.screen === "string" ? body.screen : undefined;
-
-    if (!messages.length) {
+    const parsedBody = BodySchema.safeParse(await req.json());
+    if (!parsedBody.success) {
       return new Response(JSON.stringify({ error: "messages_required" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+    const { messages, lang = "বাংলা", screen } = parsedBody.data;
+    const imageUrls = messages.flatMap((message) => Array.isArray(message.content)
+      ? message.content.flatMap((part) => part.type === "image_url" ? [part.image_url.url] : [])
+      : []);
+    if (imageUrls.some((url) => !/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(url)) || imageUrls.length > 1) {
+      return new Response(JSON.stringify({ error: "invalid_screen_image" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
+    const authorization = req.headers.get("Authorization");
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!authorization?.startsWith("Bearer ") || !supabaseUrl || !anonKey) {
+      return new Response(JSON.stringify({ error: "login_required" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    const authClient = createClient(supabaseUrl, anonKey);
+    const accessToken = authorization.slice("Bearer ".length).trim();
+    const { data: authData, error: authError } = await authClient.auth.getUser(accessToken);
+    if (authError || !authData.user) {
+      return new Response(JSON.stringify({ error: "login_required" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
     const openaiKey = Deno.env.get("OPENAI_API_KEY");

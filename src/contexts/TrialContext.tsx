@@ -33,6 +33,7 @@ export const TrialProvider = ({ children }: { children: ReactNode }) => {
   const [showPaywall, setShowPaywall] = useState(false);
   const [freeTrial, setFreeTrial] = useState<FreeTrialRecord | null>(null);
   const [trialLoading, setTrialLoading] = useState(false);
+  const [resolvedUserId, setResolvedUserId] = useState<string | null>(null);
 
   const lifetimeFree = isLifetimeFree(user?.email);
 
@@ -42,12 +43,15 @@ export const TrialProvider = ({ children }: { children: ReactNode }) => {
       setPremiumExpiresAt(null);
       setFreeTrial(null);
       setTrialLoading(false);
+      setResolvedUserId(null);
       return;
     }
+    setResolvedUserId(null);
     if (isLifetimeFree(user.email)) {
       setIsPremium(true);
       setPremiumExpiresAt(null);
       setTrialLoading(false);
+      setResolvedUserId(user.id);
       return;
     }
     setTrialLoading(true);
@@ -71,6 +75,7 @@ export const TrialProvider = ({ children }: { children: ReactNode }) => {
     const active = expiries[0] ?? null;
     setIsPremium(active !== null);
     setPremiumExpiresAt(active);
+    setResolvedUserId(user.id);
     setTrialLoading(false);
   }, [user]);
 
@@ -96,6 +101,7 @@ export const TrialProvider = ({ children }: { children: ReactNode }) => {
   const trialActive = daysLeft > 0;
   const freeTrialUsed = freeTrial !== null;
   const hasAccess = lifetimeFree || isPremium || trialActive;
+  const premiumStatusLoading = trialLoading || Boolean(user && resolvedUserId !== user.id);
 
   const startFreeTrial = useCallback(async (): Promise<FreeTrialStartStatus> => {
     if (!user) return "failed";
@@ -112,16 +118,17 @@ export const TrialProvider = ({ children }: { children: ReactNode }) => {
   }, [refreshPremium, user]);
 
   const requireAccess = useCallback(() => {
+    if (premiumStatusLoading) return false;
     if (isPremium || trialActive) return true;
     setShowPaywall(true);
     return false;
-  }, [isPremium, trialActive]);
+  }, [isPremium, premiumStatusLoading, trialActive]);
 
   const closePaywall = useCallback(() => setShowPaywall(false), []);
 
   return (
     <TrialContext.Provider
-      value={{ daysLeft, trialActive, freeTrialUsed, trialLoading, startFreeTrial, isPremium, premiumExpiresAt, hasAccess, showPaywall, requireAccess, closePaywall, refreshPremium }}
+      value={{ daysLeft, trialActive, freeTrialUsed, trialLoading: premiumStatusLoading, startFreeTrial, isPremium, premiumExpiresAt, hasAccess, showPaywall, requireAccess, closePaywall, refreshPremium }}
     >
       {children}
     </TrialContext.Provider>

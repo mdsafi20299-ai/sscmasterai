@@ -7,6 +7,10 @@ export type RankingScope = "national" | "division" | "district";
 export type RankingEntry = {
   rank: number;
   name: string;
+  student_id: string | null;
+  batch: string | null;
+  avatar_url: string | null;
+  details_public: boolean;
   division: string | null;
   district: string | null;
   xp: number;
@@ -14,7 +18,7 @@ export type RankingEntry = {
   coin_balance: number;
   is_me: boolean;
 };
-export type RankingResult = { entries: RankingEntry[]; myRank: number | null; myXp: number; totalCount: number };
+export type RankingResult = { entries: RankingEntry[]; myRank: number | null; myXp: number; myStudentId: string | null; totalCount: number };
 
 export const BANGLADESH_DIVISIONS = ["Barishal", "Chattogram", "Dhaka", "Khulna", "Mymensingh", "Rajshahi", "Rangpur", "Sylhet"] as const;
 
@@ -35,11 +39,15 @@ const asString = (value: Json | undefined) => typeof value === "string" ? value 
 const asNumber = (value: Json | undefined) => typeof value === "number" && Number.isFinite(value) ? value : 0;
 
 export const parseRankingResult = (value: Json): RankingResult => {
-  if (!isRecord(value)) return { entries: [], myRank: null, myXp: 0, totalCount: 0 };
+  if (!isRecord(value)) return { entries: [], myRank: null, myXp: 0, myStudentId: null, totalCount: 0 };
   const entries = Array.isArray(value.entries) ? value.entries.flatMap((row) => {
     if (!isRecord(row)) return [];
     return [{
       rank: asNumber(row.rank), name: asString(row.name),
+      student_id: typeof row.student_id === "string" ? row.student_id : null,
+      batch: typeof row.batch === "string" ? row.batch : null,
+      avatar_url: typeof row.avatar_url === "string" ? row.avatar_url : null,
+      details_public: row.details_public === true,
       division: typeof row.division === "string" ? row.division : null,
       district: typeof row.district === "string" ? row.district : null,
       xp: asNumber(row.xp), verified_activities: asNumber(row.verified_activities),
@@ -50,27 +58,34 @@ export const parseRankingResult = (value: Json): RankingResult => {
     entries,
     myRank: typeof value.my_rank === "number" ? value.my_rank : null,
     myXp: asNumber(value.my_xp),
+    myStudentId: typeof value.my_student_id === "string" ? value.my_student_id : null,
     totalCount: asNumber(value.total_count),
   };
 };
 
-export const fetchStudentRanking = async (filters: {
+export type RankingFilters = {
   period: RankingPeriod;
   category: RankingCategory;
   scope: RankingScope;
   division: string | null;
   district: string | null;
+  batch: string | null;
   offset: number;
-}) => {
-  const { data, error } = await supabase.rpc("get_student_ranking", {
+};
+
+export const buildStudentRankingRpcArgs = (filters: RankingFilters) => ({
     _period: filters.period,
     _category: filters.category,
     _scope: filters.scope,
     _division: filters.division,
     _district: filters.district,
+    _batch: filters.batch,
     _limit: 25,
     _offset: filters.offset,
-  });
+});
+
+export const fetchStudentRanking = async (filters: RankingFilters) => {
+  const { data, error } = await supabase.rpc("get_student_ranking_filtered", buildStudentRankingRpcArgs(filters));
   if (error) throw error;
   return parseRankingResult(data);
 };

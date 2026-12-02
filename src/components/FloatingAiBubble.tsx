@@ -7,11 +7,12 @@ import {
 } from "lucide-react";
 import {
   getAiSettings, setAiSettings, subscribeAiSettings, speakSmart, stopSpeaking,
-  askAssistant, requestMicPermission, visibleText,
+  askAssistant, requestMicPermission, visibleText, captureScreenFrame,
   type AiAssistantSettings,
 } from "@/lib/aiAssistant";
 import AIMessageRenderer from "@/components/AIMessageRenderer";
 import AnimatedBubbleOrb from "@/components/AnimatedBubbleOrb";
+import { Button } from "@/components/ui/button";
 
 // Some routes should never show the bubble (auth screen)
 const HIDDEN_ROUTES = ["/auth"];
@@ -28,6 +29,8 @@ const FloatingAiBubble = () => {
   const [speaking, setSpeaking] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [typed, setTyped] = useState("");
+  const [pendingScreen, setPendingScreen] = useState<{ dataUrl: string; question: string; label: string } | null>(null);
+  const [screenSending, setScreenSending] = useState(false);
   const [pos, setPos] = useState<{ x: number; y: number }>(() => {
     try {
       const raw = localStorage.getItem("ssc-ai-bubble-pos");
@@ -39,6 +42,10 @@ const FloatingAiBubble = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const recRef = useRef<any>(null);
+  const voiceSessionRef = useRef(false);
+  const assistantBusyRef = useRef(false);
+  const restartTimerRef = useRef<number | null>(null);
+  const startRecognizerRef = useRef<(() => void) | null>(null);
 
   useEffect(() => subscribeAiSettings(setS), []);
 
@@ -98,27 +105,106 @@ const FloatingAiBubble = () => {
   })();
 
   /* ── Ask inside the bubble (no page change) ── */
-  const ask = async (question: string) => {
-    if (!question.trim()) return;
+  const scheduleVoiceRestart = () => {
+    if (restartTimerRef.current !== null) window.clearTimeout(restartTimerRef.current);
+    restartTimerRef.current = window.setTimeout(() => {
+      restartTimerRef.current = null;
+      if (voiceSessionRef.current && !assistantBusyRef.current) startRecognizerRef.current?.();
+    }, 650);
+  };
+
+  const ask = async (question: string, imageDataUrl?: string): Promise<boolean> => {
+    if (!question.trim()) return false;
+    assistantBusyRef.current = true;
+    if (voiceSessionRef.current) {
+      try { recRef.current?.stop(); } catch { /* recognition may already have ended */ }
+    }
     setOpen(true);
     setAnswer("");
     setThinking(true);
     setNotice(null);
     try {
-      const full = await askAssistant(`বাংলায় উত্তর দাও: ${question}`, currentContext, setAnswer, { lang: "বাংলা" });
+      const full = await askAssistant(`বাংলায় উত্তর দাও: ${question}`, currentContext, setAnswer, { lang: "বাংলা" }, imageDataUrl);
       setThinking(false);
       if (s.voiceReply && full) {
-        setSpeaking(true);
-        const via = await speakSmart(full, { ...s, voiceLanguage: "bn-BD" });
-        if (via === "device") setNotice("ElevenLabs voice চালু নেই — ডিভাইস ভয়েসে বলছি।");
-        setSpeaking(false);
+        await new Promise<void>((resolve) => {
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            setSpeaking(false);
+            resolve();
+          };
+          void speakSmart(full, { ...s, voiceLanguage: "bn-BD" }, {
+            onStart: () => setSpeaking(true),
+            onEnd: finish,
+            onUnavailable: () => { setNotice("এই ডিভাইসে নির্বাচিত ভয়েস পাওয়া যায়নি।"); finish(); },
+          }).then((via) => {
+            if (via === "device") setNotice("ডিভাইসের ভয়েসে উত্তর বলা হচ্ছে।");
+            if (via === "off") finish();
+          }).catch(finish);
+        });
       }
-    } catch {
+      return true;
+    } catch (error) {
       setThinking(false);
-      setAnswer("");
-      setNotice("উত্তর আনা যায়নি। ইন্টারনেট চেক করে আবার চেষ্টা করো।");
+      const code = error instanceof Error ? error.message : "";
+      setNotice(code === "login_required"
+        ? "ভয়েস সহকারী ব্যবহার করতে sign in করো।"
+        : code === "screen_image_invalid"
+          ? "Screen image খুব বড় বা সঠিক format-এ নেই। আবার capture করো।"
+          : "উত্তর আনা যায়নি। ইন্টারনেট চেক করে আবার চেষ্টা করো।");
+      return false;
+    } finally {
+      setThinking(false);
+      assistantBusyRef.current = false;
+      if (voiceSessionRef.current) scheduleVoiceRestart();
     }
   };
+
+  const startRecognition = () => {
+    if (!voiceSessionRef.current) return;
+    const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) {
+      voiceSessionRef.current = false;
+      setListening(false);
+      setNotice("এই ব্রাউজারে Voice সাপোর্ট নেই — Chrome/Edge-এ চেষ্টা করো।");
+      return;
+    }
+    const rec = new SR();
+    rec.lang = s.voiceLanguage || "bn-BD";
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.onresult = (e: any) => {
+      let interim = "";
+      let finalText = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
+        else interim += e.results[i][0].transcript;
+      }
+      if (finalText.trim() && !assistantBusyRef.current) {
+        const question = finalText.trim();
+        setTranscript(question);
+        try { rec.stop(); } catch { /* recognition may already have ended */ }
+        void ask(question);
+      } else if (interim) setTranscript(interim);
+    };
+    rec.onend = () => {
+      setListening(false);
+      if (voiceSessionRef.current && !assistantBusyRef.current) scheduleVoiceRestart();
+    };
+    rec.onerror = (event: any) => {
+      setListening(false);
+      if (event?.error === "not-allowed" || event?.error === "service-not-allowed") {
+        voiceSessionRef.current = false;
+        setNotice("মাইক্রোফোনের অনুমতি বন্ধ — ব্রাউজার সেটিংস থেকে অনুমতি দাও।");
+      } else if (voiceSessionRef.current && !assistantBusyRef.current) scheduleVoiceRestart();
+    };
+    recRef.current = rec;
+    setListening(true);
+    try { rec.start(); } catch { setListening(false); scheduleVoiceRestart(); }
+  };
+  startRecognizerRef.current = startRecognition;
 
   const startVoice = async () => {
     const perm = await requestMicPermission();
@@ -130,48 +216,36 @@ const FloatingAiBubble = () => {
       setNotice("মাইক্রোফোন পারমিশন বন্ধ — ব্রাউজার সেটিংস থেকে অনুমতি দাও। ততক্ষণ টেক্সটে জিজ্ঞাসা করা যাবে।");
       return;
     }
-    const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    const rec = new SR();
-    rec.lang = "bn-BD";
-    rec.continuous = false;
-    rec.interimResults = true;
-    rec._finalText = "";
-    rec.onresult = (e: any) => {
-      let text = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        text += e.results[i][0].transcript;
-        if (e.results[i].isFinal) rec._finalText += e.results[i][0].transcript;
-      }
-      setTranscript(text);
-    };
-    rec.onend = () => {
-      setListening(false);
-      const final = (rec._finalText || "").trim();
-      if (final) ask(final);
-    };
-    rec.onerror = () => {
-      setListening(false);
-      setNotice("ভয়েস শোনা যায়নি — আবার চেষ্টা করো বা লিখে জিজ্ঞাসা করো।");
-    };
-    recRef.current = rec;
-    setListening(true);
+    voiceSessionRef.current = true;
+    setOpen(true);
     setTranscript("");
     setNotice(null);
-    rec.start();
+    startRecognizerRef.current?.();
   };
 
   const stopVoice = () => {
+    voiceSessionRef.current = false;
+    if (restartTimerRef.current !== null) window.clearTimeout(restartTimerRef.current);
+    restartTimerRef.current = null;
     try { recRef.current?.stop(); } catch {}
     setListening(false);
   };
 
+  const requestScreenCapture = async (label: string, question: string) => {
+    setNotice(null);
+    const result = await captureScreenFrame();
+    if ("reason" in result) {
+      setNotice(result.reason === "unsupported" ? "এই ব্রাউজারে Screen share সাপোর্ট নেই।" : result.reason === "denied" ? "Screen share বাতিল হয়েছে; কোনো ছবি পাঠানো হয়নি।" : "Screen capture করা যায়নি; আবার চেষ্টা করো।");
+      return;
+    }
+    setPendingScreen({ dataUrl: result.dataUrl, label, question });
+  };
+
   const actions = [
-    { icon: Mic, label: "Voice Chat", onClick: () => (listening ? stopVoice() : startVoice()) },
+    { icon: Mic, label: "Voice Chat", onClick: () => (voiceSessionRef.current ? stopVoice() : void startVoice()) },
     { icon: MessageSquare, label: "Ask", onClick: () => { navigate("/chat"); setOpen(false); } },
-    { icon: ScanLine, label: "Explain Screen", onClick: () =>
-      ask(`আমি এখন "${currentContext}" স্ক্রিনে আছি। স্ক্রিনের লেখা: "${visibleText(700)}"। এই পেজে কী করা যায় step-by-step বাংলায় বুঝিয়ে দাও।`) },
-    { icon: Camera, label: "Screenshot", onClick: () =>
-      ask(`স্ক্রিনে যা দেখছি তা বিশ্লেষণ করো: "${visibleText(700)}" — সমস্যা বা ভুল থাকলে ধরিয়ে দাও।`) },
+    { icon: ScanLine, label: "Screen share", onClick: () => void requestScreenCapture("Screen share", `আমি এখন "${currentContext}" স্ক্রিনে আছি। ছবিতে যা দেখা যাচ্ছে তা step-by-step বাংলায় বুঝিয়ে দাও।`) },
+    { icon: Camera, label: "Screenshot", onClick: () => void requestScreenCapture("Screenshot review", `এই স্ক্রিনশটটি বিশ্লেষণ করো। দৃশ্যমান সমস্যা, ভুল বা গুরুত্বপূর্ণ অংশগুলো বাংলায় ব্যাখ্যা করো।`) },
     { icon: Languages, label: "Translate", onClick: () =>
       ask(`এই স্ক্রিনের লেখা সহজ বাংলায় অনুবাদ করো: "${visibleText(700)}"`) },
     { icon: FileText, label: "Summarize", onClick: () =>
@@ -273,6 +347,16 @@ const FloatingAiBubble = () => {
                 </div>
               )}
 
+              {pendingScreen && <section className="mb-3 space-y-2 border-y border-border py-3" aria-label="Screen image preview">
+                <p className="text-[11px] font-semibold text-foreground">{pendingScreen.label} · পাঠানোর আগে দেখে নাও</p>
+                <img src={pendingScreen.dataUrl} alt="Captured screen preview" className="max-h-48 w-full border border-border object-contain" />
+                <p className="text-[10px] leading-relaxed text-muted-foreground">তুমি নিশ্চিত না করলে এই ছবিটি AI-কে পাঠানো হবে না। ছবিটি chat history-তে সংরক্ষণ করা হয় না।</p>
+                <div className="flex gap-2">
+                  <Button type="button" size="sm" disabled={screenSending} onClick={async () => { setScreenSending(true); const sent = await ask(pendingScreen.question, pendingScreen.dataUrl); setScreenSending(false); if (sent) setPendingScreen(null); }}>{screenSending ? "পাঠানো হচ্ছে…" : "AI-কে পাঠাও"}</Button>
+                  <Button type="button" size="sm" variant="outline" disabled={screenSending} onClick={() => setPendingScreen(null)}>বাতিল</Button>
+                </div>
+              </section>}
+
               {(thinking || answer) && (
                 <div className="mb-3 p-3 rounded-2xl bg-muted/50 border border-border max-h-56 overflow-y-auto">
                   {thinking && !answer && (
@@ -286,7 +370,7 @@ const FloatingAiBubble = () => {
 
               {/* type-to-ask */}
               <form
-                onSubmit={(e) => { e.preventDefault(); const q = typed; setTyped(""); ask(q); }}
+                onSubmit={(e) => { e.preventDefault(); const q = typed; void ask(q).then((sent) => { if (sent) setTyped(""); }); }}
                 className="mb-3 flex items-center gap-2"
               >
                 <input

@@ -10,7 +10,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 
 const BATCHES = ["2024", "2025", "2026", "2027", "2028", "2029", "2030", "2031"];
 
@@ -63,7 +62,6 @@ const AuthPage = () => {
   const [fullName, setFullName] = useState("");
   const [batch, setBatch] = useState("");
   const [phone, setPhone] = useState("");
-  const [profileDescription, setProfileDescription] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -95,7 +93,7 @@ const AuthPage = () => {
         password,
         options: {
           emailRedirectTo: window.location.origin,
-          data: { full_name: fullName.trim(), ssc_batch: batch, phone: phone.trim(), profile_description: profileDescription.trim().slice(0, 1500) },
+          data: { full_name: fullName.trim(), ssc_batch: batch, phone: phone.trim() },
         },
       });
       if (error) throw error;
@@ -189,11 +187,6 @@ const AuthPage = () => {
             </div>
 
             <BatchSelect value={batch} onChange={setBatch} />
-
-            <label className="block space-y-1.5 text-xs font-medium text-foreground">
-              নিজের সম্পর্কে (ঐচ্ছিক)
-              <Textarea value={profileDescription} onChange={(event) => setProfileDescription(event.target.value)} maxLength={1500} rows={2} placeholder="পড়ার লক্ষ্য, প্রকল্প বা শেখার পছন্দ" aria-label="Profile description" />
-            </label>
 
             <div className="relative">
               <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

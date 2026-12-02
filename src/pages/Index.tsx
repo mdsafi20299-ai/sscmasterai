@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowUpRight, Bell, Edit2, ExternalLink, Search, X } from "lucide-react";
+import { ArrowUpRight, Bell, Edit2, ExternalLink, Search, Trophy, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTrial } from "@/contexts/TrialContext";
 import AppLayout from "@/components/AppLayout";
@@ -12,6 +12,8 @@ import appLogo from "@/assets/app-logo.png";
 import { HOME_ICONS } from "@/data/homeIcons";
 import { useLang } from "@/contexts/LanguageContext";
 import { fetchNotifications, unreadCount } from "@/lib/notifications";
+import { fetchStudentRanking, type RankingResult } from "@/lib/studentRanking";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 
 const SSC_EXAM_DATE = new Date("2026-02-15");
@@ -68,17 +70,15 @@ const OPTIONS: HomeOption[] = [
   { n: 29, label: "Word Mining", icon: HOME_ICONS.questionBank, route: "/word-mining", category: "Education", description: "Basic, Pro ও Grammar শব্দ শেখো" },
   { n: 30, label: "3D Learning Lab", icon: HOME_ICONS.allBooks, route: "/learning-lab/curriculum", category: "Education", description: "সব বিষয়ের পাঠ ও 3D মডেল দেখো" },
   { n: 31, label: "Theme Studio", icon: HOME_ICONS.imageCreate, route: "/theme-studio", category: "Other", description: "নিজের পছন্দে অ্যাপের রং সাজাও" },
-  { n: 32, label: "SSC Reels & Song", icon: HOME_ICONS.funnyGame, route: "/music", category: "Other", description: "গায়কভিত্তিক Official YouTube Music Library" },
+  { n: 32, label: "Song & Media", icon: HOME_ICONS.funnyGame, route: "/music", category: "Other", description: "গায়কভিত্তিক Official YouTube Music Library" },
   { n: 33, label: "Study Video Library", icon: HOME_ICONS.imageCreate, route: "/reels", category: "Other", description: "ব্যক্তিগত শিক্ষামূলক ভিডিও, Playlist ও বিষয়ের মানচিত্র" },
 ];
 
 const HOME_OPTIONS: HomeOption[] = [
-  { n: 0, label: "🏆 Student Ranking", icon: HOME_ICONS.performance, route: "/ranking", category: "Education", description: "শিক্ষার্থীদের র‍্যাঙ্ক ও অগ্রগতি দেখো" },
   ...OPTIONS,
   { n: 23, label: "📘 LEARN", icon: HOME_ICONS.allBooks, route: "/generate?topic=LEARN", category: "Education", description: "পড়াশোনার বিষয়বস্তু তৈরি করো" },
   { n: 24, label: "🤖 AI", icon: HOME_ICONS.askAi, route: "/generate?topic=AI", category: "Other", description: "AI সম্পর্কে জানতে ও কাজ করতে সাহায্য" },
   { n: 25, label: "👥 SSC COMMUNITY", icon: HOME_ICONS.groups, route: "/generate?topic=SSC%20COMMUNITY", category: "Education", description: "SSC শিক্ষার্থীদের কমিউনিটি" },
-  { n: 26, label: "🎵 SONG & MEDIA", icon: HOME_ICONS.funnyGame, route: "/generate?topic=SONG%20%26%20MEDIA", category: "Other", description: "গান ও মিডিয়া বিষয়ক কনটেন্ট" },
 ];
 
 const HOME_CATEGORIES: HomeCategory[] = ["Education", "Skill", "Other"];
@@ -90,10 +90,37 @@ const Index = () => {
   const { t } = useLang();
   const [search, setSearch] = useState("");
   const [unread, setUnread] = useState(0);
+  const [homeRanking, setHomeRanking] = useState<RankingResult | null>(null);
+  const [rankingLoading, setRankingLoading] = useState(false);
+  const [studentId, setStudentId] = useState<string | null>(null);
+  const [studentDisplayName, setStudentDisplayName] = useState("");
 
   useEffect(() => {
     fetchNotifications().then((list) => setUnread(unreadCount(list))).catch(() => setUnread(0));
   }, []);
+
+  useEffect(() => {
+    if (!user) {
+      setHomeRanking(null);
+      setStudentId(null);
+      setStudentDisplayName("");
+      setRankingLoading(false);
+      return;
+    }
+    let active = true;
+    setRankingLoading(true);
+    void supabase.from("profiles").select("full_name,public_student_id").eq("user_id", user.id).maybeSingle()
+      .then(({ data }) => {
+        if (!active) return;
+        setStudentId(data?.public_student_id ?? null);
+        setStudentDisplayName(data?.full_name?.trim() ?? "");
+      });
+    void fetchStudentRanking({ period: "all", category: "overall", scope: "national", division: null, district: null, batch: null, offset: 0 })
+      .then((ranking) => { if (active) setHomeRanking(ranking); })
+      .catch(() => { if (active) setHomeRanking(null); })
+      .finally(() => { if (active) setRankingLoading(false); });
+    return () => { active = false; };
+  }, [user]);
 
   const sscDaysLeft = Math.max(0, Math.ceil((SSC_EXAM_DATE.getTime() - Date.now()) / (1000 * 60 * 60 * 24)));
   const userName = user?.user_metadata?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "Student";
@@ -241,6 +268,15 @@ const Index = () => {
             </Button>
           </div>
         )}
+        <section className="flex items-center gap-2 border border-border bg-card px-3 py-3" aria-label="My student ranking">
+          {avatarUrl ? <img src={avatarUrl} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" /> : <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary"><Trophy className="h-4 w-4" /></span>}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-foreground">{user ? studentDisplayName || userName : "Student Ranking"}</p>
+            <p className="truncate text-[9px] text-muted-foreground">{!user ? "নিজের Student ID ও verified rank দেখতে sign in করো" : rankingLoading ? "Verified ranking লোড হচ্ছে…" : `SSC ID ${studentId ?? homeRanking?.myStudentId ?? "তৈরি হচ্ছে"}`}</p>
+          </div>
+          <div className="shrink-0 text-right"><p className="text-[9px] text-muted-foreground">Bangladesh rank</p><p className="text-sm font-bold text-primary">{homeRanking?.myRank ? `#${homeRanking.myRank.toLocaleString("bn-BD")}` : "—"}</p><p className="text-[8px] text-muted-foreground">{homeRanking ? `${homeRanking.myXp.toLocaleString("bn-BD")} verified XP` : ""}</p></div>
+          <Button type="button" size="sm" variant="outline" onClick={() => navigate(user ? "/ranking" : "/auth")} className="shrink-0 px-2 text-[10px]">{user ? "দেখো" : "Sign in"}</Button>
+        </section>
         <StudyTimer />
         {/* TOP FILTER CHIPS: Sub / Topic / Year / Board / Revision / Basic / CQ / SQ / MCQ */}
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}

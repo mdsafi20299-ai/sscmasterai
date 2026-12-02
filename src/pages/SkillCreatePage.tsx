@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Download, ExternalLink, FileText, Loader2, Save, ShieldCheck, Sparkles, WandSparkles } from "lucide-react";
+import { ArrowLeft, BarChart3, CalendarDays, Download, ExternalLink, FileText, Loader2, Megaphone, Save, ShieldCheck, Sparkles, WandSparkles } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useTrial } from "@/contexts/TrialContext";
-import { getSkillById, skillPath, type SkillDefinition } from "@/data/skillRegistry";
+import { skillPath, type SkillDefinition } from "@/data/skillRegistry";
+import { useSkillById } from "@/hooks/useSkillCatalog";
 import { loadSkillProjects, markSkillLastOpenedScreen, saveSkillProject, type SavedSkillProject, type SkillProjectDocument } from "@/lib/skillWorkspace";
 import GraphicsStudio from "@/components/skills/GraphicsStudio";
 import VideoStudioPage from "@/pages/VideoStudioPage";
@@ -48,8 +49,8 @@ const SkillCreatePage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
-  const { requireAccess } = useTrial();
-  const skill = getSkillById(skillId);
+  const { requireAccess, trialLoading } = useTrial();
+  const { skill, loading: catalogLoading } = useSkillById(skillId);
   const [document, setDocument] = useState<SkillProjectDocument>(() => skill ? initialDocument(skill) : { title: "নতুন প্রকল্প", brief: "", content: "", secondaryContent: "", checklist: [], settings: {} });
   const [projects, setProjects] = useState<SavedSkillProject[]>([]);
   const [projectId, setProjectId] = useState<string | null>(null);
@@ -61,6 +62,7 @@ const SkillCreatePage = () => {
   const [canvasHydrating, setCanvasHydrating] = useState(true);
 
   useEffect(() => {
+    if (catalogLoading || trialLoading) return;
     if (!skill || !requireAccess()) {
       navigate("/skills-hub", { replace: true });
       return;
@@ -95,7 +97,7 @@ const SkillCreatePage = () => {
       if (!cancelled) toast({ title: "প্রকল্প লোড হয়নি", description: "পরে আবার চেষ্টা করো।", variant: "destructive" });
     }).finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [navigate, requireAccess, skill, toast, user]);
+  }, [catalogLoading, navigate, requireAccess, skill, toast, trialLoading, user]);
 
   useEffect(() => () => { if (videoUrl) URL.revokeObjectURL(videoUrl); }, [videoUrl]);
 
@@ -182,7 +184,7 @@ const SkillCreatePage = () => {
     return `<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline';"><style>body{font-family:system-ui,sans-serif;padding:1rem;color:inherit}${css}</style></head><body>${html}</body></html>`;
   }, [document.content, document.secondaryContent]);
 
-  if (!skill) return null;
+  if (!skill) return catalogLoading ? <AppLayout wide><div role="status" className="grid min-h-40 place-items-center text-xs text-muted-foreground">Skill লোড হচ্ছে…</div></AppLayout> : null;
   if (skill.id === "video-editing") return <VideoStudioPage />;
   const { primaryLabel, secondaryLabel } = skill.workspaceProfile;
   const wordCount = document.content.trim() ? document.content.trim().split(/\s+/).length : 0;
@@ -190,6 +192,12 @@ const SkillCreatePage = () => {
   const costs = Number(document.settings.costs ?? 0);
   const balance = Number.isFinite(budget - costs) ? budget - costs : 0;
   const checklistItems = skill.workspaceProfile.checklist;
+  const isMarketingWorkspace = skill.categoryKey === "digital_marketing" || /marketing|affiliate|seo|brand/i.test(skill.name);
+  const impressions = Math.max(0, Number(document.settings.impressions ?? 0) || 0);
+  const clicks = Math.max(0, Number(document.settings.clicks ?? 0) || 0);
+  const conversions = Math.max(0, Number(document.settings.conversions ?? 0) || 0);
+  const clickRate = impressions > 0 ? `${((clicks / impressions) * 100).toFixed(2)}%` : "—";
+  const conversionRate = clicks > 0 ? `${((conversions / clicks) * 100).toFixed(2)}%` : "—";
 
   return (
     <AppLayout wide>
@@ -208,6 +216,7 @@ const SkillCreatePage = () => {
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} সংরক্ষণ
           </Button>
           {skill.workspaceKind !== "design" && <Button type="button" variant="outline" onClick={exportProject} className="gap-2"><Download className="h-4 w-4" /> Export</Button>}
+          <Button type="button" variant="outline" onClick={() => navigate(`/chat?mode=ask&q=${encodeURIComponent(`${skill.name} project planning — আমাকে ধাপে ধাপে সাহায্য করো।`)}`)} className="gap-2"><Sparkles className="h-4 w-4" /> AI Assistant</Button>
           {skill.workspaceKind === "design" && skill.name.toLowerCase().includes("image") && <Button type="button" variant="outline" onClick={() => navigate("/image-create")} className="gap-2"><WandSparkles className="h-4 w-4" /> ছবি তৈরি</Button>}
           {skill.workspaceKind === "code" && skill.name.toLowerCase().includes("ai coder") && <Button type="button" variant="outline" onClick={() => navigate("/coder")} className="gap-2"><ExternalLink className="h-4 w-4" /> AI Coder</Button>}
           {user && <Button type="button" variant="outline" onClick={startNewProject} className="gap-2"><FileText className="h-4 w-4" /> নতুন প্রকল্প</Button>}
@@ -265,7 +274,7 @@ const SkillCreatePage = () => {
           </section>
         )}
 
-        {skill.workspaceKind === "content" && (
+        {skill.workspaceKind === "content" && !isMarketingWorkspace && (
           <section className="space-y-3 rounded-lg border border-border bg-card p-3">
             <h2 className="text-xs font-bold text-foreground">{skill.categoryKey === "language" || /english|language|speaking|grammar/i.test(skill.name) ? "Language practice" : "Content editor"}</h2>
             <Textarea value={document.content} onChange={(event) => updateDocument("content", event.target.value)} aria-label={primaryLabel} placeholder={skill.categoryKey === "language" ? "আজকের phrase বা সংলাপ লেখো" : primaryLabel} rows={7} />
@@ -311,7 +320,7 @@ const SkillCreatePage = () => {
           </section>
         )}
 
-        {skill.workspaceKind === "research" && (
+        {skill.workspaceKind === "research" && !isMarketingWorkspace && (
           <section className="space-y-3 rounded-lg border border-border bg-card p-3">
             <h2 className="text-xs font-bold text-foreground">Evidence & findings desk</h2>
             <Textarea value={document.content} onChange={(event) => updateDocument("content", event.target.value)} aria-label={primaryLabel} placeholder="প্রশ্ন, উৎস, তারিখ ও evidence" rows={6} />
@@ -330,7 +339,20 @@ const SkillCreatePage = () => {
           </section>
         )}
 
-        {skill.workspaceKind === "planner" && (
+        {isMarketingWorkspace && (
+          <section className="space-y-4 rounded-lg border border-border bg-card p-3">
+            <h2 className="flex items-center gap-2 text-xs font-bold text-foreground"><Megaphone className="h-4 w-4 text-primary" />Campaign planner</h2>
+            <div className="grid gap-3 sm:grid-cols-2"><label className="space-y-1 text-[10px] font-medium text-muted-foreground">কাদের কাছে পৌঁছাতে চাও<Input value={document.settings.audience ?? ""} onChange={(event) => updateSetting("audience", event.target.value)} placeholder="যেমন: SSC শিক্ষার্থী" /></label><label className="space-y-1 text-[10px] font-medium text-muted-foreground">Channel<select aria-label="Marketing channel" value={document.settings.channel ?? "facebook"} onChange={(event) => updateSetting("channel", event.target.value)} className="h-10 w-full border border-border bg-background px-3 text-xs text-foreground"><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="youtube">YouTube</option><option value="google">Google</option><option value="email">Email</option><option value="other">Other</option></select></label></div>
+            <label className="block space-y-1 text-[10px] font-medium text-muted-foreground"><span className="flex items-center gap-1"><CalendarDays className="h-3 w-3" />সময়কাল</span><Input value={document.settings.duration ?? "৭ দিন"} onChange={(event) => updateSetting("duration", event.target.value)} placeholder="যেমন: ৭ দিন" /></label>
+            <div className="grid gap-3 sm:grid-cols-3"><label className="space-y-1 text-[10px] font-medium text-muted-foreground">Impressions<Input type="number" min="0" max="1000000000" value={document.settings.impressions ?? "0"} onChange={(event) => updateSetting("impressions", event.target.value)} /></label><label className="space-y-1 text-[10px] font-medium text-muted-foreground">Clicks<Input type="number" min="0" max="1000000000" value={document.settings.clicks ?? "0"} onChange={(event) => updateSetting("clicks", event.target.value)} /></label><label className="space-y-1 text-[10px] font-medium text-muted-foreground">Conversions<Input type="number" min="0" max="1000000000" value={document.settings.conversions ?? "0"} onChange={(event) => updateSetting("conversions", event.target.value)} /></label></div>
+            <div className="grid grid-cols-2 gap-2 border-y border-border py-3"><div className="flex items-center gap-2"><BarChart3 className="h-4 w-4 text-primary" /><div><p className="text-[9px] text-muted-foreground">Click-through rate</p><p className="text-sm font-bold text-foreground">{clickRate}</p></div></div><div><p className="text-[9px] text-muted-foreground">Conversion rate</p><p className="text-sm font-bold text-foreground">{conversionRate}</p></div></div>
+            <Textarea value={document.content} onChange={(event) => updateDocument("content", event.target.value)} aria-label="Campaign content plan" placeholder="Content calendar, post ideas ও publishing plan" rows={6} />
+            <Textarea value={document.secondaryContent} onChange={(event) => updateDocument("secondaryContent", event.target.value)} aria-label="Audience analysis and campaign notes" placeholder="Audience insight, campaign goal, test ও next step" rows={4} />
+            <p className="text-[9px] leading-relaxed text-muted-foreground">Metrics তুমি নিজে লিখছ; কোনো advertising account বা live campaign সংযুক্ত নেই। সব সংখ্যা ও পরিকল্পনা তোমার project-এ সংরক্ষিত হবে।</p>
+          </section>
+        )}
+
+        {skill.workspaceKind === "planner" && !isMarketingWorkspace && (
           <section className="space-y-3 rounded-lg border border-border bg-card p-3">
             <h2 className="text-xs font-bold text-foreground">Milestone planner</h2>
             <Textarea value={document.content} onChange={(event) => updateDocument("content", event.target.value)} aria-label={primaryLabel} placeholder={/freelanc|portfolio|business|dropship/i.test(skill.name) ? "কাজ, offer বা product research-এর ধাপ" : primaryLabel} rows={7} />

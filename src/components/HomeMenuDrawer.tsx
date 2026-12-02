@@ -4,7 +4,7 @@ import {
   Menu, Home, User, BookOpen, FileQuestion, ClipboardCheck, Timer, Bot, Mic,
   Image as ImageIcon, Code2, ShoppingCart, TrendingUp, Palette, Briefcase,
   Globe, Brain, StickyNote, History, BarChart3, Crown, Sparkles, Languages,
-  Moon, Sun, Headphones, ShieldCheck, Settings, LogOut, X, Clapperboard, Music2,
+  Moon, Sun, Headphones, ShieldCheck, Settings, LogOut, X, Clapperboard,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useLang } from "@/contexts/LanguageContext";
@@ -67,7 +67,6 @@ const HomeMenuDrawer = () => {
       items: [
         { icon: User, label: t("menu.profile", "প্রোফাইল"), route: "/profile" },
         { icon: Clapperboard, label: "SSC Reels", route: "/ssc-reels" },
-        { icon: Music2, label: "SSC Reels & Song", route: "/music" },
         { icon: Clapperboard, label: "Study Video Library", route: "/reels" },
         { icon: StickyNote, label: t("menu.notes", "আমার নোট"), route: "/notes" },
         { icon: Brain, label: t("menu.tracker", "Mistake & Tracker"), route: "/tracker" },

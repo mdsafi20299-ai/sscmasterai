@@ -54,7 +54,7 @@ export const ADMIN_CATEGORIES: AdminCategory[] = [
     emoji: "🧠",
     subtitle: "Skills & Roadmap",
     gradient: "from-sky-500 to-cyan-600",
-    items: ["Study Skills", "AI Skills", "Digital Skills", "Coding Skills", "Creative Skills", "Language Skills", "Thinking Skills", "Life Skills", "Career Skills", "Money Skills", "Future Skills", "Skill Assessment", "Skill Roadmap", "Skill Challenges"],
+    items: ["Skill Catalog", "Study Skills", "AI Skills", "Digital Skills", "Coding Skills", "Creative Skills", "Language Skills", "Thinking Skills", "Life Skills", "Career Skills", "Money Skills", "Future Skills", "Skill Assessment", "Skill Roadmap", "Skill Challenges"],
   },
   {
     key: "future-tech",
@@ -175,6 +175,7 @@ export const adminCategoryOptionPath = (categoryKey: string, optionIndex: number
   if (categoryKey === "coin-operations") return selectedOption === "Reward rules, claims & ranking" ? "/admin/rewards" : "/admin/coins";
   if (categoryKey === "banner-ads") return "/admin/banners";
   if (categoryKey === "education" && selectedOption === "Learning Content") return "/admin/learning-content";
+  if (categoryKey === "skills" && selectedOption === "Skill Catalog") return "/admin/skills";
   if (categoryKey === "payment-review") return "/admin/payments";
   if (categoryKey === "admin-ai") return "/admin/chat";
   if (categoryKey === "analytics") return "/admin/c/analytics/0";

@@ -1,4 +1,5 @@
 // Always-On AI Assistant settings + tiny event bus
+import { supabase } from "@/integrations/supabase/client";
 export type BubblePosition = "left" | "right";
 export type BubbleSize = "sm" | "md" | "lg";
 export type VoiceGender = "male" | "female";
@@ -104,7 +105,7 @@ export function subscribeAiSettings(cb: (s: AiAssistantSettings) => void) {
   return () => window.removeEventListener("ssc-ai-settings", handler);
 }
 
-export function speak(text: string, s: AiAssistantSettings) {
+export function speak(text: string, s: AiAssistantSettings, callbacks?: VoicePlaybackCallbacks) {
   try {
     if (!("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
@@ -115,6 +116,9 @@ export function speak(text: string, s: AiAssistantSettings) {
     const voices = window.speechSynthesis.getVoices();
     const match = voices.find((v) => v.lang.startsWith(s.voiceLanguage.split("-")[0]));
     if (match) u.voice = match;
+    u.onstart = () => callbacks?.onStart?.();
+    u.onend = () => callbacks?.onEnd?.();
+    u.onerror = () => callbacks?.onUnavailable?.();
     window.speechSynthesis.speak(u);
   } catch {
     // ignore
@@ -123,7 +127,14 @@ export function speak(text: string, s: AiAssistantSettings) {
 
 /* ─────────── Backend endpoints ─────────── */
 const FN = (name: string) => `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/${name}`;
-const AUTH = { Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}` };
+const authorizedHeaders = async () => {
+  const { data, error } = await supabase.auth.getSession();
+  if (error || !data.session?.access_token) throw new Error("login_required");
+  return {
+    apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+    Authorization: `Bearer ${data.session.access_token}`,
+  };
+};
 
 let currentAudio: HTMLAudioElement | null = null;
 
@@ -151,7 +162,7 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
   try {
     const res = await fetch(FN("tts"), {
       method: "POST",
-      headers: { ...AUTH, "Content-Type": "application/json" },
+      headers: { ...(await authorizedHeaders()), "Content-Type": "application/json" },
       body: JSON.stringify({ text: clean, gender: s.voiceGender, lang: s.voiceLanguage }),
     });
 
@@ -172,17 +183,21 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
         callbacks?.onEnd?.();
         if (currentAudio === audio) currentAudio = null;
       };
-      audio.onerror = () => callbacks?.onUnavailable?.();
+      audio.onerror = () => {
+        callbacks?.onUnavailable?.();
+        if (currentAudio === audio) currentAudio = null;
+      };
       await audio.play();
       return provider;
     }
   } catch {
     // network / not configured → fall through
   }
-  const hasMatchingDeviceVoice = window.speechSynthesis?.getVoices().some((voice) => voice.lang.toLocaleLowerCase().startsWith(s.voiceLanguage.split("-")[0]?.toLocaleLowerCase() ?? "")) ?? false;
-  if (hasMatchingDeviceVoice) callbacks?.onStart?.();
-  else callbacks?.onUnavailable?.();
-  speak(clean, s);
+  if (!("speechSynthesis" in window)) {
+    callbacks?.onUnavailable?.();
+    return "off";
+  }
+  speak(clean, s, callbacks);
   return "device";
 }
 
@@ -209,7 +224,8 @@ const readSSE = async (
   res: Response,
   onDelta?: (full: string) => void,
 ): Promise<string> => {
-  const reader = res.body!.getReader();
+  const reader = res.body?.getReader();
+  if (!reader) throw new Error("assistant_stream_unavailable");
   const decoder = new TextDecoder();
   let buffer = "";
   let full = "";
@@ -243,25 +259,26 @@ export async function askAssistant(
   ctx: string,
   onDelta?: (full: string) => void,
   opts?: { lang?: string; history?: { role: "user" | "assistant"; content: string }[] },
+  imageDataUrl?: string,
 ): Promise<string> {
+  if (imageDataUrl && (!imageDataUrl.startsWith("data:image/jpeg;base64,") || imageDataUrl.length > 2_800_000)) {
+    throw new Error("screen_image_invalid");
+  }
+  const currentUserContent = ctx ? `[Screen context: ${ctx}]\n\n${question}` : question;
   const messages = [
     ...(opts?.history ?? []),
-    { role: "user" as const, content: ctx ? `[Screen context: ${ctx}]\n\n${question}` : question },
+    { role: "user" as const, content: imageDataUrl
+      ? [
+          { type: "text" as const, text: currentUserContent },
+          { type: "image_url" as const, image_url: { url: imageDataUrl } },
+        ]
+      : currentUserContent },
   ];
 
-  try {
-    const res = await fetch(FN("voice-assistant"), {
-      method: "POST",
-      headers: { ...AUTH, "Content-Type": "application/json" },
-      body: JSON.stringify({ messages, lang: opts?.lang || "বাংলা", screen: ctx?.slice(0, 120) }),
-    });
-    if (res.ok && res.body) return await readSSE(res, onDelta);
-  } catch { /* fall through to general chat */ }
-
-  const res = await fetch(FN("chat"), {
+  const res = await fetch(FN("voice-assistant"), {
     method: "POST",
-    headers: { ...AUTH, "Content-Type": "application/json" },
-    body: JSON.stringify({ mode: "omni-assistant", messages }),
+    headers: { ...(await authorizedHeaders()), "Content-Type": "application/json" },
+    body: JSON.stringify({ messages, lang: opts?.lang || "বাংলা", screen: ctx?.slice(0, 120) }),
   });
   if (!res.ok || !res.body) throw new Error(`assistant_failed_${res.status}`);
   return await readSSE(res, onDelta);
@@ -284,19 +301,39 @@ export async function requestMicPermission(): Promise<PermState> {
 }
 
 export async function captureScreenText(): Promise<{ ok: boolean; text: string; reason?: string }> {
-  // Browsers cannot silently read the screen. We ask for screen-share when the
-  // user enabled OCR; otherwise we degrade to reading the visible DOM text.
+  return { ok: true, text: visibleText() };
+}
+
+export type ScreenFrameResult = { ok: true; dataUrl: string } | { ok: false; reason: "unsupported" | "denied" | "capture_failed" };
+
+export async function captureScreenFrame(): Promise<ScreenFrameResult> {
+  if (!navigator.mediaDevices?.getDisplayMedia) return { ok: false, reason: "unsupported" };
+  let stream: MediaStream | null = null;
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
   try {
-    const md: any = navigator.mediaDevices;
-    if (md?.getDisplayMedia) {
-      const stream = await md.getDisplayMedia({ video: true });
-      stream.getTracks().forEach((t: MediaStreamTrack) => t.stop());
-      return { ok: true, text: visibleText() };
-    }
-  } catch {
-    return { ok: false, text: visibleText(), reason: "denied" };
+    stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+    video.srcObject = stream;
+    await video.play();
+    await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+    if (!video.videoWidth || !video.videoHeight) return { ok: false, reason: "capture_failed" };
+    const scale = Math.min(1, 1280 / video.videoWidth, 720 / video.videoHeight);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+    const context = canvas.getContext("2d");
+    if (!context) return { ok: false, reason: "capture_failed" };
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
+    if (dataUrl.length > 2_800_000) return { ok: false, reason: "capture_failed" };
+    return { ok: true, dataUrl };
+  } catch (error) {
+    return { ok: false, reason: error instanceof DOMException && ["NotAllowedError", "AbortError"].includes(error.name) ? "denied" : "capture_failed" };
+  } finally {
+    stream?.getTracks().forEach((track) => track.stop());
+    video.srcObject = null;
   }
-  return { ok: false, text: visibleText(), reason: "unsupported" };
 }
 
 export function visibleText(limit = 1200): string {

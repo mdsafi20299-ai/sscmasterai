@@ -176,6 +176,34 @@
       "when": 1796198956418,
       "tag": "0024_music_genre_and_reel_soundtrack",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796200717844,
+      "tag": "0025_student_ranking_privacy_and_batch_filter",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796200833669,
+      "tag": "0026_create_dynamic_skill_catalog_and_admin_controls",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796201422402,
+      "tag": "0027_admin_skill_progress_inspector",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796201614722,
+      "tag": "0028_safe_skill_catalog_unpublishing",
+      "breakpoints": true
     }
   ]
 }

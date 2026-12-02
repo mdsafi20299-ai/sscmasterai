@@ -77,6 +77,7 @@ import AdminModelsPage from "./pages/admin/AdminModelsPage";
 import AdminBannersPage from "./pages/admin/AdminBannersPage";
 import AdminRewardsPage from "./pages/admin/AdminRewardsPage";
 import AdminReelsPage from "./pages/admin/AdminReelsPage";
+import AdminSkillCatalogPage from "./pages/admin/AdminSkillCatalogPage";
 import { AdminProvider, useAdmin } from "@/contexts/AdminContext";
 
 import FloatingAiBubble from "./components/FloatingAiBubble";
@@ -124,6 +125,7 @@ const AppRoutes = () => {
         <Route path="/admin/coins" element={<AdminCoinsPage />} />
         <Route path="/admin/rewards" element={<AdminRewardsPage />} />
         <Route path="/admin/reels" element={<AdminReelsPage />} />
+        <Route path="/admin/skills" element={<AdminSkillCatalogPage />} />
         <Route path="/admin/payments" element={<AdminPaymentsPage />} />
         <Route path="/admin/audit" element={<AdminAuditPage />} />
         <Route path="/admin/models" element={<AdminModelsPage />} />
@@ -157,6 +159,7 @@ const AppRoutes = () => {
         <Route path="/admin/coins" element={<AdminCoinsPage />} />
         <Route path="/admin/rewards" element={<AdminRewardsPage />} />
         <Route path="/admin/reels" element={<AdminReelsPage />} />
+        <Route path="/admin/skills" element={<AdminSkillCatalogPage />} />
         <Route path="/admin/payments" element={<AdminPaymentsPage />} />
         <Route path="/admin/audit" element={<AdminAuditPage />} />
         <Route path="/admin/models" element={<AdminModelsPage />} />
@@ -181,10 +184,10 @@ const AppRoutes = () => {
         <Route path="/questions" element={<QuestionsPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/profile/category/:category" element={<ProfileCategoryPage />} />
-        <Route path="/profile/skills" element={<ProfileProgressPage />} />
-        <Route path="/profile/projects" element={<ProfileProgressPage />} />
-        <Route path="/profile/achievements" element={<ProfileProgressPage />} />
-        <Route path="/profile/activity" element={<ProfileProgressPage />} />
+        <Route path="/profile/skills" element={<ProfileProgressPage initialSection="skills" />} />
+        <Route path="/profile/projects" element={<ProfileProgressPage initialSection="projects" />} />
+        <Route path="/profile/achievements" element={<ProfileProgressPage initialSection="achievements" />} />
+        <Route path="/profile/activity" element={<ProfileProgressPage initialSection="activity" />} />
         <Route path="/coins" element={<MasterCoinPage />} />
         <Route path="/profile/ui-change" element={<ThemeStudioPage />} />
         <Route path="/profile/:section" element={<ProfileSectionPage />} />

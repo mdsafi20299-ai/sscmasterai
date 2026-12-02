@@ -16,11 +16,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import {
-  createReelsHandle,
   extractReelsHashtags,
   getStoryExpiry,
   mediaFileExtension,
   mediaKindForFile,
+  normalizeReelsUsername,
   MAX_REEL_VIDEO_BYTES,
 } from "@/lib/reelsRules";
 
@@ -89,6 +89,7 @@ const SscReelsPage = () => {
   const [searchResults, setSearchResults] = useState<SearchProfile[]>([]);
   const [searching, setSearching] = useState(false);
   const [profileName, setProfileName] = useState("");
+  const [profileUsername, setProfileUsername] = useState("");
   const [profileBatch, setProfileBatch] = useState("");
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -330,18 +331,25 @@ const SscReelsPage = () => {
 
   const createProfile = async (event: FormEvent) => {
     event.preventDefault();
-    if (!user?.id || !profileName.trim() || !profileBatch.trim() || !avatarFile) {
-      toast.error("নাম, Batch এবং একটি Profile ছবি দাও");
+    const username = normalizeReelsUsername(profileUsername);
+    if (!user?.id || !profileName.trim() || !username || !profileBatch.trim() || !avatarFile) {
+      toast.error("নাম, ৩–৩০ অক্ষরের User Name, Batch এবং একটি Profile ছবি দাও");
       return;
     }
     setSaving(true);
     let uploadedPath: string | null = null;
     try {
+      const { data: existingHandle, error: lookupError } = await supabase.from("reels_profiles").select("user_id").eq("handle", username).maybeSingle();
+      if (lookupError) throw lookupError;
+      if (existingHandle && existingHandle.user_id !== user.id) {
+        toast.error("এই User Name আগে থেকেই নেওয়া হয়েছে");
+        setSaving(false);
+        return;
+      }
       uploadedPath = await uploadAvatar(avatarFile, user.id);
-      const handle = createReelsHandle(user.id);
       const { error } = await supabase.from("reels_profiles").upsert({
         user_id: user.id,
-        handle,
+        handle: username,
         full_name: profileName.trim(),
         ssc_batch: profileBatch.trim(),
         avatar_path: uploadedPath,
@@ -834,6 +842,7 @@ const SscReelsPage = () => {
           </header>
           <form onSubmit={(event) => void createProfile(event)} className="space-y-4">
             <div className="space-y-1.5"><label htmlFor="reels-full-name" className="text-sm font-semibold text-foreground">Full Name</label><Input id="reels-full-name" value={profileName} onChange={(event) => setProfileName(event.target.value)} maxLength={80} required placeholder="তোমার পুরো নাম" /></div>
+            <div className="space-y-1.5"><label htmlFor="reels-username" className="text-sm font-semibold text-foreground">User Name</label><Input id="reels-username" value={profileUsername} onChange={(event) => setProfileUsername(event.target.value)} maxLength={30} required placeholder="যেমন ssc_student27" autoComplete="username" /><p className="text-[10px] text-muted-foreground">৩–৩০টি ইংরেজি অক্ষর, সংখ্যা, dot বা underscore</p></div>
             <div className="space-y-1.5"><label htmlFor="reels-batch" className="text-sm font-semibold text-foreground">SSC Batch</label><Input id="reels-batch" value={profileBatch} onChange={(event) => setProfileBatch(event.target.value)} maxLength={20} required placeholder="যেমন 2027" /></div>
             <div className="space-y-2">
               <p className="text-sm font-semibold text-foreground">Profile ছবি</p>
@@ -843,7 +852,7 @@ const SscReelsPage = () => {
                 <input type="file" accept="image/*" className="sr-only" onChange={chooseAvatar} />
               </label>
             </div>
-            <Button type="submit" disabled={saving || !profileName.trim() || !profileBatch.trim() || !avatarFile} className="w-full gap-2">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{saving ? "ID তৈরি হচ্ছে…" : "Create ID"}</Button>
+            <Button type="submit" disabled={saving || !profileName.trim() || !normalizeReelsUsername(profileUsername) || !profileBatch.trim() || !avatarFile} className="w-full gap-2">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{saving ? "ID তৈরি হচ্ছে…" : "Create ID"}</Button>
             <p className="text-xs leading-relaxed text-muted-foreground">এই ID তোমার SSC Master AI account-এর সঙ্গে যুক্ত থাকবে। আলাদা Password বা দ্বিতীয় Login লাগবে না।</p>
           </form>
         </main>

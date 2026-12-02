@@ -17,6 +17,11 @@ export const createReelsHandle = (userId: string): string => {
   return `ssc${suffix}`.slice(0, 30);
 };
 
+export const normalizeReelsUsername = (username: string): string | null => {
+  const normalized = username.trim().replace(/^@/, "").toLowerCase();
+  return /^[a-z0-9._]{3,30}$/.test(normalized) ? normalized : null;
+};
+
 export const extractReelsHashtags = (caption: string): string[] => {
   const matches = caption.match(/#[\p{L}\p{M}\p{N}_]+/gu) ?? [];
   return [...new Set(matches.map((tag) => tag.toLocaleLowerCase()))];

@@ -15,6 +15,11 @@ export const SKILL_CATEGORIES: SkillCategory[] = [
   { key: "life", emoji: "❤️", title: "Life Skills", items: ["Leadership", "Teamwork", "Emotional Intelligence (EQ)", "Habit Building", "Goal Setting", "Stress Management", "Healthy Lifestyle"] },
   { key: "daily", emoji: "🏆", title: "Daily Skill Challenge", items: ["5-Minute English", "Daily AI Prompt", "Daily Math Puzzle", "Daily GK", "Daily Coding Challenge", "Daily Vocabulary", "Daily Brain Training"] },
   { key: "premium", emoji: "🌟", title: "Premium Skill Modules", items: ["AI Career Coach", "AI Skill Assessment", "Skill Roadmap", "Skill Certificate", "Live Mentorship", "Internship Hub", "Scholarship Guide"] },
+  { key: "ai_technology", emoji: "🤖", title: "AI & Technology", items: ["AI Expert Learning", "AI Engineering", "Prompt Engineering", "AI Automation", "AI Agent Development", "Machine Learning Basics", "Data Science", "Software Development", "Web Development", "App Development", "Game Development", "Programming"] },
+  { key: "digital_marketing", emoji: "📣", title: "Digital Marketing", items: ["Digital Marketing", "Affiliate Marketing", "Social Media Marketing", "Facebook Marketing", "Google Marketing", "SEO", "Content Marketing", "Email Marketing", "Ads Marketing", "Marketing Strategy", "Brand Marketing", "E-commerce Marketing"] },
+  { key: "creative_media", emoji: "🎨", title: "Creative & Media", items: ["Graphics Design", "Video Editing", "Motion Graphics", "3D Animation", "UI/UX Design", "Logo Design", "Thumbnail Design", "Photography", "Video Production", "Content Creation"] },
+  { key: "business", emoji: "🚀", title: "Business & Entrepreneurship", items: ["Entrepreneurship", "Business Management", "Startup Development", "Freelancing", "E-commerce", "Business Strategy", "Product Management", "Project Management", "Personal Branding", "Client Management"] },
+  { key: "professional_skills", emoji: "🎓", title: "Professional Skills", items: ["Communication Skills", "English Speaking", "Professional Writing", "Presentation Skills", "Leadership", "Problem Solving", "Critical Thinking", "Research Skills", "Productivity", "Career Development"] },
 ];
 
 /** Full future-app feature universe (A–Z inside each group). */

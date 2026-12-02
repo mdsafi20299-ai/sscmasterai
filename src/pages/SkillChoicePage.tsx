@@ -3,13 +3,14 @@ import { ArrowLeft, BookOpen, CheckSquare, ChevronRight, Clapperboard, Sparkles,
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { useTrial } from "@/contexts/TrialContext";
-import { getSkillById, SKILL_PRIMARY_ACTIONS, skillPath, type SkillAction } from "@/data/skillRegistry";
+import { SKILL_PRIMARY_ACTIONS, skillPath, type SkillAction } from "@/data/skillRegistry";
+import { useSkillById } from "@/hooks/useSkillCatalog";
 
 const SkillChoicePage = () => {
   const { skillId } = useParams();
   const navigate = useNavigate();
-  const { requireAccess } = useTrial();
-  const skill = getSkillById(skillId);
+  const { requireAccess, trialLoading } = useTrial();
+  const { skill, loading } = useSkillById(skillId);
   const actionIcons: Record<SkillAction, LucideIcon> = {
     learn: BookOpen,
     "practice-ai": Sparkles,
@@ -18,7 +19,7 @@ const SkillChoicePage = () => {
   };
 
   const open = (action: SkillAction) => {
-    if (!skill || !requireAccess()) return;
+    if (!skill || trialLoading || !requireAccess()) return;
     navigate(skillPath(skill, action));
   };
 
@@ -36,6 +37,8 @@ const SkillChoicePage = () => {
             </h1>
             <p className="mt-2 max-w-prose text-xs leading-relaxed text-primary-foreground/85">{skill.introduction}</p>
           </>
+        ) : loading ? (
+          <h1 className="text-lg font-bold text-primary-foreground">Skill লোড হচ্ছে…</h1>
         ) : (
           <h1 className="text-lg font-bold text-primary-foreground">দক্ষতাটি পাওয়া যায়নি</h1>
         )}
@@ -49,6 +52,7 @@ const SkillChoicePage = () => {
               key={action.key}
               type="button"
               variant="outline"
+              disabled={trialLoading}
               onClick={() => open(action.key)}
               className="h-auto w-full justify-start gap-4 rounded-lg border-border bg-card p-4 text-left shadow-card whitespace-normal"
             >
@@ -63,7 +67,9 @@ const SkillChoicePage = () => {
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
             </Button>
           );
-        }) : (
+        }) : loading ? (
+          <p role="status" className="border-y border-border py-8 text-center text-xs text-muted-foreground">Skill লোড হচ্ছে…</p>
+        ) : (
           <Button type="button" onClick={() => navigate("/skills-hub")}>Skill তালিকায় ফিরে যাও</Button>
         )}
       </main>
