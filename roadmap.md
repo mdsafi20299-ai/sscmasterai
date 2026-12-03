@@ -1,5 +1,12 @@
 # Roadmap
 
+## Full-screen Voice Assistant — prompt-11 / Step 22
+- [ ] Add the Ask Bar voice shortcut, responsive full-screen assistant, state-aware animated orb, and actual microphone/audio activity indicators.
+- [ ] Connect text and Bangla/English speech to the existing authenticated chat pipeline; retain its one-request credit deduplication, Premium rules, and owner-scoped transcript history; never store recordings.
+- [ ] Add saved voice controls, recent/history navigation, explicit permission handling, and complete media cleanup on close.
+- [ ] Make per-turn voice credits editable by Super Admin in the existing AI Configuration page, defaulting to the current 10-credit chat rate.
+- [ ] Verify focused tests, typecheck/build, and desktop/mobile UI; report any microphone or provider testing limits honestly.
+
 ## Ranking, Word Mining, Reels & Song — prompt-9
 - [x] Student Ranking back as the first Home tile; light-neumorphism page without extra filters.
 - [x] Word Mining: Basic, Pro (Useful/Advance), Grammar — word and meaning only.
