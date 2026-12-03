@@ -119,6 +119,28 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_voice_usage_settings: {
+        Row: {
+          id: boolean
+          updated_at: string
+          updated_by: string | null
+          voice_credits_per_message: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          voice_credits_per_message?: number
+        }
+        Update: {
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          voice_credits_per_message?: number
+        }
+        Relationships: []
+      }
       app_banner_events: {
         Row: {
           banner_id: string
@@ -2039,6 +2061,10 @@ export type Database = {
         Args: { _skill_id: string }
         Returns: boolean
       }
+      admin_get_ai_voice_usage_cost: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       admin_get_coin_reward_claim_evidence: {
         Args: { _claim_id: string }
         Returns: Json
@@ -2200,6 +2226,10 @@ export type Database = {
         Args: { _display_name: string; _id: string; _is_enabled: boolean }
         Returns: boolean
       }
+      admin_set_ai_voice_usage_cost: {
+        Args: { _credits: number }
+        Returns: number
+      }
       admin_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_upsert_banner: {
         Args: {
@@ -2280,10 +2310,12 @@ export type Database = {
         Args: { _activity_key: string; _reference_id: string }
         Returns: Json
       }
-      consume_ai_message_credit: {
-        Args: { _request_id: string; _user_id: string }
-        Returns: Json
-      }
+      consume_ai_message_credit:
+        | { Args: { _request_id: string; _user_id: string }; Returns: Json }
+        | {
+            Args: { _is_voice: boolean; _request_id: string; _user_id: string }
+            Returns: Json
+          }
       consume_chat_credits: {
         Args: { _characters: number; _request_id: string; _user_id: string }
         Returns: Json

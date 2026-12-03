@@ -31,6 +31,7 @@ const BodySchema = z.object({
   mode: z.string().max(100).nullable().optional(),
   privacyMode: z.enum(["normal", "temporary", "incognito"]).optional(),
   sessionId: z.string().uuid().optional(),
+  voiceRequest: z.boolean().optional(),
   modes: z.object({ webSearch: z.boolean(), codeMode: z.boolean(), thinkingMode: z.boolean() }).optional(),
 }).strict();
 
@@ -163,6 +164,13 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "message_required" }, 400);
     }
 
+    const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+    });
+    const { data: profileSettings } = await serviceClient.from("profiles")
+      .select("preferences").eq("user_id", authData.user.id).maybeSingle();
+    const profilePreferences = profileSettings?.preferences;
+
     const privacyMode = validation.data.privacyMode ?? "normal";
     const profileMemory = privacyMode === "normal" ? getEnabledProfileMemory(profilePreferences) : "";
     let historyContext = "";
@@ -189,12 +197,6 @@ Deno.serve(async (req) => {
       }
     }
 
-    const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
-      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-    });
-    const { data: profileSettings } = await serviceClient.from("profiles")
-      .select("preferences").eq("user_id", authData.user.id).maybeSingle();
-    const profilePreferences = profileSettings?.preferences;
     const recordExecution = async (slotId: string, modelId: string, status: "completed" | "failed", latencyMs: number, errorCode: string | null) => {
       const { error } = await serviceClient.from("ai_model_execution_logs").insert({
         user_id: authData.user.id,
@@ -211,6 +213,7 @@ Deno.serve(async (req) => {
     const { data: creditData, error: creditError } = await serviceClient.rpc("consume_ai_message_credit", {
       _user_id: authData.user.id,
       _request_id: requestId,
+      _is_voice: validation.data.voiceRequest === true,
     });
     if (creditError || !isRecord(creditData)) return jsonResponse({ error: "credit_check_unavailable" }, 500);
     if (creditData.error === "duplicate_request") return jsonResponse(creditData, 409, creditHeaders(creditData));

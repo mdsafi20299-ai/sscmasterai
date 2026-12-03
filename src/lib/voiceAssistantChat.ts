@@ -1,0 +1,15 @@
+import type { ChatSession } from "@/lib/chatHistory";
+
+export const VOICE_CHAT_PREFIX = "🎙️ Voice ·";
+
+export const voiceConversationTitle = (title: string) => {
+  const cleaned = title.trim() || "নতুন কণ্ঠ কথোপকথন";
+  return cleaned.startsWith(VOICE_CHAT_PREFIX) ? cleaned : `${VOICE_CHAT_PREFIX} ${cleaned}`;
+};
+
+export const isVoiceConversationTitle = (title: string) => title.startsWith(`${VOICE_CHAT_PREFIX} `);
+
+export const recentVoiceConversations = (chats: ChatSession[], limit = 5) => chats
+  .filter((chat) => isVoiceConversationTitle(chat.title) && !chat.archived && !chat.deletedAt)
+  .sort((left, right) => right.updatedAt - left.updatedAt)
+  .slice(0, limit);

@@ -22,4 +22,20 @@ describe("SSC Master AI daily message credits", () => {
       reset_at: null,
     })).toMatchObject({ premium: true, limit: null, remaining: null, plan_label: "12 MONTH CREDIT" });
   });
+
+  it("keeps the existing 10-credit rate as the default voice rate and reads an Admin-set rate", () => {
+    const base = {
+      premium: false,
+      plan_label: "FREE PLAN",
+      used: 0,
+      limit: 100,
+      remaining: 100,
+      messages_used: 0,
+      message_limit: 10,
+      messages_remaining: 10,
+    };
+
+    expect(parseChatCreditStatus(base)?.voice_credits_per_message).toBe(10);
+    expect(parseChatCreditStatus({ ...base, voice_credits_per_message: 25 })?.voice_credits_per_message).toBe(25);
+  });
 });

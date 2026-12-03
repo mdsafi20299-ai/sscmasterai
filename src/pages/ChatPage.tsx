@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, Send, Brain, Loader2, Image as ImageIcon, Mic, X, MicOff, VolumeX, Radio, Heart, Bookmark, Download, MoreHorizontal, Copy, Share2, Volume2, Camera, Plus, Code2, CheckCircle2, GitCompare, Headphones, FileUp, Search, UserRound, Bot, FileText, ShieldCheck } from "lucide-react";
+import { ChevronDown, Send, Brain, Loader2, Image as ImageIcon, Mic, X, MicOff, Heart, Bookmark, Download, MoreHorizontal, Copy, Share2, Volume2, Camera, Plus, Code2, CheckCircle2, GitCompare, Headphones, FileUp, Search, UserRound, Bot, FileText, ShieldCheck, AudioLines } from "lucide-react";
 import { resolveChatImageRequest } from "@/lib/chatImageCommands";
 import TypewriterText from "@/components/TypewriterText";
 import AIMessageRenderer from "@/components/AIMessageRenderer";
@@ -10,7 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { saveNote, downloadNote } from "@/lib/notes";
 import { useLang } from "@/contexts/LanguageContext";
 import ImageCropDialog from "@/components/ImageCropDialog";
-import VoiceTeacherPanel, { type VoiceStatus } from "@/components/VoiceTeacherPanel";
+import VoiceAssistantScreen, { type MicrophonePermission, type VoiceAssistantStatus } from "@/components/VoiceAssistantScreen";
 import { REVIEW_ACTIONS } from "@/data/codePrompts";
 import { AI_MODELS, getActiveModel, setActiveModel } from "@/data/aiModels";
 import { Menu as MenuIcon, History as HistoryIcon } from "lucide-react";
@@ -22,8 +22,8 @@ import { parseChatCreditHeader, parseChatCreditStatus, type ChatCreditStatus } f
 import { parseAssistantStream } from "@/lib/chatResponse";
 import ChatCommandMenu, { type ChatCommandAction } from "@/components/ChatCommandMenu";
 import { takePendingChatUpload } from "@/lib/chatUploadTransfer";
-import { getChat, replaceChatSession, upsertChat } from "@/lib/chatHistory";
-import { loadCloudChat, saveChatToCloud } from "@/lib/chatCloudHistory";
+import { getChat, permanentlyDeleteChat, renameChat, replaceChatSession, upsertChat } from "@/lib/chatHistory";
+import { deleteChatFromCloud, loadCloudChat, saveChatToCloud } from "@/lib/chatCloudHistory";
 import { applyParallelAiEvent, type MultiModelResponse, type MultiModelStatus } from "@/lib/parallelAi";
 import { DEFAULT_PROFILE_PREFERENCES, parseProfilePreferences } from "@/lib/profilePreferences";
 import { extractPdfText, formatChatAttachmentPrompt, MAX_CHAT_ATTACHMENT_TEXT_LENGTH, MAX_CHAT_TEXT_ATTACHMENT_BYTES, type ChatTextAttachment } from "@/lib/chatAttachments";
@@ -31,12 +31,39 @@ import { useColorMode } from "@/hooks/useColorMode";
 import { resolveChatPrivacyMode, shouldPersistChatSession } from "@/lib/chatPrivacy";
 import { matchChatSlashCommands, resolveChatSlashCommand } from "@/lib/chatSlashCommands";
 import { UI_CUSTOMIZATION_EVENT, readUICustomization, saveUICustomization } from "@/lib/uiCustomization";
+import { getAiSettings, speakSmart, stopSpeaking as stopAiSpeaking } from "@/lib/aiAssistant";
+import { isVoiceConversationTitle, voiceConversationTitle } from "@/lib/voiceAssistantChat";
 
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 const PARALLEL_CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/parallel-chat`;
 
 type Message = { role: "user" | "assistant"; content: string; image?: string; version?: number; reviewLabel?: string; followUps?: string[]; multiResponses?: import("@/lib/parallelAi").MultiModelResponse[] };
+
+type SpeechRecognitionResultItemLike = { transcript: string };
+type SpeechRecognitionResultLike = { isFinal: boolean; 0: SpeechRecognitionResultItemLike };
+type SpeechRecognitionEventLike = { resultIndex: number; results: ArrayLike<SpeechRecognitionResultLike> };
+type SpeechRecognitionErrorLike = { error: string };
+type SpeechRecognitionLike = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onend: (() => void) | null;
+  onerror: ((event: SpeechRecognitionErrorLike) => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+
+const getSpeechRecognitionConstructor = () => {
+  const speechWindow = window as Window & {
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
+  };
+  return speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition ?? null;
+};
 
 
 // Strip markdown for TTS
@@ -46,7 +73,7 @@ const stripMd = (s: string) =>
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 600);
+    .slice(0, 4000);
 
 const GAME_FAMILIES = ["রিডল", "২০ প্রশ্ন", "ওয়ার্ড চেইন", "ট্রিভিয়া", "গল্প-অ্যাডভেঞ্চার", "এমোজি গেস", "মাইন্ড রিডিং", "সংখ্যা গেস", "SSC কুইজ", "ভুল ধরো", "ধাঁধা ল্যাব", "মেমোরি চ্যালেঞ্জ", "দ্রুত উত্তর", "ভোকাব যুদ্ধ", "বিজ্ঞান মিশন", "গণিত বস ফাইট", "বাংলা শব্দ খেলা", "ইতিহাস টাইম ট্রাভেল", "জিওগ্রাফি ম্যাপ হান্ট", "ক্যারিয়ার সিমুলেশন"];
 const GAME_THEMES = ["স্পেস", "স্কুল", "গোয়েন্দা", "জঙ্গল", "রোবট", "ক্রিকেট", "ফুটবল", "সমুদ্র", "ম্যাজিক", "টাইম মেশিন", "সাইবার সিটি", "ট্রেজার হান্ট", "পরীক্ষা হল", "ল্যাব", "লাইব্রেরি", "মার্কেট", "গ্রাম", "শহর", "পাহাড়", "স্টেডিয়াম"];
@@ -173,6 +200,13 @@ const ChatPage = () => {
   const [voicePanel, setVoicePanel] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [micReady, setMicReady] = useState(false);
+  const [micPermission, setMicPermission] = useState<MicrophonePermission>("unknown");
+  const [inputLevel, setInputLevel] = useState(0);
+  const [outputLevel, setOutputLevel] = useState(0);
+  const [voiceConversation, setVoiceConversation] = useState(() => {
+    const cached = sessionParam ? getChat(sessionParam) : null;
+    return Boolean(cached && isVoiceConversationTitle(cached.title));
+  });
   const [compareOpen, setCompareOpen] = useState(false);
   const versionRef = useRef(0);
   const pendingReviewRef = useRef<{ version: number; label: string } | null>(null);
@@ -187,11 +221,18 @@ const ChatPage = () => {
   const plusButtonRef = useRef<HTMLButtonElement>(null);
   const modelButtonRef = useRef<HTMLButtonElement>(null);
   const toolsMenuRef = useRef<HTMLDivElement>(null);
-  const recogRef = useRef<any>(null);
+  const recogRef = useRef<SpeechRecognitionLike | null>(null);
+  const microphoneStreamRef = useRef<MediaStream | null>(null);
+  const inputAudioContextRef = useRef<AudioContext | null>(null);
+  const inputAudioSourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
+  const inputAnalyserRef = useRef<AnalyserNode | null>(null);
+  const inputMeterFrameRef = useRef<number | null>(null);
+  const startingVoiceRef = useRef(false);
   const autoStartedRef = useRef(false);
   const readAloudHandledRef = useRef(false);
   const voiceModeRef = useRef(false);
   const lastSpokenRef = useRef<string>("");
+  const suppressVoiceRestartRef = useRef(false);
   const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [modelOpen, setModelOpen] = useState(false);
   const modelMenuRef = useRef<HTMLDivElement>(null);
@@ -314,6 +355,7 @@ const ChatPage = () => {
         replaceChatSession(chat);
         setSessionId(chat.id);
         setMessages(chat.messages as Message[]);
+        setVoiceConversation(isVoiceConversationTitle(chat.title));
       })
       .catch(() => {
         if (active) toast({ title: "চ্যাট লোড হয়নি", description: "ইন্টারনেট যাচাই করে আবার চেষ্টা করো।", variant: "destructive" });
@@ -465,13 +507,20 @@ const ChatPage = () => {
     const canSync = !existing || existing.ownerId === user?.id;
     upsertChat(sessionId, messages, canSync ? user?.id : undefined);
     if (!user?.id || !canSync) return;
-    const chat = getChat(sessionId);
+    let chat = getChat(sessionId);
+    if (chat && voiceConversation) {
+      const nextTitle = voiceConversationTitle(chat.title);
+      if (nextTitle !== chat.title) {
+        renameChat(sessionId, nextTitle);
+        chat = getChat(sessionId);
+      }
+    }
     if (chat) {
       void saveChatToCloud(user.id, chat).catch(() => {
         toast({ title: "চ্যাট এই ডিভাইসে রাখা হয়েছে", description: "ইন্টারনেট ফিরলে আবার সিঙ্ক করার চেষ্টা করো।" });
       });
     }
-  }, [messages, isLoading, sessionId, user?.id, toast, historyPreferenceLoaded, historyEnabled, privacyMode]);
+  }, [messages, isLoading, sessionId, user?.id, toast, historyPreferenceLoaded, historyEnabled, privacyMode, voiceConversation]);
 
   const newChat = () => {
     setToolsMenuOpen(false);
@@ -479,13 +528,9 @@ const ChatPage = () => {
       !window.confirm("নতুন চ্যাট শুরু করলে বর্তমান লেখা ও কথোপকথন মুছে যাবে। চালিয়ে যাবে?")) return;
     setMessages([]); setInput(""); setPendingImage(null); setPendingTextAttachment(null);
     setSessionId(crypto.randomUUID());
+    setVoiceConversation(false);
     versionRef.current = 0;
     toast({ title: "🆕 নতুন চ্যাট শুরু" });
-  };
-
-  const grantMic = async () => {
-    try { await navigator.mediaDevices.getUserMedia({ audio: true }); setMicReady(true); }
-    catch { toast({ title: "মাইক পারমিশন লাগবে", variant: "destructive" }); }
   };
 
   const reviewResult = (content: string, actionKey: string) => {
@@ -498,29 +543,51 @@ const ChatPage = () => {
 
 
 
-  // ---- VOICE: STT + TTS + continuous voice mode ----
+  // ---- VOICE: browser transcription + authenticated chat + shared TTS ----
+  const stopMicrophoneCapture = () => {
+    if (inputMeterFrameRef.current !== null) window.cancelAnimationFrame(inputMeterFrameRef.current);
+    inputMeterFrameRef.current = null;
+    inputAudioSourceRef.current?.disconnect();
+    inputAnalyserRef.current?.disconnect();
+    inputAudioSourceRef.current = null;
+    inputAnalyserRef.current = null;
+    if (inputAudioContextRef.current && inputAudioContextRef.current.state !== "closed") {
+      void inputAudioContextRef.current.close().catch(() => undefined);
+    }
+    inputAudioContextRef.current = null;
+    microphoneStreamRef.current?.getTracks().forEach((track) => track.stop());
+    microphoneStreamRef.current = null;
+    setInputLevel(0);
+  };
+
   const stopSpeaking = () => {
-    try { window.speechSynthesis?.cancel(); } catch {}
+    stopAiSpeaking();
     setIsSpeaking(false);
+    setOutputLevel(0);
   };
 
   const speak = useCallback((text: string, onEnd?: () => void) => {
-    if (!("speechSynthesis" in window)) { onEnd?.(); return; }
-    try {
-      window.speechSynthesis.cancel();
-      const clean = stripMd(text);
-      if (!clean) { onEnd?.(); return; }
-      const u = new SpeechSynthesisUtterance(clean);
-      const voices = window.speechSynthesis.getVoices();
-      const bn = voices.find(v => /bn|bengali|bangla|hi-IN/i.test(v.lang + v.name));
-      if (bn) u.voice = bn;
-      u.lang = bn?.lang || "bn-BD";
-      u.rate = 1; u.pitch = 1;
-      u.onstart = () => setIsSpeaking(true);
-      u.onend = () => { setIsSpeaking(false); onEnd?.(); };
-      u.onerror = () => { setIsSpeaking(false); onEnd?.(); };
-      window.speechSynthesis.speak(u);
-    } catch { onEnd?.(); }
+    const clean = stripMd(text);
+    if (!clean) { onEnd?.(); return; }
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      setIsSpeaking(false);
+      setOutputLevel(0);
+      onEnd?.();
+    };
+    void speakSmart(clean, getAiSettings(), {
+      onStart: () => setIsSpeaking(true),
+      onAmplitude: setOutputLevel,
+      onEnd: finish,
+      onUnavailable: () => {
+        setIsSpeaking(false);
+        setOutputLevel(0);
+      },
+    }).then((provider) => {
+      if (provider === "off") finish();
+    }).catch(() => finish());
   }, []);
 
   useEffect(() => {
@@ -531,69 +598,210 @@ const ChatPage = () => {
     else toast({ title: "No answer to read aloud yet", variant: "destructive" });
   }, [action, messages, speak, toast]);
 
-  const startVoice = (auto = false) => {
-    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SR) {
+  const startVoice = async (auto = false, language = getAiSettings().voiceLanguage) => {
+    const SpeechRecognition = getSpeechRecognitionConstructor();
+    if (!SpeechRecognition) {
+      setMicPermission("unsupported");
       toast({ title: "Voice সাপোর্ট নেই", description: "Chrome / Edge ব্যবহার করো", variant: "destructive" });
       return;
     }
-    try { recogRef.current?.stop?.(); } catch {}
-    const rec = new SR();
-    rec.lang = "bn-BD";
-    rec.continuous = false;
-    rec.interimResults = true;
-    rec.maxAlternatives = 1;
-    rec.onresult = (e: any) => {
-      let interim = "";
-      let finalText = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const r = e.results[i];
-        if (r.isFinal) finalText += r[0].transcript;
-        else interim += r[0].transcript;
-      }
-      setTranscript((finalText || interim).trim());
-      const text = finalText.trim();
-      if (!text) return;
-      if (auto || voiceModeRef.current) {
-        sendMessage(text);
-      } else {
-        setInput(prev => prev + (prev ? " " : "") + text);
-      }
-    };
-
-    rec.onend = () => setIsRecording(false);
-    rec.onerror = (e: any) => {
-      setIsRecording(false);
-      if (e.error !== "no-speech" && e.error !== "aborted") {
-        toast({ title: "Voice ত্রুটি", description: e.error || "", variant: "destructive" });
-      }
-    };
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setMicPermission("unsupported");
+      toast({ title: "মাইক্রোফোন সাপোর্ট নেই", description: "এই browser-এ microphone access চালু করা যায়নি।", variant: "destructive" });
+      return;
+    }
+    if (startingVoiceRef.current) return;
+    startingVoiceRef.current = true;
+    stopMicrophoneCapture();
     try {
-      rec.start();
-      recogRef.current = rec;
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      microphoneStreamRef.current = stream;
+      setMicPermission("granted");
+      setMicReady(true);
+
+      if (typeof window.AudioContext === "function") {
+        try {
+          const context = new window.AudioContext();
+          const source = context.createMediaStreamSource(stream);
+          const analyser = context.createAnalyser();
+          analyser.fftSize = 256;
+          source.connect(analyser);
+          inputAudioContextRef.current = context;
+          inputAudioSourceRef.current = source;
+          inputAnalyserRef.current = analyser;
+          const samples = new Uint8Array(analyser.fftSize);
+          let lastUpdate = 0;
+          const readInputLevel = () => {
+            if (inputAnalyserRef.current !== analyser || !stream.active) return;
+            analyser.getByteTimeDomainData(samples);
+            const meanSquare = samples.reduce((sum, sample) => {
+              const centered = (sample - 128) / 128;
+              return sum + centered * centered;
+            }, 0) / samples.length;
+            const now = performance.now();
+            if (now - lastUpdate > 70) {
+              setInputLevel(Math.min(1, Math.sqrt(meanSquare) * 3));
+              lastUpdate = now;
+            }
+            inputMeterFrameRef.current = window.requestAnimationFrame(readInputLevel);
+          };
+          void context.resume().then(readInputLevel).catch(() => setInputLevel(0));
+        } catch {
+          setInputLevel(0);
+        }
+      }
+
+      try { recogRef.current?.stop(); } catch {}
+      const recognition = new SpeechRecognition();
+      recognition.lang = language;
+      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
+      recognition.onresult = (event) => {
+        let interim = "";
+        let finalText = "";
+        for (let index = event.resultIndex; index < event.results.length; index += 1) {
+          const result = event.results[index];
+          if (result.isFinal) finalText += result[0].transcript;
+          else interim += result[0].transcript;
+        }
+        setTranscript((finalText || interim).trim());
+        const text = finalText.trim();
+        if (!text) return;
+        if (auto || voiceModeRef.current) {
+          sendMessage(text, undefined, { voiceRequest: voicePanel });
+        } else {
+          setInput((previous) => previous + (previous ? " " : "") + text);
+        }
+      };
+      recognition.onend = () => {
+        setIsRecording(false);
+        recogRef.current = null;
+        stopMicrophoneCapture();
+      };
+      recognition.onerror = (event) => {
+        setIsRecording(false);
+        if (event.error !== "no-speech" && event.error !== "aborted") {
+          toast({ title: "Voice ত্রুটি", description: event.error || "", variant: "destructive" });
+        }
+        stopMicrophoneCapture();
+      };
+      recogRef.current = recognition;
+      recognition.start();
       setIsRecording(true);
-    } catch {}
+    } catch (error) {
+      stopMicrophoneCapture();
+      setMicReady(false);
+      setMicPermission(error instanceof DOMException && ["NotAllowedError", "PermissionDeniedError"].includes(error.name) ? "denied" : "unknown");
+      toast({
+        title: "মাইক্রোফোন চালু হয়নি",
+        description: error instanceof DOMException && ["NotAllowedError", "PermissionDeniedError"].includes(error.name)
+          ? "Browser permission দিন, তারপর আবার চেষ্টা করো।"
+          : "মাইক্রোফোন যাচাই করে আবার চেষ্টা করো।",
+        variant: "destructive",
+      });
+    } finally {
+      startingVoiceRef.current = false;
+    }
   };
 
   const stopVoice = () => {
-    try { recogRef.current?.stop(); } catch {}
+    const recognition = recogRef.current;
+    recogRef.current = null;
+    try { recognition?.stop(); } catch {}
     setIsRecording(false);
+    stopMicrophoneCapture();
   };
 
   const toggleVoiceMode = () => {
-    if (voiceMode) {
+    if (voiceMode || voiceModeRef.current) {
+      voiceModeRef.current = false;
       setVoiceMode(false);
       stopVoice();
       stopSpeaking();
       toast({ title: "🎙️ Voice মোড বন্ধ" });
     } else {
+      voiceModeRef.current = true;
       setVoiceMode(true);
       toast({ title: "🎙️ Voice মোড চালু", description: "কথা বলো — AI ভয়েসে উত্তর দিবে" });
-      // prime voices on iOS/Safari
-      try { window.speechSynthesis?.getVoices(); } catch {}
-      setTimeout(() => startVoice(true), 300);
+      void startVoice(true, getAiSettings().voiceLanguage);
     }
   };
+
+  const openVoiceAssistant = () => {
+    setToolsMenuOpen(false);
+    setVoiceConversation(true);
+    setVoicePanel(true);
+  };
+
+  const closeVoiceAssistant = () => {
+    voiceModeRef.current = false;
+    setVoiceMode(false);
+    stopVoice();
+    stopSpeaking();
+    setVoicePanel(false);
+    setTranscript("");
+  };
+
+  const removeSessionParameter = () => {
+    const nextParams = new URLSearchParams(location.search);
+    nextParams.delete("session");
+    const suffix = nextParams.toString();
+    navigate(`${location.pathname}${suffix ? `?${suffix}` : ""}`, { replace: true });
+  };
+
+  const newVoiceConversation = () => {
+    if (isLoading) return;
+    closeVoiceAssistant();
+    setMessages([]);
+    setInput("");
+    setPendingImage(null);
+    setPendingTextAttachment(null);
+    setTranscript("");
+    setSessionId(crypto.randomUUID());
+    setVoiceConversation(true);
+    lastSpokenRef.current = "";
+    versionRef.current = 0;
+    removeSessionParameter();
+    setVoicePanel(true);
+  };
+
+  const clearVoiceConversation = async () => {
+    if (isLoading || !window.confirm("বর্তমান voice conversation এবং এর সংরক্ষিত history মুছে যাবে। চালিয়ে যাবে?")) return;
+    const currentChat = getChat(sessionId);
+    if (currentChat?.ownerId && currentChat.ownerId !== user?.id) {
+      toast({ title: "এই কথোপকথন মুছতে পারবে না", variant: "destructive" });
+      return;
+    }
+    try {
+      if (user?.id && !isPrivateChat) await deleteChatFromCloud(user.id, sessionId);
+    } catch {
+      toast({ title: "সংরক্ষিত history মুছতে পারেনি", description: "ইন্টারনেট যাচাই করে আবার চেষ্টা করো।", variant: "destructive" });
+      return;
+    }
+    permanentlyDeleteChat(sessionId);
+    closeVoiceAssistant();
+    setMessages([]);
+    setInput("");
+    setPendingImage(null);
+    setPendingTextAttachment(null);
+    setSessionId(crypto.randomUUID());
+    setVoiceConversation(true);
+    lastSpokenRef.current = "";
+    versionRef.current = 0;
+    removeSessionParameter();
+    setVoicePanel(true);
+  };
+
+  useEffect(() => () => {
+    voiceModeRef.current = false;
+    try { recogRef.current?.stop(); } catch {}
+    microphoneStreamRef.current?.getTracks().forEach((track) => track.stop());
+    if (inputAudioContextRef.current && inputAudioContextRef.current.state !== "closed") {
+      void inputAudioContextRef.current.close().catch(() => undefined);
+    }
+    stopAiSpeaking();
+  }, []);
 
   // Per-mode wallpaper behind the Ask bar
   const modeBg: Record<string, string> = {
@@ -605,7 +813,7 @@ const ChatPage = () => {
   };
   const bg = modeBg[mode || ""] || "linear-gradient(135deg,#0b1120 0%,#1e293b 60%,#312e81 100%)";
 
-  const sendParallelMessage = async (text: string, imageData?: string) => {
+  const sendParallelMessage = async (text: string, imageData?: string, options: { voiceRequest?: boolean } = {}) => {
     const img = imageData ?? pendingImage;
     const textAttachment = pendingTextAttachment;
     const messageText = formatChatAttachmentPrompt(text, textAttachment);
@@ -626,15 +834,17 @@ const ChatPage = () => {
     setPendingImage(null);
     setIsLoading(true);
 
+    let parallelAssistantRaw = "";
     const updateResponses = (event: unknown) => {
+      const eventRecord = typeof event === "object" && event !== null && !Array.isArray(event)
+        ? event as Record<string, unknown>
+        : {};
+      if (eventRecord.type === "final-delta" && typeof eventRecord.content === "string") parallelAssistantRaw += eventRecord.content;
       setMessages((previous) => {
         const lastIndex = previous.length - 1;
         const last = previous[lastIndex];
         if (!last || last.role !== "assistant") return previous;
         const multiResponses = applyParallelAiEvent(last.multiResponses ?? [], event);
-        const eventRecord = typeof event === "object" && event !== null && !Array.isArray(event)
-          ? event as Record<string, unknown>
-          : {};
         let content = last.content;
         if (eventRecord.type === "final-delta" && typeof eventRecord.content === "string") content += eventRecord.content;
         if (eventRecord.type === "final-error" && typeof eventRecord.message === "string") content = eventRecord.message;
@@ -652,6 +862,7 @@ const ChatPage = () => {
           mode,
           privacyMode,
           sessionId,
+          voiceRequest: options.voiceRequest === true,
           modes: { webSearch, codeMode, thinkingMode },
           messages: [...messages, userMsg].map((message, index) => {
             const isLatest = index === messages.length;
@@ -717,6 +928,17 @@ const ChatPage = () => {
       setIsLoading(false);
       submittingRef.current = false;
     }
+
+    const spokenAnswer = parseAssistantStream(parallelAssistantRaw).content;
+    const shouldSpeak = getAiSettings().voiceReply && (voiceModeRef.current || voicePanel);
+    if (shouldSpeak && spokenAnswer && spokenAnswer !== lastSpokenRef.current) {
+      lastSpokenRef.current = spokenAnswer;
+      speak(spokenAnswer, () => {
+        if (voiceModeRef.current && !suppressVoiceRestartRef.current) window.setTimeout(() => void startVoice(true, getAiSettings().voiceLanguage), 250);
+      });
+    } else if (voiceModeRef.current) {
+      window.setTimeout(() => void startVoice(true, getAiSettings().voiceLanguage), 250);
+    }
   };
 
   const generateChatImage = async (text: string, prompt: string) => {
@@ -752,7 +974,7 @@ const ChatPage = () => {
     }
   };
 
-  const sendMessage = async (text: string, imageData?: string, options: { forceSingle?: boolean; displayContent?: string } = {}) => {
+  const sendMessage = async (text: string, imageData?: string, options: { forceSingle?: boolean; displayContent?: string; voiceRequest?: boolean } = {}) => {
     if (isReadingAttachment) return;
     const imagePrompt = !imageData && !pendingImage ? resolveChatImageRequest(text) : null;
     if (imagePrompt) {
@@ -761,7 +983,7 @@ const ChatPage = () => {
     }
     const requestText = resolveChatSlashCommand(text);
     if ((usesAutomaticCollaboration || parallelMode) && !options.forceSingle) {
-      await sendParallelMessage(requestText, imageData);
+      await sendParallelMessage(requestText, imageData, { voiceRequest: options.voiceRequest });
       return;
     }
     const img = imageData ?? pendingImage;
@@ -817,6 +1039,7 @@ const ChatPage = () => {
           aiModel: aiModel.id,
           privacyMode,
           sessionId,
+          voiceRequest: options.voiceRequest === true,
           modes: { webSearch, codeMode, thinkingMode },
         }),
       });
@@ -941,11 +1164,14 @@ const ChatPage = () => {
     }
 
     const spokenAnswer = parseAssistantStream(assistantRaw).content;
-    if (voiceModeRef.current && spokenAnswer && spokenAnswer !== lastSpokenRef.current) {
+    const shouldSpeak = getAiSettings().voiceReply && (voiceModeRef.current || voicePanel);
+    if (shouldSpeak && spokenAnswer && spokenAnswer !== lastSpokenRef.current) {
       lastSpokenRef.current = spokenAnswer;
       speak(spokenAnswer, () => {
-        if (voiceModeRef.current) setTimeout(() => startVoice(true), 250);
+        if (voiceModeRef.current && !suppressVoiceRestartRef.current) window.setTimeout(() => void startVoice(true, getAiSettings().voiceLanguage), 250);
       });
+    } else if (voiceModeRef.current) {
+      window.setTimeout(() => void startVoice(true, getAiSettings().voiceLanguage), 250);
     }
   };
 
@@ -987,7 +1213,8 @@ const ChatPage = () => {
       if (isRecording) stopVoice();
       else startVoice(false);
     } else if (action.key === "voice-panel") {
-      setVoicePanel((value) => !value);
+      if (voicePanel) closeVoiceAssistant();
+      else openVoiceAssistant();
     } else if (action.key === "rgb-light") {
       setUiCustomization(saveUICustomization({ ...uiCustomization, rgbLight: !uiCustomization.rgbLight }));
     } else if (action.key === "motion-3d") {
@@ -1350,6 +1577,9 @@ const ChatPage = () => {
                 <Button type="button" variant={isRecording ? "destructive" : "ghost"} size="icon" title="Voice input" aria-label={isRecording ? "ভয়েস ইনপুট বন্ধ করো" : "ভয়েস ইনপুট"} aria-pressed={isRecording} onClick={() => (isRecording ? stopVoice() : startVoice(false))} className={`chat-composer-mic h-8 w-8 shrink-0 rounded-lg ${isRecording ? "animate-pulse" : ""}`}>
                   {isRecording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                 </Button>
+                <Button type="button" variant="default" size="icon" title="Voice assistant" aria-label="Voice assistant চালু করো" onClick={openVoiceAssistant} className="chat-composer-voice h-8 w-8 shrink-0 rounded-full gradient-primary text-primary-foreground shadow-card">
+                  <AudioLines className="h-4 w-4" />
+                </Button>
                 <Button
                   ref={modelButtonRef}
                   type="button"
@@ -1380,17 +1610,62 @@ const ChatPage = () => {
         />
       )}
 
-      <VoiceTeacherPanel
+      <VoiceAssistantScreen
         open={voicePanel}
-        status={(isRecording ? "listening" : isSpeaking ? "speaking" : isLoading ? "thinking" : "idle") as VoiceStatus}
+        assistantName={assistantName}
+        sessionId={sessionId}
+        userId={user?.id ?? null}
+        messages={messages.map(({ role, content }) => ({ role, content }))}
+        status={(isRecording ? "listening" : isSpeaking ? "speaking" : isLoading ? "thinking" : micPermission === "denied" || micPermission === "unsupported" ? "blocked" : "idle") as VoiceAssistantStatus}
         transcript={transcript}
         handsFree={voiceMode}
+        isRecording={isRecording}
+        isLoading={isLoading}
+        isSpeaking={isSpeaking}
         micReady={micReady}
-        onClose={() => setVoicePanel(false)}
-        onToggleHandsFree={toggleVoiceMode}
-        onListen={() => (isRecording ? stopVoice() : startVoice(false))}
-        onStopSpeak={stopSpeaking}
-        onGrantMic={grantMic}
+        micPermission={micPermission}
+        inputLevel={inputLevel}
+        outputLevel={outputLevel}
+        voiceCredits={creditStatus?.voice_credits_per_message ?? 10}
+        premium={creditStatus?.premium ?? false}
+        historyEnabled={historyEnabled}
+        isPrivateChat={isPrivateChat}
+        onClose={closeVoiceAssistant}
+        onSendMessage={(text) => sendMessage(text, undefined, { voiceRequest: true })}
+        onListen={(language, interrupt) => {
+          if (interrupt) {
+            suppressVoiceRestartRef.current = true;
+            stopSpeaking();
+            suppressVoiceRestartRef.current = false;
+          }
+          void startVoice(true, language);
+        }}
+        onStopListening={stopVoice}
+        onHandsFreeChange={(enabled) => { if (enabled !== voiceMode) toggleVoiceMode(); }}
+        onStopSpeaking={stopSpeaking}
+        onTestVoice={() => {
+          const voiceSettings = getAiSettings();
+          speak(voiceSettings.voiceLanguage.startsWith("bn") ? "হ্যালো! আমি SSC Master AI।" : "Hello! I am SSC Master AI.");
+        }}
+        onNewConversation={newVoiceConversation}
+        onClearConversation={clearVoiceConversation}
+        onOpenConversation={(chatId) => {
+          closeVoiceAssistant();
+          const chat = getChat(chatId);
+          if (chat) {
+            setMessages(chat.messages as Message[]);
+            setSessionId(chat.id);
+            setVoiceConversation(isVoiceConversationTitle(chat.title));
+          }
+          setVoicePanel(true);
+          navigate(`/chat?session=${encodeURIComponent(chatId)}`);
+        }}
+        onOpenHistory={() => {
+          closeVoiceAssistant();
+          navigate(`/chat-history?session=${encodeURIComponent(sessionId)}`);
+        }}
+        onSelectImage={() => { closeVoiceAssistant(); window.setTimeout(() => fileRef.current?.click(), 150); }}
+        onSelectDocument={() => { closeVoiceAssistant(); window.setTimeout(() => docRef.current?.click(), 150); }}
       />
 
       {compareOpen && (

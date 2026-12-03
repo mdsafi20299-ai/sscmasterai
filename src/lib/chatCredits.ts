@@ -13,6 +13,7 @@ export type ChatCreditStatus = {
   message_limit: number | null;
   messages_remaining: number | null;
   credits_per_message: number;
+  voice_credits_per_message: number;
   credits_used: number;
   reset_at: string | null;
   allowed?: boolean;
@@ -44,6 +45,7 @@ export const parseChatCreditStatus = (value: unknown): ChatCreditStatus | null =
     message_limit: nullableNumber(record.message_limit),
     messages_remaining: nullableNumber(record.messages_remaining),
     credits_per_message: typeof record.credits_per_message === "number" ? record.credits_per_message : CREDITS_PER_MESSAGE,
+    voice_credits_per_message: typeof record.voice_credits_per_message === "number" ? record.voice_credits_per_message : CREDITS_PER_MESSAGE,
     credits_used: creditsUsed,
     reset_at: typeof record.reset_at === "string" ? record.reset_at : null,
     allowed: typeof record.allowed === "boolean" ? record.allowed : undefined,

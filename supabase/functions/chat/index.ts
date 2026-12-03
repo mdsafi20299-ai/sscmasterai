@@ -43,6 +43,7 @@ const ChatBodySchema = z.object({
   privacyMode: z.enum(["normal", "temporary", "incognito"]).optional(),
   sessionId: z.string().uuid().optional(),
   jsonResponse: z.boolean().optional(),
+  voiceRequest: z.boolean().optional(),
   modes: z.object({ webSearch: z.boolean(), codeMode: z.boolean(), thinkingMode: z.boolean() }).optional(),
 });
 
@@ -175,6 +176,7 @@ Deno.serve(async (req) => {
     const { data: creditData, error: creditError } = await serviceClient.rpc("consume_ai_message_credit", {
       _user_id: authData.user.id,
       _request_id: body.requestId,
+      _is_voice: body.voiceRequest === true,
     });
     if (creditError || !isRecord(creditData)) {
       console.error("Chat credit validation failed", { code: creditError?.code });

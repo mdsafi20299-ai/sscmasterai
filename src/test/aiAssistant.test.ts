@@ -24,9 +24,11 @@ describe("Always-On AI bubble persistence", () => {
   });
 
   it("persists language and voice selection", () => {
-    setAiSettings({ voiceLanguage: "en-US", voiceGender: "male" });
+    setAiSettings({ voiceLanguage: "en-US", voiceGender: "male", voiceSpeed: 1.4, voiceVolume: 0.65 });
     const s = getAiSettings();
     expect(s.voiceLanguage).toBe("en-US");
     expect(s.voiceGender).toBe("male");
+    expect(s.voiceSpeed).toBe(1.4);
+    expect(s.voiceVolume).toBe(0.65);
   });
 });

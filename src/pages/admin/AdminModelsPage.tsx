@@ -18,13 +18,25 @@ const AdminModelsPage = () => {
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [voiceCredits, setVoiceCredits] = useState(10);
+  const [voiceCreditsDraft, setVoiceCreditsDraft] = useState("10");
+  const [voiceCreditsSaving, setVoiceCreditsSaving] = useState(false);
+  const [voiceCreditsError, setVoiceCreditsError] = useState("");
   const load = useCallback(async () => {
     setLoading(true);
-    const [slotsResult, executionsResult] = await Promise.all([
+    const [slotsResult, executionsResult, voiceResult] = await Promise.all([
       supabase.from("ai_model_slots").select("*").order("sort_order"),
       supabase.from("ai_model_execution_logs").select("*").gte("created_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()).order("created_at", { ascending: false }).limit(1000),
+      supabase.functions.invoke<{ voiceCreditsPerMessage: number }>("admin-voice-settings", { body: { action: "get" } }),
     ]);
     const { data, error: resultError } = slotsResult;
+    if (voiceResult.error || typeof voiceResult.data?.voiceCreditsPerMessage !== "number") {
+      setVoiceCreditsError("Voice cost settings আনা যায়নি। Super Admin অনুমতি যাচাই করো।");
+    } else {
+      setVoiceCredits(voiceResult.data.voiceCreditsPerMessage);
+      setVoiceCreditsDraft(String(voiceResult.data.voiceCreditsPerMessage));
+      setVoiceCreditsError("");
+    }
     if (resultError) {
       setSlots([]);
       setError("AI Model settings আনা যায়নি। Super Admin অনুমতি যাচাই করো।");
@@ -58,6 +70,26 @@ const AdminModelsPage = () => {
     setSavingId(null);
   };
 
+  const saveVoiceCredits = async () => {
+    const nextCost = Number(voiceCreditsDraft);
+    if (!Number.isInteger(nextCost) || nextCost < 0 || nextCost > 100) {
+      setVoiceCreditsError("Voice turn-এর দাম ০–১০০ credits-এর মধ্যে দাও।");
+      return;
+    }
+    setVoiceCreditsSaving(true);
+    setVoiceCreditsError("");
+    const { data, error: saveError } = await supabase.functions.invoke<{ voiceCreditsPerMessage: number }>("admin-voice-settings", {
+      body: { action: "set", credits: nextCost },
+    });
+    if (saveError || typeof data?.voiceCreditsPerMessage !== "number") {
+      setVoiceCreditsError("Voice cost সেভ হয়নি। Super Admin অনুমতি যাচাই করো।");
+    } else {
+      setVoiceCredits(data.voiceCreditsPerMessage);
+      setVoiceCreditsDraft(String(data.voiceCreditsPerMessage));
+    }
+    setVoiceCreditsSaving(false);
+  };
+
   const enabledCount = slots.filter((slot) => slot.is_enabled).length;
 
   return (
@@ -76,6 +108,19 @@ const AdminModelsPage = () => {
             <p className="text-sm font-bold text-foreground">{enabledCount} / {slots.length} model চালু</p>
             <p className="mt-1 text-xs leading-relaxed text-muted-foreground">চালু মডেলগুলো একই প্রশ্নে একসঙ্গে উত্তর দেবে। প্রতিটি user message-এ একবারই দৈনিক ১০-credit চার্জ হবে। Secret key এই পৃষ্ঠায় রাখা হয় না।</p>
           </div>
+        </section>
+        <section className="space-y-3 border-b border-border pb-4" aria-label="Voice assistant credit cost">
+          <div>
+            <h2 className="text-sm font-bold text-foreground">Voice Assistant</h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">প্রতি voice turn-এর Free account credit খরচ। নতুন মান chat-এর পরবর্তী voice turn থেকেই প্রযোজ্য হবে। বর্তমান মান: {voiceCredits} credits; Premium-এ আগের নিয়মেই চার্জ হবে না।</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input type="number" min="0" max="100" step="1" inputMode="numeric" value={voiceCreditsDraft} onChange={(event) => setVoiceCreditsDraft(event.target.value)} aria-label="Voice credits per turn" className="h-9 w-36" />
+            <Button type="button" size="sm" onClick={() => void saveVoiceCredits()} disabled={voiceCreditsSaving || loading} className="h-9 gap-2">
+              {voiceCreditsSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Voice cost সেভ
+            </Button>
+          </div>
+          {voiceCreditsError && <p role="alert" className="text-xs text-destructive">{voiceCreditsError}</p>}
         </section>
         {!error && <p className="text-[10px] text-muted-foreground">গত ৩০ দিনের সফল/ব্যর্থ request ও গড় response time দেখানো হয়েছে।</p>}
         {loading && <p className="py-8 text-center text-sm text-muted-foreground">মডেল আনা হচ্ছে…</p>}

@@ -27,6 +27,7 @@ export interface AiAssistantSettings {
 
   voiceSpeed: number; // 0.5 - 2
   voicePitch: number; // 0 - 2
+  voiceVolume: number; // 0 - 1
   voiceGender: VoiceGender;
   autoListen: boolean;
   voiceReply: boolean;
@@ -66,6 +67,7 @@ const DEFAULTS: AiAssistantSettings = {
   voiceLanguage: "bn-BD",
   voiceSpeed: 1,
   voicePitch: 1,
+  voiceVolume: 1,
   voiceGender: "female",
   autoListen: false,
   voiceReply: true,
@@ -114,13 +116,15 @@ export function speak(text: string, s: AiAssistantSettings, callbacks?: VoicePla
     u.lang = s.voiceLanguage;
     u.rate = s.voiceSpeed;
     u.pitch = s.voicePitch;
+    u.volume = clampVoiceVolume(s.voiceVolume);
     const voices = window.speechSynthesis.getVoices();
     const match = selectDeviceVoice(voices, s.voiceLanguage, s.voiceGender);
     if (!match) { callbacks?.onUnavailable?.(); return false; }
     u.voice = match;
+    currentUtterance = u;
     u.onstart = () => callbacks?.onStart?.();
-    u.onend = () => callbacks?.onEnd?.();
-    u.onerror = () => callbacks?.onUnavailable?.();
+    u.onend = () => { currentUtterance = null; callbacks?.onAmplitude?.(0); callbacks?.onEnd?.(); };
+    u.onerror = () => { currentUtterance = null; callbacks?.onAmplitude?.(0); callbacks?.onUnavailable?.(); };
     window.speechSynthesis.speak(u);
     return true;
   } catch {
@@ -144,11 +148,94 @@ let currentAudio: HTMLAudioElement | null = null;
 let audioUrl: string | null = null;
 let speechGeneration = 0;
 let finishCurrentSpeech: (() => void) | null = null;
+let currentUtterance: SpeechSynthesisUtterance | null = null;
+let outputAudioContext: AudioContext | null = null;
+let outputSource: MediaElementAudioSourceNode | null = null;
+let outputAnalyser: AnalyserNode | null = null;
+let outputAudio: HTMLAudioElement | null = null;
+let outputPlayListener: (() => void) | null = null;
+let outputFrame: number | null = null;
+let outputAmplitudeCallback: ((level: number) => void) | null = null;
+
+const clampVoiceVolume = (value: number) => Math.min(1, Math.max(0, Number.isFinite(value) ? value : 1));
+
+const stopOutputMeterFrame = () => {
+  if (outputFrame !== null) window.cancelAnimationFrame(outputFrame);
+  outputFrame = null;
+  outputAmplitudeCallback?.(0);
+};
+
+const releaseOutputMeter = () => {
+  stopOutputMeterFrame();
+  if (outputAudio && outputPlayListener) outputAudio.removeEventListener("play", outputPlayListener);
+  outputSource?.disconnect();
+  outputAnalyser?.disconnect();
+  if (outputAudioContext && outputAudioContext.state !== "closed") {
+    void outputAudioContext.close().catch(() => undefined);
+  }
+  outputAudioContext = null;
+  outputSource = null;
+  outputAnalyser = null;
+  outputAudio = null;
+  outputPlayListener = null;
+  outputAmplitudeCallback = null;
+};
+
+const startOutputMeterFrame = () => {
+  const audio = outputAudio;
+  const analyser = outputAnalyser;
+  const callback = outputAmplitudeCallback;
+  if (!audio || !analyser || !callback || audio.paused || audio.ended || outputFrame !== null) return;
+  const samples = new Uint8Array(analyser.fftSize);
+  const readLevel = () => {
+    if (audio.paused || audio.ended || outputAudio !== audio) {
+      outputFrame = null;
+      callback(0);
+      return;
+    }
+    analyser.getByteTimeDomainData(samples);
+    const meanSquare = samples.reduce((sum, sample) => {
+      const centered = (sample - 128) / 128;
+      return sum + centered * centered;
+    }, 0) / samples.length;
+    callback(Math.min(1, Math.sqrt(meanSquare) * 3));
+    outputFrame = window.requestAnimationFrame(readLevel);
+  };
+  outputFrame = window.requestAnimationFrame(readLevel);
+};
+
+const connectOutputMeter = async (audio: HTMLAudioElement, callback?: (level: number) => void) => {
+  releaseOutputMeter();
+  if (!callback || typeof window.AudioContext !== "function") return;
+  try {
+    const context = new window.AudioContext();
+    const source = context.createMediaElementSource(audio);
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 256;
+    source.connect(analyser);
+    analyser.connect(context.destination);
+    outputAudioContext = context;
+    outputSource = source;
+    outputAnalyser = analyser;
+    outputAudio = audio;
+    outputAmplitudeCallback = callback;
+    outputPlayListener = () => {
+      void context.resume().then(startOutputMeterFrame).catch(() => callback(0));
+    };
+    audio.addEventListener("play", outputPlayListener);
+    await context.resume();
+  } catch {
+    releaseOutputMeter();
+    callback(0);
+  }
+};
 
 export function stopSpeaking() {
   speechGeneration++;
   try { window.speechSynthesis?.cancel(); } catch {}
+  currentUtterance = null;
   if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+  releaseOutputMeter();
   if (audioUrl) { URL.revokeObjectURL(audioUrl); audioUrl = null; }
   finishCurrentSpeech?.();
   finishCurrentSpeech = null;
@@ -158,6 +245,7 @@ export type VoiceProvider = "elevenlabs" | "openai" | "device" | "off";
 export type VoicePlaybackCallbacks = {
   onStart?: () => void;
   onProgress?: (fraction: number) => void;
+  onAmplitude?: (level: number) => void;
   onEnd?: () => void;
   onUnavailable?: () => void;
 };
@@ -186,7 +274,9 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
       audioUrl = URL.createObjectURL(blob);
       const audio = new Audio(audioUrl);
       audio.playbackRate = Math.min(2, Math.max(0.5, s.voiceSpeed));
+      audio.volume = clampVoiceVolume(s.voiceVolume);
       currentAudio = audio;
+      await connectOutputMeter(audio, callbacks?.onAmplitude);
       audio.onplay = () => callbacks?.onStart?.();
       audio.ontimeupdate = () => {
         if (Number.isFinite(audio.duration) && audio.duration > 0) {
@@ -201,8 +291,18 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
         callbacks?.onUnavailable?.();
         if (currentAudio === audio) stopSpeaking();
       };
-      await audio.play();
-      return provider;
+      try {
+        await audio.play();
+        return provider;
+      } catch {
+        if (currentAudio === audio) {
+          audio.pause();
+          currentAudio = null;
+          releaseOutputMeter();
+          if (audioUrl) URL.revokeObjectURL(audioUrl);
+          audioUrl = null;
+        }
+      }
     }
   } catch {
     // network / not configured → fall through
@@ -218,11 +318,27 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
 export function pauseSpeaking() {
   try { window.speechSynthesis?.pause(); } catch { /* No device voice is active. */ }
   if (currentAudio && !currentAudio.paused) currentAudio.pause();
+  stopOutputMeterFrame();
 }
 
 export function resumeSpeaking() {
   try { window.speechSynthesis?.resume(); } catch { /* No device voice is active. */ }
-  if (currentAudio?.paused) void currentAudio.play().catch(() => undefined);
+  if (currentAudio?.paused) {
+    void outputAudioContext?.resume().then(() => currentAudio?.play()).catch(() => undefined);
+  }
+}
+
+export function updateVoicePlayback(options: { volume?: number; speed?: number }) {
+  if (typeof options.volume === "number") {
+    const volume = clampVoiceVolume(options.volume);
+    if (currentAudio) currentAudio.volume = volume;
+    if (currentUtterance) currentUtterance.volume = volume;
+  }
+  if (typeof options.speed === "number") {
+    const speed = Math.min(2, Math.max(0.5, options.speed));
+    if (currentAudio) currentAudio.playbackRate = speed;
+    if (currentUtterance) currentUtterance.rate = speed;
+  }
 }
 
 /** Short sample used by the voice preview / test UI. */
