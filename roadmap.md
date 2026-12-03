@@ -1,5 +1,14 @@
 # Roadmap
 
+## Personal AI Memory & App Intelligence — prompt-16
+- [ ] Recheck the reported TypeScript error; current `src/lib/utils.ts` has 5 lines, so line 8 is absent.
+- [ ] Review and complete account-scoped memory/history, user recognition, truthful activity labels, and user memory controls; never include passwords, tokens, private-chat content, or another user's data.
+- [ ] Add a validated update-request and approval workflow; do not allow arbitrary AI-written code or unauthorized global changes.
+- [ ] Apply user-specified pricing through server-authoritative, idempotent billing: 10 credits per voice session and 5 per submitted chat message; confirm failures and Admin controls.
+- [ ] Add the approved creator profile guidance, Vibe Coding curriculum/workspace, and unique Home feature icons.
+- [ ] Preserve verified official music embeds and protected Reels flows; verify provider-compatible playback and actual posting/inbox only when a signed-in account and user media are available.
+- [ ] Run focused tests, preview build, and desktop/mobile review; record blocked physical-device and privileged-account checks honestly.
+
 ## Full-screen Voice Assistant — prompt-11 / Step 22
 - [x] Add the Ask Bar voice shortcut, responsive full-screen assistant, animated blue/white orb, and real microphone/audio level meters.
 - [x] Connect text and Bangla/English browser speech recognition to authenticated chat; preserve server-side request deduplication, Premium rules, owner-scoped history, privacy modes, and transcript-only storage.
