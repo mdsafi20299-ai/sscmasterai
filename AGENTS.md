@@ -8,15 +8,15 @@
 - Keep the student question solver in its own page and authenticated Edge Function so image handling and AI requests stay out of general chat and client code.
 - Derive AI Chat category, option, and shortcut destinations from the `ChatCommandMenu` catalogue so navigation cannot drift; reuse shared UI primitives while keeping each destination's behavior task-specific.
 - Keep the chat credit summary separate from the command catalogue so balance presentation stays independent of menu definitions.
-- Enforce chat credits, request deduplication, and subscription approval through server-side database procedures; authenticated chat functions may consume credits, and model metrics store only model IDs, outcomes, and latency—not prompts or responses.
+- Enforce message and voice-session credits, request deduplication, and subscription approval through server-side database procedures; authenticated chat functions may consume credits, and model metrics store only model IDs, outcomes, and latency—not prompts or responses.
 - Keep one-time Premium trials in an owner-readable, client-write-protected record and grant them only through an authenticated server procedure; this prevents device resets and direct client grants.
-- Read optional profile memory only from the authenticated owner's profile inside AI functions; this prevents cross-account leakage and client-injected role privileges.
+- Read optional profile memory only from the authenticated owner's profile, filter secrets, and apply only owner-approved allowlisted personal settings; require Super Admin review and a manual release for application-wide update requests to prevent cross-account leakage and arbitrary code changes.
 - Build historical question-bank views only from published Admin content and label AI outputs as practice; this prevents fabricated board-year claims.
 - Gate every `/admin` route and sensitive action with server-verified Super Admin checks; append account/security changes to the audit history, and never trust client-only state or return passwords or password hashes.
 - Bootstrap Super Admin access through a private server-only email allowlist and confirmed account; keep face liveness local and non-authoritative because server-verified roles alone grant Admin privileges.
 - Keep the shared Skill registry as the learner-facing contract, resolve published courses from the database with registry fallbacks, suppress unpublished IDs from those fallbacks, and expose learner progress only through owner-scoped queries or Super Admin-verified read-only RPCs; this preserves stable IDs and student privacy.
 - Issue stable public student IDs on the server, disclose ID/batch/avatar publicly only with explicit consent, and read a student's own ID through owner-scoped profile access; this separates self-service identity from public ranking details.
-- Keep Learn, AI Practice, Self Practice, and Create action definitions in the shared Skill registry so all Skills expose the same four modes.
+- Keep all four Skill actions in the shared registry; keep Vibe Coding lessons in a separate curriculum module and its project workspace non-executing so all Skills stay consistent without arbitrary code execution.
 - Keep student videos in private owner-scoped storage with owner-scoped metadata; never expose Reels uploads through public URLs.
 - Keep the Graphics Skill editor in a dedicated Fabric workspace and store imported images in a private user-prefixed bucket; this isolates canvas behavior and protects student assets.
 - Keep the Video Editing studio separate from the generic Skill Create form and store its media in private owner-prefixed storage; this keeps editor behavior specialized without exposing student files.
@@ -34,7 +34,8 @@
 - Keep AI model IDs, provider mappings, and Premium authorization in shared server-side policy; this keeps chat and parallel execution consistent and prevents client-selected access from granting Premium models.
 - Keep AI memory and chat-history preferences in owner-scoped profile settings, and retrieve prior chats only for authenticated recall requests outside Temporary or Incognito Chat; this prevents cross-account and privacy-mode leakage.
 - Keep appearance controls under one UI Change destination with shared validated settings; this prevents duplicate Studio controls and inconsistent app styling.
-- Keep social SSC Reels separate from private student-learning videos, store social media in owner-prefixed private storage, and issue short-lived signed links only after checking post visibility or conversation membership; this preserves student privacy while allowing approved sharing.
+- Keep social SSC Reels separate from private student-learning videos, store all post/story/inbox media in owner-prefixed private storage, and issue short-lived signed links only after checking post visibility or conversation membership; this preserves student privacy while allowing approved sharing.
 - Keep the Music catalogue limited to verified official provider embeds; store Reels soundtrack choices as nullable catalogue references and never copy or fabricate audio, preserving licensing and provider controls.
 - Render the shared assistant face with Three.js and resolve expressions and voice-session restart rules through pure helpers; this keeps all logo placements consistent and makes microphone behavior testable.
 - Song playback stops when leaving the Song screen unless the shared player's `keepPlaying` flag is on; keep that flag in `MusicPlayerContext` so every screen agrees on background playback.
+- Map Home feature icons through a unique ID-to-icon catalogue so repeated artwork cannot obscure distinct destinations.

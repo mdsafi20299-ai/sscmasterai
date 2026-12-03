@@ -3,8 +3,15 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
 
-const BodySchema = z.discriminatedUnion("action", [
+const BodySchema = z.union([
   z.object({ action: z.literal("get") }).strict(),
+  z.object({
+    action: z.literal("set"),
+    voiceCreditsPerSession: z.number().int().min(0).max(100),
+    chatCreditsPerMessage: z.number().int().min(0).max(100),
+    voiceBillingEnabled: z.boolean(),
+    messageBillingEnabled: z.boolean(),
+  }).strict(),
   z.object({ action: z.literal("set"), credits: z.number().int().min(0).max(100) }).strict(),
 ]);
 
@@ -34,13 +41,44 @@ serve(async (req) => {
   const { data: authData, error: authError } = await client.auth.getUser();
   if (authError || !authData.user) return jsonResponse({ error: "login_required" }, 401);
 
-  const result = bodyResult.data.action === "get"
-    ? await client.rpc("admin_get_ai_voice_usage_cost")
-    : await client.rpc("admin_set_ai_voice_usage_cost", { _credits: bodyResult.data.credits });
-  if (result.error) {
-    const isDenied = result.error.message.includes("Super Admin access required");
-    return jsonResponse({ error: isDenied ? "super_admin_required" : "voice_settings_unavailable" }, isDenied ? 403 : 500);
+  const current = await client.rpc("admin_get_ai_credit_settings");
+  if (current.error || typeof current.data !== "object" || current.data === null || Array.isArray(current.data)) {
+    const isDenied = current.error?.message.includes("Super Admin access required") ?? false;
+    return jsonResponse({ error: isDenied ? "super_admin_required" : "credit_settings_unavailable" }, isDenied ? 403 : 500);
   }
-  if (typeof result.data !== "number") return jsonResponse({ error: "voice_settings_unavailable" }, 500);
-  return jsonResponse({ voiceCreditsPerMessage: result.data });
+  const currentSettings = current.data as Record<string, unknown>;
+  if (bodyResult.data.action === "get") return jsonResponse({
+    voiceCreditsPerMessage: currentSettings.voice_credits_per_session,
+    voiceCreditsPerSession: currentSettings.voice_credits_per_session,
+    chatCreditsPerMessage: currentSettings.chat_credits_per_message,
+    voiceBillingEnabled: currentSettings.voice_billing_enabled,
+    messageBillingEnabled: currentSettings.message_billing_enabled,
+  });
+
+  const settings = "credits" in bodyResult.data
+    ? {
+      voiceCreditsPerSession: bodyResult.data.credits,
+      chatCreditsPerMessage: currentSettings.chat_credits_per_message,
+      voiceBillingEnabled: currentSettings.voice_billing_enabled,
+      messageBillingEnabled: currentSettings.message_billing_enabled,
+    }
+    : bodyResult.data;
+  const result = await client.rpc("admin_set_ai_credit_settings", {
+    _voice_credits_per_session: settings.voiceCreditsPerSession,
+    _chat_credits_per_message: settings.chatCreditsPerMessage,
+    _voice_billing_enabled: settings.voiceBillingEnabled,
+    _message_billing_enabled: settings.messageBillingEnabled,
+  });
+  if (result.error || typeof result.data !== "object" || result.data === null || Array.isArray(result.data)) {
+    const isDenied = result.error?.message.includes("Super Admin access required") ?? false;
+    return jsonResponse({ error: isDenied ? "super_admin_required" : "credit_settings_not_saved" }, isDenied ? 403 : 500);
+  }
+  const saved = result.data as Record<string, unknown>;
+  return jsonResponse({
+    voiceCreditsPerMessage: saved.voice_credits_per_session,
+    voiceCreditsPerSession: saved.voice_credits_per_session,
+    chatCreditsPerMessage: saved.chat_credits_per_message,
+    voiceBillingEnabled: saved.voice_billing_enabled,
+    messageBillingEnabled: saved.message_billing_enabled,
+  });
 });

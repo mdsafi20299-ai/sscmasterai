@@ -14,11 +14,12 @@ import { z } from "npm:zod@3.25.76";
 import type {} from "../_shared/ai-gateway/models.d.ts";
 import { canAccessModel, DEFAULT_SINGLE_MODEL_POLICY, getModelPolicy } from "../_shared/ai-model-policy.ts";
 import { isSimpleGreeting } from "../_shared/chat-prompt.ts";
-import { addProfileMemoryToRequest, getEnabledProfileMemory } from "../_shared/profile-personalization.ts";
+import { addProfileMemoryToRequest, buildUserRecognitionContext, getEnabledProfileMemory } from "../_shared/profile-personalization.ts";
 import { buildConversationHistoryContext, isChatHistoryEnabled, isHistoryRecallRequest } from "../_shared/history-retrieval.ts";
 import { getResponseStyleInstruction } from "../_shared/response-style.ts";
+import { CREATOR_PROFILE_PROMPT } from "../_shared/creator-profile.ts";
 
-const CREATOR_CORE = `তুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের জন্য সহায়ক AI tutor। সাধারণ কথোপকথনে creator, owner, founder বা developer-এর পরিচয় নিজে থেকে উল্লেখ করবে না। সরাসরি জিজ্ঞেস করা হলে শুধু অ্যাপের About-এ থাকা নিশ্চিত তথ্য বলবে: SSC Master AI-এর creator Safi Shekh। অন্য ব্যক্তিগত তথ্য বানাবে না বা প্রকাশ করবে না। পাসওয়ার্ড, পাসওয়ার্ড hash বা অন্যের ব্যক্তিগত account data কখনো প্রকাশ করবে না।`;
+const CREATOR_CORE = `তুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের জন্য সহায়ক AI tutor।\n${CREATOR_PROFILE_PROMPT}\nPassword, password hash বা অন্যের ব্যক্তিগত account data কখনো প্রকাশ কোরো না।`;
 
 const MessageContentSchema = z.union([
   z.string().max(200_000),
@@ -44,7 +45,12 @@ const ChatBodySchema = z.object({
   sessionId: z.string().uuid().optional(),
   jsonResponse: z.boolean().optional(),
   voiceRequest: z.boolean().optional(),
+  voiceSessionId: z.string().uuid().optional(),
   modes: z.object({ webSearch: z.boolean(), codeMode: z.boolean(), thinkingMode: z.boolean() }).optional(),
+}).superRefine((body, context) => {
+  if (body.voiceRequest === true && !body.voiceSessionId) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["voiceSessionId"], message: "active_voice_session_required" });
+  }
 });
 
 const CreditStatusBodySchema = z.object({ action: z.literal("credit-status") });
@@ -109,7 +115,7 @@ Deno.serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
     });
     const { data: profileSettings } = await serviceClient.from("profiles")
-      .select("preferences").eq("user_id", authData.user.id).maybeSingle();
+      .select("preferences,full_name,ssc_batch").eq("user_id", authData.user.id).maybeSingle();
     const profilePreferences = profileSettings?.preferences;
 
     let rawBody: unknown;
@@ -132,6 +138,9 @@ Deno.serve(async (req) => {
     const body = validation.data;
     const privacyMode = body.privacyMode ?? "normal";
     const profileMemory = privacyMode === "normal" ? getEnabledProfileMemory(profilePreferences) : "";
+    const userRecognitionContext = privacyMode === "normal"
+      ? buildUserRecognitionContext(body.message, { fullName: profileSettings?.full_name, batch: profileSettings?.ssc_batch })
+      : "";
     let historyContext = "";
     if (privacyMode === "normal" && isChatHistoryEnabled(profilePreferences) && isHistoryRecallRequest(body.message)) {
       const { data: historyThreads, error: historyThreadError } = await serviceClient.from("chat_threads")
@@ -177,6 +186,7 @@ Deno.serve(async (req) => {
       _user_id: authData.user.id,
       _request_id: body.requestId,
       _is_voice: body.voiceRequest === true,
+      _voice_session_id: body.voiceSessionId ?? null,
     });
     if (creditError || !isRecord(creditData)) {
       console.error("Chat credit validation failed", { code: creditError?.code });
@@ -293,7 +303,7 @@ Deno.serve(async (req) => {
       ? "এই mode-এর নির্দিষ্ট task বা JSON output format বজায় রাখো; এর বাইরে conversational text যোগ কোরো না।"
       : getResponseStyleInstruction(body.mode);
     const privacyRules = "কোনো URL নিশ্চিত না হলে বানিয়ে দিও না। Password, password hash বা অন্য ব্যক্তির ব্যক্তিগত account তথ্য কখনো প্রকাশ কোরো না। আগের আলাপের তথ্য prompt-এ না থাকলে তা মনে আছে বলে দাবি কোরো না; পাওয়া না গেলে স্পষ্টভাবে বলো।";
-    const systemContent = [CREATOR_CORE, basePrompt, personaLine, modeGuidance, responseRules, privacyRules, historyContext].filter(Boolean).join("\n\n");
+    const systemContent = [CREATOR_CORE, userRecognitionContext, basePrompt, personaLine, modeGuidance, responseRules, privacyRules, historyContext].filter(Boolean).join("\n\n");
     const currentText = body.message.trim() || (imageParts.length > 0 ? "এই প্রশ্নটা সলভ করে দাও 📷" : "");
     const personalizedText = addProfileMemoryToRequest(profileMemory, currentText);
     const currentContent = imageParts.length > 0

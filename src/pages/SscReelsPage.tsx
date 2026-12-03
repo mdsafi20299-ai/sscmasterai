@@ -82,6 +82,24 @@ const FeedVideo = ({ src, poster, label, onFirstPlay }: { src: string; poster?: 
   return <video ref={ref} src={src} poster={poster} loop playsInline preload="metadata" onClick={(event) => { const v = event.currentTarget; if (v.paused) void v.play(); else v.pause(); }} className="h-full w-full object-cover" aria-label={label} />;
 };
 
+const FeedImage = ({ src, label, onFirstView }: { src: string; label: string; onFirstView: () => void }) => {
+  const ref = useRef<HTMLImageElement>(null);
+  const counted = useRef(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && !counted.current) {
+        counted.current = true;
+        onFirstView();
+      }
+    }, { threshold: 0.65 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [onFirstView]);
+  return <img ref={ref} src={src} alt={label} className="h-full w-full bg-background object-contain" />;
+};
+
 const SscReelsPage = () => {
   const { user, isGuest } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -113,8 +131,11 @@ const SscReelsPage = () => {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [videoDialogOpen, setVideoDialogOpen] = useState(false);
+  const [postMediaType, setPostMediaType] = useState<"video" | "image">("video");
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [thumbnailPreview, setThumbnailPreview] = useState<string | null>(null);
   const [caption, setCaption] = useState("");
@@ -143,6 +164,7 @@ const SscReelsPage = () => {
   const [notificationActors, setNotificationActors] = useState<Record<string, ProfileRow>>({});
   const [storyViewerCount, setStoryViewerCount] = useState(0);
   const videoInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const storyInputRef = useRef<HTMLInputElement>(null);
   const messageInputRef = useRef<HTMLInputElement>(null);
@@ -167,6 +189,16 @@ const SscReelsPage = () => {
     setVideoPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [videoFile]);
+
+  useEffect(() => {
+    if (!imageFile) {
+      setImagePreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(imageFile);
+    setImagePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imageFile]);
 
   useEffect(() => {
     if (!thumbnailFile) {
@@ -399,6 +431,24 @@ const SscReelsPage = () => {
       return;
     }
     setVideoFile(file);
+    setImageFile(null);
+  };
+
+  const chooseImage = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null;
+    event.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type)) {
+      toast.error("JPEG, PNG, WebP বা GIF ছবি বেছে নাও");
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast.error("ছবিটি ৮ MB-এর মধ্যে হতে হবে");
+      return;
+    }
+    setImageFile(file);
+    setVideoFile(null);
+    setThumbnailFile(null);
   };
 
   const chooseThumbnail = (event: ChangeEvent<HTMLInputElement>) => {
@@ -412,52 +462,50 @@ const SscReelsPage = () => {
     setThumbnailFile(file);
   };
 
-  const publishVideo = async () => {
-    if (!user?.id || !videoFile) return;
+  const publishPost = async () => {
+    const postFile = postMediaType === "image" ? imageFile : videoFile;
+    if (!user?.id || !postFile) return;
     setSaving(true);
-    const path = `${user.id}/videos/${crypto.randomUUID()}.${extensionFor(videoFile, "mp4")}`;
-    const { error: uploadError } = await supabase.storage.from(MEDIA_BUCKET).upload(path, videoFile, { contentType: videoFile.type, upsert: false });
-    if (uploadError) {
-      toast.error("ভিডিও আপলোড হয়নি");
-      setSaving(false);
-      return;
-    }
+    const path = `${user.id}/${postMediaType === "image" ? "images" : "videos"}/${crypto.randomUUID()}.${extensionFor(postFile, postMediaType === "image" ? "jpg" : "mp4")}`;
+    let uploadedPath: string | null = null;
     let thumbnailPath: string | null = null;
-    if (thumbnailFile) {
-      thumbnailPath = `${user.id}/thumbnails/${crypto.randomUUID()}.${extensionFor(thumbnailFile, "jpg")}`;
-      const { error: thumbnailUploadError } = await supabase.storage.from(MEDIA_BUCKET).upload(thumbnailPath, thumbnailFile, { contentType: thumbnailFile.type, upsert: false });
-      if (thumbnailUploadError) {
-        await supabase.storage.from(MEDIA_BUCKET).remove([path]);
-        toast.error("Thumbnail আপলোড হয়নি");
-        setSaving(false);
-        return;
+    try {
+      const { error: uploadError } = await supabase.storage.from(MEDIA_BUCKET).upload(path, postFile, { contentType: postFile.type, upsert: false });
+      if (uploadError) throw uploadError;
+      uploadedPath = path;
+      if (postMediaType === "video" && thumbnailFile) {
+        thumbnailPath = `${user.id}/thumbnails/${crypto.randomUUID()}.${extensionFor(thumbnailFile, "jpg")}`;
+        const { error: thumbnailUploadError } = await supabase.storage.from(MEDIA_BUCKET).upload(thumbnailPath, thumbnailFile, { contentType: thumbnailFile.type, upsert: false });
+        if (thumbnailUploadError) throw thumbnailUploadError;
       }
-    }
-    const { error } = await supabase.from("reels_videos").insert({
-      user_id: user.id,
-      storage_path: path,
-      thumbnail_path: thumbnailPath,
-      caption: caption.trim(),
-      hashtags: extractReelsHashtags(caption),
-      music_song_id: musicSongId || null,
-      privacy: videoPrivacy,
-      status: "published",
-    });
-    if (error) {
-      await supabase.storage.from(MEDIA_BUCKET).remove([path, ...(thumbnailPath ? [thumbnailPath] : [])]);
-      toast.error("ভিডিওর তথ্য সংরক্ষণ হয়নি");
+      const { error } = await supabase.from("reels_videos").insert({
+        user_id: user.id,
+        storage_path: path,
+        thumbnail_path: thumbnailPath,
+        media_type: postMediaType,
+        caption: caption.trim(),
+        hashtags: extractReelsHashtags(caption),
+        music_song_id: musicSongId || null,
+        privacy: videoPrivacy,
+        status: "published",
+      });
+      if (error) throw error;
+      setVideoDialogOpen(false);
+      setVideoFile(null);
+      setImageFile(null);
+      setThumbnailFile(null);
+      setCaption("");
+      setMusicSongId("");
+      setVideoPrivacy("public");
+      toast.success(postMediaType === "image" ? "Photo Post প্রকাশিত হয়েছে" : "Reel প্রকাশিত হয়েছে");
+      await loadWorkspace();
+    } catch {
+      const cleanupPaths = [uploadedPath, thumbnailPath].filter((value): value is string => Boolean(value));
+      if (cleanupPaths.length) await supabase.storage.from(MEDIA_BUCKET).remove(cleanupPaths);
+      toast.error(postMediaType === "image" ? "Photo Post সংরক্ষণ হয়নি" : "ভিডিও প্রকাশিত হয়নি");
+    } finally {
       setSaving(false);
-      return;
     }
-    setVideoDialogOpen(false);
-    setVideoFile(null);
-    setThumbnailFile(null);
-    setCaption("");
-    setMusicSongId("");
-    setVideoPrivacy("public");
-    toast.success("Reel প্রকাশিত হয়েছে");
-    await loadWorkspace();
-    setSaving(false);
   };
 
   const chooseStory = (event: ChangeEvent<HTMLInputElement>) => {
@@ -904,7 +952,7 @@ const SscReelsPage = () => {
                 <div className="mx-auto h-[calc(100dvh-13rem)] max-w-md snap-y snap-mandatory overflow-y-auto rounded-2xl bg-foreground/95 scrollbar-hide" data-testid="reels-feed">
                   {displayedVideos.map((video) => (
                     <article key={video.id} className="relative h-full snap-start snap-always" aria-label={`Reel by ${video.creator?.full_name ?? "SSC creator"}`}>
-                      {video.signedUrl ? <FeedVideo src={video.signedUrl} poster={video.thumbnailUrl ?? undefined} onFirstPlay={() => void registerVideoView(video.id)} label={`Video by ${video.creator?.full_name ?? "SSC creator"}`} /> : <div className="grid h-full place-items-center text-center text-sm text-background/70"><FileVideo2 className="mb-2 h-8 w-8" /><span>এই ভিডিওটি এখন দেখা যাচ্ছে না</span></div>}
+                      {video.signedUrl ? video.media_type === "image" ? <FeedImage src={video.signedUrl} onFirstView={() => void registerVideoView(video.id)} label={`Photo by ${video.creator?.full_name ?? "SSC creator"}`} /> : <FeedVideo src={video.signedUrl} poster={video.thumbnailUrl ?? undefined} onFirstPlay={() => void registerVideoView(video.id)} label={`Video by ${video.creator?.full_name ?? "SSC creator"}`} /> : <div className="grid h-full place-items-center text-center text-sm text-background/70"><FileVideo2 className="mb-2 h-8 w-8" /><span>এই post-টি এখন দেখা যাচ্ছে না</span></div>}
                       <div className="pointer-events-none absolute inset-x-0 bottom-0 space-y-1 bg-gradient-to-t from-foreground/80 to-transparent p-4 pr-16 text-background">
                         <p className="text-sm font-bold">@{video.creator?.handle ?? "creator"}</p>
                         {video.caption && <p className="line-clamp-2 whitespace-pre-wrap break-words text-xs">{video.caption}</p>}
@@ -990,25 +1038,28 @@ const SscReelsPage = () => {
               </div>
               <form onSubmit={(event) => { event.preventDefault(); void submitCreatorSearch(); }} className="flex gap-2"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Creator-এর নাম বা @handle খুঁজো" aria-label="Find creators" className="pl-9" /></div><Button type="submit" variant="outline" size="icon" aria-label="Search creators" disabled={searching}>{searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></form>
               {searchResults.length > 0 && <div className="divide-y divide-border border-y border-border">{searchResults.map((creator) => <div key={creator.user_id} className="flex items-center gap-3 py-3"><Avatar src={creator.avatarUrl} name={creator.full_name} size="sm" /><div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-foreground">{creator.full_name}</p><p className="text-[10px] text-muted-foreground">@{creator.handle} · Batch {creator.ssc_batch}</p></div>{creator.user_id !== user.id && <><Button type="button" size="sm" variant={creator.followed ? "outline" : "default"} onClick={() => void toggleFollow(creator.user_id, creator.followed)}>{creator.followed ? "Following" : "Follow"}</Button><Button type="button" size="icon" variant="ghost" aria-label={`Message ${creator.full_name}`} onClick={() => void beginConversation(creator.user_id)}><MessageCircle className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" aria-label={`Report profile ${creator.full_name}`} title="Report profile" onClick={() => setReportProfile(creator)}><ShieldAlert className="h-4 w-4" /></Button>{!blockedByIds.includes(creator.user_id) && <Button type="button" variant="ghost" size="sm" onClick={() => void toggleBlock(creator.user_id)}>{blockedIds.includes(creator.user_id) ? "Unblock" : "Block"}</Button>}</>}</div>)}</div>}
-              <div><div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-bold text-foreground">তোমার প্রকাশিত Reels</h3><Button type="button" variant="outline" size="sm" onClick={() => setVideoDialogOpen(true)} className="gap-1.5"><Plus className="h-4 w-4" />Create</Button></div>{videos.filter((item) => item.user_id === user.id).length ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{videos.filter((item) => item.user_id === user.id).map((video) => <button key={video.id} type="button" onClick={() => changeTab("reels")} className="overflow-hidden border border-border text-left"><div className="grid aspect-[3/4] place-items-center bg-muted">{video.thumbnailUrl ? <img src={video.thumbnailUrl} alt="Reel thumbnail" className="h-full w-full object-cover" /> : video.signedUrl ? <video src={video.signedUrl} preload="metadata" muted className="h-full w-full object-cover" /> : <FileVideo2 className="h-6 w-6 text-muted-foreground" />}</div><span className="block truncate p-2 text-[10px] text-foreground">{video.caption || "Untitled Reel"}</span></button>)}</div> : <p className="border-y border-border py-6 text-center text-xs text-muted-foreground">এখনো কোনো Reel প্রকাশ করোনি।</p>}</div>
-              <div><h3 className="mb-3 text-sm font-bold text-foreground">Saved videos</h3>{videos.filter((video) => video.saved).length ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{videos.filter((video) => video.saved).map((video) => <button key={`saved-${video.id}`} type="button" onClick={() => changeTab("reels")} className="overflow-hidden border border-border text-left"><div className="grid aspect-[3/4] place-items-center bg-muted">{video.signedUrl ? <video src={video.signedUrl} preload="metadata" muted className="h-full w-full object-cover" /> : <Bookmark className="h-6 w-6 text-muted-foreground" />}</div><span className="block truncate p-2 text-[10px] text-foreground">{video.caption || "Saved Reel"}</span></button>)}</div> : <p className="border-y border-border py-5 text-center text-xs text-muted-foreground">এখনো কোনো ভিডিও Save করা হয়নি।</p>}</div>
+              <div><div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-bold text-foreground">তোমার প্রকাশিত Posts</h3><Button type="button" variant="outline" size="sm" onClick={() => setVideoDialogOpen(true)} className="gap-1.5"><Plus className="h-4 w-4" />Create</Button></div>{videos.filter((item) => item.user_id === user.id).length ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{videos.filter((item) => item.user_id === user.id).map((video) => <button key={video.id} type="button" onClick={() => changeTab("reels")} className="overflow-hidden border border-border text-left"><div className="grid aspect-[3/4] place-items-center bg-muted">{video.media_type === "image" && video.signedUrl ? <img src={video.signedUrl} alt="Photo post" className="h-full w-full object-cover" /> : video.thumbnailUrl ? <img src={video.thumbnailUrl} alt="Reel thumbnail" className="h-full w-full object-cover" /> : video.signedUrl ? <video src={video.signedUrl} preload="metadata" muted className="h-full w-full object-cover" /> : <FileVideo2 className="h-6 w-6 text-muted-foreground" />}</div><span className="block truncate p-2 text-[10px] text-foreground">{video.caption || "Untitled Post"}</span></button>)}</div> : <p className="border-y border-border py-6 text-center text-xs text-muted-foreground">এখনো কোনো Post প্রকাশ করোনি।</p>}</div>
+              <div><h3 className="mb-3 text-sm font-bold text-foreground">Saved posts</h3>{videos.filter((video) => video.saved).length ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{videos.filter((video) => video.saved).map((video) => <button key={`saved-${video.id}`} type="button" onClick={() => changeTab("reels")} className="overflow-hidden border border-border text-left"><div className="grid aspect-[3/4] place-items-center bg-muted">{video.media_type === "image" && video.signedUrl ? <img src={video.signedUrl} alt="Saved photo post" className="h-full w-full object-cover" /> : video.signedUrl ? <video src={video.signedUrl} preload="metadata" muted className="h-full w-full object-cover" /> : <Bookmark className="h-6 w-6 text-muted-foreground" />}</div><span className="block truncate p-2 text-[10px] text-foreground">{video.caption || "Saved post"}</span></button>)}</div> : <p className="border-y border-border py-5 text-center text-xs text-muted-foreground">এখনো কোনো post Save করা হয়নি।</p>}</div>
             </section>
           )}
         </div>
       </main>
 
-      <Dialog open={videoDialogOpen} onOpenChange={setVideoDialogOpen}>
+      <Dialog open={videoDialogOpen} onOpenChange={(open) => { setVideoDialogOpen(open); if (!open) { setVideoFile(null); setImageFile(null); setThumbnailFile(null); setPostMediaType("video"); } }}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
-          <DialogHeader><DialogTitle>নতুন Reel প্রকাশ</DialogTitle><DialogDescription>নিজের ভিডিও শেয়ার করো। অন্যের ভিডিও ব্যবহারের অনুমতি তোমার থাকতে হবে।</DialogDescription></DialogHeader>
+          <DialogHeader><DialogTitle>নতুন Post প্রকাশ</DialogTitle><DialogDescription>নিজের ছবি বা ভিডিও শেয়ার করো। অন্যের মিডিয়া ব্যবহারের অনুমতি তোমার থাকতে হবে।</DialogDescription></DialogHeader>
           <div className="space-y-4">
-            {videoPreview ? <video src={videoPreview} poster={thumbnailPreview ?? undefined} controls playsInline className="aspect-[9/14] max-h-[35dvh] w-full bg-muted object-contain" /> : <Button type="button" variant="outline" onClick={() => videoInputRef.current?.click()} className="h-24 w-full flex-col gap-2 border-dashed"><Upload className="h-5 w-5" />MP4, WebM বা QuickTime বেছে নাও</Button>}
+            <div className="grid grid-cols-2 gap-2" role="group" aria-label="Post media type"><Button type="button" variant={postMediaType === "image" ? "default" : "outline"} aria-pressed={postMediaType === "image"} onClick={() => { setPostMediaType("image"); setVideoFile(null); setThumbnailFile(null); }} className="gap-2"><ImagePlus className="h-4 w-4" />Photo Post</Button><Button type="button" variant={postMediaType === "video" ? "default" : "outline"} aria-pressed={postMediaType === "video"} onClick={() => { setPostMediaType("video"); setImageFile(null); }} className="gap-2"><Clapperboard className="h-4 w-4" />Video Reel</Button></div>
+            {postMediaType === "image" ? imagePreview ? <img src={imagePreview} alt="Photo post preview" className="max-h-[45dvh] w-full border border-border bg-muted object-contain" /> : <Button type="button" variant="outline" onClick={() => imageInputRef.current?.click()} className="h-24 w-full flex-col gap-2 border-dashed"><ImagePlus className="h-5 w-5" />ছবি বেছে নাও · সর্বোচ্চ ৮ MB</Button> : videoPreview ? <video src={videoPreview} poster={thumbnailPreview ?? undefined} controls playsInline className="aspect-[9/14] max-h-[35dvh] w-full bg-muted object-contain" /> : <Button type="button" variant="outline" onClick={() => videoInputRef.current?.click()} className="h-24 w-full flex-col gap-2 border-dashed"><Upload className="h-5 w-5" />MP4, WebM বা QuickTime বেছে নাও</Button>}
+            <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={chooseImage} />
             <input ref={videoInputRef} type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden" onChange={chooseVideo} />
-            {videoFile && <p className="flex items-center gap-2 truncate text-xs text-muted-foreground"><FileVideo2 className="h-4 w-4 shrink-0" />{videoFile.name}<Button type="button" variant="ghost" size="icon" aria-label="Remove video" onClick={() => setVideoFile(null)} className="ml-auto h-7 w-7"><X className="h-3.5 w-3.5" /></Button></p>}
-            <label className="flex cursor-pointer items-center gap-3 border border-dashed border-border p-3 text-xs text-muted-foreground hover:bg-muted/40">{thumbnailPreview ? <img src={thumbnailPreview} alt="Thumbnail preview" className="h-12 w-12 object-cover" /> : <span className="grid h-12 w-12 place-items-center bg-muted text-primary"><ImagePlus className="h-5 w-5" /></span>}<span className="min-w-0 flex-1 truncate">{thumbnailFile?.name ?? "Thumbnail বেছে নাও · ঐচ্ছিক"}</span><input ref={thumbnailInputRef} type="file" accept="image/*" className="sr-only" onChange={chooseThumbnail} /></label>
+            {postMediaType === "video" && videoFile && <p className="flex items-center gap-2 truncate text-xs text-muted-foreground"><FileVideo2 className="h-4 w-4 shrink-0" />{videoFile.name}<Button type="button" variant="ghost" size="icon" aria-label="Remove video" onClick={() => setVideoFile(null)} className="ml-auto h-7 w-7"><X className="h-3.5 w-3.5" /></Button></p>}
+            {postMediaType === "image" && imageFile && <p className="flex items-center gap-2 truncate text-xs text-muted-foreground"><ImagePlus className="h-4 w-4 shrink-0" />{imageFile.name}<Button type="button" variant="ghost" size="icon" aria-label="Remove photo" onClick={() => setImageFile(null)} className="ml-auto h-7 w-7"><X className="h-3.5 w-3.5" /></Button></p>}
+            {postMediaType === "video" && <label className="flex cursor-pointer items-center gap-3 border border-dashed border-border p-3 text-xs text-muted-foreground hover:bg-muted/40">{thumbnailPreview ? <img src={thumbnailPreview} alt="Thumbnail preview" className="h-12 w-12 object-cover" /> : <span className="grid h-12 w-12 place-items-center bg-muted text-primary"><ImagePlus className="h-5 w-5" /></span>}<span className="min-w-0 flex-1 truncate">{thumbnailFile?.name ?? "Thumbnail বেছে নাও · ঐচ্ছিক"}</span><input ref={thumbnailInputRef} type="file" accept="image/*" className="sr-only" onChange={chooseThumbnail} /></label>}
             <Textarea value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={2200} rows={3} placeholder="Caption লিখো, #হ্যাশট্যাগ যোগ করো" aria-label="Reel caption" />
             <label className="block space-y-1.5 text-xs font-semibold text-foreground">গান বেছে নাও · Official Music<select value={musicSongId} onChange={(event) => setMusicSongId(event.target.value)} className="h-10 w-full border border-border bg-background px-3 text-sm font-normal"><option value="">কোনো গান নয়</option>{musicOptions.map((song) => <option key={song.id} value={song.id}>{song.title} — {song.artist}</option>)}</select></label>
             <label className="block space-y-1.5 text-xs font-semibold text-foreground">কারা দেখতে পারবে?<select value={videoPrivacy} onChange={(event) => setVideoPrivacy(event.target.value as typeof videoPrivacy)} className="h-10 w-full border border-border bg-background px-3 text-sm font-normal text-foreground"><option value="public">সবাই</option><option value="followers">শুধু Followers</option><option value="private">শুধু আমি</option></select></label>
-            <Button type="button" onClick={() => void publishVideo()} disabled={saving || !videoFile} className="w-full gap-2">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{saving ? "আপলোড হচ্ছে…" : "Publish Reel"}</Button>
+            <Button type="button" onClick={() => void publishPost()} disabled={saving || (postMediaType === "image" ? !imageFile : !videoFile)} className="w-full gap-2">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}{saving ? "আপলোড হচ্ছে…" : postMediaType === "image" ? "Publish Photo Post" : "Publish Reel"}</Button>
           </div>
         </DialogContent>
       </Dialog>

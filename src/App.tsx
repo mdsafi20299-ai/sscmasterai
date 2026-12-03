@@ -78,6 +78,8 @@ import AdminBannersPage from "./pages/admin/AdminBannersPage";
 import AdminRewardsPage from "./pages/admin/AdminRewardsPage";
 import AdminReelsPage from "./pages/admin/AdminReelsPage";
 import AdminSkillCatalogPage from "./pages/admin/AdminSkillCatalogPage";
+import AdminAiUpdateRequestsPage from "./pages/admin/AdminAiUpdateRequestsPage";
+import AiUpdateRequestsPage from "./pages/AiUpdateRequestsPage";
 import { AdminProvider, useAdmin } from "@/contexts/AdminContext";
 
 import FloatingAiBubble from "./components/FloatingAiBubble";
@@ -129,6 +131,7 @@ const AppRoutes = () => {
         <Route path="/admin/payments" element={<AdminPaymentsPage />} />
         <Route path="/admin/audit" element={<AdminAuditPage />} />
         <Route path="/admin/models" element={<AdminModelsPage />} />
+        <Route path="/admin/update-requests" element={<AdminAiUpdateRequestsPage />} />
         <Route path="/admin/banners" element={<AdminBannersPage />} />
         <Route path="/admin/learning-content" element={<Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">লোড হচ্ছে…</div>}><AdminEducationContentPage /></Suspense>} />
         <Route path="*" element={<AdminHomePage />} />
@@ -163,6 +166,7 @@ const AppRoutes = () => {
         <Route path="/admin/payments" element={<AdminPaymentsPage />} />
         <Route path="/admin/audit" element={<AdminAuditPage />} />
         <Route path="/admin/models" element={<AdminModelsPage />} />
+        <Route path="/admin/update-requests" element={<AdminAiUpdateRequestsPage />} />
         <Route path="/admin/banners" element={<AdminBannersPage />} />
         <Route path="/admin/learning-content" element={<Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">লোড হচ্ছে…</div>}><AdminEducationContentPage /></Suspense>} />
         <Route path="*" element={<AdminHomePage />} />
@@ -178,6 +182,7 @@ const AppRoutes = () => {
         <Route path="/chat/temporary" element={<ChatPage key="temporary" />} />
         <Route path="/chat/incognito" element={<ChatPage key="incognito" />} />
         <Route path="/chat/memory" element={<ChatMemoryPage />} />
+        <Route path="/profile/ai-updates" element={<AiUpdateRequestsPage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/chat/commands/category/:groupId" element={<ChatCommandCategoryPage />} />
         <Route path="/chat/commands/item/:groupId/:itemId" element={<ChatCommandDestinationPage />} />

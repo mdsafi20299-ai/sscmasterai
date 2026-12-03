@@ -1,13 +1,16 @@
 # Roadmap
 
 ## Personal AI Memory & App Intelligence — prompt-16
-- [ ] Recheck the reported TypeScript error; current `src/lib/utils.ts` has 5 lines, so line 8 is absent.
-- [ ] Review and complete account-scoped memory/history, user recognition, truthful activity labels, and user memory controls; never include passwords, tokens, private-chat content, or another user's data.
-- [ ] Add a validated update-request and approval workflow; do not allow arbitrary AI-written code or unauthorized global changes.
-- [ ] Apply user-specified pricing through server-authoritative, idempotent billing: 10 credits per voice session and 5 per submitted chat message; confirm failures and Admin controls.
-- [ ] Add the approved creator profile guidance, Vibe Coding curriculum/workspace, and unique Home feature icons.
-- [ ] Preserve verified official music embeds and protected Reels flows; verify provider-compatible playback and actual posting/inbox only when a signed-in account and user media are available.
-- [ ] Run focused tests, preview build, and desktop/mobile review; record blocked physical-device and privileged-account checks honestly.
+- [x] Recheck the reported TypeScript error; current `src/lib/utils.ts` has 5 lines, so line 8 is absent.
+- [x] Add owner-scoped memory controls, explicit safe memory saves, identity recognition, truthful activity labels, and private-chat exclusions; prior-chat recall remains bounded to 30 threads/150 messages.
+- [x] Add validated update requests, owner-approved allowlisted personal settings, and Super Admin review for app-wide changes; application requests never auto-edit or deploy code.
+- [x] Enforce server-side idempotent billing at 10 credits per voice session and 5 per submitted chat message; Admin controls are in place, but a Super Admin save remains unverified.
+- [x] Add the approved creator profile guidance, 10-level Vibe Coding curriculum and non-executing project builder, and unique Home feature icons.
+- [x] Preserve private Reels storage and official song attribution; add photo-post composition and publication support without making a real post.
+- [ ] Expand the music catalogue toward 150 independently verified official tracks; keep provider video visible and do not invent links.
+- [ ] Publish the real photo post and verify its Inbox flow after the user supplies the photo.
+- [x] Run 19 focused client tests, 5 Deno profile-memory tests, Deno checks, and preview build; verify signed-in memory save/readback/delete and update-history loading.
+- [ ] Verify Reels photo publishing and Inbox with the user's photo, voice audio on a physical device, and credit-price saving with an authorized Super Admin.
 
 ## Full-screen Voice Assistant — prompt-11 / Step 22
 - [x] Add the Ask Bar voice shortcut, responsive full-screen assistant, animated blue/white orb, and real microphone/audio level meters.

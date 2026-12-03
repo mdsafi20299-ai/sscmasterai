@@ -1,4 +1,4 @@
-import { addProfileMemoryToRequest, getEnabledProfileMemory } from "./profile-personalization.ts";
+import { addProfileMemoryToRequest, buildUserRecognitionContext, getEnabledProfileMemory } from "./profile-personalization.ts";
 
 Deno.test("profile memory is excluded while disabled", () => {
   const memory = getEnabledProfileMemory({ aiMemory: "Bengali only" });
@@ -23,4 +23,25 @@ Deno.test("enabled memory profile fields reach the AI while disabled profile fie
   if (!memory.includes("Rafi") || !memory.includes("Learning algebra")) throw new Error("saved profile memory should be included when enabled");
   const disabled = getEnabledProfileMemory({ ...preferences, aiMemoryEnabled: false });
   if (disabled) throw new Error("disabled memory must not enter the request");
+});
+
+Deno.test("explicitly enabled categorized memories reach the AI without credentials or contact details", () => {
+  const memory = getEnabledProfileMemory({
+    aiMemoryEnabled: true,
+    aiMemories: [
+      { id: "1", category: "project", content: "Build a study planner" },
+      { id: "2", category: "instructions", content: "My password is unsafe-example" },
+      { id: "3", category: "profile", content: "mail@example.com" },
+    ],
+  });
+  if (!memory.includes("Build a study planner") || memory.includes("unsafe-example") || memory.includes("mail@example.com")) {
+    throw new Error("only safe, categorized memory should enter the model context");
+  }
+});
+
+Deno.test("authenticated profile identity is included only for a direct recognition question", () => {
+  const profile = { fullName: "Rafi", batch: "2027" };
+  const direct = buildUserRecognitionContext("তুমি কি আমাকে চিনো?", profile);
+  if (!direct.includes("Rafi") || !direct.includes("2027")) throw new Error("the direct recognition answer should use the current user's verified profile");
+  if (buildUserRecognitionContext("আজকের আবহাওয়া কেমন?", profile)) throw new Error("identity data must not enter unrelated requests");
 });

@@ -51,6 +51,76 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_credit_daily_usage: {
+        Row: {
+          credits_used: number
+          messages_used: number
+          updated_at: string
+          usage_date: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          credits_used?: number
+          messages_used?: number
+          updated_at?: string
+          usage_date: string
+          user_id: string
+        }
+        Update: {
+          credits_used?: number
+          messages_used?: number
+          updated_at?: string
+          usage_date?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ai_credit_transactions: {
+        Row: {
+          charged_credits: number
+          created_at: string
+          id: string
+          premium_at_send: boolean
+          request_id: string
+          transaction_type: string
+          usage_date: string
+          user_id: string
+          voice_session_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          charged_credits?: number
+          created_at?: string
+          id?: string
+          premium_at_send?: boolean
+          request_id: string
+          transaction_type: string
+          usage_date: string
+          user_id: string
+          voice_session_id?: string | null
+        }
+        Update: {
+          charged_credits?: number
+          created_at?: string
+          id?: string
+          premium_at_send?: boolean
+          request_id?: string
+          transaction_type?: string
+          usage_date?: string
+          user_id?: string
+          voice_session_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_credit_transactions_voice_session_id_fkey"
+            columns: ["voice_session_id"]
+            isOneToOne: false
+            referencedRelation: "ai_voice_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_model_execution_logs: {
         Row: {
           created_at: string
@@ -119,25 +189,141 @@ export type Database = {
         }
         Relationships: []
       }
-      ai_voice_usage_settings: {
+      ai_update_requests: {
         Row: {
-          id: boolean
+          additional_instructions: string
+          applied_at: string | null
+          approved_at: string | null
+          approved_by: string | null
+          created_at: string
+          current_configuration: string
+          description: string
+          expected_result: string
+          id: string
+          personal_setting_key: string | null
+          personal_setting_value: string | null
+          requested_changes: string
+          review_note: string | null
+          scope: string
+          status: string
+          target_feature: string
+          update_name: string
           updated_at: string
-          updated_by: string | null
-          voice_credits_per_message: number
+          user_id: string
         }
         ComputedFields: never
         Insert: {
-          id?: boolean
+          additional_instructions?: string
+          applied_at?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          current_configuration?: string
+          description: string
+          expected_result: string
+          id?: string
+          personal_setting_key?: string | null
+          personal_setting_value?: string | null
+          requested_changes: string
+          review_note?: string | null
+          scope: string
+          status?: string
+          target_feature: string
+          update_name: string
           updated_at?: string
-          updated_by?: string | null
-          voice_credits_per_message?: number
+          user_id: string
         }
         Update: {
+          additional_instructions?: string
+          applied_at?: string | null
+          approved_at?: string | null
+          approved_by?: string | null
+          created_at?: string
+          current_configuration?: string
+          description?: string
+          expected_result?: string
+          id?: string
+          personal_setting_key?: string | null
+          personal_setting_value?: string | null
+          requested_changes?: string
+          review_note?: string | null
+          scope?: string
+          status?: string
+          target_feature?: string
+          update_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ai_voice_sessions: {
+        Row: {
+          charged_credits: number
+          created_at: string
+          ended_at: string | null
+          id: string
+          premium_at_start: boolean
+          started_at: string
+          status: string
+          usage_date: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          charged_credits?: number
+          created_at?: string
+          ended_at?: string | null
+          id: string
+          premium_at_start?: boolean
+          started_at?: string
+          status?: string
+          usage_date: string
+          user_id: string
+        }
+        Update: {
+          charged_credits?: number
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          premium_at_start?: boolean
+          started_at?: string
+          status?: string
+          usage_date?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ai_voice_usage_settings: {
+        Row: {
+          chat_credits_per_message: number
+          id: boolean
+          message_billing_enabled: boolean
+          updated_at: string
+          updated_by: string | null
+          voice_billing_enabled: boolean
+          voice_credits_per_message: number
+          voice_credits_per_session: number
+        }
+        ComputedFields: never
+        Insert: {
+          chat_credits_per_message?: number
           id?: boolean
+          message_billing_enabled?: boolean
           updated_at?: string
           updated_by?: string | null
+          voice_billing_enabled?: boolean
           voice_credits_per_message?: number
+          voice_credits_per_session?: number
+        }
+        Update: {
+          chat_credits_per_message?: number
+          id?: boolean
+          message_billing_enabled?: boolean
+          updated_at?: string
+          updated_by?: string | null
+          voice_billing_enabled?: boolean
+          voice_credits_per_message?: number
+          voice_credits_per_session?: number
         }
         Relationships: []
       }
@@ -1566,6 +1752,7 @@ export type Database = {
           created_at: string
           hashtags: string[]
           id: string
+          media_type: string
           music_song_id: string | null
           privacy: string
           status: string
@@ -1581,6 +1768,7 @@ export type Database = {
           created_at?: string
           hashtags?: string[]
           id?: string
+          media_type?: string
           music_song_id?: string | null
           privacy?: string
           status?: string
@@ -1595,6 +1783,7 @@ export type Database = {
           created_at?: string
           hashtags?: string[]
           id?: string
+          media_type?: string
           music_song_id?: string | null
           privacy?: string
           status?: string
@@ -2061,6 +2250,10 @@ export type Database = {
         Args: { _skill_id: string }
         Returns: boolean
       }
+      admin_get_ai_credit_settings: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_get_ai_voice_usage_cost: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -2070,6 +2263,26 @@ export type Database = {
         Returns: Json
       }
       admin_get_user_details: { Args: { _user_id: string }; Returns: Json }
+      admin_list_ai_update_requests: {
+        Args: { _limit?: number; _offset?: number }
+        Returns: {
+          additional_instructions: string
+          approved_at: string
+          created_at: string
+          current_configuration: string
+          description: string
+          expected_result: string
+          id: string
+          personal_setting_key: string
+          personal_setting_value: string
+          requested_changes: string
+          review_note: string
+          scope: string
+          status: string
+          target_feature: string
+          update_name: string
+        }[]
+      }
       admin_list_audit_logs: {
         Args: { _limit: number; _offset: number }
         Returns: {
@@ -2185,6 +2398,10 @@ export type Database = {
         }
         Returns: string
       }
+      admin_review_ai_update_request: {
+        Args: { _decision: string; _request_id: string; _review_note?: string }
+        Returns: Json
+      }
       admin_review_master_coin_redemption: {
         Args: { _decision: string; _reason: string; _redemption_id: string }
         Returns: Json
@@ -2219,6 +2436,15 @@ export type Database = {
           _reason: string
           _request_id: string
           _target_user_id: string
+        }
+        Returns: Json
+      }
+      admin_set_ai_credit_settings: {
+        Args: {
+          _chat_credits_per_message: number
+          _message_billing_enabled: boolean
+          _voice_billing_enabled: boolean
+          _voice_credits_per_session: number
         }
         Returns: Json
       }
@@ -2297,6 +2523,10 @@ export type Database = {
         }
         Returns: string
       }
+      apply_personal_ai_update: {
+        Args: { _request_id: string; _user_id: string }
+        Returns: Json
+      }
       apply_study_coin_progress: { Args: { _user_id: string }; Returns: number }
       bootstrap_allowlisted_super_admin: {
         Args: { _user_id: string }
@@ -2316,8 +2546,21 @@ export type Database = {
             Args: { _is_voice: boolean; _request_id: string; _user_id: string }
             Returns: Json
           }
+        | {
+            Args: {
+              _is_voice: boolean
+              _request_id: string
+              _user_id: string
+              _voice_session_id: string
+            }
+            Returns: Json
+          }
       consume_chat_credits: {
         Args: { _characters: number; _request_id: string; _user_id: string }
+        Returns: Json
+      }
+      end_ai_voice_session: {
+        Args: { _session_id: string; _user_id: string }
         Returns: Json
       }
       get_ai_message_credit_status: {
@@ -2400,6 +2643,10 @@ export type Database = {
         Args: { p_batch: string; p_full_name: string }
         Returns: string
       }
+      start_ai_voice_session: {
+        Args: { _session_id: string; _user_id: string }
+        Returns: Json
+      }
       start_free_premium_trial: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -2407,6 +2654,22 @@ export type Database = {
       start_study_coin_timer: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      submit_ai_update_request: {
+        Args: {
+          _additional_instructions: string
+          _current_configuration: string
+          _description: string
+          _expected_result: string
+          _personal_setting_key: string
+          _personal_setting_value: string
+          _requested_changes: string
+          _scope: string
+          _target_feature: string
+          _update_name: string
+          _user_id: string
+        }
+        Returns: string
       }
       verify_admin_username: { Args: { _username: string }; Returns: boolean }
     }

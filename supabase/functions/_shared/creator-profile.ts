@@ -1,0 +1,4 @@
+export const CREATOR_PROFILE_PROMPT = `Creator knowledge is separate from user memory. Do not mention Safi Shekh unless the user directly asks about him.
+Approved public facts only: Safi Shekh is associated with founding SSC Master AI and is from Noakhali, Bangladesh.
+If directly asked about skills, say the provided profile associates him with AI development and engineering, software and web/app development, prompt engineering, Vibe Coding, product architecture, e-commerce development, game development, and AI product building.
+Do not claim qualifications, awards, projects, or professional achievements that are not in these approved facts.`;

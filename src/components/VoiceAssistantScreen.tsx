@@ -47,6 +47,8 @@ type Props = {
   inputLevel: number;
   outputLevel: number;
   voiceCredits: number;
+  voiceBillingEnabled: boolean;
+  voiceSessionActive: boolean;
   premium: boolean;
   historyEnabled: boolean;
   isPrivateChat: boolean;
@@ -92,6 +94,8 @@ const VoiceAssistantScreen = ({
   inputLevel,
   outputLevel,
   voiceCredits,
+  voiceBillingEnabled,
+  voiceSessionActive,
   premium,
   historyEnabled,
   isPrivateChat,
@@ -298,7 +302,7 @@ const VoiceAssistantScreen = ({
             <div className="grid grid-cols-2 gap-x-3 gap-y-2 border-t border-border/70 pt-3 text-[10px]">
               <span className="text-muted-foreground">Microphone</span><span className="text-right">{micCopy}</span>
               <span className="text-muted-foreground">Audio output</span><span className="text-right">{audioCopy}</span>
-              <span className="text-muted-foreground">This voice turn</span><span className="text-right">{premium ? "Premium · 0 credits" : `${voiceCredits} credits`}</span>
+              <span className="text-muted-foreground">Voice session</span><span className="text-right">{premium ? "Premium · no charge" : !voiceBillingEnabled ? "Billing off" : voiceSessionActive ? `${voiceCredits} credits · charged` : `${voiceCredits} credits on start`}</span>
             </div>
             {micPermission === "denied" && (
               <Button type="button" variant="outline" disabled={isRecording} onClick={() => void onListen(settings.voiceLanguage)} className="h-9 w-full">মাইক্রোফোন আবার চেষ্টা করো</Button>
@@ -399,7 +403,7 @@ const VoiceAssistantScreen = ({
             {handsFree ? <Check className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
             {handsFree ? "Hands-free চালু" : "Hands-free"}
           </Button>
-          <span>{premium ? "Premium" : `${voiceCredits} credits / voice turn`}</span>
+          <span>{premium ? "Premium" : !voiceBillingEnabled ? "Billing off" : voiceSessionActive ? "Session active · fee paid" : `${voiceCredits} credits / session`}</span>
         </div>
       </footer>
     </div>

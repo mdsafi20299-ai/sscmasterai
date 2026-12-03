@@ -9,9 +9,10 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
 import type {} from "../_shared/ai-gateway/models.d.ts";
 import { getChatCollaborators, getFinalCoordinator, hasSuccessfulModelFinish } from "../_shared/ai-model-policy.ts";
-import { addProfileMemoryToRequest, getEnabledProfileMemory } from "../_shared/profile-personalization.ts";
+import { addProfileMemoryToRequest, buildUserRecognitionContext, getEnabledProfileMemory } from "../_shared/profile-personalization.ts";
 import { buildConversationHistoryContext, isChatHistoryEnabled, isHistoryRecallRequest } from "../_shared/history-retrieval.ts";
 import { getResponseStyleInstruction, NATURAL_RESPONSE_STYLE } from "../_shared/response-style.ts";
+import { CREATOR_PROFILE_PROMPT } from "../_shared/creator-profile.ts";
 
 const MessageContentSchema = z.union([
   z.string().max(200_000),
@@ -32,8 +33,13 @@ const BodySchema = z.object({
   privacyMode: z.enum(["normal", "temporary", "incognito"]).optional(),
   sessionId: z.string().uuid().optional(),
   voiceRequest: z.boolean().optional(),
+  voiceSessionId: z.string().uuid().optional(),
   modes: z.object({ webSearch: z.boolean(), codeMode: z.boolean(), thinkingMode: z.boolean() }).optional(),
-}).strict();
+}).strict().superRefine((body, context) => {
+  if (body.voiceRequest === true && !body.voiceSessionId) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["voiceSessionId"], message: "active_voice_session_required" });
+  }
+});
 
 type MessageContent = z.infer<typeof MessageContentSchema>;
 type InputMessage = z.infer<typeof MessageSchema>;
@@ -168,13 +174,16 @@ Deno.serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
     });
     const { data: profileSettings } = await serviceClient.from("profiles")
-      .select("preferences").eq("user_id", authData.user.id).maybeSingle();
+      .select("preferences,full_name,ssc_batch").eq("user_id", authData.user.id).maybeSingle();
     const profilePreferences = profileSettings?.preferences;
 
     const privacyMode = validation.data.privacyMode ?? "normal";
     const profileMemory = privacyMode === "normal" ? getEnabledProfileMemory(profilePreferences) : "";
     let historyContext = "";
     const historyQuery = textFromContent(latestMessage.content);
+    const userRecognitionContext = privacyMode === "normal"
+      ? buildUserRecognitionContext(historyQuery, { fullName: profileSettings?.full_name, batch: profileSettings?.ssc_batch })
+      : "";
     if (privacyMode === "normal" && isChatHistoryEnabled(profilePreferences) && isHistoryRecallRequest(historyQuery)) {
       const { data: historyThreads, error: historyThreadError } = await serviceClient.from("chat_threads")
         .select("id,title,updated_at")
@@ -214,6 +223,7 @@ Deno.serve(async (req) => {
       _user_id: authData.user.id,
       _request_id: requestId,
       _is_voice: validation.data.voiceRequest === true,
+      _voice_session_id: validation.data.voiceSessionId ?? null,
     });
     if (creditError || !isRecord(creditData)) return jsonResponse({ error: "credit_check_unavailable" }, 500);
     if (creditData.error === "duplicate_request") return jsonResponse(creditData, 409, creditHeaders(creditData));
@@ -232,6 +242,8 @@ Deno.serve(async (req) => {
     const baseInstructions = [
       NATURAL_RESPONSE_STYLE,
       "তুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের সহায়ক শিক্ষক। ব্যবহারকারীর ভাষায় সরাসরি উত্তর দাও; অনিশ্চিত হলে তা স্পষ্ট করো।",
+      CREATOR_PROFILE_PROMPT,
+      userRecognitionContext,
       getResponseStyleInstruction(validation.data.mode ?? null),
       "কোনো URL নিশ্চিত না হলে বানিয়ে দিও না। অন্য ব্যক্তির ব্যক্তিগত তথ্য প্রকাশ কোরো না। কোনো বিগত বোর্ড/স্কুল/Cadet College প্রশ্ন বা সালকে উৎস ছাড়া সত্য বলে দাবি কোরো না; বানানো প্রশ্নকে AI-generated practice বলো।",
       "আগের আলাপের তথ্য prompt-এ না থাকলে তা মনে আছে বলে দাবি কোরো না; পাওয়া না গেলে স্পষ্টভাবে বলো।",

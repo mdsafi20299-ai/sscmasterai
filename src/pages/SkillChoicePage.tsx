@@ -17,6 +17,9 @@ const SkillChoicePage = () => {
     practice: CheckSquare,
     create: skill?.id === "video-editing" ? Clapperboard : Wrench,
   };
+  const actions = skill?.id === "vibe-coding"
+    ? [SKILL_PRIMARY_ACTIONS[0], SKILL_PRIMARY_ACTIONS[3], SKILL_PRIMARY_ACTIONS[1], SKILL_PRIMARY_ACTIONS[2]]
+    : SKILL_PRIMARY_ACTIONS;
 
   const open = (action: SkillAction) => {
     if (!skill || trialLoading || !requireAccess()) return;
@@ -45,8 +48,11 @@ const SkillChoicePage = () => {
       </header>
 
       <main className="space-y-3 px-5 pb-24 pt-5">
-        {skill ? SKILL_PRIMARY_ACTIONS.map((action) => {
+        {skill ? actions.map((action) => {
           const Icon = actionIcons[action.key];
+          const label = skill.id === "vibe-coding" && action.key === "learn" ? "Learn"
+            : skill.id === "vibe-coding" && action.key === "create" ? "Create Yourself"
+              : action.label;
           return (
             <Button
               key={action.key}
@@ -60,9 +66,9 @@ const SkillChoicePage = () => {
                 <Icon className="h-5 w-5" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold text-foreground">{action.label}</span>
+                <span className="block text-sm font-bold text-foreground">{label}</span>
                 <span className="mt-1 block text-[11px] font-normal leading-relaxed text-muted-foreground">{action.description}</span>
-                <span className="mt-2 block text-[10px] font-medium text-primary">{action.key === "learn" ? `${skill.lessons.length}টি পাঠ · ৩টি স্তর` : action.key === "create" ? (skill.id === "video-editing" ? "Video Studio" : skill.workspaceLabel) : action.key === "practice-ai" ? "Challenge ও feedback" : "নিজস্ব history ও file"}</span>
+                <span className="mt-2 block text-[10px] font-medium text-primary">{action.key === "learn" ? `${skill.lessons.length}টি পাঠ · ${skill.id === "vibe-coding" ? "১০টি স্তর" : "৩টি স্তর"}` : action.key === "create" ? (skill.id === "video-editing" ? "Video Studio" : skill.id === "vibe-coding" ? "AI project builder" : skill.workspaceLabel) : action.key === "practice-ai" ? "Challenge ও feedback" : "নিজস্ব history ও file"}</span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
             </Button>

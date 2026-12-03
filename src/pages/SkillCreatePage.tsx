@@ -5,6 +5,7 @@ import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useTrial } from "@/contexts/TrialContext";
@@ -21,7 +22,7 @@ const initialDocument = (skill: SkillDefinition): SkillProjectDocument => ({
   content: skill.workspaceProfile.primaryStarter,
   secondaryContent: skill.workspaceProfile.secondaryStarter,
   checklist: [],
-  settings: { palette: "sky", budget: "1000", costs: "150" },
+  settings: { palette: "sky", budget: "1000", costs: "150", ...(skill.id === "vibe-coding" ? { projectType: "Web application", frontend: "React + Tailwind", backend: "Lovable Cloud", database: "PostgreSQL", authentication: "Required", aiIntegration: "Optional" } : {}) },
   graphicsCanvas: null,
 });
 
@@ -178,6 +179,26 @@ const SkillCreatePage = () => {
     setDocument((current) => ({ ...current, settings: { ...current.settings, [key]: value } }));
   };
 
+  const isVibeCoding = skill.id === "vibe-coding";
+  const requestVibePlan = () => {
+    const settings = document.settings;
+    const prompt = [
+      "আমি Vibe Coding Project Builder-এ একটি প্রকল্প পরিকল্পনা করছি। বাংলায় ধাপে ধাপে নিরাপদ build plan দাও; code execute বা deploy করো না।",
+      `Project: ${document.title}`,
+      `Idea and audience: ${document.brief}`,
+      `Type: ${settings.projectType ?? "Web application"}`,
+      `Frontend: ${settings.frontend ?? "Not selected"}`,
+      `Backend: ${settings.backend ?? "Not selected"}`,
+      `Database: ${settings.database ?? "Not selected"}`,
+      `Authentication: ${settings.authentication ?? "Not selected"}`,
+      `AI integration: ${settings.aiIntegration ?? "Not selected"}`,
+      `Requirements: ${document.content}`,
+      `Current plan and tests: ${document.secondaryContent}`,
+      "Include user flow, architecture boundaries, data ownership/permissions, milestones, concrete tests, deployment checks, and risks. Never request secrets or passwords.",
+    ].join("\n\n");
+    navigate(`/chat?mode=ask&q=${encodeURIComponent(prompt)}`);
+  };
+
   const previewHtml = useMemo(() => {
     const css = document.secondaryContent.replace(/<\/style/gi, "<\\/style");
     const html = document.content || "<main><h1>আমার প্রথম page</h1><p>নিজের লেখা এখানে preview হবে।</p></main>";
@@ -206,7 +227,7 @@ const SkillCreatePage = () => {
           <ArrowLeft className="h-4 w-4" /> {skill.name}
         </Button>
         <p className={`text-[10px] ${skill.workspaceKind === "design" ? "text-muted-foreground" : "text-primary-foreground/75"}`}>{skill.category}</p>
-        <h1 className={`mt-1 text-lg font-bold ${skill.workspaceKind === "design" ? "text-foreground" : "text-primary-foreground"}`}>{skill.icon} {skill.name} · নিজে বানাও</h1>
+        <h1 className={`mt-1 text-lg font-bold ${skill.workspaceKind === "design" ? "text-foreground" : "text-primary-foreground"}`}>{skill.icon} {skill.name} · {isVibeCoding ? "Create Yourself" : "নিজে বানাও"}</h1>
         <p className={`mt-1 text-[11px] ${skill.workspaceKind === "design" ? "text-primary" : "text-primary-foreground/85"}`}>{skill.workspaceLabel}</p>
       </header>
 
@@ -216,7 +237,7 @@ const SkillCreatePage = () => {
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} সংরক্ষণ
           </Button>
           {skill.workspaceKind !== "design" && <Button type="button" variant="outline" onClick={exportProject} className="gap-2"><Download className="h-4 w-4" /> Export</Button>}
-          <Button type="button" variant="outline" onClick={() => navigate(`/chat?mode=ask&q=${encodeURIComponent(`${skill.name} project planning — আমাকে ধাপে ধাপে সাহায্য করো।`)}`)} className="gap-2"><Sparkles className="h-4 w-4" /> AI Assistant</Button>
+          <Button type="button" variant="outline" onClick={isVibeCoding ? requestVibePlan : () => navigate(`/chat?mode=ask&q=${encodeURIComponent(`${skill.name} project planning — আমাকে ধাপে ধাপে সাহায্য করো।`)}`)} className="gap-2"><Sparkles className="h-4 w-4" />{isVibeCoding ? "AI দিয়ে build plan" : "AI Assistant"}</Button>
           {skill.workspaceKind === "design" && skill.name.toLowerCase().includes("image") && <Button type="button" variant="outline" onClick={() => navigate("/image-create")} className="gap-2"><WandSparkles className="h-4 w-4" /> ছবি তৈরি</Button>}
           {skill.workspaceKind === "code" && skill.name.toLowerCase().includes("ai coder") && <Button type="button" variant="outline" onClick={() => navigate("/coder")} className="gap-2"><ExternalLink className="h-4 w-4" /> AI Coder</Button>}
           {user && <Button type="button" variant="outline" onClick={startNewProject} className="gap-2"><FileText className="h-4 w-4" /> নতুন প্রকল্প</Button>}
@@ -258,7 +279,27 @@ const SkillCreatePage = () => {
           <div className="flex flex-wrap gap-1.5">{skill.tools.map((tool) => <span key={tool} className="rounded-md bg-secondary px-2 py-1 text-[9px] text-secondary-foreground">{tool}</span>)}</div>
         </section>
 
-        {skill.workspaceKind === "code" && (
+        {isVibeCoding && (
+          <section className="space-y-4 rounded-lg border border-border bg-card p-3">
+            <div className="flex items-start justify-between gap-3"><div><h2 className="text-sm font-bold text-foreground">Vibe Coding Project Builder</h2><p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">Project-এর ধাপ, technology choice ও test plan সাজাও। এখানে arbitrary code execute বা deploy হয় না।</p></div><Sparkles className="h-5 w-5 shrink-0 text-primary" /></div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1.5 text-[10px] font-medium text-foreground">Project type
+                <Select value={document.settings.projectType ?? "Web application"} onValueChange={(value) => updateSetting("projectType", value)}><SelectTrigger aria-label="Project type"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Web application">Web application</SelectItem><SelectItem value="Mobile web app">Mobile web app</SelectItem><SelectItem value="Education platform">Education platform</SelectItem><SelectItem value="AI assistant">AI assistant</SelectItem><SelectItem value="Portfolio or SaaS">Portfolio or SaaS</SelectItem><SelectItem value="E-commerce">E-commerce</SelectItem></SelectContent></Select>
+              </label>
+              <label className="space-y-1.5 text-[10px] font-medium text-foreground">Frontend<Input value={document.settings.frontend ?? ""} onChange={(event) => updateSetting("frontend", event.target.value)} aria-label="Frontend choice" maxLength={100} /></label>
+              <label className="space-y-1.5 text-[10px] font-medium text-foreground">Backend<Input value={document.settings.backend ?? ""} onChange={(event) => updateSetting("backend", event.target.value)} aria-label="Backend choice" maxLength={100} /></label>
+              <label className="space-y-1.5 text-[10px] font-medium text-foreground">Database<Input value={document.settings.database ?? ""} onChange={(event) => updateSetting("database", event.target.value)} aria-label="Database choice" maxLength={100} /></label>
+              <label className="space-y-1.5 text-[10px] font-medium text-foreground">Authentication<Input value={document.settings.authentication ?? ""} onChange={(event) => updateSetting("authentication", event.target.value)} aria-label="Authentication choice" maxLength={100} /></label>
+              <label className="space-y-1.5 text-[10px] font-medium text-foreground">AI integration<Input value={document.settings.aiIntegration ?? ""} onChange={(event) => updateSetting("aiIntegration", event.target.value)} aria-label="AI integration choice" maxLength={100} /></label>
+            </div>
+            <Textarea value={document.content} onChange={(event) => updateDocument("content", event.target.value)} aria-label="Project requirements" placeholder="User, feature, required screens, constraints ও acceptance criteria" rows={6} />
+            <Textarea value={document.secondaryContent} onChange={(event) => updateDocument("secondaryContent", event.target.value)} aria-label="Build plan and tests" placeholder="Milestones, permissions, test cases ও deployment checklist" rows={6} />
+            <div className="border-y border-border py-3"><h3 className="text-[10px] font-bold text-foreground">Project preview</h3><dl className="mt-2 grid grid-cols-2 gap-2 text-[10px]"><dt className="text-muted-foreground">Type</dt><dd className="break-words text-foreground">{document.settings.projectType}</dd><dt className="text-muted-foreground">Frontend</dt><dd className="break-words text-foreground">{document.settings.frontend}</dd><dt className="text-muted-foreground">Backend</dt><dd className="break-words text-foreground">{document.settings.backend}</dd><dt className="text-muted-foreground">Data</dt><dd className="break-words text-foreground">{document.settings.database}</dd></dl><p className="mt-2 whitespace-pre-wrap break-words text-[10px] leading-relaxed text-muted-foreground">{document.secondaryContent || "Build plan ও test notes এখানে দেখা যাবে।"}</p></div>
+            <Button type="button" onClick={requestVibePlan} className="gap-2"><Sparkles className="h-4 w-4" />AI দিয়ে plan তৈরি করো</Button>
+          </section>
+        )}
+
+        {skill.workspaceKind === "code" && !isVibeCoding && (
           <section className="space-y-3 rounded-lg border border-border bg-card p-3">
             <h2 className="text-xs font-bold text-foreground">{skill.workspaceLabel}</h2>
             <Textarea value={document.content} onChange={(event) => updateDocument("content", event.target.value)} aria-label={primaryLabel} placeholder={primaryLabel} rows={10} className="font-mono text-[11px]" />

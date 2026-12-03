@@ -1,24 +1,39 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Brain, CalendarDays, Clock3, History, Save, Trash2 } from "lucide-react";
+import { ArrowLeft, Brain, CalendarDays, Clock3, History, Save, Trash2, ClipboardList, Plus } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import FancyToggle from "@/components/FancyToggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { DEFAULT_MEMORY_PROFILE, MAX_MEMORY_DESCRIPTION_LENGTH, parseMemoryProfile, type MemoryProfile } from "@/lib/memoryProfile";
+import { addAiMemoryEntry, AI_MEMORY_CATEGORIES, AI_MEMORY_CATEGORY_LABELS, containsSensitiveMemory, parseAiMemories, type AiMemoryCategory, type AiMemoryEntry } from "@/lib/aiMemory";
 import { supabase } from "@/integrations/supabase/client";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+
+type MemoryLog = { id: string; action: string; category: string; createdAt: string };
+
+const parseMemoryLogs = (value: unknown): MemoryLog[] => Array.isArray(value)
+  ? value.flatMap((item): MemoryLog[] => {
+    if (!isRecord(item) || typeof item.id !== "string" || typeof item.action !== "string" || typeof item.createdAt !== "string") return [];
+    return [{ id: item.id, action: item.action.slice(0, 40), category: typeof item.category === "string" ? item.category.slice(0, 40) : "memory", createdAt: item.createdAt }];
+  }).slice(0, 20)
+  : [];
 
 const ChatMemoryPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
   const [memory, setMemory] = useState<MemoryProfile>(DEFAULT_MEMORY_PROFILE);
+  const [aiMemories, setAiMemories] = useState<AiMemoryEntry[]>([]);
+  const [memoryLogs, setMemoryLogs] = useState<MemoryLog[]>([]);
+  const [newMemoryCategory, setNewMemoryCategory] = useState<AiMemoryCategory>("preferences");
+  const [newMemoryContent, setNewMemoryContent] = useState("");
   const [historyEnabled, setHistoryEnabled] = useState(true);
   const [createdAt, setCreatedAt] = useState("");
   const [loading, setLoading] = useState(true);
@@ -50,6 +65,8 @@ const ChatMemoryPage = () => {
         };
         const stored = parseMemoryProfile(preferences.memoryProfile, fallback);
         setMemory({ ...stored, enabled: preferences.aiMemoryEnabled === true });
+        setAiMemories(parseAiMemories(preferences.aiMemories));
+        setMemoryLogs(parseMemoryLogs(preferences.memoryUpdateLogs));
         setHistoryEnabled(preferences.chatHistoryEnabled !== false);
         setCreatedAt(data?.created_at || user.created_at || "");
         setLoading(false);
@@ -57,7 +74,7 @@ const ChatMemoryPage = () => {
     return () => { active = false; };
   }, [toast, user]);
 
-  const persist = async (nextMemory: MemoryProfile, nextHistoryEnabled: boolean, clear = false) => {
+  const persist = async (nextMemory: MemoryProfile, nextHistoryEnabled: boolean, nextAiMemories: AiMemoryEntry[] = aiMemories, clear = false) => {
     if (!user?.id) {
       toast({ title: "সাইন ইন দরকার", description: "Memory এবং History অ্যাকাউন্টে সংরক্ষণ করতে সাইন ইন করো।", variant: "destructive" });
       return false;
@@ -70,13 +87,23 @@ const ChatMemoryPage = () => {
         .maybeSingle();
       if (readError) throw readError;
       if (!current) throw new Error("profile_missing");
+      const personalFields = [nextMemory.name, nextMemory.role, nextMemory.batch, nextMemory.description];
+      if (!clear && (personalFields.some((value) => containsSensitiveMemory(value)) || nextAiMemories.some((entry) => containsSensitiveMemory(entry.content)))) {
+        toast({ title: "গোপন তথ্য Memory-তে রাখা যাবে না", description: "Password, code, key, email বা phone সরিয়ে আবার Save করো।", variant: "destructive" });
+        return false;
+      }
       const preferences = isRecord(current?.preferences) ? current.preferences : {};
       const profile = clear ? DEFAULT_MEMORY_PROFILE : parseMemoryProfile(nextMemory);
+      const savedMemories = clear ? [] : parseAiMemories(nextAiMemories);
+      const log: MemoryLog = { id: crypto.randomUUID(), action: clear ? "cleared" : "saved", category: "memory", createdAt: new Date().toISOString() };
+      const nextLogs = [log, ...parseMemoryLogs(preferences.memoryUpdateLogs)].slice(0, 20);
       const nextPreferences = {
         ...preferences,
         aiMemoryEnabled: profile.enabled,
         aiMemory: clear ? "" : profile.description,
         memoryProfile: profile,
+        aiMemories: savedMemories,
+        memoryUpdateLogs: nextLogs,
         chatHistoryEnabled: nextHistoryEnabled,
       };
       const { error: updateError } = await supabase.from("profiles").update({
@@ -86,6 +113,8 @@ const ChatMemoryPage = () => {
       }).eq("user_id", user.id);
       if (updateError) throw updateError;
       setMemory(profile);
+      setAiMemories(savedMemories);
+      setMemoryLogs(nextLogs);
       setHistoryEnabled(nextHistoryEnabled);
       window.dispatchEvent(new Event("ssc-chat-history-preference"));
       toast({ title: clear ? "Memory মুছে ফেলা হয়েছে" : "Memory সংরক্ষণ হয়েছে" });
@@ -100,8 +129,21 @@ const ChatMemoryPage = () => {
 
   const clearMemory = async () => {
     const cleared = { ...DEFAULT_MEMORY_PROFILE };
-    const saved = await persist(cleared, historyEnabled, true);
+    const saved = await persist(cleared, historyEnabled, [], true);
     if (saved) setMemory(cleared);
+  };
+
+  const addMemory = () => {
+    const content = newMemoryContent.trim();
+    if (!content) return;
+    if (containsSensitiveMemory(content)) {
+      toast({ title: "এই তথ্য Memory-তে রাখা যাবে না", description: "Password, code, key বা contact detail রাখো না।", variant: "destructive" });
+      return;
+    }
+    const now = new Date().toISOString();
+    const entry: AiMemoryEntry = { id: crypto.randomUUID(), category: newMemoryCategory, content, createdAt: now, updatedAt: now };
+    setAiMemories((current) => addAiMemoryEntry(current, entry));
+    setNewMemoryContent("");
   };
 
   const updateMemory = (key: keyof MemoryProfile, value: string | boolean) =>
@@ -167,6 +209,44 @@ const ChatMemoryPage = () => {
         </section>
 
         <section className="space-y-3 border-b border-border pb-5">
+          <div className="flex items-start justify-between gap-3">
+            <div><h2 className="text-sm font-bold text-foreground">Saved Memories</h2><p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">শুধু স্পষ্টভাবে সংরক্ষিত, নিরাপদ তথ্য AI-কে দেওয়া হয়; Memory বন্ধ থাকলে AI এগুলো ব্যবহার করবে না।</p></div>
+            <span className="shrink-0 text-[10px] text-muted-foreground">{aiMemories.length}/50</span>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
+            <label className="space-y-1.5 text-[10px] font-medium text-foreground">Memory category
+              <Select value={newMemoryCategory} onValueChange={(value) => setNewMemoryCategory(value as AiMemoryCategory)}>
+                <SelectTrigger aria-label="Memory category"><SelectValue /></SelectTrigger>
+                <SelectContent>{AI_MEMORY_CATEGORIES.map((category) => <SelectItem key={category} value={category}>{AI_MEMORY_CATEGORY_LABELS[category]}</SelectItem>)}</SelectContent>
+              </Select>
+            </label>
+            <label className="space-y-1.5 text-[10px] font-medium text-foreground">New memory
+              <Textarea value={newMemoryContent} onChange={(event) => setNewMemoryContent(event.target.value)} maxLength={500} rows={2} placeholder="যা AI-কে মনে রাখতে বলছ" aria-label="New memory" />
+            </label>
+          </div>
+          <Button type="button" variant="outline" onClick={addMemory} disabled={!newMemoryContent.trim() || aiMemories.length >= 50} className="h-9 gap-2 text-xs"><Plus className="h-4 w-4" />Memory যোগ করো</Button>
+          {aiMemories.length ? (
+            <div className="divide-y divide-border border-y border-border">
+              {aiMemories.map((entry) => (
+                <div key={entry.id} className="space-y-2 py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-semibold text-primary">{AI_MEMORY_CATEGORY_LABELS[entry.category]}</span>
+                    <Button type="button" variant="ghost" size="icon" aria-label="Memory মুছো" title="Memory মুছো" onClick={() => setAiMemories((current) => current.filter((item) => item.id !== entry.id))} className="h-8 w-8"><Trash2 className="h-3.5 w-3.5 text-destructive" /></Button>
+                  </div>
+                  <Textarea value={entry.content} onChange={(event) => setAiMemories((current) => current.map((item) => item.id === entry.id ? { ...item, content: event.target.value.slice(0, 500), updatedAt: new Date().toISOString() } : item))} maxLength={500} rows={2} aria-label={`${AI_MEMORY_CATEGORY_LABELS[entry.category]} memory`} />
+                </div>
+              ))}
+            </div>
+          ) : <p className="border-y border-border py-5 text-center text-xs text-muted-foreground">এখনো কোনো saved memory নেই।</p>}
+          <Button type="button" onClick={() => void persist(memory, historyEnabled, aiMemories)} disabled={saving || loading || !user} className="gap-2"><Save className="h-4 w-4" />Saved Memories সংরক্ষণ</Button>
+        </section>
+
+        <section className="space-y-3 border-b border-border pb-5">
+          <div className="flex items-center gap-2"><Clock3 className="h-4 w-4 text-primary" /><h2 className="text-sm font-bold text-foreground">Memory Update Activity</h2></div>
+          {memoryLogs.length ? <ul className="divide-y divide-border">{memoryLogs.slice(0, 8).map((log) => <li key={log.id} className="flex items-center justify-between gap-3 py-2 text-[10px] text-muted-foreground"><span>{log.action === "cleared" ? "Memory cleared" : "Memory saved"}</span><time>{new Date(log.createdAt).toLocaleString("bn-BD")}</time></li>)}</ul> : <p className="text-xs text-muted-foreground">এখনো কোনো Memory পরিবর্তন হয়নি।</p>}
+        </section>
+
+        <section className="space-y-3 border-b border-border pb-5">
           <div className="flex items-center justify-between gap-4">
             <div className="flex min-w-0 items-start gap-3">
               <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
@@ -177,6 +257,7 @@ const ChatMemoryPage = () => {
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" onClick={() => void persist(memory, historyEnabled)} disabled={saving || loading || !user}>History পছন্দ Save</Button>
             <Button type="button" variant="ghost" onClick={() => navigate("/chat-history")} className="gap-2"><History className="h-4 w-4" />History খুলুন</Button>
+            <Button type="button" variant="ghost" onClick={() => navigate("/profile/ai-updates")} className="gap-2"><ClipboardList className="h-4 w-4" />Update requests</Button>
           </div>
         </section>
 

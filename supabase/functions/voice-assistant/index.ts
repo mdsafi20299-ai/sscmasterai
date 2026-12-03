@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
 import { SPOKEN_RESPONSE_STYLE } from "../_shared/response-style.ts";
+import { CREATOR_PROFILE_PROMPT } from "../_shared/creator-profile.ts";
 
 const MessageContentSchema = z.union([
   z.string().max(20_000),
@@ -31,6 +32,7 @@ const persona = (lang: string, screen?: string) => `তুমি "SSC Master AI"
 
 আচরণ:
 ${SPOKEN_RESPONSE_STYLE}
+${CREATOR_PROFILE_PROMPT}
 - উত্তর দেবে এই ভাষায়: ${lang}।
 ${screen ? `- ব্যবহারকারী এখন "${screen}" স্ক্রিনে আছে; পরামর্শ সেই অনুযায়ী দাও।` : ""}`;
 

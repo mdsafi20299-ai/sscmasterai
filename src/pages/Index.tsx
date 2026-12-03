@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTrial } from "@/contexts/TrialContext";
 import AppLayout from "@/components/AppLayout";
 import HomeMenuDrawer from "@/components/HomeMenuDrawer";
+import { HomeFeatureIcon } from "@/components/HomeFeatureIcon";
 import HomeAdCarousel from "@/components/HomeAdCarousel";
 import StudyTimer from "@/components/StudyTimer";
 import appLogo from "@/assets/app-logo.png";
@@ -285,7 +286,7 @@ const Index = () => {
                       <span className="absolute left-2 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-muted/70 text-[9px] font-bold text-muted-foreground">
                         {index + 1}
                       </span>
-                      <img src={option.icon} alt={option.label} loading="lazy" width={72} height={72} className="h-16 w-16 object-contain drop-shadow-md" />
+                      <HomeFeatureIcon id={option.n} />
                       <span className="mt-1.5 text-[11px] font-bold leading-tight text-foreground">{option.label}</span>
                     </motion.button>
                   ))}

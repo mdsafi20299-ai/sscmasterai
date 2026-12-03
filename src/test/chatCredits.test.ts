@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { CREDITS_PER_MESSAGE, DAILY_FREE_CREDIT_LIMIT, DAILY_FREE_MESSAGE_LIMIT, parseChatCreditStatus } from "@/lib/chatCredits";
+import { CREDITS_PER_MESSAGE, DAILY_FREE_CREDIT_LIMIT, DAILY_FREE_MESSAGE_LIMIT, ensureVoiceSessionRequestId, VOICE_CREDITS_PER_SESSION, parseChatCreditStatus } from "@/lib/chatCredits";
 
 describe("SSC Master AI daily message credits", () => {
-  it("allows 10 free messages at 10 credits each, totaling 100 credits daily", () => {
+  it("charges exactly 5 credits per chat message while preserving the 10-message and 100-credit daily limits", () => {
     expect(DAILY_FREE_MESSAGE_LIMIT).toBe(10);
-    expect(CREDITS_PER_MESSAGE).toBe(10);
+    expect(CREDITS_PER_MESSAGE).toBe(5);
     expect(DAILY_FREE_CREDIT_LIMIT).toBe(100);
-    expect(DAILY_FREE_MESSAGE_LIMIT * CREDITS_PER_MESSAGE).toBe(DAILY_FREE_CREDIT_LIMIT);
+    expect(DAILY_FREE_MESSAGE_LIMIT * CREDITS_PER_MESSAGE).toBe(50);
   });
 
   it("parses balances and keeps Premium limits unlimited", () => {
@@ -23,7 +23,7 @@ describe("SSC Master AI daily message credits", () => {
     })).toMatchObject({ premium: true, limit: null, remaining: null, plan_label: "12 MONTH CREDIT" });
   });
 
-  it("keeps the existing 10-credit rate as the default voice rate and reads an Admin-set rate", () => {
+  it("charges one 10-credit voice session by default and reads configured session pricing", () => {
     const base = {
       premium: false,
       plan_label: "FREE PLAN",
@@ -35,7 +35,18 @@ describe("SSC Master AI daily message credits", () => {
       messages_remaining: 10,
     };
 
-    expect(parseChatCreditStatus(base)?.voice_credits_per_message).toBe(10);
-    expect(parseChatCreditStatus({ ...base, voice_credits_per_message: 25 })?.voice_credits_per_message).toBe(25);
+    expect(VOICE_CREDITS_PER_SESSION).toBe(10);
+    expect(parseChatCreditStatus(base)?.voice_credits_per_session).toBe(10);
+    expect(parseChatCreditStatus({ ...base, voice_credits_per_session: 25 })?.voice_credits_per_session).toBe(25);
+    expect(parseChatCreditStatus({ ...base, voice_billing_enabled: false })?.voice_billing_enabled).toBe(false);
+  });
+
+  it("reuses the same session request ID after a retry to prevent duplicate session charges", () => {
+    let createdIds = 0;
+    const createId = () => { createdIds += 1; return "session-request-id"; };
+    const firstAttempt = ensureVoiceSessionRequestId(null, createId);
+    const retry = ensureVoiceSessionRequestId(firstAttempt, createId);
+    expect(retry).toBe(firstAttempt);
+    expect(createdIds).toBe(1);
   });
 });

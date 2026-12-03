@@ -4,11 +4,26 @@ import { useNavigate } from "react-router-dom";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
 type ModelSlot = Database["public"]["Tables"]["ai_model_slots"]["Row"];
 type ModelExecution = Database["public"]["Tables"]["ai_model_execution_logs"]["Row"];
+
+type CreditSettings = {
+  voiceCreditsPerSession: number;
+  chatCreditsPerMessage: number;
+  voiceBillingEnabled: boolean;
+  messageBillingEnabled: boolean;
+};
+
+const DEFAULT_CREDIT_SETTINGS: CreditSettings = {
+  voiceCreditsPerSession: 10,
+  chatCreditsPerMessage: 5,
+  voiceBillingEnabled: true,
+  messageBillingEnabled: true,
+};
 
 const AdminModelsPage = () => {
   const navigate = useNavigate();
@@ -18,24 +33,24 @@ const AdminModelsPage = () => {
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState("");
-  const [voiceCredits, setVoiceCredits] = useState(10);
-  const [voiceCreditsDraft, setVoiceCreditsDraft] = useState("10");
-  const [voiceCreditsSaving, setVoiceCreditsSaving] = useState(false);
-  const [voiceCreditsError, setVoiceCreditsError] = useState("");
+  const [creditSettings, setCreditSettings] = useState<CreditSettings>(DEFAULT_CREDIT_SETTINGS);
+  const [creditDraft, setCreditDraft] = useState<CreditSettings>(DEFAULT_CREDIT_SETTINGS);
+  const [creditSettingsSaving, setCreditSettingsSaving] = useState(false);
+  const [creditSettingsError, setCreditSettingsError] = useState("");
   const load = useCallback(async () => {
     setLoading(true);
     const [slotsResult, executionsResult, voiceResult] = await Promise.all([
       supabase.from("ai_model_slots").select("*").order("sort_order"),
       supabase.from("ai_model_execution_logs").select("*").gte("created_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()).order("created_at", { ascending: false }).limit(1000),
-      supabase.functions.invoke<{ voiceCreditsPerMessage: number }>("admin-voice-settings", { body: { action: "get" } }),
+      supabase.functions.invoke<CreditSettings>("admin-voice-settings", { body: { action: "get" } }),
     ]);
     const { data, error: resultError } = slotsResult;
-    if (voiceResult.error || typeof voiceResult.data?.voiceCreditsPerMessage !== "number") {
-      setVoiceCreditsError("Voice cost settings আনা যায়নি। Super Admin অনুমতি যাচাই করো।");
+    if (voiceResult.error || typeof voiceResult.data?.voiceCreditsPerSession !== "number" || typeof voiceResult.data.chatCreditsPerMessage !== "number") {
+      setCreditSettingsError("AI credit settings আনা যায়নি। Super Admin অনুমতি যাচাই করো।");
     } else {
-      setVoiceCredits(voiceResult.data.voiceCreditsPerMessage);
-      setVoiceCreditsDraft(String(voiceResult.data.voiceCreditsPerMessage));
-      setVoiceCreditsError("");
+      setCreditSettings(voiceResult.data);
+      setCreditDraft(voiceResult.data);
+      setCreditSettingsError("");
     }
     if (resultError) {
       setSlots([]);
@@ -70,24 +85,25 @@ const AdminModelsPage = () => {
     setSavingId(null);
   };
 
-  const saveVoiceCredits = async () => {
-    const nextCost = Number(voiceCreditsDraft);
-    if (!Number.isInteger(nextCost) || nextCost < 0 || nextCost > 100) {
-      setVoiceCreditsError("Voice turn-এর দাম ০–১০০ credits-এর মধ্যে দাও।");
+  const saveCreditSettings = async () => {
+    const voiceCost = Number(creditDraft.voiceCreditsPerSession);
+    const chatCost = Number(creditDraft.chatCreditsPerMessage);
+    if (!Number.isInteger(voiceCost) || voiceCost < 0 || voiceCost > 100 || !Number.isInteger(chatCost) || chatCost < 0 || chatCost > 100) {
+      setCreditSettingsError("প্রতিটি খরচ ০–১০০ credits-এর মধ্যে দাও।");
       return;
     }
-    setVoiceCreditsSaving(true);
-    setVoiceCreditsError("");
-    const { data, error: saveError } = await supabase.functions.invoke<{ voiceCreditsPerMessage: number }>("admin-voice-settings", {
-      body: { action: "set", credits: nextCost },
+    setCreditSettingsSaving(true);
+    setCreditSettingsError("");
+    const { data, error: saveError } = await supabase.functions.invoke<CreditSettings>("admin-voice-settings", {
+      body: { action: "set", ...creditDraft, voiceCreditsPerSession: voiceCost, chatCreditsPerMessage: chatCost },
     });
-    if (saveError || typeof data?.voiceCreditsPerMessage !== "number") {
-      setVoiceCreditsError("Voice cost সেভ হয়নি। Super Admin অনুমতি যাচাই করো।");
+    if (saveError || typeof data?.voiceCreditsPerSession !== "number" || typeof data.chatCreditsPerMessage !== "number") {
+      setCreditSettingsError("AI credit settings সেভ হয়নি। Super Admin অনুমতি যাচাই করো।");
     } else {
-      setVoiceCredits(data.voiceCreditsPerMessage);
-      setVoiceCreditsDraft(String(data.voiceCreditsPerMessage));
+      setCreditSettings(data);
+      setCreditDraft(data);
     }
-    setVoiceCreditsSaving(false);
+    setCreditSettingsSaving(false);
   };
 
   const enabledCount = slots.filter((slot) => slot.is_enabled).length;
@@ -106,21 +122,39 @@ const AdminModelsPage = () => {
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-primary/10 text-primary"><Bot className="h-5 w-5" /></span>
           <div>
             <p className="text-sm font-bold text-foreground">{enabledCount} / {slots.length} model চালু</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">চালু মডেলগুলো একই প্রশ্নে একসঙ্গে উত্তর দেবে। প্রতিটি user message-এ একবারই দৈনিক ১০-credit চার্জ হবে। Secret key এই পৃষ্ঠায় রাখা হয় না।</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">চালু মডেলগুলো একই প্রশ্নে উত্তর দেবে। দৈনিক Free message সীমা ১০টি; Secret key এই পৃষ্ঠায় রাখা হয় না।</p>
           </div>
         </section>
-        <section className="space-y-3 border-b border-border pb-4" aria-label="Voice assistant credit cost">
+        <section className="space-y-3 border-b border-border pb-4" aria-label="AI credit settings">
           <div>
-            <h2 className="text-sm font-bold text-foreground">Voice Assistant</h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">প্রতি voice turn-এর Free account credit খরচ। নতুন মান chat-এর পরবর্তী voice turn থেকেই প্রযোজ্য হবে। বর্তমান মান: {voiceCredits} credits; Premium-এ আগের নিয়মেই চার্জ হবে না।</p>
+            <h2 className="text-sm font-bold text-foreground">AI Credit Rules</h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">একটি Voice Assistant session-এর খরচ একবারই; session সক্রিয় থাকা পর্যন্ত একাধিক turn একই charge-এ চলবে। সাধারণ chat message আলাদা করে গণনা হয়। Premium-এর বর্তমান credit ছাড় অপরিবর্তিত।</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Input type="number" min="0" max="100" step="1" inputMode="numeric" value={voiceCreditsDraft} onChange={(event) => setVoiceCreditsDraft(event.target.value)} aria-label="Voice credits per turn" className="h-9 w-36" />
-            <Button type="button" size="sm" onClick={() => void saveVoiceCredits()} disabled={voiceCreditsSaving || loading} className="h-9 gap-2">
-              {voiceCreditsSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Voice cost সেভ
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1.5 text-xs font-medium text-foreground">Voice session cost
+              <Input type="number" min="0" max="100" step="1" inputMode="numeric" value={creditDraft.voiceCreditsPerSession} onChange={(event) => setCreditDraft((current) => ({ ...current, voiceCreditsPerSession: Number(event.target.value) }))} aria-label="Voice credits per session" className="h-9" />
+            </label>
+            <label className="space-y-1.5 text-xs font-medium text-foreground">Chat message cost
+              <Input type="number" min="0" max="100" step="1" inputMode="numeric" value={creditDraft.chatCreditsPerMessage} onChange={(event) => setCreditDraft((current) => ({ ...current, chatCreditsPerMessage: Number(event.target.value) }))} aria-label="Chat credits per message" className="h-9" />
+            </label>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex items-center justify-between gap-3 border-b border-border py-2 text-xs font-medium text-foreground">
+              Voice billing
+              <Switch checked={creditDraft.voiceBillingEnabled} onCheckedChange={(checked) => setCreditDraft((current) => ({ ...current, voiceBillingEnabled: checked }))} aria-label="Voice billing চালু" />
+            </label>
+            <label className="flex items-center justify-between gap-3 border-b border-border py-2 text-xs font-medium text-foreground">
+              Message billing
+              <Switch checked={creditDraft.messageBillingEnabled} onCheckedChange={(checked) => setCreditDraft((current) => ({ ...current, messageBillingEnabled: checked }))} aria-label="Message billing চালু" />
+            </label>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" size="sm" onClick={() => void saveCreditSettings()} disabled={creditSettingsSaving || loading} className="h-9 gap-2">
+              {creditSettingsSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Credit rules সেভ
             </Button>
+            <p className="text-[10px] text-muted-foreground">বর্তমান: {creditSettings.chatCreditsPerMessage} / message · {creditSettings.voiceCreditsPerSession} / voice session</p>
           </div>
-          {voiceCreditsError && <p role="alert" className="text-xs text-destructive">{voiceCreditsError}</p>}
+          {creditSettingsError && <p role="alert" className="text-xs text-destructive">{creditSettingsError}</p>}
         </section>
         {!error && <p className="text-[10px] text-muted-foreground">গত ৩০ দিনের সফল/ব্যর্থ request ও গড় response time দেখানো হয়েছে।</p>}
         {loading && <p className="py-8 text-center text-sm text-muted-foreground">মডেল আনা হচ্ছে…</p>}

@@ -11,6 +11,7 @@ import { saveNote, downloadNote } from "@/lib/notes";
 import { useLang } from "@/contexts/LanguageContext";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import VoiceAssistantScreen, { type MicrophonePermission, type VoiceAssistantStatus } from "@/components/VoiceAssistantScreen";
+import ChatUpdateRequestPanel from "@/components/ChatUpdateRequestPanel";
 import { REVIEW_ACTIONS } from "@/data/codePrompts";
 import { AI_MODELS, getActiveModel, setActiveModel } from "@/data/aiModels";
 import { Menu as MenuIcon, History as HistoryIcon } from "lucide-react";
@@ -18,7 +19,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { parseChatCreditHeader, parseChatCreditStatus, type ChatCreditStatus } from "@/lib/chatCredits";
+import { ensureVoiceSessionRequestId, parseChatCreditHeader, parseChatCreditStatus, type ChatCreditStatus, VOICE_CREDITS_PER_SESSION } from "@/lib/chatCredits";
 import { parseAssistantStream } from "@/lib/chatResponse";
 import ChatCommandMenu, { type ChatCommandAction } from "@/components/ChatCommandMenu";
 import { takePendingChatUpload } from "@/lib/chatUploadTransfer";
@@ -33,6 +34,10 @@ import { matchChatSlashCommands, resolveChatSlashCommand } from "@/lib/chatSlash
 import { UI_CUSTOMIZATION_EVENT, readUICustomization, saveUICustomization } from "@/lib/uiCustomization";
 import { getAiSettings, speakSmart, stopSpeaking as stopAiSpeaking } from "@/lib/aiAssistant";
 import { isVoiceConversationTitle, voiceConversationTitle } from "@/lib/voiceAssistantChat";
+import { addAiMemoryEntry, AI_MEMORY_CATEGORY_LABELS, extractExplicitMemoryRequest, inferMemoryCategory, parseAiMemories, type AiMemoryEntry } from "@/lib/aiMemory";
+import { buildAiUpdateDraft, type AiUpdateDraft } from "@/lib/aiUpdateRequests";
+import { shouldCheckSavedHistory } from "@/lib/chatActivity";
+import type { Json } from "@/integrations/supabase/types";
 
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
@@ -198,6 +203,9 @@ const ChatPage = () => {
   const [isReadingAttachment, setIsReadingAttachment] = useState(false);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const [voicePanel, setVoicePanel] = useState(false);
+  const [voiceSessionActive, setVoiceSessionActive] = useState(false);
+  const [chatActivityStatus, setChatActivityStatus] = useState("");
+  const [pendingUpdateDraft, setPendingUpdateDraft] = useState<AiUpdateDraft | null>(null);
   const [transcript, setTranscript] = useState("");
   const [micReady, setMicReady] = useState(false);
   const [micPermission, setMicPermission] = useState<MicrophonePermission>("unknown");
@@ -228,6 +236,10 @@ const ChatPage = () => {
   const inputAnalyserRef = useRef<AnalyserNode | null>(null);
   const inputMeterFrameRef = useRef<number | null>(null);
   const startingVoiceRef = useRef(false);
+  const voiceBillingSessionRef = useRef<string | null>(null);
+  const voiceBillingRequestIdRef = useRef<string | null>(null);
+  const voiceBillingStartPromiseRef = useRef<Promise<string | null> | null>(null);
+  const voiceSessionGenerationRef = useRef(0);
   const autoStartedRef = useRef(false);
   const readAloudHandledRef = useRef(false);
   const voiceModeRef = useRef(false);
@@ -301,6 +313,74 @@ const ChatPage = () => {
       setCreditLoading(false);
     }
   }, [session?.access_token, user]);
+
+  const startVoiceBillingSession = async (): Promise<string | null> => {
+    if (voiceBillingSessionRef.current) return voiceBillingSessionRef.current;
+    const pendingStart = voiceBillingStartPromiseRef.current;
+    if (pendingStart) {
+      const activeId = await pendingStart;
+      if (activeId && voiceBillingSessionRef.current === activeId) return activeId;
+      if (voiceBillingSessionRef.current) return voiceBillingSessionRef.current;
+    }
+    if (!user?.id || !session?.access_token) {
+      toast({ title: "লগইন দরকার", description: "Voice Assistant session শুরু করতে account-এ sign in করো।", variant: "destructive" });
+      return null;
+    }
+
+    const sessionId = ensureVoiceSessionRequestId(voiceBillingRequestIdRef.current, () => crypto.randomUUID());
+    voiceBillingRequestIdRef.current = sessionId;
+    const generation = voiceSessionGenerationRef.current;
+    const request = (async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke<Record<string, unknown>>("voice-session", {
+          body: { action: "start", sessionId },
+        });
+        const status = parseChatCreditStatus(data);
+        if (status) setCreditStatus(status);
+        if (error || !data || data.allowed !== true) {
+          await refreshCreditStatus();
+          const insufficient = data?.error === "insufficient_credits";
+          toast({
+            title: insufficient ? "Insufficient Credits" : "Voice session শুরু হয়নি",
+            description: insufficient
+              ? `একটি নতুন session শুরু করতে ${status?.voice_credits_per_session ?? VOICE_CREDITS_PER_SESSION} credits দরকার।`
+              : "Credit status যাচাই করে আবার চেষ্টা করো।",
+            variant: "destructive",
+          });
+          return null;
+        }
+        if (generation !== voiceSessionGenerationRef.current) {
+          if (voiceBillingRequestIdRef.current === sessionId) voiceBillingRequestIdRef.current = null;
+          void supabase.functions.invoke("voice-session", { body: { action: "end", sessionId } });
+          return null;
+        }
+        voiceBillingSessionRef.current = sessionId;
+        voiceBillingRequestIdRef.current = null;
+        setVoiceSessionActive(true);
+        return sessionId;
+      } catch {
+        toast({ title: "Voice session শুরু হয়নি", description: "সংযোগ যাচাই করে আবার চেষ্টা করো।", variant: "destructive" });
+        return null;
+      }
+    })();
+    voiceBillingStartPromiseRef.current = request;
+    try {
+      return await request;
+    } finally {
+      if (voiceBillingStartPromiseRef.current === request) voiceBillingStartPromiseRef.current = null;
+    }
+  };
+
+  const endVoiceBillingSession = () => {
+    voiceSessionGenerationRef.current += 1;
+    const sessionId = voiceBillingSessionRef.current ?? voiceBillingRequestIdRef.current;
+    voiceBillingSessionRef.current = null;
+    voiceBillingRequestIdRef.current = null;
+    setVoiceSessionActive(false);
+    if (sessionId) {
+      void supabase.functions.invoke("voice-session", { body: { action: "end", sessionId } }).catch(() => undefined);
+    }
+  };
 
   useEffect(() => { void refreshCreditStatus(); }, [refreshCreditStatus]);
 
@@ -687,9 +767,18 @@ const ChatPage = () => {
         stopMicrophoneCapture();
       };
       recogRef.current = recognition;
+      if (voicePanel) {
+        const billingSessionId = await startVoiceBillingSession();
+        if (!billingSessionId) {
+          recogRef.current = null;
+          stopMicrophoneCapture();
+          return;
+        }
+      }
       recognition.start();
       setIsRecording(true);
     } catch (error) {
+      if (voicePanel) endVoiceBillingSession();
       stopMicrophoneCapture();
       setMicReady(false);
       setMicPermission(error instanceof DOMException && ["NotAllowedError", "PermissionDeniedError"].includes(error.name) ? "denied" : "unknown");
@@ -737,6 +826,7 @@ const ChatPage = () => {
   const closeVoiceAssistant = () => {
     voiceModeRef.current = false;
     setVoiceMode(false);
+    endVoiceBillingSession();
     stopVoice();
     stopSpeaking();
     setVoicePanel(false);
@@ -794,6 +884,13 @@ const ChatPage = () => {
   };
 
   useEffect(() => () => {
+    voiceSessionGenerationRef.current += 1;
+    const activeVoiceSession = voiceBillingSessionRef.current ?? voiceBillingRequestIdRef.current;
+    voiceBillingSessionRef.current = null;
+    voiceBillingRequestIdRef.current = null;
+    if (activeVoiceSession) {
+      void supabase.functions.invoke("voice-session", { body: { action: "end", sessionId: activeVoiceSession } });
+    }
     voiceModeRef.current = false;
     try { recogRef.current?.stop(); } catch {}
     microphoneStreamRef.current?.getTracks().forEach((track) => track.stop());
@@ -863,6 +960,7 @@ const ChatPage = () => {
           privacyMode,
           sessionId,
           voiceRequest: options.voiceRequest === true,
+          ...(options.voiceRequest && voiceBillingSessionRef.current ? { voiceSessionId: voiceBillingSessionRef.current } : {}),
           modes: { webSearch, codeMode, thinkingMode },
           messages: [...messages, userMsg].map((message, index) => {
             const isLatest = index === messages.length;
@@ -971,7 +1069,62 @@ const ChatPage = () => {
     } finally {
       setIsLoading(false);
       submittingRef.current = false;
+      setChatActivityStatus("");
     }
+  };
+
+  const saveExplicitMemoryFromMessage = async (message: string) => {
+    const request = extractExplicitMemoryRequest(message);
+    if (!request) return;
+    if (request.sensitive) {
+      toast({ title: "গোপন তথ্য Memory-তে রাখা হয়নি", description: "Password, code, key বা contact detail মনে রাখা হবে না।", variant: "destructive" });
+      return;
+    }
+    if (privacyMode !== "normal") {
+      toast({ title: "Private Chat-এ Memory রাখা হয় না", description: "Normal Chat-এ ফিরে AI Memory চালু করে আবার বলো।", variant: "destructive" });
+      return;
+    }
+    if (!user?.id) {
+      toast({ title: "সাইন ইন দরকার", description: "Memory তোমার account-এ সংরক্ষণ করতে sign in করো।", variant: "destructive" });
+      return;
+    }
+    setChatActivityStatus("Memory Updating…");
+    const { data, error: readError } = await supabase.from("profiles").select("preferences").eq("user_id", user.id).maybeSingle();
+    if (readError || !data) {
+      setChatActivityStatus("");
+      toast({ title: "Memory সংরক্ষণ হয়নি", description: "Profile setting যাচাই করে আবার চেষ্টা করো।", variant: "destructive" });
+      return;
+    }
+    const preferences = typeof data.preferences === "object" && data.preferences !== null && !Array.isArray(data.preferences)
+      ? data.preferences as Record<string, unknown>
+      : {};
+    if (preferences.aiMemoryEnabled !== true) {
+      setChatActivityStatus("");
+      toast({ title: "AI Memory বন্ধ আছে", description: "AI Memory পাতায় গিয়ে আগে এটি চালু করো।", variant: "destructive" });
+      return;
+    }
+    const now = new Date().toISOString();
+    const entry: AiMemoryEntry = {
+      id: crypto.randomUUID(),
+      category: inferMemoryCategory(request.content),
+      content: request.content,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const existing = parseAiMemories(preferences.aiMemories);
+    const aiMemories = addAiMemoryEntry(existing, entry);
+    const oldLogs = Array.isArray(preferences.memoryUpdateLogs) ? preferences.memoryUpdateLogs.filter((item) => typeof item === "object" && item !== null && !Array.isArray(item)) : [];
+    const memoryUpdateLogs = [{ id: crypto.randomUUID(), action: "saved", category: entry.category, createdAt: now }, ...oldLogs].slice(0, 20);
+    const { error: saveError } = await supabase.from("profiles").update({
+      preferences: { ...preferences, aiMemories, memoryUpdateLogs } as unknown as Json,
+    }).eq("user_id", user.id);
+    if (saveError) {
+      setChatActivityStatus("");
+      toast({ title: "Memory সংরক্ষণ হয়নি", description: "সংযোগ যাচাই করে আবার চেষ্টা করো।", variant: "destructive" });
+      return;
+    }
+    setChatActivityStatus("Memory Saved");
+    toast({ title: "Memory সংরক্ষণ হয়েছে", description: AI_MEMORY_CATEGORY_LABELS[entry.category] });
   };
 
   const sendMessage = async (text: string, imageData?: string, options: { forceSingle?: boolean; displayContent?: string; voiceRequest?: boolean } = {}) => {
@@ -981,7 +1134,18 @@ const ChatPage = () => {
       await generateChatImage(text, imagePrompt);
       return;
     }
+    if (options.voiceRequest && !await startVoiceBillingSession()) return;
+    await saveExplicitMemoryFromMessage(text);
     const requestText = resolveChatSlashCommand(text);
+    const updateDraft = privacyMode === "normal" ? buildAiUpdateDraft(text) : null;
+    if (updateDraft) {
+      setPendingUpdateDraft(updateDraft);
+      setChatActivityStatus("Preparing Update…");
+    } else if (shouldCheckSavedHistory(requestText, privacyMode, historyEnabled && historyPreferenceLoaded)) {
+      setChatActivityStatus("Chat History Checking…");
+    } else {
+      setChatActivityStatus("");
+    }
     if ((usesAutomaticCollaboration || parallelMode) && !options.forceSingle) {
       await sendParallelMessage(requestText, imageData, { voiceRequest: options.voiceRequest });
       return;
@@ -1040,6 +1204,7 @@ const ChatPage = () => {
           privacyMode,
           sessionId,
           voiceRequest: options.voiceRequest === true,
+          ...(options.voiceRequest && voiceBillingSessionRef.current ? { voiceSessionId: voiceBillingSessionRef.current } : {}),
           modes: { webSearch, codeMode, thinkingMode },
         }),
       });
@@ -1161,6 +1326,7 @@ const ChatPage = () => {
     } finally {
       setIsLoading(false);
       submittingRef.current = false;
+      setChatActivityStatus("");
     }
 
     const spokenAnswer = parseAssistantStream(assistantRaw).content;
@@ -1379,10 +1545,12 @@ const ChatPage = () => {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex justify-start">
             <div className="bg-card shadow-card rounded-2xl rounded-bl-md px-4 py-3 flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin text-primary" />
-              <span className="text-xs text-muted-foreground">{thinkingMode ? "Thinking…" : webSearch ? "Searching the web…" : "Answering…"}</span>
+              <span className="text-xs text-muted-foreground">{chatActivityStatus || (thinkingMode ? "Thinking…" : webSearch ? "Searching the web…" : "Answering…")}</span>
             </div>
           </motion.div>
         )}
+        {!isLoading && chatActivityStatus && <p role="status" aria-live="polite" className="px-3 py-2 text-[11px] text-muted-foreground">{chatActivityStatus}</p>}
+        {pendingUpdateDraft && <ChatUpdateRequestPanel initialDraft={pendingUpdateDraft} onClose={() => setPendingUpdateDraft(null)} />}
       </div>
 
       <div className="fixed bottom-16 left-0 right-0 px-3 py-3">
@@ -1626,7 +1794,9 @@ const ChatPage = () => {
         micPermission={micPermission}
         inputLevel={inputLevel}
         outputLevel={outputLevel}
-        voiceCredits={creditStatus?.voice_credits_per_message ?? 10}
+        voiceCredits={creditStatus?.voice_credits_per_session ?? VOICE_CREDITS_PER_SESSION}
+        voiceBillingEnabled={creditStatus?.voice_billing_enabled ?? true}
+        voiceSessionActive={voiceSessionActive}
         premium={creditStatus?.premium ?? false}
         historyEnabled={historyEnabled}
         isPrivateChat={isPrivateChat}

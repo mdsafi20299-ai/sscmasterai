@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Search, Bell, ChevronRight, Menu, Users, CreditCard, Coins, Gift, ArrowUpRight, Clapperboard, BookOpen } from "lucide-react";
+import { Search, Bell, ChevronRight, Menu, Users, CreditCard, Coins, Gift, ArrowUpRight, Clapperboard, BookOpen, ClipboardList } from "lucide-react";
 import AdminLayout from "@/components/admin/AdminLayout";
 import { ADMIN_CATEGORIES, adminStatRoute } from "@/data/adminCategories";
 import { useAuth } from "@/contexts/AuthContext";
@@ -118,6 +118,9 @@ const AdminHomePage = () => {
           </Button>
           <Button type="button" variant="outline" onClick={() => navigate("/admin/skills")} className="h-10 justify-start rounded-lg px-3 text-xs">
             <BookOpen className="h-4 w-4 text-primary" /> Skill Catalog
+          </Button>
+          <Button type="button" variant="outline" onClick={() => navigate("/admin/update-requests")} className="h-10 justify-start rounded-lg px-3 text-xs">
+            <ClipboardList className="h-4 w-4 text-primary" /> AI Update Requests
           </Button>
         </div>
 

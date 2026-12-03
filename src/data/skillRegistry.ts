@@ -1,6 +1,7 @@
 import { FEATURE_GROUPS, SKILL_CATEGORIES } from "@/data/futureSkills";
 import { SKILL_TOPIC_SECTIONS } from "@/data/skillTopics";
 import { VIDEO_EDITING_LESSONS } from "@/data/videoEditingCurriculum";
+import { VIBE_CODING_LESSONS } from "@/data/vibeCodingCurriculum";
 
 export const SKILL_PRIMARY_ACTIONS = [
   { key: "learn", label: "AI দিয়ে শিখো", description: "ধাপে ধাপে পাঠ, উদাহরণ, কুইজ ও AI সহায়তা" },
@@ -279,6 +280,7 @@ type WorkspaceOverride = {
 };
 
 const workspaceOverrides: WorkspaceOverride[] = [
+  { match: /^vibe coding$/i, label: "Project Builder", profile: { tools: ["Project brief", "AI prompt builder", "Frontend/backend plan", "Database and auth plan", "Build milestones", "Safe notes preview"], primaryLabel: "Project idea and requirements", secondaryLabel: "AI-generated build plan and test notes", primaryStarter: "Project idea:\nAudience:\nMain task:\nExpected result:", secondaryStarter: "Milestone 1:\nUI plan:\nData and permission plan:\nTest checklist:", checklist: ["Project scope ও audience নির্দিষ্ট", "Frontend/backend দায়িত্ব আলাদা", "Data owner ও access rule লেখা", "Test ও release ধাপ রাখা"], exportExtension: "md" } },
   { match: /ai coder/i, label: "AI Coding Lab", profile: { tools: ["Project prompt", "HTML/CSS editor", "Safe static preview", "Debug notes", "Project export"], primaryLabel: "কাজের prompt ও project brief", secondaryLabel: "Code draft ও debugging notes", primaryStarter: "একটি ছোট feature কী করবে, কার জন্য, আর কোন input/output দরকার—লিখো।", secondaryStarter: "// এখানে নিজের code draft লিখো\n// এই workspace arbitrary code execute করে না", checklist: ["প্রয়োজন ও output স্পষ্ট", "ছোট code section লেখা", "expected behavior নথিবদ্ধ", "security review করা"], exportExtension: "md" } },
   { match: /ai image create/i, label: "Image Creation Studio", profile: { tools: ["Image prompt editor", "Aspect-ratio selector", "Generation link", "Prompt history", "Image export"], primaryLabel: "ছবির ধারণা / image prompt", secondaryLabel: "Aspect ratio ও visual direction", checklist: ["Subject ও scene নির্দিষ্ট", "Style ও composition লেখা", "ব্যবহারের অধিকার যাচাই", "Export size বেছে নেওয়া"] } },
   { match: /database/i, label: "Sample Database Lab", profile: { tools: ["Sample schema planner", "SQL editor", "Fictional data preview", "Relationship map"], primaryLabel: "Sample table ও SQL query", secondaryLabel: "Expected rows ও relationship notes", primaryStarter: "CREATE TABLE sample_items (\n  id INTEGER PRIMARY KEY,\n  title TEXT NOT NULL\n);", secondaryStarter: "-- শুধু fictional sample data-তে অনুশীলন করো", checklist: ["শুধু sample data ব্যবহার", "Primary key চিহ্নিত", "Query result যাচাই", "Access rule নোট করা"], exportExtension: "sql" } },
@@ -437,7 +439,9 @@ export const createSkillDefinition = (entry: SkillDefinitionInput): SkillDefinit
   };
   const lessons = entry.lessons?.length
     ? entry.lessons
-    : id === "video-editing" ? VIDEO_EDITING_LESSONS : buildLessons(entry.name, workspaceKind, entry.categoryKey);
+    : id === "vibe-coding" ? VIBE_CODING_LESSONS
+      : id === "video-editing" ? VIDEO_EDITING_LESSONS
+        : buildLessons(entry.name, workspaceKind, entry.categoryKey);
   return {
     id,
     name: entry.name,
@@ -483,6 +487,7 @@ FEATURE_GROUPS.forEach((group) => group.items.forEach((name) => sourceEntries.pu
   { name: "Technology & Innovation", category: "Future Skills", categoryKey: "future", icon: "🚀" },
   { name: "AI Image Create", category: "AI Skills", categoryKey: "ai", icon: "🖼️" },
   { name: "AI Coder", category: "Coding Skills", categoryKey: "coding", icon: "🤖" },
+  { name: "Vibe Coding", category: "Coding Skills", categoryKey: "coding", icon: "⌨️" },
   { name: "Dropshipping", category: "Career Skills", categoryKey: "career", icon: "📦" },
   { name: "Trading Education", category: "Money Skills", categoryKey: "money", icon: "📈" },
 ].forEach((item) => sourceEntries.push({ ...item, source: "Core Skill Brief" }));

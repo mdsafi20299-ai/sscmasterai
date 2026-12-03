@@ -8,6 +8,20 @@
       "when": 1796271602548,
       "tag": "0000_voice_usage_credits",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796275288839,
+      "tag": "0001_ai_memory_voice_sessions_and_app_updates",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796275428517,
+      "tag": "0002_secure_ai_update_request_operations",
+      "breakpoints": true
     }
   ]
 }

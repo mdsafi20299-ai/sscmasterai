@@ -26,6 +26,7 @@ const SkillLearnPage = () => {
   const { requireAccess, trialLoading } = useTrial();
   const { skill, loading: catalogLoading } = useSkillById(skillId);
   const [level, setLevel] = useState<SkillLevel>("beginner");
+  const [vibeLevelIndex, setVibeLevelIndex] = useState(0);
   const [activeLessonId, setActiveLessonId] = useState("");
   const [progress, setProgress] = useState<SkillProgressState>(emptySkillProgress);
   const progressRef = useRef(progress);
@@ -50,6 +51,7 @@ const SkillLearnPage = () => {
     const load = async () => {
       setLoading(true);
       setLevel("beginner");
+      setVibeLevelIndex(0);
       setActiveLessonId("");
       if (!user) {
         const empty = emptySkillProgress();
@@ -66,6 +68,8 @@ const SkillLearnPage = () => {
         const resumeTarget = getSkillResumeTarget(skill, saved.lastLessonId);
         setActiveLessonId(resumeTarget.lessonId);
         setLevel(resumeTarget.level);
+        const savedVibeLevel = skill.id === "vibe-coding" ? skill.lessons.findIndex((item) => item.id === saved.lastLessonId) : -1;
+        setVibeLevelIndex(savedVibeLevel >= 0 ? savedVibeLevel : 0);
         await saveSkillProgress(user.id, skill.id, saved, "learn");
       } catch {
         if (!cancelled) toast({ title: "অগ্রগতি লোড হয়নি", description: "পরে আবার চেষ্টা করো।", variant: "destructive" });
@@ -141,6 +145,10 @@ const SkillLearnPage = () => {
 
   const selectLesson = (item: SkillLesson) => {
     setLevel(item.level);
+    if (skill?.id === "vibe-coding") {
+      const selectedIndex = skill.lessons.findIndex((lessonItem) => lessonItem.id === item.id);
+      if (selectedIndex >= 0) setVibeLevelIndex(selectedIndex);
+    }
     setActiveLessonId(item.id);
     setQuizChoice(null);
     setQuizAnswered(false);
@@ -199,8 +207,10 @@ const SkillLearnPage = () => {
   };
 
   if (!skill) return catalogLoading ? <AppLayout><div role="status" className="grid min-h-40 place-items-center text-xs text-muted-foreground">Skill লোড হচ্ছে…</div></AppLayout> : null;
+  const isVibeCoding = skill.id === "vibe-coding";
   const completion = Math.round((progress.completedLessonIds.length / skill.lessons.length) * 100);
-  const lessonsInLevel = skill.lessons.filter((item) => item.level === level);
+  const lessonsInLevel = isVibeCoding ? (skill.lessons[vibeLevelIndex] ? [skill.lessons[vibeLevelIndex]] : []) : skill.lessons.filter((item) => item.level === level);
+  const activeVibeLevel = Math.max(0, skill.lessons.findIndex((item) => item.id === lesson?.id));
 
   return (
     <AppLayout wide>
@@ -224,18 +234,30 @@ const SkillLearnPage = () => {
           <span role="status" aria-live="polite" className="flex items-center gap-1 text-[10px] text-muted-foreground">{saving ? <><Loader2 className="h-3 w-3 animate-spin" />অগ্রগতি সংরক্ষণ হচ্ছে…</> : <><History className="h-3 w-3" />{progress.history.length} বার পড়া</>}</span>
         </div>
 
-        <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="শেখার স্তর">
-          {LEVELS.map((item) => (
-            <Button key={item.key} type="button" role="tab" aria-selected={level === item.key} variant={level === item.key ? "default" : "outline"}
-              onClick={() => { setLevel(item.key); const first = skill.lessons.find((lessonItem) => lessonItem.level === item.key); if (first) selectLesson(first); }} className="rounded-md px-2 text-xs">
-              {item.label}
-            </Button>
-          ))}
-        </div>
+        {isVibeCoding ? (
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-5" role="tablist" aria-label="Vibe Coding-এর ১০টি স্তর">
+            {skill.lessons.map((item, index) => {
+              const isSelected = vibeLevelIndex === index;
+              const isDone = progress.completedLessonIds.includes(item.id);
+              return <Button key={item.id} type="button" role="tab" aria-selected={isSelected} variant={isSelected ? "default" : "outline"} onClick={() => selectLesson(item)} className="h-9 justify-start gap-1.5 rounded-md px-2 text-[10px]">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[9px] font-bold text-primary">{isDone ? <Check className="h-3 w-3" /> : index + 1}</span>Level {index + 1}
+              </Button>;
+            })}
+          </div>
+        ) : (
+          <div className="grid grid-cols-3 gap-2" role="tablist" aria-label="শেখার স্তর">
+            {LEVELS.map((item) => (
+              <Button key={item.key} type="button" role="tab" aria-selected={level === item.key} variant={level === item.key ? "default" : "outline"}
+                onClick={() => { setLevel(item.key); const first = skill.lessons.find((lessonItem) => lessonItem.level === item.key); if (first) selectLesson(first); }} className="rounded-md px-2 text-xs">
+                {item.label}
+              </Button>
+            ))}
+          </div>
+        )}
 
         <section className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
           <div className="space-y-2">
-            <h2 className="px-1 text-xs font-bold text-foreground">{LEVELS.find((item) => item.key === level)?.label} স্তরের পাঠ</h2>
+            <h2 className="px-1 text-xs font-bold text-foreground">{isVibeCoding ? `Level ${vibeLevelIndex + 1} · ১০টি স্তরের কোর্স` : `${LEVELS.find((item) => item.key === level)?.label} স্তরের পাঠ`}</h2>
             {lessonsInLevel.map((item, index) => {
               const isSelected = item.id === lesson?.id;
               const isDone = progress.completedLessonIds.includes(item.id);
@@ -256,7 +278,7 @@ const SkillLearnPage = () => {
             <article className="min-w-0 rounded-lg border border-border bg-card p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase text-primary">{LEVELS.find((item) => item.key === lesson.level)?.label}</p>
+                  <p className="text-[10px] font-semibold uppercase text-primary">{isVibeCoding ? `Level ${activeVibeLevel + 1} / 10` : LEVELS.find((item) => item.key === lesson.level)?.label}</p>
                   <h2 className="mt-1 text-base font-bold leading-snug text-foreground">{lesson.title}</h2>
                 </div>
                 <Button type="button" size="icon" variant="ghost" aria-label="পাঠ সংরক্ষণ" aria-pressed={progress.savedLessonIds.includes(lesson.id)} onClick={toggleSaved} className="h-8 w-8 shrink-0">
