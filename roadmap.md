@@ -52,6 +52,7 @@
 - [x] Restore the wider Ask Bar and prior model/More control sizing without removing existing tools; phone and desktop measurements showed no horizontal overflow.
 - [x] Add separate SSC Reels and Music destinations, place the Reels profile below the Profile nameplate, and preserve the private learning-video workspace.
 - [x] Add account-linked Reels profiles, private media, feed interactions, protected inbox flows, profile reporting, and notification handling.
+- [ ] Make Reels likes, comments, and sharing work end-to-end; use the newly supplied image for the pending photo-post flow and verify persisted interactions.
 - [x] Keep Music on verified official YouTube embeds, add genre search and Reels soundtrack attribution by catalogue ID, and do not copy audio.
 - [x] Verify profile creation and image, Reels soundtrack write/readback, official playback, mobile layout, focused tests, and TypeScript; `src/lib/utils.ts` has six lines, not line 8.
 - [ ] Verify Admin moderation and catalogue controls end-to-end with a confirmed Super Admin account; none was available for this check.
