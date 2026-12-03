@@ -1,5 +1,15 @@
 # Roadmap
 
+## SSC Reels Header & Interactions — prompt-17 / prompt-18
+- [x] Rework the Reels header: compact, no title, with Back, section controls, and profile access.
+- [x] Verify persisted Like/Comment actions and post/profile share links in a signed-in test account; keep post visibility controls intact.
+- [x] Restore the seven already verified official tracks to the catalogue and verify the supplied image plus Bairi Piya on a private test post.
+- [ ] Publish the image as a real user post and verify a two-person Inbox chat; the user account is not provisioned here, the recipient is unspecified, and public visibility is awaiting confirmation.
+- [x] Confirm the current voice price is 10 credits and the request ID/server session logic is idempotent; related unit tests pass.
+- [ ] Verify voice billing with a real microphone; this requires a microphone-enabled phone.
+- [x] Recheck `src/lib/utils.ts`; it has six lines, so the reported line-8 error is absent.
+- [x] Run the focused tests and verify the current preview build is clean.
+
 ## Personal AI Memory & App Intelligence — prompt-16
 - [x] Recheck the reported TypeScript error; current `src/lib/utils.ts` has 5 lines, so line 8 is absent.
 - [x] Add owner-scoped memory controls, explicit safe memory saves, identity recognition, truthful activity labels, and private-chat exclusions; prior-chat recall remains bounded to 30 threads/150 messages.

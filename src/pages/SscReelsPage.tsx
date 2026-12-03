@@ -1,9 +1,9 @@
 import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  ArrowLeft, Bell, Bookmark, Grid3X3, Play, Settings, UserPlus, Camera, Check, ChevronRight, Clapperboard, Eye, FileVideo2,
+  ArrowLeft, Bell, Bookmark, Copy, Grid3X3, Play, UserPlus, Camera, Check, ChevronRight, Clapperboard, Eye, FileVideo2,
   Flame, Heart, ImagePlus, Loader2, MessageCircle, MoreHorizontal, Music2,
-  Plus, Search, Send, Share2, ShieldAlert, Sparkles, Upload, UserRound,
+  Plus, RefreshCw, Search, Send, Share2, ShieldAlert, Sparkles, Upload, UserRound,
   UserRoundPlus, Users, X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -17,6 +17,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import {
   extractReelsHashtags,
+  createReelsPostShareUrl,
+  createReelsProfileShareUrl,
   getStoryExpiry,
   mediaFileExtension,
   mediaKindForFile,
@@ -106,9 +108,12 @@ const SscReelsPage = () => {
   const navigate = useNavigate();
   const requestedTab = searchParams.get("tab") === "stories" ? "friends" : searchParams.get("tab");
   const tab: TabKey = validTabs.includes(requestedTab as TabKey) ? requestedTab as TabKey : "reels";
+  const requestedVideoId = searchParams.get("video");
+  const requestedProfileHandle = searchParams.get("user");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [profile, setProfile] = useState<ProfileRow | null>(null);
+  const [sharedProfile, setSharedProfile] = useState<ProfileRow | null>(null);
   const [creatorProfiles, setCreatorProfiles] = useState<Record<string, ProfileRow>>({});
   const [avatarUrls, setAvatarUrls] = useState<Record<string, string | null>>({});
   const [videos, setVideos] = useState<VideoItem[]>([]);
@@ -150,6 +155,16 @@ const SscReelsPage = () => {
   const [commentVideo, setCommentVideo] = useState<VideoItem | null>(null);
   const [comments, setComments] = useState<Array<Database["public"]["Tables"]["reels_comments"]["Row"]>>([]);
   const [commentDraft, setCommentDraft] = useState("");
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentsLoadError, setCommentsLoadError] = useState(false);
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [pendingLikeIds, setPendingLikeIds] = useState<Set<string>>(new Set());
+  const [feedLoadError, setFeedLoadError] = useState(false);
+  const [requestedPostUnavailable, setRequestedPostUnavailable] = useState(false);
+  const [likesUnavailable, setLikesUnavailable] = useState(false);
+  const [commentsCountUnavailable, setCommentsCountUnavailable] = useState(false);
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [shareUrl, setShareUrl] = useState("");
   const [reportVideo, setReportVideo] = useState<VideoItem | null>(null);
   const [reportProfile, setReportProfile] = useState<ProfileRow | null>(null);
   const [reportReason, setReportReason] = useState("");
@@ -223,25 +238,34 @@ const SscReelsPage = () => {
   const loadWorkspace = useCallback(async () => {
     if (!user?.id) {
       setProfile(null);
+      setSharedProfile(null);
       setVideos([]);
       setMusicOptions([]);
       setStories([]);
       setConversations([]);
       setMessages([]);
+      setFeedLoadError(false);
+      setRequestedPostUnavailable(false);
       setLoading(false);
       return;
     }
     setLoading(true);
-    const [reelsProfileResult, masterProfileResult] = await Promise.all([
+    setFeedLoadError(false);
+    const [reelsProfileResult, masterProfileResult, sharedProfileResult] = await Promise.all([
       supabase.from("reels_profiles").select("*").eq("user_id", user.id).maybeSingle(),
       supabase.from("profiles").select("full_name, ssc_batch, avatar_url").eq("user_id", user.id).maybeSingle(),
+      requestedProfileHandle
+        ? supabase.from("reels_profiles").select("*").eq("handle", requestedProfileHandle).maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
     ]);
     const myProfile = reelsProfileResult.data ?? null;
+    const shared = sharedProfileResult.data ?? null;
     setProfile(myProfile);
+    setSharedProfile(shared);
     setProfileName(myProfile?.full_name ?? masterProfileResult.data?.full_name ?? String(user.user_metadata?.full_name ?? ""));
     setProfileBatch(myProfile?.ssc_batch ?? masterProfileResult.data?.ssc_batch ?? "");
 
-    if (!myProfile) {
+    if (!myProfile && !shared) {
       setVideos([]);
       setMusicOptions([]);
       setStories([]);
@@ -251,7 +275,7 @@ const SscReelsPage = () => {
       return;
     }
 
-    const [videoResult, storyResult, conversationResult, followingResult, blockedResult, followerCountResult, followingCountResult, notificationResult, musicSongResult, musicSingerResult] = await Promise.all([
+    const [videoResult, storyResult, conversationResult, followingResult, blockedResult, followerCountResult, followingCountResult, notificationResult, musicSongResult, musicSingerResult, requestedVideoResult] = await Promise.all([
       supabase.from("reels_videos").select("*").order("created_at", { ascending: false }).limit(50),
       supabase.from("reels_stories").select("*").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(100),
       supabase.from("reels_conversations").select("*").order("created_at", { ascending: false }).limit(100),
@@ -262,8 +286,16 @@ const SscReelsPage = () => {
       supabase.from("reels_notifications").select("*").order("created_at", { ascending: false }).limit(40),
       supabase.from("music_songs").select("id, title, singer_id, source_url").eq("is_active", true),
       supabase.from("music_singers").select("id, name"),
+      requestedVideoId
+        ? supabase.from("reels_videos").select("*").eq("id", requestedVideoId).maybeSingle()
+        : Promise.resolve({ data: null, error: null }),
     ]);
-    const videoRows = videoResult.data ?? [];
+    const videoRows = [...(videoResult.data ?? [])];
+    if (requestedVideoResult.data && !videoRows.some((row) => row.id === requestedVideoResult.data?.id)) {
+      videoRows.unshift(requestedVideoResult.data);
+    }
+    setFeedLoadError(Boolean(videoResult.error && videoRows.length === 0));
+    setRequestedPostUnavailable(Boolean(requestedVideoId && !requestedVideoResult.data));
     const storyRows = storyResult.data ?? [];
     const conversationRows = conversationResult.data ?? [];
     const videoIds = videoRows.map((row) => row.id);
@@ -274,9 +306,11 @@ const SscReelsPage = () => {
       supabase.from("reels_saved_videos").select("video_id").eq("user_id", user.id),
       conversationIds.length ? supabase.from("reels_messages").select("*").in("conversation_id", conversationIds).order("created_at", { ascending: true }).limit(500) : Promise.resolve({ data: [], error: null }),
     ]);
+    setLikesUnavailable(Boolean(likesResult.error));
+    setCommentsCountUnavailable(Boolean(commentsResult.error));
     const messageRows = (messageResult.data ?? []) as MessageRow[];
     const participantIds = conversationRows.map((conversation) => conversation.participant_a === user.id ? conversation.participant_b : conversation.participant_a);
-    const profileIds = [...new Set([user.id, ...videoRows.map((row) => row.user_id), ...storyRows.map((row) => row.user_id), ...participantIds, ...(notificationResult.data ?? []).map((row) => row.actor_id)])];
+    const profileIds = [...new Set([user.id, ...(shared ? [shared.user_id] : []), ...videoRows.map((row) => row.user_id), ...storyRows.map((row) => row.user_id), ...participantIds, ...(notificationResult.data ?? []).map((row) => row.actor_id)])];
     const creatorResult = await supabase.from("reels_profiles").select("*").in("user_id", profileIds);
     const creators = creatorResult.data ?? [];
     const creatorsById = Object.fromEntries(creators.map((creator) => [creator.user_id, creator]));
@@ -327,7 +361,7 @@ const SscReelsPage = () => {
     setConversations(conversationRows);
     setMessages(messageRows.map((row, index) => ({ ...row, signedUrl: messageUrls[index] ?? null })));
     setLoading(false);
-  }, [user]);
+  }, [requestedProfileHandle, requestedVideoId, user]);
 
   useEffect(() => { void loadWorkspace(); }, [loadWorkspace]);
 
@@ -337,8 +371,11 @@ const SscReelsPage = () => {
 
   const displayedVideos = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
-    return videos.filter((video) => !term || `${video.caption} ${video.creator?.full_name ?? ""} ${video.creator?.handle ?? ""} ${video.hashtags.join(" ")}`.toLocaleLowerCase().includes(term));
-  }, [search, videos]);
+    const filtered = videos.filter((video) => !term || `${video.caption} ${video.creator?.full_name ?? ""} ${video.creator?.handle ?? ""} ${video.hashtags.join(" ")}`.toLocaleLowerCase().includes(term));
+    const requestedIndex = requestedVideoId ? filtered.findIndex((video) => video.id === requestedVideoId) : -1;
+    if (requestedIndex <= 0) return filtered;
+    return [filtered[requestedIndex], ...filtered.slice(0, requestedIndex), ...filtered.slice(requestedIndex + 1)];
+  }, [requestedVideoId, search, videos]);
 
   const trendingTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -556,17 +593,29 @@ const SscReelsPage = () => {
   };
 
   const toggleLike = async (video: VideoItem) => {
-    if (!user?.id) return;
-    const { error } = video.liked
-      ? await supabase.from("reels_likes").delete().eq("video_id", video.id).eq("user_id", user.id)
-      : await supabase.from("reels_likes").insert({ video_id: video.id, user_id: user.id });
-    if (error) {
-      toast.error("Like আপডেট হয়নি");
-      return;
+    if (!user?.id || pendingLikeIds.has(video.id)) return;
+    setPendingLikeIds((current) => new Set(current).add(video.id));
+    try {
+      const { error } = video.liked
+        ? await supabase.from("reels_likes").delete().eq("video_id", video.id).eq("user_id", user.id)
+        : await supabase.from("reels_likes").insert({ video_id: video.id, user_id: user.id });
+      if (error) {
+        toast.error("Like আপডেট হয়নি—আবার চেষ্টা করো");
+        if (error.code === "23505") void loadWorkspace();
+        return;
+      }
+      setVideos((current) => current.map((item) => item.id === video.id
+        ? { ...item, liked: !video.liked, likeCount: Math.max(0, item.likeCount + (video.liked ? -1 : 1)) }
+        : item));
+    } catch {
+      toast.error("Like আপডেট হয়নি—সংযোগ দেখে আবার চেষ্টা করো");
+    } finally {
+      setPendingLikeIds((current) => {
+        const next = new Set(current);
+        next.delete(video.id);
+        return next;
+      });
     }
-    setVideos((current) => current.map((item) => item.id === video.id
-      ? { ...item, liked: !item.liked, likeCount: item.likeCount + (item.liked ? -1 : 1) }
-      : item));
   };
 
   const toggleSave = async (video: VideoItem) => {
@@ -609,29 +658,50 @@ const SscReelsPage = () => {
 
   const openComments = async (video: VideoItem) => {
     setCommentVideo(video);
-    const { data, error } = await supabase.from("reels_comments").select("*").eq("video_id", video.id).order("created_at", { ascending: true }).limit(100);
-    if (error) {
-      toast.error("মন্তব্য আনা যায়নি");
-      return;
+    setComments([]);
+    setCommentsLoading(true);
+    setCommentsLoadError(false);
+    try {
+      const { data, error } = await supabase.from("reels_comments").select("*").eq("video_id", video.id).order("created_at", { ascending: true }).limit(100);
+      if (error) {
+        setCommentsLoadError(true);
+        toast.error("মন্তব্য আনা যায়নি—আবার চেষ্টা করো");
+        return;
+      }
+      setComments(data ?? []);
+    } catch {
+      setCommentsLoadError(true);
+      toast.error("মন্তব্য আনা যায়নি—আবার চেষ্টা করো");
+    } finally {
+      setCommentsLoading(false);
     }
-    setComments(data ?? []);
   };
 
   const addComment = async () => {
-    if (!user?.id || !commentVideo || !commentDraft.trim()) return;
+    if (!user?.id || !commentVideo || !commentDraft.trim() || commentSubmitting) return;
     const body = commentDraft.trim();
-    const { error } = await supabase.from("reels_comments").insert({ video_id: commentVideo.id, user_id: user.id, body });
-    if (error) {
-      toast.error("মন্তব্য পাঠানো যায়নি");
-      return;
+    setCommentSubmitting(true);
+    try {
+      const { data, error } = await supabase.from("reels_comments").insert({ video_id: commentVideo.id, user_id: user.id, body }).select("*").single();
+      if (error || !data) {
+        toast.error("মন্তব্য পাঠানো যায়নি—আবার চেষ্টা করো");
+        return;
+      }
+      setComments((current) => [...current, data]);
+      setVideos((current) => current.map((item) => item.id === commentVideo.id ? { ...item, commentCount: item.commentCount + 1 } : item));
+      setCommentDraft("");
+    } catch {
+      toast.error("মন্তব্য পাঠানো যায়নি—সংযোগ দেখে আবার চেষ্টা করো");
+    } finally {
+      setCommentSubmitting(false);
     }
-    setCommentDraft("");
-    setVideos((current) => current.map((item) => item.id === commentVideo.id ? { ...item, commentCount: item.commentCount + 1 } : item));
-    await openComments(commentVideo);
   };
 
   const beginConversation = async (targetId: string) => {
-    if (!user?.id || targetId === user.id) return null;
+    if (!user?.id || !profile || targetId === user.id) {
+      if (user?.id && !profile) toast.error("Inbox ব্যবহার করতে আগে SSC Reels ID তৈরি করো");
+      return null;
+    }
     if (blockedIds.includes(targetId) || blockedByIds.includes(targetId)) {
       toast.error("এই account-এর সঙ্গে message করা যাচ্ছে না");
       return null;
@@ -853,15 +923,43 @@ const SscReelsPage = () => {
     setProfileEditOpen(true);
   };
 
-  const shareProfile = async () => {
-    if (!profile) return;
-    const url = `${window.location.origin}/ssc-reels?tab=profile&user=${encodeURIComponent(profile.handle)}`;
+  const shareLink = async (url: string, title: string) => {
     try {
-      if (navigator.share) await navigator.share({ title: `${profile.full_name} on SSC Reels`, url });
-      else await navigator.clipboard.writeText(url);
-      toast.success("Profile link শেয়ার হয়েছে");
+      if (navigator.share) {
+        await navigator.share({ title, url });
+        toast.success("শেয়ার করা হয়েছে");
+        return;
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+    }
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("clipboard_unavailable");
+      await navigator.clipboard.writeText(url);
+      toast.success("Share link কপি হয়েছে");
     } catch {
-      toast.error("Profile link শেয়ার করা যায়নি");
+      setShareUrl(url);
+      setShareDialogOpen(true);
+    }
+  };
+
+  const shareProfile = async (target: ProfileRow | null = profile) => {
+    if (!target) return;
+    await shareLink(createReelsProfileShareUrl(window.location.origin, target.handle), `${target.full_name} on SSC Reels`);
+  };
+
+  const sharePost = async (video: VideoItem) => {
+    await shareLink(createReelsPostShareUrl(window.location.origin, video.id), "SSC Reels post");
+  };
+
+  const copyShareLink = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("clipboard_unavailable");
+      await navigator.clipboard.writeText(shareUrl);
+      setShareDialogOpen(false);
+      toast.success("Share link কপি হয়েছে");
+    } catch {
+      toast.error("Link কপি করা যায়নি");
     }
   };
 
@@ -882,6 +980,8 @@ const SscReelsPage = () => {
   };
 
   const profileId = profile ? `SSR-${profile.user_id.slice(0, 8).toUpperCase()}` : "";
+  const viewingSharedProfile = Boolean(sharedProfile && sharedProfile.user_id !== user?.id);
+  const sharedProfileVideos = sharedProfile ? videos.filter((video) => video.user_id === sharedProfile.user_id) : [];
 
   if (loading) {
     return <AppLayout wide><div data-reels-page className="grid min-h-[50dvh] place-items-center"><Loader2 className="h-7 w-7 animate-spin text-primary" /></div></AppLayout>;
@@ -899,7 +999,7 @@ const SscReelsPage = () => {
     );
   }
 
-  if (!profile) {
+  if (!profile && !sharedProfile) {
     return (
       <AppLayout wide>
         <main data-reels-page className="mx-auto max-w-xl space-y-6 px-4 py-8">
@@ -930,26 +1030,33 @@ const SscReelsPage = () => {
   return (
     <AppLayout wide>
       <main data-reels-page className="mx-auto w-full max-w-5xl px-3 pb-6 sm:px-5">
-        <header className="-mx-3 grid grid-cols-[2.5rem_1fr_2.5rem] items-center bg-background px-3 pb-3 pt-5 sm:-mx-5 sm:px-5">
-          <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)}><ArrowLeft className="h-5 w-5" /></Button>
-          <h1 className="text-center text-lg font-black text-foreground">SSC Reels</h1>
-          <button type="button" aria-label="SSC Reels profile" onClick={() => changeTab("profile")} className="justify-self-end rounded-full ring-2 ring-primary"><Avatar src={avatarUrls[user.id]} name={profile.full_name} size="sm" /></button>
+        <header className="-mx-3 grid grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] items-center gap-1 border-b border-border bg-background/95 px-2 py-1.5 sm:-mx-5 sm:px-5">
+          <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="h-9 w-9"><ArrowLeft className="h-5 w-5" /></Button>
+          <nav className="flex min-w-0 items-center justify-center gap-0.5 overflow-x-auto scrollbar-hide" aria-label="SSC Reels sections">
+            {([
+              ["reels", "Reels", Clapperboard], ["friends", "Friends", Users], ["inbox", "Inbox", MessageCircle], ["profile", "Profile", UserRound],
+            ] as const).map(([key, label, Icon]) => (
+              <Button key={key} type="button" variant={tab === key ? "default" : "ghost"} size="icon" aria-label={label} title={label} aria-pressed={tab === key} onClick={() => changeTab(key)} className="h-9 w-9 shrink-0 rounded-full p-0 sm:w-auto sm:gap-1.5 sm:px-3">
+                <Icon className="h-4 w-4" /><span className="sr-only text-[11px] sm:not-sr-only">{label}</span>
+              </Button>
+            ))}
+          </nav>
+          <Button type="button" variant="ghost" size="icon" aria-label="My Reels profile" title="Profile" onClick={() => changeTab("profile")} className="h-9 w-9 rounded-full p-0 ring-2 ring-primary">
+            <Avatar src={profile ? avatarUrls[user.id] : null} name={profile?.full_name ?? "Profile"} size="sm" />
+          </Button>
         </header>
 
         <div className="space-y-4 pb-4">
-          <nav className="grid grid-cols-4 gap-2" aria-label="SSC Reels sections">
-            {([
-              ["reels", "Reels"], ["friends", "Friends"], ["inbox", "Inbox"], ["profile", "Profile"],
-            ] as const).map(([key, label]) => (
-              <Button key={key} type="button" variant={tab === key ? "default" : "outline"} aria-pressed={tab === key} onClick={() => changeTab(key)} className="h-10 rounded-full text-xs font-bold">{label}</Button>
-            ))}
-          </nav>
+          {requestedPostUnavailable && requestedVideoId && <p role="status" className="border-y border-border py-2 text-center text-xs text-muted-foreground">এই Post দেখা যাচ্ছে না বা লিংকটি আর সক্রিয় নেই।</p>}
+          {(likesUnavailable || commentsCountUnavailable) && tab === "reels" && <p role="status" className="border-y border-border py-2 text-center text-xs text-muted-foreground">কিছু Like বা Comment সংখ্যা আনা যায়নি; আবার লোড করে দেখো।</p>}
           <input ref={storyInputRef} type="file" accept="image/*,video/mp4,video/webm,video/quicktime" className="hidden" onChange={chooseStory} />
 
           {tab === "reels" && (
             <section aria-label="Explore Reels" className="relative">
-              {loading ? <LoadingLine /> : displayedVideos.length ? (
-                <div className="mx-auto h-[calc(100dvh-13rem)] max-w-md snap-y snap-mandatory overflow-y-auto rounded-2xl bg-foreground/95 scrollbar-hide" data-testid="reels-feed">
+              {loading ? <LoadingLine /> : feedLoadError ? (
+                <EmptyState icon={<FileVideo2 className="h-8 w-8" />} title="Reels আনা যায়নি" description="সংযোগ ঠিক করে আবার চেষ্টা করো।" action={<Button type="button" variant="outline" onClick={() => void loadWorkspace()} className="gap-2"><RefreshCw className="h-4 w-4" />আবার চেষ্টা</Button>} />
+              ) : displayedVideos.length ? (
+                <div className="mx-auto h-[calc(100dvh-11rem)] max-w-md snap-y snap-mandatory overflow-y-auto rounded-2xl bg-foreground/95 scrollbar-hide" data-testid="reels-feed">
                   {displayedVideos.map((video) => (
                     <article key={video.id} className="relative h-full snap-start snap-always" aria-label={`Reel by ${video.creator?.full_name ?? "SSC creator"}`}>
                       {video.signedUrl ? video.media_type === "image" ? <FeedImage src={video.signedUrl} onFirstView={() => void registerVideoView(video.id)} label={`Photo by ${video.creator?.full_name ?? "SSC creator"}`} /> : <FeedVideo src={video.signedUrl} poster={video.thumbnailUrl ?? undefined} onFirstPlay={() => void registerVideoView(video.id)} label={`Video by ${video.creator?.full_name ?? "SSC creator"}`} /> : <div className="grid h-full place-items-center text-center text-sm text-background/70"><FileVideo2 className="mb-2 h-8 w-8" /><span>এই post-টি এখন দেখা যাচ্ছে না</span></div>}
@@ -960,10 +1067,10 @@ const SscReelsPage = () => {
                       </div>
                       <div className="absolute bottom-6 right-2 flex flex-col items-center gap-3 text-background">
                         <div className="relative"><Avatar src={video.avatarUrl} name={video.creator?.full_name ?? "SSC"} size="sm" />{video.user_id !== user.id && !video.following && <button type="button" aria-label="Follow" onClick={() => void toggleFollow(video.user_id, video.following)} className="absolute -bottom-2 left-1/2 grid h-5 w-5 -translate-x-1/2 place-items-center rounded-full bg-primary text-primary-foreground"><Plus className="h-3 w-3" /></button>}</div>
-                        <button type="button" aria-label={`${video.likeCount} likes`} aria-pressed={video.liked} onClick={() => void toggleLike(video)} className="flex flex-col items-center text-[10px]"><Heart className={`h-7 w-7 ${video.liked ? "fill-current text-destructive" : ""}`} />{video.likeCount}</button>
-                        <button type="button" aria-label={`${video.commentCount} comments`} onClick={() => void openComments(video)} className="flex flex-col items-center text-[10px]"><MessageCircle className="h-7 w-7" />{video.commentCount}</button>
+                        <Button type="button" variant="ghost" size="icon" aria-label={video.liked ? "Unlike Reel" : "Like Reel"} title={video.liked ? "Unlike" : "Like"} aria-pressed={video.liked} disabled={pendingLikeIds.has(video.id)} onClick={() => void toggleLike(video)} className="h-10 w-10 flex-col gap-0.5 p-0 text-[10px] text-background hover:bg-background/10 hover:text-background"><Heart className={`h-6 w-6 ${video.liked ? "fill-current text-destructive" : ""}`} />{likesUnavailable ? "—" : video.likeCount}</Button>
+                        <Button type="button" variant="ghost" size="icon" aria-label="View comments" title="Comments" disabled={commentsLoading} onClick={() => void openComments(video)} className="h-10 w-10 flex-col gap-0.5 p-0 text-[10px] text-background hover:bg-background/10 hover:text-background"><MessageCircle className="h-6 w-6" />{commentsCountUnavailable ? "—" : video.commentCount}</Button>
                         <button type="button" aria-label={video.saved ? "Remove saved Reel" : "Save Reel"} aria-pressed={video.saved} onClick={() => void toggleSave(video)}><Bookmark className={`h-7 w-7 ${video.saved ? "fill-current" : ""}`} /></button>
-                        <button type="button" aria-label="Share Reel" onClick={() => { void navigator.clipboard.writeText(`${window.location.origin}/ssc-reels?video=${video.id}`).then(() => toast.success("Reel link কপি হয়েছে")).catch(() => toast.error("Link কপি হয়নি")); }}><Share2 className="h-7 w-7" /></button>
+                        <Button type="button" variant="ghost" size="icon" aria-label="Share Reel" title="Share" onClick={() => void sharePost(video)} className="h-10 w-10 text-background hover:bg-background/10 hover:text-background"><Share2 className="h-6 w-6" /></Button>
                         <button type="button" aria-label="Report this Reel" onClick={() => setReportVideo(video)}><MoreHorizontal className="h-6 w-6" /></button>
                       </div>
                     </article>
@@ -989,7 +1096,7 @@ const SscReelsPage = () => {
           {tab === "inbox" && (
             <section className="grid min-h-[62dvh] overflow-hidden rounded-3xl border border-border bg-card md:grid-cols-[minmax(190px,0.7fr)_minmax(0,1.3fr)]" aria-label="SSC Reels inbox">
               <aside className={`${activeConversationId ? "hidden md:block" : ""} border-b border-border md:border-b-0 md:border-r`}>
-                <div className="flex items-center justify-between px-4 pt-4 pb-2"><h2 className="text-lg font-black text-foreground">@{profile.handle}</h2><Button type="button" variant="ghost" size="icon" aria-label="Find a creator to message" title="Search creators" onClick={() => changeTab("profile")} className="h-8 w-8"><Search className="h-4 w-4" /></Button></div>
+                <div className="flex items-center justify-between px-4 pt-4 pb-2"><h2 className="text-lg font-black text-foreground">@{profile?.handle ?? "SSC Reels"}</h2><Button type="button" variant="ghost" size="icon" aria-label="Find a creator to message" title="Search creators" onClick={() => changeTab("profile")} className="h-8 w-8"><Search className="h-4 w-4" /></Button></div>
                 <button type="button" onClick={() => changeTab("profile")} className="mx-4 mb-3 flex w-[calc(100%-2rem)] items-center gap-2 rounded-xl bg-muted px-3 py-2 text-left text-sm text-muted-foreground"><Search className="h-4 w-4" />Search</button><div className="flex items-center justify-between px-4 pb-2"><span className="text-sm font-bold text-foreground">Messages</span><span className="text-sm font-semibold text-primary">Requests{incomingRequestCount > 0 ? ` (${incomingRequestCount})` : ""}</span></div><div className="max-h-[55dvh] overflow-y-auto">{conversations.map((conversation) => {
                   const partnerId = conversation.participant_a === user.id ? conversation.participant_b : conversation.participant_a;
                   const partner = creatorProfiles[partnerId];
@@ -1007,7 +1114,20 @@ const SscReelsPage = () => {
             </section>
           )}
 
-          {tab === "profile" && (
+          {tab === "profile" && (viewingSharedProfile && sharedProfile ? (
+            <section className="space-y-5" aria-label={`Profile @${sharedProfile.handle}`}>
+              <div className="flex items-center gap-5">
+                <Avatar src={avatarUrls[sharedProfile.user_id]} name={sharedProfile.full_name} size="lg" />
+                <div className="min-w-0 flex-1"><p className="text-lg font-black text-foreground">{sharedProfile.full_name}</p><p className="truncate text-xs text-muted-foreground">@{sharedProfile.handle} · SSC Batch {sharedProfile.ssc_batch}</p><p className="mt-1 text-sm text-muted-foreground">{sharedProfile.bio}</p></div>
+              </div>
+              <div className="flex gap-2">
+                <Button type="button" variant={followingIds.includes(sharedProfile.user_id) ? "outline" : "default"} onClick={() => void toggleFollow(sharedProfile.user_id, followingIds.includes(sharedProfile.user_id))} className="flex-1 gap-2"><UserPlus className="h-4 w-4" />{followingIds.includes(sharedProfile.user_id) ? "Following" : "Follow"}</Button>
+                <Button type="button" variant="secondary" size="icon" aria-label="Message creator" title="Message" disabled={!profile || blockedIds.includes(sharedProfile.user_id) || blockedByIds.includes(sharedProfile.user_id)} onClick={() => void beginConversation(sharedProfile.user_id)}><MessageCircle className="h-4 w-4" /></Button>
+                <Button type="button" variant="secondary" size="icon" aria-label="Share Profile" title="Share profile" onClick={() => void shareProfile(sharedProfile)}><Share2 className="h-4 w-4" /></Button>
+              </div>
+              <div><h2 className="mb-3 text-sm font-bold text-foreground">প্রকাশিত Posts · {sharedProfileVideos.length}</h2>{sharedProfileVideos.length ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{sharedProfileVideos.map((video) => <Button key={video.id} type="button" variant="ghost" onClick={() => setSearchParams({ video: video.id })} className="h-auto overflow-hidden border border-border p-0 text-left"><div className="w-full"><div className="grid aspect-[3/4] place-items-center bg-muted">{video.media_type === "image" && video.signedUrl ? <img src={video.signedUrl} alt="Photo post" className="h-full w-full object-cover" /> : video.thumbnailUrl ? <img src={video.thumbnailUrl} alt="Reel thumbnail" className="h-full w-full object-cover" /> : video.signedUrl ? <video src={video.signedUrl} preload="metadata" muted className="h-full w-full object-cover" /> : <FileVideo2 className="h-6 w-6 text-muted-foreground" />}</div><span className="block w-full truncate p-2 text-[10px] text-foreground">{video.caption || "Untitled Post"}</span></div></Button>)}</div> : <p className="border-y border-border py-6 text-center text-xs text-muted-foreground">কোনো প্রকাশিত Post নেই।</p>}</div>
+            </section>
+          ) : profile ? (
             <section className="space-y-5" aria-label="SSC Reels profile">
               <div className="flex items-center gap-5">
                 <button type="button" onClick={openProfileEdit} aria-label="Profile ছবি বদলাও" className="relative shrink-0 rounded-full p-1 ring-4 ring-primary">
@@ -1025,7 +1145,7 @@ const SscReelsPage = () => {
                 <Button type="button" variant="secondary" onClick={openProfileEdit} className="h-11 flex-1 rounded-full font-bold">Edit Profile</Button>
                 <Button type="button" variant="secondary" size="icon" aria-label="Find friends" onClick={() => changeTab("friends")} className="h-11 w-11 rounded-full"><UserPlus className="h-4 w-4" /></Button>
                 <Button type="button" variant="secondary" size="icon" aria-label="Notifications" onClick={openNotifications} className="relative h-11 w-11 rounded-full"><Bell className="h-4 w-4" />{unreadNotifications > 0 && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-destructive" />}</Button>
-                <Button type="button" variant="secondary" size="icon" aria-label="Share Profile" onClick={() => void shareProfile()} className="h-11 w-11 rounded-full"><Settings className="h-4 w-4" /></Button>
+                <Button type="button" variant="secondary" size="icon" aria-label="Share Profile" onClick={() => void shareProfile()} className="h-11 w-11 rounded-full"><Share2 className="h-4 w-4" /></Button>
               </div>
               <div className="flex gap-5">
                 <button type="button" onClick={() => storyInputRef.current?.click()} className="flex w-16 flex-col items-center gap-1.5"><span className="grid h-16 w-16 place-items-center rounded-full border-2 border-dashed border-primary bg-primary/5 text-foreground"><Plus className="h-5 w-5" /></span><span className="text-[11px] font-semibold text-foreground">Create Story</span></button>
@@ -1038,10 +1158,10 @@ const SscReelsPage = () => {
               </div>
               <form onSubmit={(event) => { event.preventDefault(); void submitCreatorSearch(); }} className="flex gap-2"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Creator-এর নাম বা @handle খুঁজো" aria-label="Find creators" className="pl-9" /></div><Button type="submit" variant="outline" size="icon" aria-label="Search creators" disabled={searching}>{searching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}</Button></form>
               {searchResults.length > 0 && <div className="divide-y divide-border border-y border-border">{searchResults.map((creator) => <div key={creator.user_id} className="flex items-center gap-3 py-3"><Avatar src={creator.avatarUrl} name={creator.full_name} size="sm" /><div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-foreground">{creator.full_name}</p><p className="text-[10px] text-muted-foreground">@{creator.handle} · Batch {creator.ssc_batch}</p></div>{creator.user_id !== user.id && <><Button type="button" size="sm" variant={creator.followed ? "outline" : "default"} onClick={() => void toggleFollow(creator.user_id, creator.followed)}>{creator.followed ? "Following" : "Follow"}</Button><Button type="button" size="icon" variant="ghost" aria-label={`Message ${creator.full_name}`} onClick={() => void beginConversation(creator.user_id)}><MessageCircle className="h-4 w-4" /></Button><Button type="button" size="icon" variant="ghost" aria-label={`Report profile ${creator.full_name}`} title="Report profile" onClick={() => setReportProfile(creator)}><ShieldAlert className="h-4 w-4" /></Button>{!blockedByIds.includes(creator.user_id) && <Button type="button" variant="ghost" size="sm" onClick={() => void toggleBlock(creator.user_id)}>{blockedIds.includes(creator.user_id) ? "Unblock" : "Block"}</Button>}</>}</div>)}</div>}
-              <div><div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-bold text-foreground">তোমার প্রকাশিত Posts</h3><Button type="button" variant="outline" size="sm" onClick={() => setVideoDialogOpen(true)} className="gap-1.5"><Plus className="h-4 w-4" />Create</Button></div>{videos.filter((item) => item.user_id === user.id).length ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{videos.filter((item) => item.user_id === user.id).map((video) => <button key={video.id} type="button" onClick={() => changeTab("reels")} className="overflow-hidden border border-border text-left"><div className="grid aspect-[3/4] place-items-center bg-muted">{video.media_type === "image" && video.signedUrl ? <img src={video.signedUrl} alt="Photo post" className="h-full w-full object-cover" /> : video.thumbnailUrl ? <img src={video.thumbnailUrl} alt="Reel thumbnail" className="h-full w-full object-cover" /> : video.signedUrl ? <video src={video.signedUrl} preload="metadata" muted className="h-full w-full object-cover" /> : <FileVideo2 className="h-6 w-6 text-muted-foreground" />}</div><span className="block truncate p-2 text-[10px] text-foreground">{video.caption || "Untitled Post"}</span></button>)}</div> : <p className="border-y border-border py-6 text-center text-xs text-muted-foreground">এখনো কোনো Post প্রকাশ করোনি।</p>}</div>
+              <div><div className="mb-3 flex items-center justify-between"><h3 className="text-sm font-bold text-foreground">তোমার প্রকাশিত Posts</h3><Button type="button" variant="outline" size="sm" onClick={() => setVideoDialogOpen(true)} className="gap-1.5"><Plus className="h-4 w-4" />Create</Button></div>{videos.filter((item) => item.user_id === user.id).length ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{videos.filter((item) => item.user_id === user.id).map((video) => <button key={video.id} type="button" onClick={() => setSearchParams({ video: video.id })} className="overflow-hidden border border-border text-left"><div className="grid aspect-[3/4] place-items-center bg-muted">{video.media_type === "image" && video.signedUrl ? <img src={video.signedUrl} alt="Photo post" className="h-full w-full object-cover" /> : video.thumbnailUrl ? <img src={video.thumbnailUrl} alt="Reel thumbnail" className="h-full w-full object-cover" /> : video.signedUrl ? <video src={video.signedUrl} preload="metadata" muted className="h-full w-full object-cover" /> : <FileVideo2 className="h-6 w-6 text-muted-foreground" />}</div><span className="block truncate p-2 text-[10px] text-foreground">{video.caption || "Untitled Post"}</span></button>)}</div> : <p className="border-y border-border py-6 text-center text-xs text-muted-foreground">এখনো কোনো Post প্রকাশ করোনি।</p>}</div>
               <div><h3 className="mb-3 text-sm font-bold text-foreground">Saved posts</h3>{videos.filter((video) => video.saved).length ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{videos.filter((video) => video.saved).map((video) => <button key={`saved-${video.id}`} type="button" onClick={() => changeTab("reels")} className="overflow-hidden border border-border text-left"><div className="grid aspect-[3/4] place-items-center bg-muted">{video.media_type === "image" && video.signedUrl ? <img src={video.signedUrl} alt="Saved photo post" className="h-full w-full object-cover" /> : video.signedUrl ? <video src={video.signedUrl} preload="metadata" muted className="h-full w-full object-cover" /> : <Bookmark className="h-6 w-6 text-muted-foreground" />}</div><span className="block truncate p-2 text-[10px] text-foreground">{video.caption || "Saved post"}</span></button>)}</div> : <p className="border-y border-border py-5 text-center text-xs text-muted-foreground">এখনো কোনো post Save করা হয়নি।</p>}</div>
             </section>
-          )}
+          ) : <EmptyState icon={<UserRound className="h-8 w-8" />} title="Reels ID দরকার" description="Profile খুলতে আগে SSC Reels ID তৈরি করো।" action={null} />)}
         </div>
       </main>
 
@@ -1074,9 +1194,13 @@ const SscReelsPage = () => {
       <Dialog open={Boolean(commentVideo)} onOpenChange={(open) => { if (!open) setCommentVideo(null); }}>
         <DialogContent className="max-h-[85dvh] overflow-hidden sm:max-w-lg">
           <DialogHeader><DialogTitle>মন্তব্য</DialogTitle><DialogDescription>{commentVideo?.creator?.full_name ?? "SSC Creator"} · {comments.length}টি মন্তব্য</DialogDescription></DialogHeader>
-          <div className="max-h-[55dvh] space-y-3 overflow-y-auto border-y border-border py-3">{comments.length ? comments.map((comment) => <CommentRow key={comment.id} comment={comment} profile={creatorProfiles[comment.user_id]} avatarUrl={avatarUrls[comment.user_id]} />) : <p className="py-5 text-center text-xs text-muted-foreground">এখনো মন্তব্য নেই।</p>}</div>
-          <form onSubmit={(event) => { event.preventDefault(); void addComment(); }} className="flex gap-2"><Input value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} maxLength={1200} placeholder="মন্তব্য লিখো" aria-label="Add a comment" /><Button type="submit" size="icon" aria-label="Post comment" disabled={!commentDraft.trim()}><Send className="h-4 w-4" /></Button></form>
+          <div className="max-h-[55dvh] space-y-3 overflow-y-auto border-y border-border py-3">{commentsLoading ? <LoadingLine /> : commentsLoadError ? <div className="space-y-2 py-5 text-center"><p className="text-xs text-muted-foreground">মন্তব্য আনা যায়নি।</p><Button type="button" variant="outline" size="sm" disabled={!commentVideo} onClick={() => { if (commentVideo) void openComments(commentVideo); }} className="gap-2"><RefreshCw className="h-3.5 w-3.5" />আবার চেষ্টা</Button></div> : comments.length ? comments.map((comment) => <CommentRow key={comment.id} comment={comment} profile={creatorProfiles[comment.user_id]} avatarUrl={avatarUrls[comment.user_id]} />) : <p className="py-5 text-center text-xs text-muted-foreground">এখনো মন্তব্য নেই।</p>}</div>
+          <form onSubmit={(event) => { event.preventDefault(); void addComment(); }} className="flex gap-2"><Input value={commentDraft} onChange={(event) => setCommentDraft(event.target.value)} maxLength={1200} placeholder="মন্তব্য লিখো" aria-label="Add a comment" disabled={commentSubmitting} /><Button type="submit" size="icon" aria-label="Post comment" disabled={commentSubmitting || !commentDraft.trim()}>{commentSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}</Button></form>
         </DialogContent>
+      </Dialog>
+
+      <Dialog open={shareDialogOpen} onOpenChange={setShareDialogOpen}>
+        <DialogContent className="sm:max-w-md"><DialogHeader><DialogTitle>Share link</DialogTitle><DialogDescription>লিংকটি কপি করে শেয়ার করো।</DialogDescription></DialogHeader><div className="flex gap-2"><Input value={shareUrl} readOnly aria-label="Share link" onFocus={(event) => event.currentTarget.select()} /><Button type="button" size="icon" aria-label="Copy share link" title="Copy link" onClick={() => void copyShareLink()}><Copy className="h-4 w-4" /></Button></div></DialogContent>
       </Dialog>
 
       <Dialog open={Boolean(activeStory)} onOpenChange={(open) => { if (!open) setActiveStory(null); }}>

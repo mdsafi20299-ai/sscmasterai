@@ -27,6 +27,12 @@ export const extractReelsHashtags = (caption: string): string[] => {
   return [...new Set(matches.map((tag) => tag.toLocaleLowerCase()))];
 };
 
+export const createReelsPostShareUrl = (origin: string, videoId: string): string =>
+  `${origin}/ssc-reels?video=${encodeURIComponent(videoId)}`;
+
+export const createReelsProfileShareUrl = (origin: string, handle: string): string =>
+  `${origin}/ssc-reels?tab=profile&user=${encodeURIComponent(handle)}`;
+
 export const mediaFileExtension = (name: string, fallback: string): string => {
   const extension = name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "");
   return extension && extension.length <= 8 ? extension : fallback;

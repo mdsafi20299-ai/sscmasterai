@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createReelsHandle, extractReelsHashtags, getStoryExpiry, normalizeReelsUsername } from "@/lib/reelsRules";
+import { createReelsHandle, createReelsPostShareUrl, createReelsProfileShareUrl, extractReelsHashtags, getStoryExpiry, normalizeReelsUsername } from "@/lib/reelsRules";
 
 describe("SSC Reels profile and story rules", () => {
   it("sets a story expiry exactly 24 hours after publishing", () => {
@@ -20,5 +20,13 @@ describe("SSC Reels profile and story rules", () => {
 
   it("extracts distinct Bengali and English hashtags from a caption", () => {
     expect(extractReelsHashtags("পড়াশোনা #SSC #SSC #বাংলা")).toEqual(["#ssc", "#বাংলা"]);
+  });
+
+  it("creates post links that open the exact shared post", () => {
+    expect(createReelsPostShareUrl("https://example.test", "post 7")).toBe("https://example.test/ssc-reels?video=post%207");
+  });
+
+  it("creates profile links that preserve the creator handle", () => {
+    expect(createReelsProfileShareUrl("https://example.test", "@ssc_student")).toBe("https://example.test/ssc-reels?tab=profile&user=%40ssc_student");
   });
 });
