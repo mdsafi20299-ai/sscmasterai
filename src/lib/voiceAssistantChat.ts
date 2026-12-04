@@ -13,3 +13,10 @@ export const recentVoiceConversations = (chats: ChatSession[], limit = 5) => cha
   .filter((chat) => isVoiceConversationTitle(chat.title) && !chat.archived && !chat.deletedAt)
   .sort((left, right) => right.updatedAt - left.updatedAt)
   .slice(0, limit);
+
+export const shouldSpeakVoiceReply = (options: {
+  userRequested: boolean;
+  voicePanel: boolean;
+  voiceMode: boolean;
+  voiceReplyEnabled: boolean;
+}) => options.userRequested && options.voiceReplyEnabled && (options.voicePanel || options.voiceMode);

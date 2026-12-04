@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import {
-  AudioLines,
   Check,
   Image as ImageIcon,
   FileUp,
@@ -16,7 +15,8 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import AIMessageRenderer from "@/components/AIMessageRenderer";
+import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
+import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -126,6 +126,7 @@ const VoiceAssistantScreen = ({
   const [recentChats, setRecentChats] = useState<ChatSession[]>([]);
   const [loadingRecent, setLoadingRecent] = useState(false);
   const [draft, setDraft] = useState("");
+  const [personaPickerOpen, setPersonaPickerOpen] = useState(false);
 
   useEffect(() => subscribeAiSettings(setSettings), []);
 
@@ -136,12 +137,13 @@ const VoiceAssistantScreen = ({
         if (settingsOpen) setSettingsOpen(false);
         else if (menuOpen) setMenuOpen(false);
         else if (attachOpen) setAttachOpen(false);
+        else if (personaPickerOpen) setPersonaPickerOpen(false);
         else onClose();
       }
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open, settingsOpen, menuOpen, attachOpen, onClose]);
+  }, [open, settingsOpen, menuOpen, attachOpen, personaPickerOpen, onClose]);
 
   const refreshRecent = useCallback(async () => {
     if (!historyEnabled || isPrivateChat) {
@@ -209,6 +211,7 @@ const VoiceAssistantScreen = ({
       ? "অডিও প্রস্তুত"
       : "অডিও সাপোর্ট নেই";
   const canShowHistory = Boolean(userId && historyEnabled && !isPrivateChat);
+  const activePersona = VOICE_PERSONA_CARDS.find((persona) => persona.id === voicePersonaId);
 
   return (
     <div className="voice-assistant-screen" data-persona={voicePersonaId} role="dialog" aria-modal="true" aria-label={`${assistantName} voice assistant`}>
@@ -326,7 +329,31 @@ const VoiceAssistantScreen = ({
         </section>
       )}
 
-      <main className="voice-assistant-stage">
+      {personaPickerOpen && (
+        <div className="fixed inset-0 z-[130] grid place-items-center bg-background/90 p-4">
+          <section role="dialog" aria-modal="true" aria-labelledby="voice-persona-picker-title" className="w-full max-w-sm max-h-[80dvh] overflow-y-auto rounded-xl border border-border bg-card p-4 text-foreground shadow-elevated">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 id="voice-persona-picker-title" className="text-sm font-bold">Voice character</h2>
+              <Button type="button" variant="ghost" size="icon" aria-label="চরিত্র তালিকা বন্ধ করো" onClick={() => setPersonaPickerOpen(false)} className="h-8 w-8 rounded-full"><X className="h-4 w-4" /></Button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {VOICE_PERSONA_CARDS.map((persona) => {
+                const selected = persona.id === voicePersonaId;
+                return (
+                  <Button key={persona.id} type="button" variant={selected ? "secondary" : "outline"} aria-pressed={selected} onClick={() => { onVoicePersonaChange(persona.id); setPersonaPickerOpen(false); }} className="relative h-auto min-h-24 flex-col gap-1.5 whitespace-normal px-2 py-2 text-center">
+                    <img src={persona.imageUrl} alt="" loading="lazy" decoding="async" className="h-12 w-12 rounded-full object-cover" />
+                    <span className="text-xs font-bold">{persona.name}</span>
+                    <span className="text-[10px] text-muted-foreground">{persona.gender === "female" ? "নারী কণ্ঠ" : "পুরুষ কণ্ঠ"}</span>
+                    {selected && <Check className="absolute right-2 top-2 h-3.5 w-3.5 text-primary" />}
+                  </Button>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+      )}
+
+      <main className={`voice-assistant-stage ${messages.length > 0 || transcript ? "voice-assistant-stage--conversation" : ""}`}>
         <div
           className={`voice-assistant-orb voice-orb--${status}`}
           style={{
@@ -334,15 +361,23 @@ const VoiceAssistantScreen = ({
             "--voice-glow-spread": `${22 + level * 44}px`,
           } as CSSProperties}
           role="img"
-          aria-label={`Voice assistant orb: ${status}`}
+          aria-label={`${assistantName} voice assistant: ${status}`}
         >
           <div className="voice-orb-halo" />
-          <div className="voice-orb-core" />
+          <div className="voice-orb-core">
+            {activePersona && <img src={activePersona.imageUrl} alt="" decoding="async" className="voice-orb-persona-image" />}
+          </div>
           <div className="voice-orb-gloss" />
-          <AudioLines className="voice-orb-mark" aria-hidden="true" />
         </div>
 
-        <div className="mt-4 flex items-center gap-2" role="status" aria-live="polite">
+        <div className="voice-persona-selected mt-3 flex flex-col items-center gap-1.5">
+          <h2 className="text-lg font-bold">{activePersona?.name ?? assistantName}</h2>
+          <Button type="button" variant="outline" aria-expanded={personaPickerOpen} onClick={() => setPersonaPickerOpen(true)} className="voice-control h-8 gap-1.5 px-3 text-xs">
+            {activePersona ? "Select" : "চরিত্র বেছে নাও"}
+          </Button>
+        </div>
+
+        <div className="voice-assistant-status mt-4 flex items-center gap-2" role="status" aria-live="polite">
           <span className={`voice-status-dot voice-status-dot--${status}`} />
           <span className="text-sm font-semibold">{STATUS_TEXT[status]}</span>
           {isSpeaking && (
@@ -352,18 +387,27 @@ const VoiceAssistantScreen = ({
           )}
         </div>
 
-        <p className="mt-1 text-[10px] text-muted-foreground">
+        <p className="voice-assistant-hint mt-1 text-[10px] text-muted-foreground">
           {micPermission === "denied" ? "মাইক্রোফোনের অনুমতি বন্ধ আছে; সেটিংস থেকে আবার অনুমতি দাও।" : micPermission === "unsupported" ? "Chrome বা Edge-এ মাইক্রোফোন ব্যবহার করে দেখো।" : micReady && isRecording ? "কথা বলো—লেখা এখানে দেখা যাবে।" : "বাংলা বা English-এ কথা বলো, অথবা নিচে লিখো।"}
         </p>
 
         {(messages.length > 0 || transcript) && (
           <section className="voice-assistant-transcript" aria-label="কথোপকথনের লেখা" aria-live="polite">
-            {messages.slice(-4).map((message, index) => (
-              <div key={`${sessionId}-${messages.length - 4 + index}`} className={`voice-transcript-line ${message.role === "user" ? "voice-transcript-user" : "voice-transcript-assistant"}`}>
-                {message.role === "assistant" ? <AIMessageRenderer>{message.content}</AIMessageRenderer> : <p>{message.content}</p>}
-              </div>
-            ))}
-            {transcript && isRecording && <p className="voice-transcript-line voice-transcript-user">{transcript}</p>}
+            <Conversation className="voice-transcript-conversation">
+              <ConversationContent className="gap-2 p-1">
+                {messages.map((message, index) => (
+                  <Message key={`${sessionId}-${index}-${message.role}`} from={message.role} className="voice-transcript-message">
+                    <MessageContent>
+                      {message.role === "assistant" ? <MessageResponse className="ai-answer-markdown">{message.content}</MessageResponse> : message.content}
+                    </MessageContent>
+                  </Message>
+                ))}
+                {transcript && isRecording && (
+                  <Message from="user" className="voice-transcript-message"><MessageContent>{transcript}</MessageContent></Message>
+                )}
+              </ConversationContent>
+              <ConversationScrollButton aria-label="সর্বশেষ বার্তায় যাও" />
+            </Conversation>
           </section>
         )}
       </main>

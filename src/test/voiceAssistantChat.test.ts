@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isVoiceConversationTitle, recentVoiceConversations, voiceConversationTitle } from "@/lib/voiceAssistantChat";
+import { isVoiceConversationTitle, recentVoiceConversations, shouldSpeakVoiceReply, voiceConversationTitle } from "@/lib/voiceAssistantChat";
 
 const chat = (id: string, title: string, updatedAt: number, overrides: Record<string, unknown> = {}) => ({
   id,
@@ -31,5 +31,11 @@ describe("voice conversation history", () => {
     expect(recentVoiceConversations(chats).map((item) => item.id)).toEqual([
       "newest", "voice-6", "voice-5", "voice-4", "voice-3",
     ]);
+  });
+
+  it("speaks only after a user request and respects the voice-reply setting", () => {
+    expect(shouldSpeakVoiceReply({ userRequested: false, voicePanel: true, voiceMode: false, voiceReplyEnabled: true })).toBe(false);
+    expect(shouldSpeakVoiceReply({ userRequested: true, voicePanel: true, voiceMode: false, voiceReplyEnabled: true })).toBe(true);
+    expect(shouldSpeakVoiceReply({ userRequested: true, voicePanel: true, voiceMode: false, voiceReplyEnabled: false })).toBe(false);
   });
 });

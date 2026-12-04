@@ -11,6 +11,7 @@ import HomeAdCarousel from "@/components/HomeAdCarousel";
 import StudyTimer from "@/components/StudyTimer";
 import appLogo from "@/assets/app-logo.png";
 import { HOME_ICONS } from "@/data/homeIcons";
+import { getHomeFeatureImage } from "@/data/homeFeatureImages";
 import { useLang } from "@/contexts/LanguageContext";
 import { fetchNotifications, unreadCount } from "@/lib/notifications";
 import songLogo from "@/assets/song-logo.png.asset.json";
@@ -76,10 +77,10 @@ const OPTIONS: HomeOption[] = [
 ];
 
 const HOME_OPTIONS: HomeOption[] = [
-  ...OPTIONS,
-  { n: 23, label: "📘 LEARN", icon: HOME_ICONS.allBooks, route: "/generate?topic=LEARN", category: "Education", description: "পড়াশোনার বিষয়বস্তু তৈরি করো" },
-  { n: 24, label: "🤖 AI", icon: HOME_ICONS.askAi, route: "/generate?topic=AI", category: "Other", description: "AI সম্পর্কে জানতে ও কাজ করতে সাহায্য" },
-  { n: 25, label: "👥 SSC COMMUNITY", icon: HOME_ICONS.groups, route: "/generate?topic=SSC%20COMMUNITY", category: "Education", description: "SSC শিক্ষার্থীদের কমিউনিটি" },
+  ...OPTIONS.map((option) => ({ ...option, icon: getHomeFeatureImage(option.n) ?? option.icon })),
+  { n: 23, label: "📘 LEARN", icon: getHomeFeatureImage(23) ?? HOME_ICONS.allBooks, route: "/generate?topic=LEARN", category: "Education", description: "পড়াশোনার বিষয়বস্তু তৈরি করো" },
+  { n: 24, label: "🤖 AI", icon: getHomeFeatureImage(24) ?? HOME_ICONS.askAi, route: "/generate?topic=AI", category: "Other", description: "AI সম্পর্কে জানতে ও কাজ করতে সাহায্য" },
+  { n: 25, label: "👥 SSC COMMUNITY", icon: getHomeFeatureImage(25) ?? HOME_ICONS.groups, route: "/generate?topic=SSC%20COMMUNITY", category: "Education", description: "SSC শিক্ষার্থীদের কমিউনিটি" },
 ];
 
 const HOME_CATEGORIES: HomeCategory[] = ["Education", "Skill", "Other"];
@@ -200,7 +201,7 @@ const Index = () => {
                 onClick={() => go(option.route, option.label)}
                 className="h-auto w-full justify-start gap-3 rounded-none border-b border-border px-3 py-2.5 text-left whitespace-normal"
               >
-                <img src={option.icon} alt="" width={38} height={38} className="h-10 w-10 shrink-0 object-contain" />
+                <img src={option.icon} alt="" width={40} height={40} loading="lazy" decoding="async" className="h-10 w-10 shrink-0 rounded-md object-cover" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-xs font-bold text-foreground">{option.label}</span>
                   <span className="mt-0.5 block text-[10px] font-normal leading-relaxed text-muted-foreground">{option.description}</span>

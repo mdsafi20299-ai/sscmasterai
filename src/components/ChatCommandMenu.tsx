@@ -156,7 +156,7 @@ export const getChatCommandCategoryPath = (groupIndex: number, sessionId?: strin
 export const getChatCommandDestinationPath = (entry: ChatCommandDestination, sessionId?: string) =>
   appendQuery(entry.route, { menuEntry: entry.id, ...(sessionId ? { session: sessionId } : {}) });
 
-export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionId, creditStatus, creditLoading, isAuthenticated, colorMode, selectedVoicePersonaId, voiceLanguage, onSelectVoicePersona, activeTools }: {
+export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionId, creditStatus, creditLoading, isAuthenticated, colorMode, selectedVoicePersonaId, voiceLanguage, onSelectVoicePersona, onTestVoicePersona, activeTools }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAction: (action: ChatCommandAction) => void;
@@ -168,6 +168,7 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
   selectedVoicePersonaId: VoicePersonaId;
   voiceLanguage: string;
   onSelectVoicePersona: (id: VoicePersonaId) => void;
+  onTestVoicePersona: (id: VoicePersonaId) => void;
   activeTools: { webSearch: boolean; thinkingMode: boolean; codeMode: boolean; parallelMode: boolean; isRecording: boolean; rgbLight: boolean; motion3d: boolean };
 }) {
   const [expanded, setExpanded] = useState<string | null>("New Chat");
@@ -204,7 +205,8 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
           <Button variant="ghost" size="icon" aria-label="Close menu" onClick={() => onOpenChange(false)} className="h-9 w-9 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><X /></Button>
         </div>
 
-        <div className="shrink-0 space-y-2 px-3 pt-3">
+        <ScrollArea className="min-h-0 flex-1">
+          <div className="space-y-2 px-3 pb-3 pt-3">
           <ChatCreditBox status={creditStatus} loading={creditLoading} isAuthenticated={isAuthenticated} compact={Boolean(expandedVoicePersona)} />
           <Button
             type="button"
@@ -263,7 +265,7 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
                         <p className="mt-1 text-[10px] leading-snug text-foreground">{expandedVoicePersona.greeting[voiceLanguage.toLowerCase().startsWith("bn") ? "bn" : "en"]}</p>
                       </div>
                       <div className="grid shrink-0 gap-1">
-                      <Button type="button" variant="outline" size="icon" title="সম্ভাষণ শোনো" aria-label={`${expandedVoicePersona.name} সম্ভাষণ শোনো`} onClick={() => onSelectVoicePersona(expandedVoicePersona.id)} className="h-7 w-7 rounded-full">
+                      <Button type="button" variant="outline" size="icon" title="কণ্ঠ পরীক্ষা করো" aria-label={`${expandedVoicePersona.name} কণ্ঠ পরীক্ষা করো`} onClick={() => onTestVoicePersona(expandedVoicePersona.id)} className="h-7 w-7 rounded-full">
                         <AudioLines className="h-3.5 w-3.5" />
                       </Button>
                       <Button type="button" size="icon" title="ভয়েস সহকারী চালু করো" aria-label={`${expandedVoicePersona.name} voice assistant চালু করো`} onClick={() => runAction({ type: "toggle", key: "voice-panel" })} className="h-7 w-7 rounded-full">
@@ -277,9 +279,7 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
             </div>
           </section>
         </div>
-
-        <ScrollArea className="min-h-0 flex-1">
-          <div className="p-3 space-y-1.5">
+          <div className="space-y-1.5 px-3 pb-4">
             <section aria-label="Ask bar controls" className="space-y-2 pb-2">
               <p className="px-1 text-[10px] font-bold uppercase text-muted-foreground">Ask bar & tools</p>
               <div className="grid grid-cols-2 gap-1">

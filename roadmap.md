@@ -1,13 +1,14 @@
 # Roadmap
 
 ## AI Voice Assistant & Home Artwork — uploaded prompt-20
-- [ ] Make the complete three-line AI Chat menu—including credits, theme, personas and tools—scroll as one surface.
-- [ ] Feature the selected voice persona as an animated, theme-aware orb with its name and a clear character-selection control.
-- [ ] Keep the voice-assistant shortcut immediately beside Send; route its typed and spoken turns through the existing authenticated chat and history.
-- [ ] Speak only after a user request; for typed voice-assistant messages, provide the requested spoken acknowledgement before the model answer.
-- [ ] Create distinct artwork for every Home option and map each option to its own image.
-- [ ] Preserve selected AI model, privacy, history, 10-credit voice sessions and 5-credit chat messages; test the no-unsolicited-speech rule and current `utils.ts` state.
-- [ ] Verify menu scrolling and voice controls on the phone-sized preview; microphone playback still needs a physical device.
+- [x] Make the complete three-line AI Chat menu—including credits, theme, personas and tools—scroll as one surface.
+- [x] Feature the selected voice persona as an animated, theme-aware orb with its name and a clear character-selection control.
+- [x] Keep the voice-assistant shortcut immediately beside Send; route typed and spoken turns through the existing authenticated chat and history.
+- [x] Speak only after a user request; for typed voice-assistant messages, provide the requested spoken acknowledgement before the model answer.
+- [x] Create 35 distinct Home images and map each option and search result to its own artwork.
+- [x] Preserve the selected model, privacy, history, 10-credit voice sessions and 5-credit chat messages; tests passed and `utils.ts` still has no line 8.
+- [x] Verify menu scrolling, Home imagery, selected model/persona, saved voice-chat readback, both themes, and the compact screen.
+- [ ] Verify audible TTS and microphone on a physical device; the sandbox TTS request returned HTTP 429.
 
 ## Six Named Voice Characters — prompt-19 / Step 22
 - [x] Add the six supplied orb images below the AI Chat credit and theme controls, with three visible and horizontal scrolling.

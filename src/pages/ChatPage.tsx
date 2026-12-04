@@ -34,7 +34,7 @@ import { matchChatSlashCommands, resolveChatSlashCommand } from "@/lib/chatSlash
 import { UI_CUSTOMIZATION_EVENT, readUICustomization, saveUICustomization } from "@/lib/uiCustomization";
 import { getAiSettings, speakSmart, stopSpeaking as stopAiSpeaking } from "@/lib/aiAssistant";
 import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, getVoicePersonaGreeting, loadSelectedVoicePersonaId, saveSelectedVoicePersonaId, type VoicePersonaId } from "@/data/voicePersonas";
-import { isVoiceConversationTitle, voiceConversationTitle } from "@/lib/voiceAssistantChat";
+import { isVoiceConversationTitle, shouldSpeakVoiceReply, voiceConversationTitle } from "@/lib/voiceAssistantChat";
 import { addAiMemoryEntry, AI_MEMORY_CATEGORY_LABELS, extractExplicitMemoryRequest, inferMemoryCategory, parseAiMemories, type AiMemoryEntry } from "@/lib/aiMemory";
 import { buildAiUpdateDraft, type AiUpdateDraft } from "@/lib/aiUpdateRequests";
 import { shouldCheckSavedHistory } from "@/lib/chatActivity";
@@ -694,14 +694,19 @@ const ChatPage = () => {
     if (!persona) return;
     setSelectedVoicePersonaId(id);
     saveSelectedVoicePersonaId(user?.id ?? null, id);
-    const settings = {
+  };
+
+  const playVoicePersonaGreeting = (id: VoicePersonaId) => {
+    const persona = getVoicePersona(id);
+    if (!persona) return;
+    const voiceSettings = {
       ...getAiSettings(),
       aiName: persona.name,
       voiceGender: persona.gender,
       voicePitch: persona.pitch,
       voicePersonaId: persona.id,
     };
-    speak(getVoicePersonaGreeting(id, settings.voiceLanguage), undefined, settings);
+    speak(getVoicePersonaGreeting(id, voiceSettings.voiceLanguage), undefined, voiceSettings);
   };
 
   useEffect(() => {
@@ -1063,7 +1068,7 @@ const ChatPage = () => {
     }
 
     const spokenAnswer = parseAssistantStream(parallelAssistantRaw).content;
-    const shouldSpeak = getAiSettings().voiceReply && (voiceModeRef.current || voicePanel);
+    const shouldSpeak = shouldSpeakVoiceReply({ userRequested: true, voicePanel, voiceMode: voiceModeRef.current, voiceReplyEnabled: getAiSettings().voiceReply });
     if (shouldSpeak && spokenAnswer && spokenAnswer !== lastSpokenRef.current) {
       lastSpokenRef.current = spokenAnswer;
       speak(spokenAnswer, () => {
@@ -1366,7 +1371,7 @@ const ChatPage = () => {
     }
 
     const spokenAnswer = parseAssistantStream(assistantRaw).content;
-    const shouldSpeak = getAiSettings().voiceReply && (voiceModeRef.current || voicePanel);
+    const shouldSpeak = shouldSpeakVoiceReply({ userRequested: true, voicePanel, voiceMode: voiceModeRef.current, voiceReplyEnabled: getAiSettings().voiceReply });
     if (shouldSpeak && spokenAnswer && spokenAnswer !== lastSpokenRef.current) {
       lastSpokenRef.current = spokenAnswer;
       speak(spokenAnswer, () => {
@@ -1375,6 +1380,27 @@ const ChatPage = () => {
     } else if (voiceModeRef.current) {
       window.setTimeout(() => void startVoice(true, getAiSettings().voiceLanguage), 250);
     }
+  };
+
+  const sendVoiceAssistantMessage = async (text: string) => {
+    const cleanText = text.trim();
+    if (!cleanText) return;
+    if (resolveChatImageRequest(cleanText)) {
+      await sendMessage(cleanText);
+      return;
+    }
+    if (!getAiSettings().voiceReply) {
+      await sendMessage(cleanText, undefined, { voiceRequest: true });
+      return;
+    }
+    if (!await startVoiceBillingSession()) return;
+    const voiceSettings = getActiveVoiceSettings();
+    const acknowledgement = voiceSettings.voiceLanguage.toLowerCase().startsWith("bn")
+      ? "একটু অপেক্ষা করো, আমি দেখছি।"
+      : "One moment—I'm checking that for you.";
+    speak(acknowledgement, () => {
+      void sendMessage(cleanText, undefined, { voiceRequest: true });
+    }, voiceSettings);
   };
 
   const handleCommand = (action: ChatCommandAction) => {
@@ -1464,6 +1490,7 @@ const ChatPage = () => {
         selectedVoicePersonaId={selectedVoicePersonaId}
         voiceLanguage={getAiSettings().voiceLanguage}
         onSelectVoicePersona={selectVoicePersona}
+        onTestVoicePersona={playVoicePersonaGreeting}
         activeTools={{ webSearch, thinkingMode, codeMode, parallelMode: usesAutomaticCollaboration || parallelMode, isRecording, rgbLight: uiCustomization.rgbLight, motion3d: uiCustomization.motion3d }}
       />
 
@@ -1784,9 +1811,6 @@ const ChatPage = () => {
                 <Button type="button" variant={isRecording ? "destructive" : "ghost"} size="icon" title="Voice input" aria-label={isRecording ? "ভয়েস ইনপুট বন্ধ করো" : "ভয়েস ইনপুট"} aria-pressed={isRecording} onClick={() => (isRecording ? stopVoice() : startVoice(false))} className={`chat-composer-mic h-8 w-8 shrink-0 rounded-lg ${isRecording ? "animate-pulse" : ""}`}>
                   {isRecording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                 </Button>
-                <Button type="button" variant="default" size="icon" title="Voice assistant" aria-label="Voice assistant চালু করো" onClick={openVoiceAssistant} className="chat-composer-voice h-8 w-8 shrink-0 rounded-full gradient-primary text-primary-foreground shadow-card">
-                  <AudioLines className="h-4 w-4" />
-                </Button>
                 <Button
                   ref={modelButtonRef}
                   type="button"
@@ -1799,6 +1823,9 @@ const ChatPage = () => {
                 >
                   <span className="max-w-[96px] truncate">{aiModel.name}</span>
                   <ChevronDown className={`h-3.5 w-3.5 transition-transform ${modelOpen ? "rotate-180" : ""}`} />
+                </Button>
+                <Button type="button" variant="default" size="icon" title="Voice assistant" aria-label="Voice assistant চালু করো" onClick={openVoiceAssistant} className="chat-composer-voice h-8 w-8 shrink-0 rounded-full gradient-primary text-primary-foreground shadow-card">
+                  <AudioLines className="h-4 w-4" />
                 </Button>
                 <Button type="button" aria-label="বার্তা পাঠাও" title="Send" onClick={() => sendMessage(input)} disabled={(!input.trim() && !pendingImage && !pendingTextAttachment) || isLoading || isReadingAttachment} size="icon" className="chat-composer-send ml-auto h-8 w-8 shrink-0 rounded-full gradient-primary">
                   <Send className="h-4 w-4" />
@@ -1841,7 +1868,7 @@ const ChatPage = () => {
         historyEnabled={historyEnabled}
         isPrivateChat={isPrivateChat}
         onClose={closeVoiceAssistant}
-        onSendMessage={(text) => sendMessage(text, undefined, { voiceRequest: true })}
+        onSendMessage={sendVoiceAssistantMessage}
         onListen={(language, interrupt) => {
           if (interrupt) {
             suppressVoiceRestartRef.current = true;
@@ -1853,10 +1880,7 @@ const ChatPage = () => {
         onStopListening={stopVoice}
         onHandsFreeChange={(enabled) => { if (enabled !== voiceMode) toggleVoiceMode(); }}
         onStopSpeaking={stopSpeaking}
-        onTestVoice={() => {
-          const voiceSettings = getActiveVoiceSettings();
-          speak(getVoicePersonaGreeting(selectedVoicePersonaId, voiceSettings.voiceLanguage), undefined, voiceSettings);
-        }}
+        onTestVoice={() => playVoicePersonaGreeting(selectedVoicePersonaId)}
         onNewConversation={newVoiceConversation}
         onClearConversation={clearVoiceConversation}
         onOpenConversation={(chatId) => {

@@ -37,6 +37,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { HOME_FEATURE_ICON_KEYS } from "@/data/homeFeatureIcons";
+import { getHomeFeatureImage } from "@/data/homeFeatureImages";
 
 const ICONS: Record<string, LucideIcon> = {
   trophy: Trophy,
@@ -77,6 +78,10 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 export const HomeFeatureIcon = ({ id }: { id: number }) => {
+  const image = getHomeFeatureImage(id);
+  if (image) {
+    return <img src={image} alt="" width={64} height={64} loading="lazy" decoding="async" className="h-16 w-16 shrink-0 rounded-lg object-cover shadow-sm" aria-hidden="true" />;
+  }
   const iconKey = HOME_FEATURE_ICON_KEYS[String(id) as keyof typeof HOME_FEATURE_ICON_KEYS];
   const Icon = ICONS[iconKey] ?? BookOpen;
   return (
