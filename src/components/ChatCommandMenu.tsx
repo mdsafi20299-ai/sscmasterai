@@ -219,7 +219,7 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
             <span className="flex-1 text-left text-xs font-semibold">লাইট মোড</span>
             <span className="text-[10px] font-bold text-muted-foreground">{colorMode === "light" ? "ON" : "OFF"}</span>
           </Button>
-          <section aria-label="Voice assistant characters" className="space-y-2 border-b border-border/70 pb-2">
+          <section aria-label="Voice assistant characters" data-persona={selectedVoicePersonaId} className="voice-persona-strip-shell space-y-2 border-b border-border/70 pb-2">
             <div className="flex items-center justify-between gap-2 px-1">
               <p className="text-[10px] font-bold uppercase text-muted-foreground">তোমার Voice Assistant</p>
               <span className="text-[9px] text-muted-foreground">৩টি দেখো · পাশে স্ক্রল</span>
@@ -241,7 +241,7 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
                     className={`voice-persona-card relative h-[82px] min-w-[calc((100%-1rem)/3)] shrink-0 snap-start flex-col gap-1 rounded-lg border px-1 py-1.5 ${expandedVoicePersona ? "voice-persona-card--compact" : ""} ${selected ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-foreground"}`}
                   >
                     <span className="voice-persona-avatar h-11 w-11 rounded-full border border-border/60 bg-muted">
-                      <img src={persona.imageUrl} alt="" loading="lazy" decoding="async" className={`voice-persona-image ${persona.id === "mera" ? "voice-persona-image--tight" : ""}`} />
+                      <img src={persona.imageUrl} alt="" loading="lazy" decoding="async" className="voice-persona-image" />
                     </span>
                     <span className="max-w-full truncate text-[10px] font-semibold">{persona.name}</span>
                     {selected && <span className="absolute right-1 top-1 rounded-full bg-primary p-0.5 text-primary-foreground"><Check className="h-2.5 w-2.5" /></span>}
@@ -256,7 +256,7 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
                     <div className="flex min-w-0 items-center gap-2">
                       <div className="flex shrink-0 flex-col items-center gap-0.5">
                         <span className="voice-persona-avatar h-10 w-10 rounded-full border border-border/60 bg-muted">
-                        <img src={expandedVoicePersona.imageUrl} alt="" decoding="async" className={`voice-persona-image ${expandedVoicePersona.id === "mera" ? "voice-persona-image--tight" : ""}`} />
+                          <img src={expandedVoicePersona.imageUrl} alt="" decoding="async" className="voice-persona-image" />
                         </span>
                         <span className="max-w-[3.5rem] truncate text-[9px] font-bold text-foreground">{expandedVoicePersona.name}</span>
                       </div>

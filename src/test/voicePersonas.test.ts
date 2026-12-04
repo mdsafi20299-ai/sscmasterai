@@ -23,6 +23,18 @@ describe("SSC Master AI voice characters", () => {
     ]);
   });
 
+  it("maps each character to its own supplied orb image", () => {
+    expect(VOICE_PERSONA_CARDS.map(({ imageUrl }) => imageUrl.slice(imageUrl.lastIndexOf("/") + 1))).toEqual([
+      "voice_persona_surovi_refined.png",
+      "voice_persona_prova_refined.png",
+      "voice_persona_mera_refined.png",
+      "voice_persona_jackson_refined.png",
+      "voice_persona_zero_refined.png",
+      "voice_persona_safi_refined.png",
+    ]);
+    expect(new Set(VOICE_PERSONA_CARDS.map(({ imageUrl }) => imageUrl)).size).toBe(6);
+  });
+
   it("assigns six distinct provider voices and keeps Surovi especially cute", () => {
     expect(new Set(VOICE_PERSONA_CARDS.map(({ ttsVoice }) => ttsVoice)).size).toBe(6);
     expect(getVoicePersona("surovi")?.responseStyle).toContain("especially cute");

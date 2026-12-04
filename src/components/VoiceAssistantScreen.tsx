@@ -341,7 +341,7 @@ const VoiceAssistantScreen = ({
                 const selected = persona.id === voicePersonaId;
                 return (
                   <Button key={persona.id} type="button" variant={selected ? "secondary" : "outline"} aria-pressed={selected} onClick={() => { onVoicePersonaChange(persona.id); setPersonaPickerOpen(false); }} className="relative h-auto min-h-24 flex-col gap-1.5 whitespace-normal px-2 py-2 text-center">
-                    <img src={persona.imageUrl} alt="" loading="lazy" decoding="async" className="h-12 w-12 rounded-full object-cover" />
+                    <img src={persona.imageUrl} alt="" loading="lazy" decoding="async" className="voice-persona-picker-image" />
                     <span className="text-xs font-bold">{persona.name}</span>
                     <span className="text-[10px] text-muted-foreground">{persona.gender === "female" ? "নারী কণ্ঠ" : "পুরুষ কণ্ঠ"}</span>
                     {selected && <Check className="absolute right-2 top-2 h-3.5 w-3.5 text-primary" />}
@@ -365,9 +365,8 @@ const VoiceAssistantScreen = ({
         >
           <div className="voice-orb-halo" />
           <div className="voice-orb-core">
-            {activePersona && <img src={activePersona.imageUrl} alt="" decoding="async" className="voice-orb-persona-image" />}
+            {activePersona && <img key={voicePersonaId} src={activePersona.imageUrl} alt="" decoding="async" className="voice-orb-persona-image" />}
           </div>
-          <div className="voice-orb-gloss" />
         </div>
 
         <div className="voice-persona-selected mt-3 flex flex-col items-center gap-1.5">
