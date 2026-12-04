@@ -1,5 +1,11 @@
 # Roadmap
 
+## Orb Voice Assistant refinement — prompt-21
+- [ ] Replace the six persona artworks with the supplied pink, cyan, blue, gold, orange-pink, and rainbow orbs; crop cleanly and use the exact selected image in the full-screen assistant.
+- [ ] Add polished, state-aware orb motion and glow without cartoon overlays; respect reduced-motion settings.
+- [ ] Verify all six selections, persistence, mobile display, focused tests, preview build, and the reported `utils.ts` error.
+- [ ] Clarify whether “actual public post” means publishing these images to SSC Reels; do not publish until confirmed and the post content is specified.
+
 ## AI Voice Assistant & Home Artwork — uploaded prompt-20
 - [x] Make the complete three-line AI Chat menu—including credits, theme, personas and tools—scroll as one surface.
 - [x] Feature the selected voice persona as an animated, theme-aware orb with its name and a clear character-selection control.
