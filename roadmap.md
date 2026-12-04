@@ -1,5 +1,14 @@
 # Roadmap
 
+## AI Voice Assistant & Home Artwork — uploaded prompt-20
+- [ ] Make the complete three-line AI Chat menu—including credits, theme, personas and tools—scroll as one surface.
+- [ ] Feature the selected voice persona as an animated, theme-aware orb with its name and a clear character-selection control.
+- [ ] Keep the voice-assistant shortcut immediately beside Send; route its typed and spoken turns through the existing authenticated chat and history.
+- [ ] Speak only after a user request; for typed voice-assistant messages, provide the requested spoken acknowledgement before the model answer.
+- [ ] Create distinct artwork for every Home option and map each option to its own image.
+- [ ] Preserve selected AI model, privacy, history, 10-credit voice sessions and 5-credit chat messages; test the no-unsolicited-speech rule and current `utils.ts` state.
+- [ ] Verify menu scrolling and voice controls on the phone-sized preview; microphone playback still needs a physical device.
+
 ## Six Named Voice Characters — prompt-19 / Step 22
 - [x] Add the six supplied orb images below the AI Chat credit and theme controls, with three visible and horizontal scrolling.
 - [x] Expand the selected character with its name and greeting; apply its distinct style and supported voice to chat and the existing full-screen assistant.
