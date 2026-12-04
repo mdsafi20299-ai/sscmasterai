@@ -1,5 +1,11 @@
 # Roadmap
 
+## Six Named Voice Characters — prompt-19 / Step 22
+- [ ] Add the six supplied orb images below the AI Chat credit and theme controls, with three visible and horizontal scrolling.
+- [ ] Expand the selected character with its name and greeting; apply its distinct style and supported voice to chat and the existing full-screen assistant.
+- [ ] Keep existing sign-in, privacy, history, 10-credit voice sessions and 5-credit chat messages unchanged; test persona rules, voice mapping, and phone/desktop layout.
+- [ ] Recheck the reported `utils.ts` error; the current file has six lines, so line 8 is absent.
+
 ## SSC Reels Header & Interactions — prompt-17 / prompt-18
 - [x] Rework the Reels header: compact, no title, with Back, section controls, and profile access.
 - [x] Verify persisted Like/Comment actions and post/profile share links in a signed-in test account; keep post visibility controls intact.
