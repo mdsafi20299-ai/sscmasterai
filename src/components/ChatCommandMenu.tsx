@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  Archive, ArrowRight, Bell, Bot, Brain, CalendarDays, Camera, ChevronDown, CircleHelp, Code2, Box,
+  Archive, ArrowRight, AudioLines, Bell, Bot, Brain, CalendarDays, Camera, Check, ChevronDown, CircleHelp, Code2, Box,
   FileText, FileUp, FlaskConical, FolderOpen, GitCompare, Globe2, Headphones, History, Image, Languages,
   LockKeyhole, Menu, MessageSquare, Mic2, Moon, Palette, Pin, Search, Settings,
   Share2, Sparkles, Sun, User, Wand2, Wrench, X, Zap,
@@ -11,6 +11,7 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import ChatCreditBox from "@/components/ChatCreditBox";
 import type { ChatCreditStatus } from "@/lib/chatCredits";
 import type { ColorMode } from "@/lib/colorMode";
+import { VOICE_PERSONA_CARDS, type VoicePersonaId } from "@/data/voicePersonas";
 
 export type ChatCommandAction =
   | { type: "new-chat" }
@@ -155,7 +156,7 @@ export const getChatCommandCategoryPath = (groupIndex: number, sessionId?: strin
 export const getChatCommandDestinationPath = (entry: ChatCommandDestination, sessionId?: string) =>
   appendQuery(entry.route, { menuEntry: entry.id, ...(sessionId ? { session: sessionId } : {}) });
 
-export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionId, creditStatus, creditLoading, isAuthenticated, colorMode, activeTools }: {
+export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionId, creditStatus, creditLoading, isAuthenticated, colorMode, selectedVoicePersonaId, voiceLanguage, onSelectVoicePersona, activeTools }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onAction: (action: ChatCommandAction) => void;
@@ -164,10 +165,14 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
   creditLoading: boolean;
   isAuthenticated: boolean;
   colorMode: ColorMode;
+  selectedVoicePersonaId: VoicePersonaId;
+  voiceLanguage: string;
+  onSelectVoicePersona: (id: VoicePersonaId) => void;
   activeTools: { webSearch: boolean; thinkingMode: boolean; codeMode: boolean; parallelMode: boolean; isRecording: boolean; rgbLight: boolean; motion3d: boolean };
 }) {
   const [expanded, setExpanded] = useState<string | null>("New Chat");
   const [showAll, setShowAll] = useState(false);
+  const [expandedVoicePersonaId, setExpandedVoicePersonaId] = useState<VoicePersonaId | null>(null);
   const visibleGroups = useMemo(() => CHAT_COMMAND_GROUPS.flatMap((group, groupIndex) => {
     if (!showAll && !group.featured) return [];
     return [{
@@ -185,6 +190,7 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
     onAction(action);
     onOpenChange(false);
   };
+  const expandedVoicePersona = VOICE_PERSONA_CARDS.find((persona) => persona.id === expandedVoicePersonaId);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -199,18 +205,77 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
         </div>
 
         <div className="shrink-0 space-y-2 px-3 pt-3">
-          <ChatCreditBox status={creditStatus} loading={creditLoading} isAuthenticated={isAuthenticated} />
+          <ChatCreditBox status={creditStatus} loading={creditLoading} isAuthenticated={isAuthenticated} compact={Boolean(expandedVoicePersona)} />
           <Button
             type="button"
             variant="outline"
             aria-pressed={colorMode === "light"}
             onClick={() => runAction({ type: "theme", value: colorMode === "dark" ? "light" : "dark" })}
-            className="h-10 w-full justify-start gap-3 rounded-lg"
+            className={`h-10 w-full justify-start gap-3 rounded-lg ${expandedVoicePersona ? "voice-persona-theme-compact" : ""}`}
           >
             {colorMode === "dark" ? <Sun className="h-4 w-4 text-primary" /> : <Moon className="h-4 w-4 text-primary" />}
             <span className="flex-1 text-left text-xs font-semibold">লাইট মোড</span>
             <span className="text-[10px] font-bold text-muted-foreground">{colorMode === "light" ? "ON" : "OFF"}</span>
           </Button>
+          <section aria-label="Voice assistant characters" className="space-y-2 border-b border-border/70 pb-2">
+            <div className="flex items-center justify-between gap-2 px-1">
+              <p className="text-[10px] font-bold uppercase text-muted-foreground">তোমার Voice Assistant</p>
+              <span className="text-[9px] text-muted-foreground">৩টি দেখো · পাশে স্ক্রল</span>
+            </div>
+            <div className="voice-persona-strip flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1" aria-label="সহকারীর চরিত্র বেছে নাও">
+              {VOICE_PERSONA_CARDS.map((persona) => {
+                const selected = persona.id === selectedVoicePersonaId;
+                return (
+                  <Button
+                    key={persona.id}
+                    type="button"
+                    variant="ghost"
+                    aria-label={`${persona.name} ${persona.gender === "female" ? "নারী" : "পুরুষ"} কণ্ঠ বেছে নাও`}
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setExpandedVoicePersonaId(persona.id);
+                      onSelectVoicePersona(persona.id);
+                    }}
+                    className={`voice-persona-card relative h-[82px] min-w-[calc((100%-1rem)/3)] shrink-0 snap-start flex-col gap-1 rounded-lg border px-1 py-1.5 ${expandedVoicePersona ? "voice-persona-card--compact" : ""} ${selected ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-foreground"}`}
+                  >
+                    <span className="voice-persona-avatar h-11 w-11 rounded-full border border-border/60 bg-muted">
+                      <img src={persona.imageUrl} alt="" loading="lazy" decoding="async" className={`voice-persona-image ${persona.id === "mera" ? "voice-persona-image--tight" : ""}`} />
+                    </span>
+                    <span className="max-w-full truncate text-[10px] font-semibold">{persona.name}</span>
+                    {selected && <span className="absolute right-1 top-1 rounded-full bg-primary p-0.5 text-primary-foreground"><Check className="h-2.5 w-2.5" /></span>}
+                  </Button>
+                );
+              })}
+            </div>
+            <div className={`grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none ${expandedVoicePersona ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+              <div className="overflow-hidden">
+                {expandedVoicePersona && (
+                  <section className="voice-persona-detail rounded-lg border border-border bg-muted/40 p-2.5" aria-label={`${expandedVoicePersona.name} পরিচিতি`}>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <div className="flex shrink-0 flex-col items-center gap-0.5">
+                        <span className="voice-persona-avatar h-10 w-10 rounded-full border border-border/60 bg-muted">
+                        <img src={expandedVoicePersona.imageUrl} alt="" decoding="async" className={`voice-persona-image ${expandedVoicePersona.id === "mera" ? "voice-persona-image--tight" : ""}`} />
+                        </span>
+                        <span className="max-w-[3.5rem] truncate text-[9px] font-bold text-foreground">{expandedVoicePersona.name}</span>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[10px] leading-snug text-muted-foreground">{expandedVoicePersona.description}</p>
+                        <p className="mt-1 text-[10px] leading-snug text-foreground">{expandedVoicePersona.greeting[voiceLanguage.toLowerCase().startsWith("bn") ? "bn" : "en"]}</p>
+                      </div>
+                      <div className="grid shrink-0 gap-1">
+                      <Button type="button" variant="outline" size="icon" title="সম্ভাষণ শোনো" aria-label={`${expandedVoicePersona.name} সম্ভাষণ শোনো`} onClick={() => onSelectVoicePersona(expandedVoicePersona.id)} className="h-7 w-7 rounded-full">
+                        <AudioLines className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button type="button" size="icon" title="ভয়েস সহকারী চালু করো" aria-label={`${expandedVoicePersona.name} voice assistant চালু করো`} onClick={() => runAction({ type: "toggle", key: "voice-panel" })} className="h-7 w-7 rounded-full">
+                        <Headphones className="h-3.5 w-3.5" />
+                      </Button>
+                      </div>
+                    </div>
+                  </section>
+                )}
+              </div>
+            </div>
+          </section>
         </div>
 
         <ScrollArea className="min-h-0 flex-1">

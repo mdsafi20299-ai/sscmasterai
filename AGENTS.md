@@ -39,3 +39,4 @@
 - Render the shared assistant face with Three.js and resolve expressions and voice-session restart rules through pure helpers; this keeps all logo placements consistent and makes microphone behavior testable.
 - Song playback stops when leaving the Song screen unless the shared player's `keepPlaying` flag is on; keep that flag in `MusicPlayerContext` so every screen agrees on background playback.
 - Map Home feature icons through a unique ID-to-icon catalogue so repeated artwork cannot obscure distinct destinations.
+- Keep voice personas in one pure catalog shared by chat and server policies; this keeps greetings, styles, and supported TTS voices aligned.

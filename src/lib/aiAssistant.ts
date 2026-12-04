@@ -1,6 +1,7 @@
 // Always-On AI Assistant settings + tiny event bus
 import { supabase } from "@/integrations/supabase/client";
 import { selectDeviceVoice } from "@/lib/assistantFace";
+import type { VoicePersonaId } from "../../supabase/functions/_shared/voice-personas";
 export type BubblePosition = "left" | "right";
 export type BubbleSize = "sm" | "md" | "lg";
 export type VoiceGender = "male" | "female";
@@ -29,6 +30,7 @@ export interface AiAssistantSettings {
   voicePitch: number; // 0 - 2
   voiceVolume: number; // 0 - 1
   voiceGender: VoiceGender;
+  voicePersonaId?: VoicePersonaId;
   autoListen: boolean;
   voiceReply: boolean;
   screenAnalysis: boolean;
@@ -264,7 +266,12 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
     const res = await fetch(FN("tts"), {
       method: "POST",
       headers: { ...(await authorizedHeaders()), "Content-Type": "application/json" },
-      body: JSON.stringify({ text: clean, gender: s.voiceGender, lang: s.voiceLanguage }),
+      body: JSON.stringify({
+        text: clean,
+        gender: s.voiceGender,
+        lang: s.voiceLanguage,
+        ...(s.voicePersonaId ? { personaId: s.voicePersonaId } : {}),
+      }),
     });
 
     if (res.ok) {

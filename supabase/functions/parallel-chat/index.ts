@@ -13,6 +13,7 @@ import { addProfileMemoryToRequest, buildUserRecognitionContext, getEnabledProfi
 import { buildConversationHistoryContext, isChatHistoryEnabled, isHistoryRecallRequest } from "../_shared/history-retrieval.ts";
 import { getResponseStyleInstruction, NATURAL_RESPONSE_STYLE } from "../_shared/response-style.ts";
 import { CREATOR_PROFILE_PROMPT } from "../_shared/creator-profile.ts";
+import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, isVoicePersonaId } from "../_shared/voice-personas.ts";
 
 const MessageContentSchema = z.union([
   z.string().max(200_000),
@@ -30,6 +31,7 @@ const BodySchema = z.object({
   requestId: z.string().uuid(),
   messages: z.array(MessageSchema).min(1).max(40),
   mode: z.string().max(100).nullable().optional(),
+  assistantPersonaId: z.string().refine(isVoicePersonaId).optional(),
   privacyMode: z.enum(["normal", "temporary", "incognito"]).optional(),
   sessionId: z.string().uuid().optional(),
   voiceRequest: z.boolean().optional(),
@@ -243,6 +245,7 @@ Deno.serve(async (req) => {
       NATURAL_RESPONSE_STYLE,
       "তুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের সহায়ক শিক্ষক। ব্যবহারকারীর ভাষায় সরাসরি উত্তর দাও; অনিশ্চিত হলে তা স্পষ্ট করো।",
       CREATOR_PROFILE_PROMPT,
+      getVoicePersona(validation.data.assistantPersonaId ?? DEFAULT_VOICE_PERSONA_ID)?.responseStyle ?? "",
       userRecognitionContext,
       getResponseStyleInstruction(validation.data.mode ?? null),
       "কোনো URL নিশ্চিত না হলে বানিয়ে দিও না। অন্য ব্যক্তির ব্যক্তিগত তথ্য প্রকাশ কোরো না। কোনো বিগত বোর্ড/স্কুল/Cadet College প্রশ্ন বা সালকে উৎস ছাড়া সত্য বলে দাবি কোরো না; বানানো প্রশ্নকে AI-generated practice বলো।",

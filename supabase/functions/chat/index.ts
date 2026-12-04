@@ -18,6 +18,7 @@ import { addProfileMemoryToRequest, buildUserRecognitionContext, getEnabledProfi
 import { buildConversationHistoryContext, isChatHistoryEnabled, isHistoryRecallRequest } from "../_shared/history-retrieval.ts";
 import { getResponseStyleInstruction } from "../_shared/response-style.ts";
 import { CREATOR_PROFILE_PROMPT } from "../_shared/creator-profile.ts";
+import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, isVoicePersonaId } from "../_shared/voice-personas.ts";
 
 const CREATOR_CORE = `তুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের জন্য সহায়ক AI tutor।\n${CREATOR_PROFILE_PROMPT}\nPassword, password hash বা অন্যের ব্যক্তিগত account data কখনো প্রকাশ কোরো না।`;
 
@@ -40,6 +41,7 @@ const ChatBodySchema = z.object({
   message: z.string().max(200_000),
   requestId: z.string().uuid(),
   mode: z.string().max(100).nullable().optional(),
+  assistantPersonaId: z.string().refine(isVoicePersonaId).optional(),
   aiModel: z.string().max(100).optional(),
   privacyMode: z.enum(["normal", "temporary", "incognito"]).optional(),
   sessionId: z.string().uuid().optional(),
@@ -293,6 +295,7 @@ Deno.serve(async (req) => {
     const simpleGreeting = isSimpleGreeting(body.message);
     const greetingPrompt = "The user is greeting you or starting a casual conversation. Reply warmly and naturally in the same language, matching their level of formality and their chosen form of address; in Bengali, mirror whether they use 'তুমি' or 'আপনি'. Acknowledge what they said, and if they ask how you are, answer briefly and ask at most one relevant reciprocal question. Do not append a generic offer to help or another question unless the user asks. Use their verified first name once only when it is reliably known from the conversation or approved profile context. Do not use a canned phrase, invent familiarity or personal details, turn the greeting into an exam prompt, or mention the creator.";
     const basePrompt = simpleGreeting ? greetingPrompt : (mode && SYSTEM_PROMPTS[mode]) || defaultPrompt;
+    const voicePersonaPrompt = getVoicePersona(body.assistantPersonaId ?? DEFAULT_VOICE_PERSONA_ID)?.responseStyle ?? "";
     const personaLine = simpleGreeting ? "" : selectedModel.persona;
     const modeGuidance = [
       modeFlags.webSearch ? "Use Google Search for current facts when helpful; only include real, relevant links, and never invent URLs." : "",
@@ -303,7 +306,7 @@ Deno.serve(async (req) => {
       ? "এই mode-এর নির্দিষ্ট task বা JSON output format বজায় রাখো; এর বাইরে conversational text যোগ কোরো না।"
       : getResponseStyleInstruction(body.mode);
     const privacyRules = "কোনো URL নিশ্চিত না হলে বানিয়ে দিও না। Password, password hash বা অন্য ব্যক্তির ব্যক্তিগত account তথ্য কখনো প্রকাশ কোরো না। আগের আলাপের তথ্য prompt-এ না থাকলে তা মনে আছে বলে দাবি কোরো না; পাওয়া না গেলে স্পষ্টভাবে বলো।";
-    const systemContent = [CREATOR_CORE, userRecognitionContext, basePrompt, personaLine, modeGuidance, responseRules, privacyRules, historyContext].filter(Boolean).join("\n\n");
+    const systemContent = [CREATOR_CORE, userRecognitionContext, basePrompt, personaLine, voicePersonaPrompt, modeGuidance, responseRules, privacyRules, historyContext].filter(Boolean).join("\n\n");
     const currentText = body.message.trim() || (imageParts.length > 0 ? "এই প্রশ্নটা সলভ করে দাও 📷" : "");
     const personalizedText = addProfileMemoryToRequest(profileMemory, currentText);
     const currentContent = imageParts.length > 0

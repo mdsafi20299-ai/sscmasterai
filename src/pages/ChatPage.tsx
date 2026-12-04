@@ -33,6 +33,7 @@ import { resolveChatPrivacyMode, shouldPersistChatSession } from "@/lib/chatPriv
 import { matchChatSlashCommands, resolveChatSlashCommand } from "@/lib/chatSlashCommands";
 import { UI_CUSTOMIZATION_EVENT, readUICustomization, saveUICustomization } from "@/lib/uiCustomization";
 import { getAiSettings, speakSmart, stopSpeaking as stopAiSpeaking } from "@/lib/aiAssistant";
+import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, getVoicePersonaGreeting, loadSelectedVoicePersonaId, saveSelectedVoicePersonaId, type VoicePersonaId } from "@/data/voicePersonas";
 import { isVoiceConversationTitle, voiceConversationTitle } from "@/lib/voiceAssistantChat";
 import { addAiMemoryEntry, AI_MEMORY_CATEGORY_LABELS, extractExplicitMemoryRequest, inferMemoryCategory, parseAiMemories, type AiMemoryEntry } from "@/lib/aiMemory";
 import { buildAiUpdateDraft, type AiUpdateDraft } from "@/lib/aiUpdateRequests";
@@ -257,6 +258,7 @@ const ChatPage = () => {
   const [creditStatus, setCreditStatus] = useState<ChatCreditStatus | null>(null);
   const [creditLoading, setCreditLoading] = useState(true);
   const [assistantName, setAssistantName] = useState(DEFAULT_PROFILE_PREFERENCES.assistantName);
+  const [selectedVoicePersonaId, setSelectedVoicePersonaId] = useState<VoicePersonaId>(() => loadSelectedVoicePersonaId(null));
   const [aiModel, setAiModel] = useState(() => getActiveModel());
   const navigate = useNavigate();
   const { user, session } = useAuth();
@@ -425,6 +427,10 @@ const ChatPage = () => {
       });
     return () => { active = false; };
   }, [user]);
+
+  useEffect(() => {
+    setSelectedVoicePersonaId(loadSelectedVoicePersonaId(user?.id ?? null));
+  }, [user?.id]);
 
   useEffect(() => {
     if (!sessionParam || !user?.id || isPrivateChat) return;
@@ -646,7 +652,20 @@ const ChatPage = () => {
     setOutputLevel(0);
   };
 
-  const speak = useCallback((text: string, onEnd?: () => void) => {
+  const getActiveVoiceSettings = useCallback(() => {
+    const settings = getAiSettings();
+    const persona = getVoicePersona(selectedVoicePersonaId);
+    if (!persona) return settings;
+    return {
+      ...settings,
+      aiName: persona.name,
+      voiceGender: persona.gender,
+      voicePitch: persona.pitch,
+      voicePersonaId: persona.id,
+    };
+  }, [selectedVoicePersonaId]);
+
+  const speak = useCallback((text: string, onEnd?: () => void, voiceSettings?: ReturnType<typeof getActiveVoiceSettings>) => {
     const clean = stripMd(text);
     if (!clean) { onEnd?.(); return; }
     let finished = false;
@@ -657,7 +676,7 @@ const ChatPage = () => {
       setOutputLevel(0);
       onEnd?.();
     };
-    void speakSmart(clean, getAiSettings(), {
+    void speakSmart(clean, voiceSettings ?? getActiveVoiceSettings(), {
       onStart: () => setIsSpeaking(true),
       onAmplitude: setOutputLevel,
       onEnd: finish,
@@ -668,7 +687,22 @@ const ChatPage = () => {
     }).then((provider) => {
       if (provider === "off") finish();
     }).catch(() => finish());
-  }, []);
+  }, [getActiveVoiceSettings]);
+
+  const selectVoicePersona = (id: VoicePersonaId) => {
+    const persona = getVoicePersona(id);
+    if (!persona) return;
+    setSelectedVoicePersonaId(id);
+    saveSelectedVoicePersonaId(user?.id ?? null, id);
+    const settings = {
+      ...getAiSettings(),
+      aiName: persona.name,
+      voiceGender: persona.gender,
+      voicePitch: persona.pitch,
+      voicePersonaId: persona.id,
+    };
+    speak(getVoicePersonaGreeting(id, settings.voiceLanguage), undefined, settings);
+  };
 
   useEffect(() => {
     if (action !== "read-aloud" || readAloudHandledRef.current) return;
@@ -957,6 +991,7 @@ const ChatPage = () => {
         body: JSON.stringify({
           requestId,
           mode,
+          assistantPersonaId: selectedVoicePersonaId,
           privacyMode,
           sessionId,
           voiceRequest: options.voiceRequest === true,
@@ -1200,6 +1235,7 @@ const ChatPage = () => {
           message: messageText,
           requestId,
           mode,
+          assistantPersonaId: selectedVoicePersonaId,
           aiModel: aiModel.id,
           privacyMode,
           sessionId,
@@ -1425,6 +1461,9 @@ const ChatPage = () => {
         creditLoading={creditLoading}
         isAuthenticated={Boolean(user && session?.access_token)}
         colorMode={colorMode}
+        selectedVoicePersonaId={selectedVoicePersonaId}
+        voiceLanguage={getAiSettings().voiceLanguage}
+        onSelectVoicePersona={selectVoicePersona}
         activeTools={{ webSearch, thinkingMode, codeMode, parallelMode: usesAutomaticCollaboration || parallelMode, isRecording, rgbLight: uiCustomization.rgbLight, motion3d: uiCustomization.motion3d }}
       />
 
@@ -1780,7 +1819,8 @@ const ChatPage = () => {
 
       <VoiceAssistantScreen
         open={voicePanel}
-        assistantName={assistantName}
+        assistantName={getVoicePersona(selectedVoicePersonaId)?.name ?? assistantName}
+        voicePersonaId={selectedVoicePersonaId}
         sessionId={sessionId}
         userId={user?.id ?? null}
         messages={messages.map(({ role, content }) => ({ role, content }))}
@@ -1814,8 +1854,8 @@ const ChatPage = () => {
         onHandsFreeChange={(enabled) => { if (enabled !== voiceMode) toggleVoiceMode(); }}
         onStopSpeaking={stopSpeaking}
         onTestVoice={() => {
-          const voiceSettings = getAiSettings();
-          speak(voiceSettings.voiceLanguage.startsWith("bn") ? "হ্যালো! আমি SSC Master AI।" : "Hello! I am SSC Master AI.");
+          const voiceSettings = getActiveVoiceSettings();
+          speak(getVoicePersonaGreeting(selectedVoicePersonaId, voiceSettings.voiceLanguage), undefined, voiceSettings);
         }}
         onNewConversation={newVoiceConversation}
         onClearConversation={clearVoiceConversation}
@@ -1836,6 +1876,7 @@ const ChatPage = () => {
         }}
         onSelectImage={() => { closeVoiceAssistant(); window.setTimeout(() => fileRef.current?.click(), 150); }}
         onSelectDocument={() => { closeVoiceAssistant(); window.setTimeout(() => docRef.current?.click(), 150); }}
+        onVoicePersonaChange={selectVoicePersona}
       />
 
       {compareOpen && (

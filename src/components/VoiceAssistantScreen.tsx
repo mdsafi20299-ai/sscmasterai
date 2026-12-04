@@ -20,10 +20,12 @@ import AIMessageRenderer from "@/components/AIMessageRenderer";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { loadCloudChats } from "@/lib/chatCloudHistory";
 import { getAiSettings, setAiSettings, subscribeAiSettings, updateVoicePlayback, type AiAssistantSettings } from "@/lib/aiAssistant";
 import { listChats, type ChatSession } from "@/lib/chatHistory";
 import { recentVoiceConversations } from "@/lib/voiceAssistantChat";
+import { isVoicePersonaId, VOICE_PERSONA_CARDS, type VoicePersonaId } from "@/data/voicePersonas";
 
 export type VoiceAssistantStatus = "idle" | "listening" | "thinking" | "speaking" | "blocked";
 export type MicrophonePermission = "unknown" | "granted" | "denied" | "unsupported";
@@ -33,6 +35,7 @@ type VoiceMessage = { role: "user" | "assistant"; content: string };
 type Props = {
   open: boolean;
   assistantName: string;
+  voicePersonaId: VoicePersonaId;
   sessionId: string;
   userId: string | null;
   messages: VoiceMessage[];
@@ -65,6 +68,7 @@ type Props = {
   onOpenHistory: () => void;
   onSelectImage: () => void;
   onSelectDocument: () => void;
+  onVoicePersonaChange: (id: VoicePersonaId) => void;
 };
 
 const STATUS_TEXT: Record<VoiceAssistantStatus, string> = {
@@ -80,6 +84,7 @@ const clampLevel = (value: number) => Math.min(1, Math.max(0, Number.isFinite(va
 const VoiceAssistantScreen = ({
   open,
   assistantName,
+  voicePersonaId,
   sessionId,
   userId,
   messages,
@@ -112,6 +117,7 @@ const VoiceAssistantScreen = ({
   onOpenHistory,
   onSelectImage,
   onSelectDocument,
+  onVoicePersonaChange,
 }: Props) => {
   const [settings, setSettings] = useState<AiAssistantSettings>(() => getAiSettings());
   const [menuOpen, setMenuOpen] = useState(false);
@@ -205,7 +211,7 @@ const VoiceAssistantScreen = ({
   const canShowHistory = Boolean(userId && historyEnabled && !isPrivateChat);
 
   return (
-    <div className="voice-assistant-screen" role="dialog" aria-modal="true" aria-label={`${assistantName} voice assistant`}>
+    <div className="voice-assistant-screen" data-persona={voicePersonaId} role="dialog" aria-modal="true" aria-label={`${assistantName} voice assistant`}>
       <header className="voice-assistant-header">
         <div className="relative">
           <Button type="button" variant="ghost" size="icon" aria-label="কথোপকথন মেনু" aria-expanded={menuOpen} onClick={() => { setMenuOpen((value) => !value); setSettingsOpen(false); }} className="voice-control h-10 w-10 rounded-full">
@@ -277,11 +283,19 @@ const VoiceAssistantScreen = ({
             </fieldset>
 
             <fieldset>
-              <legend className="mb-2 text-xs font-semibold">কণ্ঠ</legend>
-              <div className="grid grid-cols-2 gap-2">
-                <Button type="button" variant={settings.voiceGender === "female" ? "secondary" : "outline"} aria-pressed={settings.voiceGender === "female"} onClick={() => updateSettings({ voiceGender: "female" })} className="h-9">নারী কণ্ঠ</Button>
-                <Button type="button" variant={settings.voiceGender === "male" ? "secondary" : "outline"} aria-pressed={settings.voiceGender === "male"} onClick={() => updateSettings({ voiceGender: "male" })} className="h-9">পুরুষ কণ্ঠ</Button>
-              </div>
+              <legend className="mb-2 text-xs font-semibold">সহকারীর কণ্ঠ</legend>
+              <Select value={voicePersonaId} onValueChange={(value) => { if (isVoicePersonaId(value)) onVoicePersonaChange(value); }}>
+                <SelectTrigger aria-label="Voice assistant চরিত্র" className="h-9 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {VOICE_PERSONA_CARDS.map((persona) => (
+                    <SelectItem key={persona.id} value={persona.id}>
+                      {persona.name} · {persona.gender === "female" ? "নারী কণ্ঠ" : "পুরুষ কণ্ঠ"}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </fieldset>
 
             <label className="block space-y-2 text-xs font-semibold">

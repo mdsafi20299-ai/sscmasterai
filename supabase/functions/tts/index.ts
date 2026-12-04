@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { getVoicePersona } from "../_shared/voice-personas.ts";
 import { VoiceRequestSchema, openAiVoice } from "./voice-policy.ts";
 const audioCorsHeaders = { ...corsHeaders, "Access-Control-Expose-Headers": "X-TTS-Provider" };
 
@@ -26,13 +27,15 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const { text, gender, lang } = parsed.data;
+    const { text, gender: requestedGender, lang, personaId } = parsed.data;
+    const persona = getVoicePersona(personaId);
+    const gender = persona?.gender ?? requestedGender;
 
     const elevenKey = Deno.env.get("ELEVENLABS_API_KEY");
     const openaiKey = Deno.env.get("OPENAI_API_KEY");
 
     /* ---------- 1) ElevenLabs (preferred, most natural) ---------- */
-    if (elevenKey) {
+    if (elevenKey && (!persona || !openaiKey)) {
       const voiceId = gender === "male" ? EL_MALE : EL_FEMALE;
       console.log("tts:elevenlabs", { lang, gender, chars: text.length });
       const res = await fetch(
@@ -43,7 +46,12 @@ serve(async (req) => {
           body: JSON.stringify({
             text,
             model_id: "eleven_v3",
-            voice_settings: { stability: 0.5, similarity_boost: 0.75, style: 0.4, use_speaker_boost: true },
+            voice_settings: {
+              stability: 0.5,
+              similarity_boost: 0.75,
+              style: persona?.elevenLabsStyle ?? 0.4,
+              use_speaker_boost: true,
+            },
           }),
         },
       );
@@ -64,10 +72,10 @@ serve(async (req) => {
         headers: { Authorization: `Bearer ${openaiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           model: "gpt-4o-mini-tts",
-          voice: openAiVoice(gender),
+          voice: openAiVoice(gender, personaId),
           input: text,
           response_format: "mp3",
-           instructions: `Speak naturally, clearly and warmly in the language of the text (locale: ${lang}). For Bengali use conversational Bangladeshi pronunciation. Use a ${gender} voice. You are SSC Master AI, a friendly tutor.`,
+          instructions: `Speak naturally, clearly and warmly in the language of the text (locale: ${lang}). For Bengali use conversational Bangladeshi pronunciation. Use a ${gender} voice. You are ${persona?.name ?? "SSC Master AI"}, a friendly tutor. ${persona?.ttsStyle ?? "Use a warm, clear, natural delivery."}`,
         }),
       });
       if (res.ok) {

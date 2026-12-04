@@ -1,9 +1,10 @@
 import type { ChatCreditStatus } from "@/lib/chatCredits";
 
-const ChatCreditBox = ({ status, loading, isAuthenticated }: {
+const ChatCreditBox = ({ status, loading, isAuthenticated, compact = false }: {
   status: ChatCreditStatus | null;
   loading: boolean;
   isAuthenticated: boolean;
+  compact?: boolean;
 }) => {
   const limit = status?.limit;
   const remaining = status?.remaining;
@@ -37,6 +38,7 @@ const ChatCreditBox = ({ status, loading, isAuthenticated }: {
       id="ai-credit-balance"
       aria-label="SSC Master AI credits"
       aria-busy={loading}
+      data-compact={compact ? "true" : "false"}
       className="scroll-mt-20 rounded-[30px] border border-border/70 bg-card p-4 shadow-neomorphic"
     >
       <div className="flex items-center justify-between gap-3">
