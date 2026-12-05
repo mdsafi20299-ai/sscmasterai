@@ -1,5 +1,14 @@
 # Roadmap
 
+## prompt-28/29/33 — Master Plan and Image Store
+- [x] Read the uploaded briefs and sample the voice reference video; inspect image generation, menu, native dependencies, Reels and class fields. Current reported hook/utils errors are absent; mobile preview opens without runtime errors or an error overlay.
+- [ ] Approve the Master Plan before feature implementation.
+- [ ] Add an owner-private Image Store in AI Chat, persist generated images and verify save/reload/privacy-mode behavior.
+- [ ] Add native Android Gallery download with version-appropriate permission handling and honest browser fallback; verify on a rebuilt APK and real phone.
+- [ ] Move Reels sections to its header and restore the main five-destination bottom navigation; remove visible Class/Roll labels and slightly narrow Home banners.
+- [ ] Enforce no Board questions for Classes 6–8 and connect class-wise verified chapters/topics to appropriate Learning Lab animations; complete missing source imports only when verified text is available.
+- [ ] Improve streaming/voice response startup and reference cloud motion without fixed latency promises; preserve persona, privacy and credit rules, and verify real microphone/speaker behavior.
+
 ## prompt-27 — Desktop redesign and class-wise education
 - [x] Inspect existing registration, Home, navigation, books and question paths; prepare the approval plan.
 - [x] Add private Class 6–10/Roll registration and profile editing; restore the missing signup profile trigger and backfill missing profiles without duplicate accounts. Real signup saved Class 7/Roll 17/Batch 2030 with email confirmation pending.
