@@ -12,6 +12,7 @@ export type ChatCreditStatus = {
   limit: number | null;
   used: number;
   remaining: number | null;
+  purchased_remaining?: number;
   messages_used: number;
   message_limit: number | null;
   messages_remaining: number | null;
@@ -50,6 +51,7 @@ export const parseChatCreditStatus = (value: unknown): ChatCreditStatus | null =
     limit: nullableNumber(record.limit),
     used,
     remaining: nullableNumber(record.remaining),
+    purchased_remaining: typeof record.purchased_remaining === "number" && Number.isFinite(record.purchased_remaining) ? Math.max(0, record.purchased_remaining) : 0,
     messages_used: typeof record.messages_used === "number" ? record.messages_used : 0,
     message_limit: nullableNumber(record.message_limit),
     messages_remaining: nullableNumber(record.messages_remaining),

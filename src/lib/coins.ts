@@ -5,7 +5,7 @@ export type CoinTx = { id: string; created_at: string; amount: number; reason: s
 export type CoinWallet = { balance: number; history: CoinTx[]; transactionCount: number };
 
 export const signedCoinTransactionAmount = (transaction: Pick<CoinTx, "amount" | "transaction_type">) =>
-  transaction.transaction_type === "premium_trial" ? -Math.abs(transaction.amount) : transaction.amount;
+  transaction.transaction_type === "premium_trial" || transaction.transaction_type === "credit_purchase" ? -Math.abs(transaction.amount) : transaction.amount;
 
 export const LEVELS = [
   { min: 0, mult: 1.0, name: "🥉 Beginner" },

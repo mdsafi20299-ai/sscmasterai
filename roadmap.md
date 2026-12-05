@@ -1,12 +1,19 @@
 # Roadmap
 
+## Coin-to-credit packages — uploaded prompt-23
+- [x] Add 10, 20, 50, 100, 120, 150 and 200-credit packages at 10 coins per credit.
+- [x] Redeem through an owner-authenticated, atomic, deduplicated purchase procedure; store purchased credits separately and make them usable for chat and voice after free credits.
+- [x] Verify purchase readback, insufficient funds, duplicate protection, pricing tests and voice-screen checks; real chat used 5 purchased credits, voice-session start used 10 once, wallet update changed zero rows and other-owner access returned none.
+- [ ] Enable Money to Buy only after the owner supplies the money rate.
+
 ## Video-reference Voice Assistant — uploaded prompt-22
-- [ ] Add living internal cloud motion using the six supplied orb textures, real audio levels, reduced motion and inactive-screen cleanup.
-- [ ] Match the video's compact black voice screen and keep shared chat/history, settings, attachments and close cleanup intact.
-- [ ] Show only Thinking while models run and remove model labels below answers; fit the menu credit box.
-- [ ] Check image creation support and add truthful progress without fabricated percentages.
-- [ ] Add credit package purchasing after the owner supplies coin and money rates; retain server-enforced purchase permissions.
-- [ ] Verify mobile/desktop rendering, selected persona, shared chat transition, tests and the reported root error.
+- [x] Add living internal cloud motion using the six supplied orb textures, real audio levels, reduced motion and inactive-screen cleanup.
+- [x] Match the video's compact black voice screen and keep shared chat/history, settings, attachments and close cleanup intact.
+- [x] Show only Thinking while models run and remove model labels below answers; fit the menu credit box.
+- [x] Check existing image creation support; keep indeterminate waiting and show 100% only on completed images, because the provider supplies no intermediate percentage.
+- [x] Add credit package purchasing at the supplied coin rate; retain server-enforced purchase permissions. Money purchases await the owner's rate.
+- [x] Verify mobile/desktop cloud rendering, persona switching, settings, close-to-chat mini orb, tests and root-error absence; the current React/Vite app has no src/routes/__root.tsx.
+- [ ] Verify audible playback and physical microphone response; requires a microphone-capable device and available voice provider capacity.
 
 ## Orb Voice Assistant refinement — prompt-21
 - [x] Replace the six persona artworks with the supplied pink, cyan, blue, gold, orange-pink, and rainbow orbs; crop cleanly and use the exact selected image in the full-screen assistant.

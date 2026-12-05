@@ -80,6 +80,7 @@ export type Database = {
         Row: {
           charged_credits: number
           created_at: string
+          funding_source: string
           id: string
           premium_at_send: boolean
           request_id: string
@@ -92,6 +93,7 @@ export type Database = {
         Insert: {
           charged_credits?: number
           created_at?: string
+          funding_source?: string
           id?: string
           premium_at_send?: boolean
           request_id: string
@@ -103,6 +105,7 @@ export type Database = {
         Update: {
           charged_credits?: number
           created_at?: string
+          funding_source?: string
           id?: string
           premium_at_send?: boolean
           request_id?: string
@@ -664,6 +667,34 @@ export type Database = {
           saved?: boolean
           title?: string
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      coin_credit_purchases: {
+        Row: {
+          coins_spent: number
+          created_at: string
+          credits: number
+          id: string
+          request_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          coins_spent: number
+          created_at?: string
+          credits: number
+          id?: string
+          request_id: string
+          user_id: string
+        }
+        Update: {
+          coins_spent?: number
+          created_at?: string
+          credits?: number
+          id?: string
+          request_id?: string
           user_id?: string
         }
         Relationships: []
@@ -1323,6 +1354,25 @@ export type Database = {
           ranking_details_public?: boolean
           ranking_public?: boolean
           ssc_batch?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      purchased_credit_wallets: {
+        Row: {
+          balance: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          balance?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
           updated_at?: string
           user_id?: string
         }
@@ -2621,6 +2671,10 @@ export type Database = {
       record_study_coin_heartbeat: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      redeem_coin_credits: {
+        Args: { _credits: number; _request_id: string }
+        Returns: Json
       }
       redeem_coin_premium_trial: {
         Args: { _coins: number; _request_id: string }

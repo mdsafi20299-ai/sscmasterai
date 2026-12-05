@@ -130,6 +130,7 @@ const ImageCreatePage = () => {
           ) : image ? (
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="w-full">
               <img src={image} alt="Generated" className="w-full rounded-xl" />
+              <p role="status" className="mt-2 text-xs text-muted-foreground">100% · ছবি তৈরি সম্পূর্ণ</p>
               <div className="mt-3 flex gap-2">
                 <button onClick={download} className="flex-1 bg-primary text-primary-foreground text-xs font-bold px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5 active:scale-95">
                   <Download className="w-4 h-4" /> Download

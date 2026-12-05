@@ -65,6 +65,7 @@ const ChatCreditBox = ({ status, loading, isAuthenticated, compact = false }: {
         <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-muted-foreground" />
         <p className="min-w-0 text-xs leading-snug text-muted-foreground">{resetLabel}</p>
       </div>
+      {typeof status?.purchased_remaining === "number" && status.purchased_remaining > 0 && <p className="mt-2 text-xs text-foreground">কেনা ক্রেডিট · {status.purchased_remaining}</p>}
     </section>
   );
 };

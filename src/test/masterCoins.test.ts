@@ -8,6 +8,7 @@ describe("Master Coin dashboard", () => {
     expect(signedMasterCoinAmount({ amount: 1000, transaction_type: "premium_trial" })).toBe(-1000);
     expect(signedMasterCoinAmount({ amount: 75, transaction_type: "master_coin_redemption" })).toBe(-75);
     expect(signedMasterCoinAmount({ amount: 75, transaction_type: "master_coin_refund" })).toBe(75);
+    expect(signedMasterCoinAmount({ amount: 100, transaction_type: "credit_purchase" })).toBe(-100);
   });
 
   it("parses the server summary and treats missing fields as empty totals", () => {

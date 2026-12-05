@@ -22,6 +22,27 @@
       "when": 1796275428517,
       "tag": "0002_secure_ai_update_request_operations",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796447355170,
+      "tag": "0003_coin_credit_packages",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796447419495,
+      "tag": "0004_credit_wallet_status_and_coin_debits",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796447558471,
+      "tag": "0005_credit_purchases_in_coin_summary",
+      "breakpoints": true
     }
   ]
 }

@@ -3,6 +3,9 @@ import { COIN_PREMIUM_TRIALS, getCoinPremiumTrialPackage } from "@/lib/coinPremi
 import { signedCoinTransactionAmount } from "@/lib/coins";
 
 describe("coin Premium trial packages", () => {
+  it("shows 100 coins spent on 10 credits as a debit", () => {
+    expect(signedCoinTransactionAmount({ amount: 100, transaction_type: "credit_purchase" })).toBe(-100);
+  });
   it("redeems 500 coins for 30 minutes", () => {
     expect(getCoinPremiumTrialPackage(500)).toMatchObject({ coins: 500, durationMinutes: 30 });
   });

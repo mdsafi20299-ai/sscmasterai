@@ -41,3 +41,4 @@
 - Map every Home destination through the shared ID-to-image catalogue so each option and search result keeps its own recognizable artwork.
 - Keep voice personas in one pure catalog shared by chat and server policies; this keeps greetings, styles, and supported TTS voices aligned.
 - Render living voice clouds in a shared texture-based WebGL orb with measured audio levels and visibility cleanup; this preserves persona artwork without simulated audio activity.
+- Keep purchased credits in an owner-readable protected wallet, redeemed atomically from coins and spent after free allowance; this prevents client grants and duplicate debits.

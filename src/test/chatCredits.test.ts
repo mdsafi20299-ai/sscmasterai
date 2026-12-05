@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { CREDITS_PER_MESSAGE, DAILY_FREE_CREDIT_LIMIT, DAILY_FREE_MESSAGE_LIMIT, ensureVoiceSessionRequestId, VOICE_CREDITS_PER_SESSION, parseChatCreditStatus } from "@/lib/chatCredits";
 
 describe("SSC Master AI daily message credits", () => {
+  it("keeps purchased credits separate from daily free credits", () => {
+    expect(parseChatCreditStatus({ premium: false, plan_label: "FREE PLAN", used: 100, remaining: 0, purchased_remaining: 10 })).toMatchObject({ remaining: 0, purchased_remaining: 10 });
+  });
   it("charges exactly 5 credits per chat message while preserving the 10-message and 100-credit daily limits", () => {
     expect(DAILY_FREE_MESSAGE_LIMIT).toBe(10);
     expect(CREDITS_PER_MESSAGE).toBe(5);

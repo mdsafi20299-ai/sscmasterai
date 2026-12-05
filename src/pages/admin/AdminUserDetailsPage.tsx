@@ -133,7 +133,7 @@ const AdminUserDetailsPage = () => {
               {coinTransactions.map((transaction, index) => (
                 <div key={`${String(transaction.created_at)}-${index}`} className="flex items-center justify-between gap-3 border-t border-border pt-2 text-xs">
                   <span className="min-w-0 truncate text-muted-foreground">{text(transaction.reason)}</span>
-                  <span className="shrink-0 font-semibold text-foreground">{typeof transaction.amount === "number" ? transaction.amount.toLocaleString("bn-BD") : "—"}</span>
+                  <span className="shrink-0 font-semibold text-foreground">{typeof transaction.amount === "number" ? (transaction.type === "credit_purchase" ? -Math.abs(transaction.amount) : transaction.amount).toLocaleString("bn-BD") : "—"}</span>
                 </div>
               ))}
               {trials.map((trial, index) => (

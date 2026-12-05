@@ -62,6 +62,6 @@ export const fetchMasterCoinSummary = async () => {
 };
 
 export const signedMasterCoinAmount = (transaction: Pick<MasterCoinTransaction, "amount" | "transaction_type">) =>
-  ["premium_trial", "master_coin_redemption"].includes(transaction.transaction_type)
+  ["premium_trial", "master_coin_redemption", "credit_purchase"].includes(transaction.transaction_type)
     ? -Math.abs(transaction.amount)
     : transaction.amount;
