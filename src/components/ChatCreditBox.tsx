@@ -39,11 +39,11 @@ const ChatCreditBox = ({ status, loading, isAuthenticated, compact = false }: {
       aria-label="SSC Master AI credits"
       aria-busy={loading}
       data-compact={compact ? "true" : "false"}
-      className="scroll-mt-20 rounded-[30px] border border-border/70 bg-card p-4 shadow-neomorphic"
+      className="w-full min-w-0 max-w-full scroll-mt-20 overflow-hidden rounded-[30px] border border-border/70 bg-card p-3 shadow-neomorphic"
     >
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-bold text-foreground">Credits</h2>
-        <p aria-live="polite" className="shrink-0 text-lg font-medium text-foreground">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-bold text-foreground">Credits</h2>
+        <p aria-live="polite" className="min-w-0 break-words text-base font-medium text-foreground">
           {balanceLabel}
         </p>
       </div>

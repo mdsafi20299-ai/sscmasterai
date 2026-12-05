@@ -62,6 +62,7 @@
 
 @layer base {
   :root {
+    --orb-cloud-highlight: 0 0% 100%;
     --background: 210 30% 98%;
     --foreground: 220 30% 15%;
 
@@ -673,11 +674,11 @@
 
 /* Full-screen voice assistant semantic palette and animated orb. */
 .voice-assistant-screen {
-  --voice-surface: var(--background);
-  --voice-panel: var(--card);
-  --voice-foreground: var(--foreground);
-  --voice-muted: var(--muted-foreground);
-  --voice-border: var(--border);
+  --voice-surface: 0 0% 0%;
+  --voice-panel: 0 0% 14%;
+  --voice-foreground: 0 0% 98%;
+  --voice-muted: 0 0% 65%;
+  --voice-border: 0 0% 22%;
   --voice-blue: 217 91% 62%;
   --voice-sky: 196 88% 62%;
   --voice-cyan: 188 82% 62%;
@@ -696,7 +697,7 @@
   overflow: hidden;
   color: hsl(var(--voice-foreground));
   background: hsl(var(--voice-surface));
-  color-scheme: inherit;
+  color-scheme: dark;
 }
 .voice-assistant-screen[data-persona="surovi"] { --voice-persona-a: 322 88% 65%; --voice-persona-b: 286 88% 72%; --voice-persona-c: 188 88% 68%; }
 .voice-assistant-screen[data-persona="prova"] { --voice-persona-a: 184 86% 54%; --voice-persona-b: 170 76% 62%; --voice-persona-c: 198 88% 76%; }
@@ -705,7 +706,16 @@
 .voice-assistant-screen[data-persona="zero"] { --voice-persona-a: 16 93% 58%; --voice-persona-b: 326 88% 65%; --voice-persona-c: 300 82% 74%; }
 .voice-assistant-screen[data-persona="safi"] { --voice-persona-a: 300 88% 60%; --voice-persona-b: 222 94% 60%; --voice-persona-c: 150 78% 52%; }
 .voice-assistant-screen .text-muted-foreground { color: hsl(var(--voice-muted)); }
-.voice-assistant-screen .voice-control { color: hsl(var(--voice-foreground)); }
+.voice-assistant-screen .voice-control { color: hsl(var(--voice-foreground)); background: hsl(var(--voice-panel)); }
+.cloud-voice-orb { position: relative; display: block; width: 100%; height: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 50%; }
+.cloud-voice-orb-fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cloud-voice-orb > div { position: absolute !important; inset: 0; }
+.voice-assistant-stage--conversation { justify-content: flex-end; }
+.voice-assistant-stage--conversation .voice-assistant-orb { width: min(22vw, 12dvh, 5rem); order: 2; margin-top: 0.75rem; }
+.voice-assistant-stage--conversation .voice-assistant-transcript { order: 0; flex: 1; max-height: none; margin-top: 0; }
+.voice-assistant-stage--conversation .voice-persona-selected { order: 3; }
+.voice-assistant-stage--conversation .voice-assistant-status { order: 4; margin-top: 0.25rem; }
+.voice-assistant-stage--conversation .voice-assistant-hint { order: 5; }
 .voice-persona-strip { scrollbar-width: thin; scrollbar-color: hsl(var(--border)) transparent; overscroll-behavior-x: contain; }
 .voice-persona-avatar { display: grid; overflow: hidden; place-items: center; isolation: isolate; }
 .voice-persona-image { display: block; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: screen; animation: voice-persona-image-breathe 6s ease-in-out infinite alternate; }
@@ -763,14 +773,14 @@
 .voice-assistant-orb {
   position: relative;
   display: grid;
-  width: min(58vw, 36vh, 22.5rem);
+  width: min(58vw, 34dvh, 22.5rem);
   aspect-ratio: 1;
   flex: 0 0 auto;
   place-items: center;
   border-radius: 50%;
   isolation: isolate;
   transform: scale(var(--voice-orb-scale, 1));
-  box-shadow: 0 0 var(--voice-glow-spread, 22px) hsl(var(--voice-persona-a) / 0.32);
+  box-shadow: 0 0 var(--voice-glow-spread, 22px) hsl(var(--voice-persona-a) / 0.08);
   transition: transform 110ms ease-out, box-shadow 180ms ease-out;
   will-change: transform, box-shadow;
 }
@@ -860,12 +870,9 @@
   display: flex;
   min-height: 3.5rem;
   align-items: center;
-  gap: 0.5rem;
-  border: 1px solid hsl(var(--voice-border));
-  border-radius: 1.25rem;
-  padding: 0.375rem 0.5rem;
-  background: hsl(var(--voice-panel));
-  box-shadow: var(--voice-shadow);
+  gap: 0.375rem;
+  padding: 0;
+  background: transparent;
 }
 .voice-assistant-input {
   min-width: 0;
@@ -874,15 +881,19 @@
   flex: 1;
   resize: none;
   border: 0;
-  background: transparent;
-  padding: 0.5rem 0.25rem;
+  border-radius: 1.5rem;
+  background: hsl(var(--voice-panel));
+  padding: 0.625rem 0.75rem;
   color: hsl(var(--voice-foreground));
   font-size: 0.875rem;
   outline: none;
 }
 .voice-assistant-input::placeholder { color: hsl(var(--voice-muted)); }
-.voice-assistant-mic { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
-.voice-assistant-mic:hover { background: hsl(var(--primary) / 0.88); }
+.voice-assistant-mic { background: hsl(var(--voice-panel)); color: hsl(var(--voice-foreground)); }
+.voice-assistant-mic[aria-pressed="true"] { background: hsl(var(--destructive)); color: hsl(var(--destructive-foreground)); }
+.voice-assistant-mic:hover { background: hsl(var(--voice-border)); }
+.voice-assistant-close { background: hsl(var(--voice-foreground)); color: hsl(var(--voice-surface)); }
+.voice-assistant-close:hover { background: hsl(var(--voice-muted)); }
 .voice-assistant-send { background: hsl(var(--skill-cyan)); color: hsl(var(--primary-foreground)); }
 .voice-assistant-send:hover { background: hsl(var(--skill-cyan) / 0.88); }
 .voice-assistant-attach-menu {

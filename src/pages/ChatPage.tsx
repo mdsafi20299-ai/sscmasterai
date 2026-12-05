@@ -11,6 +11,7 @@ import { saveNote, downloadNote } from "@/lib/notes";
 import { useLang } from "@/contexts/LanguageContext";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import VoiceAssistantScreen, { type MicrophonePermission, type VoiceAssistantStatus } from "@/components/VoiceAssistantScreen";
+import CloudVoiceOrb from "@/components/CloudVoiceOrb";
 import ChatUpdateRequestPanel from "@/components/ChatUpdateRequestPanel";
 import { REVIEW_ACTIONS } from "@/data/codePrompts";
 import { AI_MODELS, getActiveModel, setActiveModel } from "@/data/aiModels";
@@ -268,13 +269,6 @@ const ChatPage = () => {
   const [thinkingMode, setThinkingMode] = useState(false);
   const shouldAutoScrollRef = useRef(true);
   const submittingRef = useRef(false);
-  const modelStatusLabels: Record<MultiModelStatus, string> = {
-    waiting: "অপেক্ষায়",
-    processing: "প্রস্তুত হচ্ছে",
-    analyzing: "বিশ্লেষণ করছে",
-    completed: "সম্পন্ন",
-    failed: "ব্যর্থ",
-  };
 
   useEffect(() => {
     if (!toolsMenuOpen && !modelOpen) return;
@@ -1535,6 +1529,7 @@ const ChatPage = () => {
                   {msg.image && (
                     <img src={msg.image} alt={msg.role === "assistant" ? "AI তৈরি ছবি" : "uploaded"} className={`mb-2 rounded-lg object-contain ${msg.role === "assistant" ? "max-h-96 w-full max-w-sm" : "max-h-48"}`} />
                   )}
+                  {msg.image && msg.role === "assistant" && <p className="mb-2 text-xs text-muted-foreground" role="status">100% · ছবি তৈরি সম্পূর্ণ</p>}
                     {msg.role === "assistant" ? (
                     <>
                       {msg.version && (
@@ -1542,29 +1537,7 @@ const ChatPage = () => {
                           v{msg.version} • {msg.reviewLabel}
                         </span>
                       )}
-                        {msg.multiResponses ? (
-                          <div className="space-y-3">
-                            {msg.content
-                              ? <AIMessageRenderer mode={streaming ? "streaming" : "static"} className="h-auto">{msg.content}</AIMessageRenderer>
-                              : streaming && <p className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> মডেলগুলোর সমন্বিত উত্তর তৈরি হচ্ছে…</p>}
-                            <div aria-label="Model activity" className="grid grid-cols-2 gap-x-3 gap-y-0.5">
-                              {msg.multiResponses.map((response) => (
-                                <div key={response.id} className="flex min-w-0 items-center gap-1.5 text-[10px]">
-                                  {response.status === "completed"
-                                    ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary" />
-                                    : response.status === "failed"
-                                      ? <X className="h-3.5 w-3.5 shrink-0 text-destructive" />
-                                      : <Loader2 className={`h-3.5 w-3.5 shrink-0 text-primary ${response.status === "waiting" ? "" : "animate-spin"}`} />}
-                                  <span className="min-w-0 flex-1 truncate font-semibold text-foreground" title={response.name}>{response.name}</span>
-                                  <span className={`shrink-0 text-[9px] ${response.status === "failed" ? "text-destructive" : "text-muted-foreground"}`}>
-                                    {modelStatusLabels[response.status] || "আগের উত্তর"}
-                                  </span>
-                                  {response.latencyMs !== undefined && <span className="shrink-0 text-[8px] text-muted-foreground">{(response.latencyMs / 1000).toFixed(1)}s</span>}
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        ) : (
+                        {streaming && !msg.content ? <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Thinking…</p> : (
                           <AIMessageRenderer mode={streaming ? "streaming" : "static"} className="h-auto">
                             {msg.content || " "}
                           </AIMessageRenderer>
@@ -1611,7 +1584,7 @@ const ChatPage = () => {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex justify-start">
             <div className="bg-card shadow-card rounded-2xl rounded-bl-md px-4 py-3 flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin text-primary" />
-              <span className="text-xs text-muted-foreground">{chatActivityStatus || (thinkingMode ? "Thinking…" : webSearch ? "Searching the web…" : "Answering…")}</span>
+              <span role="status" className="text-xs text-muted-foreground">{chatActivityStatus.startsWith("ছবি") || chatActivityStatus.startsWith("Image") ? "ছবি তৈরি হচ্ছে…" : "Thinking…"}</span>
             </div>
           </motion.div>
         )}
@@ -1621,6 +1594,11 @@ const ChatPage = () => {
 
       <div className="fixed bottom-16 left-0 right-0 px-3 py-3">
         <div className="mx-auto max-w-7xl">
+          {voiceConversation && !voicePanel && <div className="mb-2 flex justify-center">
+            <Button type="button" variant="ghost" aria-label={`${getVoicePersona(selectedVoicePersonaId)?.name ?? assistantName} voice assistant আবার চালু করো`} title="Voice assistant" onClick={openVoiceAssistant} className="h-14 w-14 rounded-full p-1">
+              <CloudVoiceOrb personaId={selectedVoicePersonaId} state={isSpeaking ? "speaking" : "idle"} outputLevel={outputLevel} />
+            </Button>
+          </div>}
           {(pendingImage || pendingTextAttachment || isReadingAttachment) && (
             <div className="mb-2 flex flex-wrap items-center gap-2">
               {pendingImage && (

@@ -1,0 +1,16 @@
+import { describe, expect, it } from "vitest";
+import { cloudOrbMotion } from "@/lib/cloudOrbMotion";
+
+describe("real voice orb activity", () => {
+  it("reacts only to microphone data while listening", () => {
+    expect(cloudOrbMotion("listening", 0.7, 1).amplitude).toBe(0.7);
+  });
+  it("reacts only to playback data while speaking", () => {
+    expect(cloudOrbMotion("speaking", 1, 0.4).amplitude).toBe(0.4);
+  });
+  it("does not invent audio activity without audio", () => {
+    expect(cloudOrbMotion("thinking", 1, 1).amplitude).toBe(0);
+    expect(cloudOrbMotion("speaking", 0, Number.NaN).amplitude).toBe(0);
+    expect(cloudOrbMotion("idle", 1, 1).amplitude).toBe(0);
+  });
+});

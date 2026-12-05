@@ -26,6 +26,7 @@ import { getAiSettings, setAiSettings, subscribeAiSettings, updateVoicePlayback,
 import { listChats, type ChatSession } from "@/lib/chatHistory";
 import { recentVoiceConversations } from "@/lib/voiceAssistantChat";
 import { isVoicePersonaId, VOICE_PERSONA_CARDS, type VoicePersonaId } from "@/data/voicePersonas";
+import CloudVoiceOrb from "@/components/CloudVoiceOrb";
 
 export type VoiceAssistantStatus = "idle" | "listening" | "thinking" | "speaking" | "blocked";
 export type MicrophonePermission = "unknown" | "granted" | "denied" | "unsupported";
@@ -248,6 +249,8 @@ const VoiceAssistantScreen = ({
                 <Button type="button" variant="ghost" onClick={() => { setMenuOpen(false); onOpenHistory(); }} className="voice-control h-10 w-full justify-start gap-2 px-2 text-sm">
                   <History className="h-4 w-4" /> Conversation History
                 </Button>
+                <Button type="button" variant="ghost" onClick={() => { setMenuOpen(false); setPersonaPickerOpen(true); }} className="voice-control h-10 w-full justify-start gap-2 px-2 text-sm"><Volume2 className="h-4 w-4" /> Select AI Assistant</Button>
+                <Button type="button" variant="ghost" onClick={onClose} className="voice-control h-10 w-full justify-start gap-2 px-2 text-sm"><X className="h-4 w-4" /> Back to Chat</Button>
                 <Button type="button" variant="ghost" disabled={isLoading || messages.length === 0} onClick={() => { setMenuOpen(false); void onClearConversation(); }} className="voice-control h-10 w-full justify-start gap-2 px-2 text-sm text-destructive">
                   <X className="h-4 w-4" /> Clear Current Conversation
                 </Button>
@@ -263,9 +266,6 @@ const VoiceAssistantScreen = ({
 
         <Button type="button" variant="ghost" size="icon" aria-label="কণ্ঠের সেটিংস" aria-expanded={settingsOpen} onClick={() => { setSettingsOpen((value) => !value); setMenuOpen(false); }} className="voice-control h-10 w-10 rounded-full">
           <Settings2 className="h-5 w-5" />
-        </Button>
-        <Button type="button" variant="ghost" size="icon" aria-label="Voice assistant বন্ধ করো" title="Close" onClick={onClose} className="voice-control h-10 w-10 rounded-full">
-          <X className="h-5 w-5" />
         </Button>
       </header>
 
@@ -291,7 +291,7 @@ const VoiceAssistantScreen = ({
                 <SelectTrigger aria-label="Voice assistant চরিত্র" className="h-9 text-xs">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="z-[150]">
                   {VOICE_PERSONA_CARDS.map((persona) => (
                     <SelectItem key={persona.id} value={persona.id}>
                       {persona.name} · {persona.gender === "female" ? "নারী কণ্ঠ" : "পুরুষ কণ্ঠ"}
@@ -363,9 +363,8 @@ const VoiceAssistantScreen = ({
           role="img"
           aria-label={`${assistantName} voice assistant: ${status}`}
         >
-          <div className="voice-orb-halo" />
           <div className="voice-orb-core">
-            {activePersona && <img key={voicePersonaId} src={activePersona.imageUrl} alt="" decoding="async" className="voice-orb-persona-image" />}
+            <CloudVoiceOrb key={voicePersonaId} personaId={voicePersonaId} state={status} inputLevel={inputLevel} outputLevel={outputLevel} />
           </div>
         </div>
 
@@ -386,9 +385,7 @@ const VoiceAssistantScreen = ({
           )}
         </div>
 
-        <p className="voice-assistant-hint mt-1 text-[10px] text-muted-foreground">
-          {micPermission === "denied" ? "মাইক্রোফোনের অনুমতি বন্ধ আছে; সেটিংস থেকে আবার অনুমতি দাও।" : micPermission === "unsupported" ? "Chrome বা Edge-এ মাইক্রোফোন ব্যবহার করে দেখো।" : micReady && isRecording ? "কথা বলো—লেখা এখানে দেখা যাবে।" : "বাংলা বা English-এ কথা বলো, অথবা নিচে লিখো।"}
-        </p>
+        {(micPermission === "denied" || micPermission === "unsupported") && <p className="voice-assistant-hint mt-1 text-[10px] text-muted-foreground">{micPermission === "denied" ? "মাইক্রোফোনের অনুমতি বন্ধ আছে; সেটিংস থেকে আবার অনুমতি দাও।" : "এই ব্রাউজারে মাইক্রোফোনের কথাকে লেখায় রূপান্তর করা যায় না।"}</p>}
 
         {(messages.length > 0 || transcript) && (
           <section className="voice-assistant-transcript" aria-label="কথোপকথনের লেখা" aria-live="polite">
@@ -449,11 +446,10 @@ const VoiceAssistantScreen = ({
             <Button type="submit" size="icon" aria-label="বার্তা পাঠাও" disabled={isLoading} className="voice-assistant-send h-10 w-10 shrink-0 rounded-full">
               {isLoading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
             </Button>
-          ) : (
-            <Button type="button" variant="ghost" size="icon" aria-label="Voice assistant বন্ধ করো" title="Close" onClick={onClose} className="voice-control h-10 w-10 shrink-0 rounded-full">
+          ) : null}
+            <Button type="button" variant="secondary" size="icon" aria-label="Voice assistant বন্ধ করো" title="Close" onClick={onClose} className="voice-assistant-close h-10 w-10 shrink-0 rounded-full">
               <X className="h-5 w-5" />
             </Button>
-          )}
         </form>
         <div className="mt-2 flex items-center justify-center gap-3 text-[10px] text-muted-foreground">
           <Button type="button" variant="ghost" aria-pressed={handsFree} onClick={() => onHandsFreeChange(!handsFree)} className="voice-control h-7 gap-1.5 px-2 text-[10px]">

@@ -40,3 +40,4 @@
 - Song playback stops when leaving the Song screen unless the shared player's `keepPlaying` flag is on; keep that flag in `MusicPlayerContext` so every screen agrees on background playback.
 - Map every Home destination through the shared ID-to-image catalogue so each option and search result keeps its own recognizable artwork.
 - Keep voice personas in one pure catalog shared by chat and server policies; this keeps greetings, styles, and supported TTS voices aligned.
+- Render living voice clouds in a shared texture-based WebGL orb with measured audio levels and visibility cleanup; this preserves persona artwork without simulated audio activity.

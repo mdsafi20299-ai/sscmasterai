@@ -1,0 +1,96 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useReducedMotion } from "framer-motion";
+import { Color, ShaderMaterial, Texture, TextureLoader } from "three";
+import { getVoicePersonaCard, type VoicePersonaId } from "@/data/voicePersonas";
+import { cloudOrbMotion, type CloudOrbState } from "@/lib/cloudOrbMotion";
+
+const fragmentShader = `
+uniform sampler2D artwork;
+uniform float time;
+uniform float amplitude;
+uniform vec3 highlight;
+varying vec2 uvPosition;
+float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+float noise(vec2 p) {
+  vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+  return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);
+}
+float cloud(vec2 p) {
+  float n=0., w=0.5;
+  for(int i=0;i<4;i++){n+=noise(p)*w;p=p*2.03+vec2(5.2,1.7);w*=0.5;}
+  return n;
+}
+void main() {
+  vec2 p=uvPosition;
+  float r=length(p-0.5)*2.0;
+  if(r>1.0) discard;
+  float flow=cloud(p*4.0+vec2(time,-time*0.45));
+  float detail=cloud(p*7.0+vec2(-time*0.6,time*0.2)+flow);
+  float envelope=1.0-smoothstep(0.7,1.0,r);
+  vec2 drift=vec2(flow-0.5,detail-0.5)*(0.19+amplitude*0.06)*envelope;
+  vec4 reference=texture2D(artwork,clamp((p-0.5)*0.88+0.5+drift,0.01,0.99));
+  float mist=smoothstep(0.38,0.72,flow+detail*0.2)*envelope;
+  vec3 color=mix(reference.rgb,highlight,mist*0.28);
+  color*=1.0+amplitude*0.08;
+  gl_FragColor=vec4(color,1.0-smoothstep(0.985,1.0,r));
+}`;
+
+function CloudSurface({ texture, state, inputLevel, outputLevel, reduced }: {
+  texture: Texture; state: CloudOrbState; inputLevel: number; outputLevel: number; reduced: boolean;
+}) {
+  const viewport = useThree((value) => value.viewport);
+  const material = useMemo(() => {
+    const css = getComputedStyle(document.documentElement);
+    const token = css.getPropertyValue("--orb-cloud-highlight").trim();
+    return new ShaderMaterial({
+      transparent: true,
+      uniforms: { artwork: { value: texture }, time: { value: 0 }, amplitude: { value: 0 }, highlight: { value: new Color(`hsl(${token.replace(/\s+/g, ", ")})`) } },
+      vertexShader: "varying vec2 uvPosition; void main(){ uvPosition=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+      fragmentShader,
+    });
+  }, [texture]);
+  useEffect(() => () => material.dispose(), [material]);
+  useFrame((_, delta) => {
+    const motion = cloudOrbMotion(state, inputLevel, outputLevel);
+    if (!reduced) material.uniforms.time.value += Math.min(delta, 0.05) * motion.speed;
+    material.uniforms.amplitude.value = reduced ? 0 : motion.amplitude;
+  });
+  return <mesh material={material} scale={Math.min(viewport.width, viewport.height) / 2}><planeGeometry args={[2, 2]} /></mesh>;
+}
+
+export default function CloudVoiceOrb({ personaId, state = "idle", inputLevel = 0, outputLevel = 0, className = "" }: {
+  personaId: VoicePersonaId; state?: CloudOrbState; inputLevel?: number; outputLevel?: number; className?: string;
+}) {
+  const persona = getVoicePersonaCard(personaId);
+  const [texture, setTexture] = useState<Texture | null>(null);
+  const [visible, setVisible] = useState(true);
+  const container = useRef<HTMLSpanElement>(null);
+  const reduced = Boolean(useReducedMotion());
+  useEffect(() => {
+    if (!persona) return;
+    let disposed = false;
+    setTexture(null);
+    const loaded = new TextureLoader().load(persona.imageUrl, (value) => {
+      if (disposed) value.dispose();
+      else setTexture(value);
+    }, undefined, () => setTexture(null));
+    return () => { disposed = true; loaded.dispose(); };
+  }, [persona?.imageUrl]);
+  useEffect(() => {
+    const node = container.current;
+    if (!node) return;
+    let intersecting = true;
+    const update = () => setVisible(intersecting && !document.hidden);
+    const observer = new IntersectionObserver(([entry]) => { intersecting = entry?.isIntersecting ?? false; update(); });
+    observer.observe(node);
+    document.addEventListener("visibilitychange", update);
+    return () => { observer.disconnect(); document.removeEventListener("visibilitychange", update); };
+  }, []);
+  return <span ref={container} className={`cloud-voice-orb ${className}`} role="img" aria-label={`${persona?.name ?? "AI"} animated cloud orb`}>
+    <img src={persona?.imageUrl} alt="" className="cloud-voice-orb-fallback" />
+    {texture && <Canvas orthographic camera={{ position: [0, 0, 2], zoom: 1 }} dpr={[1, 1.5]} frameloop={visible && !reduced ? "always" : "demand"} gl={{ alpha: true, antialias: true }} resize={{ debounce: 100 }}>
+      <group scale={1}><CloudSurface texture={texture} state={state} inputLevel={inputLevel} outputLevel={outputLevel} reduced={reduced} /></group>
+    </Canvas>}
+  </span>;
+}

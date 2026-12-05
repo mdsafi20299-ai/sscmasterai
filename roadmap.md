@@ -1,5 +1,13 @@
 # Roadmap
 
+## Video-reference Voice Assistant — uploaded prompt-22
+- [ ] Add living internal cloud motion using the six supplied orb textures, real audio levels, reduced motion and inactive-screen cleanup.
+- [ ] Match the video's compact black voice screen and keep shared chat/history, settings, attachments and close cleanup intact.
+- [ ] Show only Thinking while models run and remove model labels below answers; fit the menu credit box.
+- [ ] Check image creation support and add truthful progress without fabricated percentages.
+- [ ] Add credit package purchasing after the owner supplies coin and money rates; retain server-enforced purchase permissions.
+- [ ] Verify mobile/desktop rendering, selected persona, shared chat transition, tests and the reported root error.
+
 ## Orb Voice Assistant refinement — prompt-21
 - [x] Replace the six persona artworks with the supplied pink, cyan, blue, gold, orange-pink, and rainbow orbs; crop cleanly and use the exact selected image in the full-screen assistant.
 - [x] Add polished, state-aware orb motion and glow without cartoon overlays; respect reduced-motion settings.
