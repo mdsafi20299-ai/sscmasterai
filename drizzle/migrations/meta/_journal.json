@@ -43,6 +43,20 @@
       "when": 1796447558471,
       "tag": "0005_credit_purchases_in_coin_summary",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796450068926,
+      "tag": "0006_reviewed_money_credit_packages",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796450214525,
+      "tag": "0007_credit_payment_admin_identity_and_receipt_reuse",
+      "breakpoints": true
     }
   ]
 }

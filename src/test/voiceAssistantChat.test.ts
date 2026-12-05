@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isVoiceConversationTitle, recentVoiceConversations, shouldSpeakVoiceReply, voiceConversationTitle } from "@/lib/voiceAssistantChat";
+import { isVoiceConversationTitle, recentVoiceConversations, shouldSpeakVoiceReply, shouldMinimizeVoice, voiceConversationTitle } from "@/lib/voiceAssistantChat";
 
 const chat = (id: string, title: string, updatedAt: number, overrides: Record<string, unknown> = {}) => ({
   id,
@@ -11,6 +11,12 @@ const chat = (id: string, title: string, updatedAt: number, overrides: Record<st
 });
 
 describe("voice conversation history", () => {
+  it("minimizes only on a deliberate downward gesture", () => {
+    expect(shouldMinimizeVoice(5, 120)).toBe(true);
+    expect(shouldMinimizeVoice(5, -120)).toBe(false);
+    expect(shouldMinimizeVoice(120, 5)).toBe(false);
+    expect(shouldMinimizeVoice(0, 10)).toBe(false);
+  });
   it("marks a title once and recognizes only voice-prefixed conversations", () => {
     expect(voiceConversationTitle("গণিত বুঝিয়ে দাও")).toBe("🎙️ Voice · গণিত বুঝিয়ে দাও");
     expect(voiceConversationTitle("🎙️ Voice · গণিত বুঝিয়ে দাও")).toBe("🎙️ Voice · গণিত বুঝিয়ে দাও");

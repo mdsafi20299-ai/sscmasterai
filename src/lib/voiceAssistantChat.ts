@@ -9,6 +9,8 @@ export const voiceConversationTitle = (title: string) => {
 
 export const isVoiceConversationTitle = (title: string) => title.startsWith(`${VOICE_CHAT_PREFIX} `);
 
+export const shouldMinimizeVoice = (dx: number, dy: number) => dy > 70 && dy > Math.abs(dx) * 1.5;
+
 export const recentVoiceConversations = (chats: ChatSession[], limit = 5) => chats
   .filter((chat) => isVoiceConversationTitle(chat.title) && !chat.archived && !chat.deletedAt)
   .sort((left, right) => right.updatedAt - left.updatedAt)

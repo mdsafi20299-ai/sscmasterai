@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, useRef, type CSSProperties } from "react";
 import {
   Check,
   Image as ImageIcon,
@@ -24,7 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { loadCloudChats } from "@/lib/chatCloudHistory";
 import { getAiSettings, setAiSettings, subscribeAiSettings, updateVoicePlayback, type AiAssistantSettings } from "@/lib/aiAssistant";
 import { listChats, type ChatSession } from "@/lib/chatHistory";
-import { recentVoiceConversations } from "@/lib/voiceAssistantChat";
+import { recentVoiceConversations, shouldMinimizeVoice } from "@/lib/voiceAssistantChat";
 import { isVoicePersonaId, VOICE_PERSONA_CARDS, type VoicePersonaId } from "@/data/voicePersonas";
 import CloudVoiceOrb from "@/components/CloudVoiceOrb";
 
@@ -57,6 +57,7 @@ type Props = {
   historyEnabled: boolean;
   isPrivateChat: boolean;
   onClose: () => void;
+  onMinimize: () => void;
   onSendMessage: (text: string) => void;
   onListen: (language: string, interrupt?: boolean) => void | Promise<void>;
   onStopListening: () => void;
@@ -106,6 +107,7 @@ const VoiceAssistantScreen = ({
   historyEnabled,
   isPrivateChat,
   onClose,
+  onMinimize,
   onSendMessage,
   onListen,
   onStopListening,
@@ -128,6 +130,7 @@ const VoiceAssistantScreen = ({
   const [loadingRecent, setLoadingRecent] = useState(false);
   const [draft, setDraft] = useState("");
   const [personaPickerOpen, setPersonaPickerOpen] = useState(false);
+  const gestureStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => subscribeAiSettings(setSettings), []);
 
@@ -353,7 +356,7 @@ const VoiceAssistantScreen = ({
         </div>
       )}
 
-      <main className={`voice-assistant-stage ${messages.length > 0 || transcript ? "voice-assistant-stage--conversation" : ""}`}>
+      <main className="voice-assistant-stage" onPointerDown={(event) => { if (event.target instanceof Element && event.target.closest("button,textarea,input")) return; gestureStart.current = { x: event.clientX, y: event.clientY }; event.currentTarget.setPointerCapture(event.pointerId); }} onPointerUp={(event) => { const start = gestureStart.current; gestureStart.current = null; if (start && shouldMinimizeVoice(event.clientX - start.x, event.clientY - start.y)) onMinimize(); }} onPointerCancel={() => { gestureStart.current = null; }}>
         <div
           className={`voice-assistant-orb voice-orb--${status}`}
           style={{
@@ -368,14 +371,7 @@ const VoiceAssistantScreen = ({
           </div>
         </div>
 
-        <div className="voice-persona-selected mt-3 flex flex-col items-center gap-1.5">
-          <h2 className="text-lg font-bold">{activePersona?.name ?? assistantName}</h2>
-          <Button type="button" variant="outline" aria-expanded={personaPickerOpen} onClick={() => setPersonaPickerOpen(true)} className="voice-control h-8 gap-1.5 px-3 text-xs">
-            {activePersona ? "Select" : "চরিত্র বেছে নাও"}
-          </Button>
-        </div>
-
-        <div className="voice-assistant-status mt-4 flex items-center gap-2" role="status" aria-live="polite">
+        {status !== "idle" && <div className="voice-assistant-status mt-4 flex items-center gap-2" role="status" aria-live="polite">
           <span className={`voice-status-dot voice-status-dot--${status}`} />
           <span className="text-sm font-semibold">{STATUS_TEXT[status]}</span>
           {isSpeaking && (
@@ -383,29 +379,10 @@ const VoiceAssistantScreen = ({
               <VolumeX className="h-4 w-4" />
             </Button>
           )}
-        </div>
+        </div>}
 
         {(micPermission === "denied" || micPermission === "unsupported") && <p className="voice-assistant-hint mt-1 text-[10px] text-muted-foreground">{micPermission === "denied" ? "মাইক্রোফোনের অনুমতি বন্ধ আছে; সেটিংস থেকে আবার অনুমতি দাও।" : "এই ব্রাউজারে মাইক্রোফোনের কথাকে লেখায় রূপান্তর করা যায় না।"}</p>}
 
-        {(messages.length > 0 || transcript) && (
-          <section className="voice-assistant-transcript" aria-label="কথোপকথনের লেখা" aria-live="polite">
-            <Conversation className="voice-transcript-conversation">
-              <ConversationContent className="gap-2 p-1">
-                {messages.map((message, index) => (
-                  <Message key={`${sessionId}-${index}-${message.role}`} from={message.role} className="voice-transcript-message">
-                    <MessageContent>
-                      {message.role === "assistant" ? <MessageResponse className="ai-answer-markdown">{message.content}</MessageResponse> : message.content}
-                    </MessageContent>
-                  </Message>
-                ))}
-                {transcript && isRecording && (
-                  <Message from="user" className="voice-transcript-message"><MessageContent>{transcript}</MessageContent></Message>
-                )}
-              </ConversationContent>
-              <ConversationScrollButton aria-label="সর্বশেষ বার্তায় যাও" />
-            </Conversation>
-          </section>
-        )}
       </main>
 
       <footer className="voice-assistant-footer">

@@ -17,6 +17,7 @@ type PendingPayment = {
   transaction_id: string | null;
   screenshot_url: string | null;
   created_at: string;
+  creditPayment?: boolean;
 };
 
 const planLabels: Record<string, string> = {
@@ -39,12 +40,13 @@ const AdminPaymentsPage = () => {
 
   const loadPayments = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase.rpc("admin_list_pending_subscriptions");
+    const [subscriptions, credits] = await Promise.all([supabase.rpc("admin_list_pending_subscriptions"), supabase.rpc("admin_list_credit_payments")]);
+    const error = subscriptions.error || credits.error;
     if (error) {
       toast({ title: "অনুরোধের তালিকা আনা যায়নি", description: "Super Admin অনুমতি যাচাই করো।", variant: "destructive" });
       setPayments([]);
     } else {
-      setPayments((data ?? []) as PendingPayment[]);
+      setPayments([...((subscriptions.data ?? []) as PendingPayment[]), ...((credits.data ?? []) as PendingPayment[]).map((payment) => ({ ...payment, creditPayment: true }))]);
     }
     setLoading(false);
   }, [toast]);
@@ -53,19 +55,18 @@ const AdminPaymentsPage = () => {
 
   const review = async (payment: PendingPayment, decision: "approve" | "reject") => {
     const approved = decision === "approve";
-    const prompt = approved
+    const prompt = payment.creditPayment ? (approved ? "Transaction ID ও টাকা বাইরে যাচাই করেছ? নিশ্চিত হলে কেনা ক্রেডিট একবার যোগ হবে।" : "এই ক্রেডিট পেমেন্ট প্রত্যাখ্যান করবে?") : approved
       ? "bKash/Nagad-এর বাইরের payment record-এ Transaction ID ও amount মিলিয়ে যাচাই করেছ? নিশ্চিত হলে Premium চালু হবে।"
       : "এই Premium অনুরোধটি প্রত্যাখ্যান করবে?";
     if (!window.confirm(prompt)) return;
     setBusyId(payment.id);
-    const { error } = await supabase.rpc("admin_review_subscription", {
-      _subscription_id: payment.id,
-      _decision: decision,
-    });
+    const { error } = payment.creditPayment
+      ? await supabase.rpc("admin_review_credit_payment", { _payment_id: payment.id, _decision: decision })
+      : await supabase.rpc("admin_review_subscription", { _subscription_id: payment.id, _decision: decision });
     if (error) {
       toast({ title: "পরিবর্তন করা যায়নি", description: "অনুরোধটি আর Pending নাও থাকতে পারে।", variant: "destructive" });
     } else {
-      toast({ title: approved ? "Premium চালু হয়েছে" : "অনুরোধ প্রত্যাখ্যান হয়েছে" });
+      toast({ title: approved ? payment.creditPayment ? "ক্রেডিট যোগ হয়েছে" : "Premium চালু হয়েছে" : "অনুরোধ প্রত্যাখ্যান হয়েছে" });
       await loadPayments();
     }
     setBusyId(null);
@@ -100,7 +101,7 @@ const AdminPaymentsPage = () => {
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-[10px] font-semibold text-primary-foreground/75">PAYMENT REVIEW</p>
-            <h1 className="text-lg font-black text-primary-foreground">Premium অনুরোধ</h1>
+            <h1 className="text-lg font-black text-primary-foreground">পেমেন্ট অনুরোধ</h1>
           </div>
           <Button type="button" variant="ghost" size="icon" aria-label="Refresh payment requests" onClick={() => void loadPayments()} className="h-9 w-9 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
             <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />

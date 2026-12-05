@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import CloudVoiceOrb from "@/components/CloudVoiceOrb";
 import ChatCreditBox from "@/components/ChatCreditBox";
 import type { ChatCreditStatus } from "@/lib/chatCredits";
 import type { ColorMode } from "@/lib/colorMode";
@@ -205,7 +206,7 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
           <Button variant="ghost" size="icon" aria-label="Close menu" onClick={() => onOpenChange(false)} className="h-9 w-9 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground"><X /></Button>
         </div>
 
-        <ScrollArea className="min-h-0 flex-1">
+        <ScrollArea className="min-h-0 min-w-0 flex-1 [&_[data-radix-scroll-area-viewport]>div]:!block">
           <div className="space-y-2 px-3 pb-3 pt-3">
           <ChatCreditBox status={creditStatus} loading={creditLoading} isAuthenticated={isAuthenticated} compact={Boolean(expandedVoicePersona)} />
           <Button
@@ -222,7 +223,7 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
           <section aria-label="Voice assistant characters" data-persona={selectedVoicePersonaId} className="voice-persona-strip-shell space-y-2 border-b border-border/70 pb-2">
             <div className="flex items-center justify-between gap-2 px-1">
               <p className="text-[10px] font-bold uppercase text-muted-foreground">তোমার Voice Assistant</p>
-              <span className="text-[9px] text-muted-foreground">৩টি দেখো · পাশে স্ক্রল</span>
+
             </div>
             <div className="voice-persona-strip flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1" aria-label="সহকারীর চরিত্র বেছে নাও">
               {VOICE_PERSONA_CARDS.map((persona) => {
@@ -236,12 +237,12 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
                     aria-pressed={selected}
                     onClick={() => {
                       setExpandedVoicePersonaId(persona.id);
-                      onSelectVoicePersona(persona.id);
+                      onTestVoicePersona(persona.id);
                     }}
-                    className={`voice-persona-card relative h-[82px] min-w-[calc((100%-1rem)/3)] shrink-0 snap-start flex-col gap-1 rounded-lg border px-1 py-1.5 ${expandedVoicePersona ? "voice-persona-card--compact" : ""} ${selected ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-foreground"}`}
+                    className={`voice-persona-card relative h-[82px] w-[calc((100%-1rem)/3)] min-w-[calc((100%-1rem)/3)] shrink-0 snap-start flex-col gap-1 rounded-lg border px-1 py-1.5 ${expandedVoicePersona ? "voice-persona-card--compact" : ""} ${selected ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-foreground"}`}
                   >
                     <span className="voice-persona-avatar h-11 w-11 rounded-full border border-border/60 bg-muted">
-                      <img src={persona.imageUrl} alt="" loading="lazy" decoding="async" className="voice-persona-image" />
+                      <CloudVoiceOrb personaId={persona.id} />
                     </span>
                     <span className="max-w-full truncate text-[10px] font-semibold">{persona.name}</span>
                     {selected && <span className="absolute right-1 top-1 rounded-full bg-primary p-0.5 text-primary-foreground"><Check className="h-2.5 w-2.5" /></span>}
@@ -252,26 +253,14 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
             <div className={`grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none ${expandedVoicePersona ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
               <div className="overflow-hidden">
                 {expandedVoicePersona && (
-                  <section className="voice-persona-detail rounded-lg border border-border bg-muted/40 p-2.5" aria-label={`${expandedVoicePersona.name} পরিচিতি`}>
-                    <div className="flex min-w-0 items-center gap-2">
-                      <div className="flex shrink-0 flex-col items-center gap-0.5">
-                        <span className="voice-persona-avatar h-10 w-10 rounded-full border border-border/60 bg-muted">
-                          <img src={expandedVoicePersona.imageUrl} alt="" decoding="async" className="voice-persona-image" />
-                        </span>
-                        <span className="max-w-[3.5rem] truncate text-[9px] font-bold text-foreground">{expandedVoicePersona.name}</span>
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[10px] leading-snug text-muted-foreground">{expandedVoicePersona.description}</p>
-                        <p className="mt-1 text-[10px] leading-snug text-foreground">{expandedVoicePersona.greeting[voiceLanguage.toLowerCase().startsWith("bn") ? "bn" : "en"]}</p>
-                      </div>
-                      <div className="grid shrink-0 gap-1">
-                      <Button type="button" variant="outline" size="icon" title="কণ্ঠ পরীক্ষা করো" aria-label={`${expandedVoicePersona.name} কণ্ঠ পরীক্ষা করো`} onClick={() => onTestVoicePersona(expandedVoicePersona.id)} className="h-7 w-7 rounded-full">
-                        <AudioLines className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button type="button" size="icon" title="ভয়েস সহকারী চালু করো" aria-label={`${expandedVoicePersona.name} voice assistant চালু করো`} onClick={() => runAction({ type: "toggle", key: "voice-panel" })} className="h-7 w-7 rounded-full">
-                        <Headphones className="h-3.5 w-3.5" />
-                      </Button>
-                      </div>
+                  <section className="voice-persona-detail py-4 text-center" aria-label={`${expandedVoicePersona.name} পরিচিতি`}>
+                    <div className="mx-auto mb-3 h-32 w-32"><CloudVoiceOrb personaId={expandedVoicePersona.id} /></div>
+                    <h2 className="text-lg font-bold text-foreground">{expandedVoicePersona.name}</h2>
+                    <p className="mx-auto mt-2 max-w-64 text-xs leading-relaxed text-muted-foreground">{expandedVoicePersona.description}</p>
+                    <div className="mt-3 flex justify-center gap-2">
+                      <Button type="button" onClick={() => { onSelectVoicePersona(expandedVoicePersona.id); setExpandedVoicePersonaId(null); }} className="voice-persona-select h-10 px-8">Select</Button>
+                      <Button type="button" variant="outline" size="icon" title="কণ্ঠ পরীক্ষা করো" aria-label={`${expandedVoicePersona.name} কণ্ঠ পরীক্ষা করো`} onClick={() => onTestVoicePersona(expandedVoicePersona.id)}><AudioLines className="h-4 w-4" /></Button>
+                      <Button type="button" variant="outline" size="icon" title="ভয়েস সহকারী চালু করো" aria-label={`${expandedVoicePersona.name} voice assistant চালু করো`} onClick={() => { onSelectVoicePersona(expandedVoicePersona.id); runAction({ type: "toggle", key: "voice-panel" }); }}><Headphones className="h-4 w-4" /></Button>
                     </div>
                   </section>
                 )}

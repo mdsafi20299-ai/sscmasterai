@@ -1,10 +1,17 @@
 # Roadmap
 
+## Credit checkout and voice presentation — uploaded prompt-24
+- [x] Remove the credit history section, fit package controls, keep 10–50 coin-only and add money checkout for 100/120/150/200 at ৳20/25/30/35 with protected review.
+- [x] Animate theme-visible persona previews, preview on tap and commit selection only with Select; introduce the name only after that explicit tap.
+- [x] Remove Select/idle status below the full-screen orb; minimize only by downward gesture, never show a mini assistant in ordinary chat, and preserve one shared voice transcript.
+- [x] Remove pre-answer acknowledgement delay; verify all money prices/deduplication, checkout submission, server-verified Admin approval and 100-credit readback, direct approval changes zero rows, both themes and phone/desktop presentation, and a real Bengali answer saved in the shared voice thread. 31 focused tests and preview build pass; the reported root file/text is absent.
+- [ ] Verify audible persona introductions and live microphone replies on a microphone-capable device with available TTS capacity; do not promise a fixed 2–3 second model response time.
+
 ## Coin-to-credit packages — uploaded prompt-23
 - [x] Add 10, 20, 50, 100, 120, 150 and 200-credit packages at 10 coins per credit.
 - [x] Redeem through an owner-authenticated, atomic, deduplicated purchase procedure; store purchased credits separately and make them usable for chat and voice after free credits.
 - [x] Verify purchase readback, insufficient funds, duplicate protection, pricing tests and voice-screen checks; real chat used 5 purchased credits, voice-session start used 10 once, wallet update changed zero rows and other-owner access returned none.
-- [ ] Enable Money to Buy only after the owner supplies the money rate.
+- [x] Enable Money to Buy for the four owner-priced packages through verified Admin payment review (prompt-24).
 
 ## Video-reference Voice Assistant — uploaded prompt-22
 - [x] Add living internal cloud motion using the six supplied orb textures, real audio levels, reduced motion and inactive-screen cleanup.

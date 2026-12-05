@@ -16,6 +16,7 @@ import { fetchCoinWallet, signedCoinTransactionAmount } from "@/lib/coins";
 import { COIN_PREMIUM_TRIALS, type CoinPremiumTrialPackage } from "@/lib/coinPremiumTrials";
 import { parseChatCreditStatus, type ChatCreditStatus } from "@/lib/chatCredits";
 import { CREDIT_PACKAGES } from "@/lib/creditPackages";
+import CreditMoneyCheckout from "@/components/CreditMoneyCheckout";
 
 
 const BKASH_NUMBER = "01826080348";
@@ -67,11 +68,10 @@ const SubscriptionPage = () => {
   const [redeemingCoins, setRedeemingCoins] = useState<number | null>(null);
   const [trialStarting, setTrialStarting] = useState(false);
   const [aiCreditStatus, setAiCreditStatus] = useState<ChatCreditStatus | null>(null);
-  const [aiCreditTransactions, setAiCreditTransactions] = useState<Array<{ id: string; charged_credits: number; created_at: string; usage_date: string; premium_at_send: boolean }>>([]);
+  const [moneyCreditPackage, setMoneyCreditPackage] = useState<number | null>(null);
   const [aiCreditLoading, setAiCreditLoading] = useState(false);
   const [aiCreditError, setAiCreditError] = useState("");
   const [buyingCredits, setBuyingCredits] = useState<number | null>(null);
-  const [creditPurchases, setCreditPurchases] = useState<Array<{ id: string; credits: number; coins_spent: number; created_at: string }>>([]);
   const creditPurchaseRequest = useRef<{ id: string; credits: number } | null>(null);
   const creditPurchaseBusy = useRef(false);
 
@@ -102,28 +102,16 @@ const SubscriptionPage = () => {
   const loadAiCreditData = useCallback(async () => {
     if (!user) {
       setAiCreditStatus(null);
-      setAiCreditTransactions([]);
-      setCreditPurchases([]);
       setAiCreditError("");
       return;
     }
     setAiCreditLoading(true);
     setAiCreditError("");
     try {
-      const [statusResult, historyResult, purchaseResult] = await Promise.all([
-        supabase.functions.invoke("chat", { body: { action: "credit-status" } }),
-        supabase.from("ai_credit_transactions")
-          .select("id,charged_credits,created_at,usage_date,premium_at_send")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false })
-          .limit(30),
-        supabase.from("coin_credit_purchases").select("id,credits,coins_spent,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(30),
-      ]);
+      const statusResult = await supabase.functions.invoke("chat", { body: { action: "credit-status" } });
       const parsedStatus = parseChatCreditStatus(statusResult.data);
       setAiCreditStatus(parsedStatus);
-      setAiCreditTransactions(historyResult.data ?? []);
-      setCreditPurchases(purchaseResult.data ?? []);
-      if (statusResult.error || !parsedStatus || historyResult.error || purchaseResult.error) {
+      if (statusResult.error || !parsedStatus) {
         setAiCreditError("AI credit তথ্য এখন আনা যাচ্ছে না। আবার চেষ্টা করো।");
       }
     } catch {
@@ -546,43 +534,21 @@ const SubscriptionPage = () => {
         ))}
       </section>}
 
-      {activeTab === "ai-credits" && <div className="space-y-6 px-5 py-6">
+      {activeTab === "ai-credits" && <div className="space-y-4 px-4 py-5">
         <section id="credit-packages" className="scroll-mt-20 space-y-3 border-b border-border pb-5" aria-label="AI credit packages">
           <h2 className="text-base font-bold text-foreground">AI Credit Packages</h2>
           <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground"><span>কয়েন · {coinBalance ?? "—"}</span><span>কেনা ক্রেডিট · {aiCreditStatus?.purchased_remaining ?? 0}</span></div>
-          {CREDIT_PACKAGES.map((item) => <article key={item.credits} className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-border py-3">
-            <div className="min-w-0"><h3 className="text-sm font-bold">{item.credits} Credits</h3><p className="text-xs text-muted-foreground">{item.coins} Coins</p></div>
-            <div className="flex gap-2">
+          {CREDIT_PACKAGES.map((item) => <article key={item.credits} className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-3 border-t border-border py-4">
+            <div className="min-w-0"><h3 className="text-sm font-bold">{item.credits} Credits</h3><p className="mt-1 text-xs text-muted-foreground">{item.coins} Coins{item.money !== null ? ` · ৳${item.money}` : ""}</p></div>
+            <div className="grid gap-2 sm:grid-cols-2">
               <Button type="button" variant="outline" disabled={buyingCredits !== null || loadingCoins} onClick={() => void buyCredits(item.credits)} className="h-9 gap-1.5 px-2 text-[11px]">{buyingCredits === item.credits ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Coins className="h-3.5 w-3.5" />}Coin to Buy</Button>
-              <Button type="button" variant="outline" disabled title="টাকার দাম এখনো নির্ধারিত নয়" className="h-9 gap-1.5 px-2 text-[11px]"><Wallet className="h-3.5 w-3.5" />Money to Buy</Button>
+              {item.money !== null && <Button type="button" variant="secondary" onClick={() => setMoneyCreditPackage(item.credits)} className="h-9 gap-1.5 px-2 text-[11px]"><Wallet className="h-3.5 w-3.5" />Money to Buy</Button>}
             </div>
           </article>)}
         </section>
-        <section id="credit-history" className="scroll-mt-20 space-y-4" aria-label="AI credit history">
-          <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
-            <div><h2 className="text-base font-bold text-foreground">AI Credit Balance & History</h2><p className="mt-1 text-[10px] text-muted-foreground">শুধু এই account-এর credit usage</p></div>
-            {aiCreditLoading && <Loader2 className="h-4 w-4 animate-spin text-primary" aria-label="ক্রেডিট দেখা হচ্ছে" />}
-          </div>
-          {aiCreditError && <p role="alert" className="border-l-2 border-destructive py-2 pl-3 text-xs text-destructive">{aiCreditError}</p>}
-          {!user && <p className="py-3 text-center text-xs text-muted-foreground">AI credit balance ও history দেখতে account-এ sign in করো।</p>}
-          {aiCreditStatus && (
-            <section aria-label="Current AI credit balance" className="grid grid-cols-2 gap-3 border-b border-border pb-4">
-              <div><p className="text-[10px] text-muted-foreground">অবস্থা</p><p className="mt-1 text-sm font-bold text-foreground">{aiCreditStatus.premium ? aiCreditStatus.plan_label : "Daily Free AI"}</p></div>
-              <div><p className="text-[10px] text-muted-foreground">অবশিষ্ট credits</p><p className="mt-1 text-sm font-bold text-foreground">{aiCreditStatus.premium ? "Unlimited" : `${aiCreditStatus.remaining ?? 0} / ${aiCreditStatus.limit ?? 0}`}</p></div>
-              <div><p className="text-[10px] text-muted-foreground">কেনা ক্রেডিট</p><p className="mt-1 text-sm font-bold text-foreground">{aiCreditStatus.purchased_remaining ?? 0}</p></div>
-              {!aiCreditStatus.premium && <div><p className="text-[10px] text-muted-foreground">অবশিষ্ট বার্তা</p><p className="mt-1 text-sm font-bold text-foreground">{aiCreditStatus.messages_remaining ?? 0} / {aiCreditStatus.message_limit ?? 0}</p></div>}
-              {aiCreditStatus.reset_at && !aiCreditStatus.premium && <div><p className="text-[10px] text-muted-foreground">Reset time</p><p className="mt-1 text-xs font-semibold text-foreground">{new Date(aiCreditStatus.reset_at).toLocaleString("bn-BD")}</p></div>}
-            </section>
-          )}
-          {aiCreditTransactions.length === 0 && !aiCreditLoading && !aiCreditError && user && <p className="py-3 text-center text-xs text-muted-foreground">এখনো কোনো AI credit transaction নেই।</p>}
-          {aiCreditTransactions.map((transaction) => (
-            <article key={transaction.id} className="flex items-start justify-between gap-3 border-b border-border py-2.5">
-              <div><p className="text-xs font-semibold text-foreground">{transaction.premium_at_send ? "Premium chat usage" : "AI Chat credit usage"}</p><time className="mt-1 block text-[10px] text-muted-foreground">{new Date(transaction.created_at).toLocaleString("bn-BD")}</time></div>
-              <span className="shrink-0 text-xs font-bold text-foreground">−{transaction.charged_credits.toLocaleString("bn-BD")} credits</span>
-            </article>
-          ))}
-          {creditPurchases.map((purchase) => <article key={purchase.id} className="flex justify-between gap-3 border-b border-border py-2.5 text-xs"><div><p className="font-semibold">কয়েন দিয়ে ক্রেডিট কেনা</p><time className="text-[10px] text-muted-foreground">{new Date(purchase.created_at).toLocaleString("bn-BD")}</time></div><div className="shrink-0 text-right"><p>+{purchase.credits} Credits</p><p className="text-muted-foreground">−{purchase.coins_spent} Coins</p></div></article>)}
-        </section>
+        {aiCreditLoading && <Loader2 className="h-4 w-4 animate-spin text-primary" aria-label="ক্রেডিট দেখা হচ্ছে" />}
+        {aiCreditError && <p role="alert" className="text-xs text-destructive">{aiCreditError}</p>}
+        {moneyCreditPackage !== null && <CreditMoneyCheckout key={moneyCreditPackage} credits={moneyCreditPackage} onClose={() => setMoneyCreditPackage(null)} />}
       </div>}
 
       {activeTab === "coins" && (

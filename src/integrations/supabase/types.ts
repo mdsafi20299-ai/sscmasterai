@@ -752,6 +752,46 @@ export type Database = {
         }
         Relationships: []
       }
+      credit_payment_requests: {
+        Row: {
+          amount: number
+          created_at: string
+          credits: number
+          id: string
+          payment_method: string
+          request_id: string
+          reviewed_at: string | null
+          status: string
+          transaction_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          created_at?: string
+          credits: number
+          id?: string
+          payment_method: string
+          request_id: string
+          reviewed_at?: string | null
+          status?: string
+          transaction_id: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          credits?: number
+          id?: string
+          payment_method?: string
+          request_id?: string
+          reviewed_at?: string | null
+          status?: string
+          transaction_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       education_learning_progress: {
         Row: {
           bookmarked: boolean
@@ -2357,6 +2397,20 @@ export type Database = {
           user_id: string
         }[]
       }
+      admin_list_credit_payments: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          amount: number
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          payment_method: string
+          plan_type: string
+          screenshot_url: string
+          transaction_id: string
+        }[]
+      }
       admin_list_education_lessons: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2451,6 +2505,10 @@ export type Database = {
       admin_review_ai_update_request: {
         Args: { _decision: string; _request_id: string; _review_note?: string }
         Returns: Json
+      }
+      admin_review_credit_payment: {
+        Args: { _decision: string; _payment_id: string }
+        Returns: boolean
       }
       admin_review_master_coin_redemption: {
         Args: { _decision: string; _reason: string; _redemption_id: string }
@@ -2682,6 +2740,15 @@ export type Database = {
       }
       redeem_master_coin_reward: {
         Args: { _item_id: string; _request_id: string }
+        Returns: Json
+      }
+      request_credit_payment: {
+        Args: {
+          _credits: number
+          _payment_method: string
+          _request_id: string
+          _transaction_id: string
+        }
         Returns: Json
       }
       request_premium_subscription: {
