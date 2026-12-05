@@ -1,5 +1,10 @@
 # Roadmap
 
+## prompt-27 — Desktop redesign and class-wise education
+- [x] Inspect existing registration, Home, navigation, books and question paths; prepare the approval plan.
+- [ ] Implement the approved Class/Roll, verified class-wise curriculum, AI teaching context, book-style Questions and desktop/glass navigation; awaits plan approval, desktop reference image and curriculum edition choice.
+- [ ] Verify registration/profile readback, each Class 6–10 learning path, AI context and desktop/mobile regressions after implementation.
+
 ## Credit checkout and voice presentation — uploaded prompt-24
 - [x] Remove the credit history section, fit package controls, keep 10–50 coin-only and add money checkout for 100/120/150/200 at ৳20/25/30/35 with protected review.
 - [x] Animate theme-visible persona previews, preview on tap and commit selection only with Select; introduce the name only after that explicit tap.
