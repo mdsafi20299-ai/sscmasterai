@@ -80,7 +80,7 @@ const HOME_OPTIONS: HomeOption[] = [
   ...OPTIONS.map((option) => ({ ...option, icon: getHomeFeatureImage(option.n) ?? option.icon })),
   { n: 23, label: "📘 LEARN", icon: getHomeFeatureImage(23) ?? HOME_ICONS.allBooks, route: "/generate?topic=LEARN", category: "Education", description: "পড়াশোনার বিষয়বস্তু তৈরি করো" },
   { n: 24, label: "🤖 AI", icon: getHomeFeatureImage(24) ?? HOME_ICONS.askAi, route: "/generate?topic=AI", category: "Other", description: "AI সম্পর্কে জানতে ও কাজ করতে সাহায্য" },
-  { n: 25, label: "👥 SSC COMMUNITY", icon: getHomeFeatureImage(25) ?? HOME_ICONS.groups, route: "/generate?topic=SSC%20COMMUNITY", category: "Education", description: "SSC শিক্ষার্থীদের কমিউনিটি" },
+  { n: 25, label: "👥 SSC COMMUNITY", icon: getHomeFeatureImage(25) ?? HOME_ICONS.groups, route: "/community", category: "Education", description: "SSC Master AI-এর WhatsApp, Instagram, TikTok ও Facebook" },
 ];
 
 const HOME_CATEGORIES: HomeCategory[] = ["Education", "Skill", "Other"];

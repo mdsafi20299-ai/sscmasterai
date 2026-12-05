@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useReducedMotion } from "framer-motion";
-import { Color, ShaderMaterial, Texture, TextureLoader } from "three";
+import { Color, Mesh, ShaderMaterial, Texture, TextureLoader } from "three";
 import { getVoicePersonaCard, type VoicePersonaId } from "@/data/voicePersonas";
 import { cloudOrbMotion, type CloudOrbState } from "@/lib/cloudOrbMotion";
 
@@ -9,6 +9,8 @@ const fragmentShader = `
 uniform sampler2D artwork;
 uniform float time;
 uniform float amplitude;
+uniform float swirl;
+uniform float pulse;
 uniform vec3 highlight;
 varying vec2 uvPosition;
 float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
@@ -22,7 +24,10 @@ float cloud(vec2 p) {
   return n;
 }
 void main() {
-  vec2 p=uvPosition;
+  vec2 c=(uvPosition-0.5)/(1.0+pulse);
+  float a=swirl*(1.0-length(c)*1.6);
+  c=mat2(cos(a),-sin(a),sin(a),cos(a))*c;
+  vec2 p=c+0.5;
   float r=length(p-0.5)*2.0;
   if(r>1.0) discard;
   float flow=cloud(p*4.0+vec2(time,-time*0.45));
@@ -40,12 +45,13 @@ function CloudSurface({ texture, state, inputLevel, outputLevel, reduced }: {
   texture: Texture; state: CloudOrbState; inputLevel: number; outputLevel: number; reduced: boolean;
 }) {
   const viewport = useThree((value) => value.viewport);
+  const meshRef = useRef<Mesh>(null);
   const material = useMemo(() => {
     const css = getComputedStyle(document.documentElement);
     const token = css.getPropertyValue("--orb-cloud-highlight").trim();
     return new ShaderMaterial({
       transparent: true,
-      uniforms: { artwork: { value: texture }, time: { value: 0 }, amplitude: { value: 0 }, highlight: { value: new Color(`hsl(${token.replace(/\s+/g, ", ")})`) } },
+      uniforms: { artwork: { value: texture }, time: { value: 0 }, amplitude: { value: 0 }, swirl: { value: 0 }, pulse: { value: 0 }, highlight: { value: new Color(`hsl(${token.replace(/\s+/g, ", ")})`) } },
       vertexShader: "varying vec2 uvPosition; void main(){ uvPosition=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
       fragmentShader,
     });
@@ -55,12 +61,30 @@ function CloudSurface({ texture, state, inputLevel, outputLevel, reduced }: {
     const motion = cloudOrbMotion(state, inputLevel, outputLevel);
     if (!reduced) material.uniforms.time.value += Math.min(delta, 0.05) * motion.speed;
     material.uniforms.amplitude.value = reduced ? 0 : motion.amplitude;
+    const elapsed = material.uniforms.time.value;
+    material.uniforms.swirl.value += ((reduced ? 0 : motion.swirl * Math.sin(elapsed * 1.7)) - material.uniforms.swirl.value) * 0.08;
+    material.uniforms.pulse.value += ((reduced ? 0 : motion.pulse) - material.uniforms.pulse.value) * 0.2;
+    if (meshRef.current) meshRef.current.position.y = reduced ? 0 : Math.sin(elapsed * 6) * motion.float * viewport.height;
   });
-  return <mesh material={material} scale={Math.min(viewport.width, viewport.height) / 2}><planeGeometry args={[2, 2]} /></mesh>;
+  return <mesh ref={meshRef} material={material} scale={Math.min(viewport.width, viewport.height) / 2}><planeGeometry args={[2, 2]} /></mesh>;
 }
 
-export default function CloudVoiceOrb({ personaId, state = "idle", inputLevel = 0, outputLevel = 0, className = "" }: {
+export default function CloudVoiceOrb({ personaId, state = "idle", inputLevel = 0, outputLevel = 0, className = "", still = false }: {
   personaId: VoicePersonaId; state?: CloudOrbState; inputLevel?: number; outputLevel?: number; className?: string;
+  /** Show the clean artwork without any animation (menu thumbnails). */
+  still?: boolean;
+}) {
+  const persona = getVoicePersonaCard(personaId);
+  if (still) {
+    return <span className={`cloud-voice-orb cloud-voice-orb--still ${className}`} role="img" aria-label={`${persona?.name ?? "AI"} orb`}>
+      <img src={persona?.imageUrl} alt="" loading="lazy" decoding="async" className="cloud-voice-orb-fallback" />
+    </span>;
+  }
+  return <AnimatedCloudVoiceOrb personaId={personaId} state={state} inputLevel={inputLevel} outputLevel={outputLevel} className={className} />;
+}
+
+function AnimatedCloudVoiceOrb({ personaId, state, inputLevel, outputLevel, className }: {
+  personaId: VoicePersonaId; state: CloudOrbState; inputLevel: number; outputLevel: number; className: string;
 }) {
   const persona = getVoicePersonaCard(personaId);
   const [texture, setTexture] = useState<Texture | null>(null);

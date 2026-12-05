@@ -17,6 +17,16 @@ export default {
         sans: ['Inter', 'Noto Sans Bengali', 'sans-serif'],
       },
       colors: {
+        brand: {
+          whatsapp: "hsl(var(--brand-whatsapp))",
+          instagram: "hsl(var(--brand-instagram))",
+          "instagram-alt": "hsl(var(--brand-instagram-alt))",
+          tiktok: "hsl(var(--brand-tiktok))",
+          "tiktok-cyan": "hsl(var(--brand-tiktok-cyan))",
+          "tiktok-pink": "hsl(var(--brand-tiktok-pink))",
+          facebook: "hsl(var(--brand-facebook))",
+          foreground: "hsl(var(--brand-foreground))",
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

@@ -45,3 +45,6 @@
 - Charge coin credit packages only from `credit_coin_package_prices` (Super Admin RPC, audited); client prices are fallbacks.
 - Song catalog metadata lives in `music_catalog_entries` with external streaming links; never host copyrighted audio.
 - `requireAccess` never paywalls; credits and server-side model policy are the only limits.
+- Voice listening uses browser speech recognition only where it exists outside the Android app; otherwise `ServerSpeechRecognition` records with silence detection and sends audio to the authenticated `voice-transcribe` function, because Android WebView has no working Web Speech API.
+- TTS order is ElevenLabs/OpenAI (own keys) → Lovable AI speech with a distinct per-persona voice → device voice, so the assistant still speaks when an external quota runs out.
+- Community social links live in `src/data/communityLinks.ts`; the TikTok share card QR is generated from that URL, never copied from a screenshot.

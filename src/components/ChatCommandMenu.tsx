@@ -242,7 +242,7 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
                     className={`voice-persona-card relative h-[82px] w-[calc((100%-1rem)/3)] min-w-[calc((100%-1rem)/3)] shrink-0 snap-start flex-col gap-1 rounded-lg border px-1 py-1.5 ${expandedVoicePersona ? "voice-persona-card--compact" : ""} ${selected ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-foreground"}`}
                   >
                     <span className="voice-persona-avatar h-11 w-11 rounded-full border border-border/60 bg-muted">
-                      <CloudVoiceOrb personaId={persona.id} />
+                      <CloudVoiceOrb personaId={persona.id} still />
                     </span>
                     <span className="max-w-full truncate text-[10px] font-semibold">{persona.name}</span>
                     {selected && <span className="absolute right-1 top-1 rounded-full bg-primary p-0.5 text-primary-foreground"><Check className="h-2.5 w-2.5" /></span>}

@@ -40,6 +40,7 @@ import { addAiMemoryEntry, AI_MEMORY_CATEGORY_LABELS, extractExplicitMemoryReque
 import { buildAiUpdateDraft, type AiUpdateDraft } from "@/lib/aiUpdateRequests";
 import { shouldCheckSavedHistory } from "@/lib/chatActivity";
 import type { Json } from "@/integrations/supabase/types";
+import { ServerSpeechRecognition, canRecordAudio, prefersServerTranscription } from "@/lib/serverSpeechRecognition";
 
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
@@ -61,8 +62,17 @@ type SpeechRecognitionLike = {
   onerror: ((event: SpeechRecognitionErrorLike) => void) | null;
   start: () => void;
   stop: () => void;
+  abort?: () => void;
 };
 type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+
+const voiceErrorMessage = (code: string) => {
+  if (code === "not-allowed" || code === "service-not-allowed") return "মাইক্রোফোনের অনুমতি দাও, তারপর আবার চেষ্টা করো।";
+  if (code === "network") return "ইন্টারনেট সংযোগ যাচাই করো।";
+  if (code === "login_required") return "আবার লগইন করো।";
+  if (code.startsWith("transcription")) return "কথা বোঝা যায়নি, আবার বলো।";
+  return code || "আবার চেষ্টা করো।";
+};
 
 const getSpeechRecognitionConstructor = () => {
   const speechWindow = window as Window & {
@@ -234,6 +244,7 @@ const ChatPage = () => {
   const modelButtonRef = useRef<HTMLButtonElement>(null);
   const toolsMenuRef = useRef<HTMLDivElement>(null);
   const recogRef = useRef<SpeechRecognitionLike | null>(null);
+  const [isTranscribing, setIsTranscribing] = useState(false);
   const microphoneStreamRef = useRef<MediaStream | null>(null);
   const inputAudioContextRef = useRef<AudioContext | null>(null);
   const inputAudioSourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
@@ -717,9 +728,10 @@ const ChatPage = () => {
 
   const startVoice = async (auto = false, language = getAiSettings().voiceLanguage) => {
     const SpeechRecognition = getSpeechRecognitionConstructor();
-    if (!SpeechRecognition) {
+    const useServerTranscription = prefersServerTranscription(Boolean(SpeechRecognition)) && canRecordAudio();
+    if (!SpeechRecognition && !useServerTranscription) {
       setMicPermission("unsupported");
-      toast({ title: "Voice সাপোর্ট নেই", description: "Chrome / Edge ব্যবহার করো", variant: "destructive" });
+      toast({ title: "Voice সাপোর্ট নেই", description: "এই ডিভাইসে কণ্ঠ রেকর্ড করা যাচ্ছে না।", variant: "destructive" });
       return;
     }
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -768,8 +780,11 @@ const ChatPage = () => {
         }
       }
 
-      try { recogRef.current?.stop(); } catch {}
-      const recognition = new SpeechRecognition();
+      try { const active = recogRef.current; if (active?.abort) active.abort(); else active?.stop(); } catch {}
+      const recognition: SpeechRecognitionLike = useServerTranscription ? new ServerSpeechRecognition(stream) : new SpeechRecognition();
+      if (recognition instanceof ServerSpeechRecognition) {
+        recognition.onprocessing = () => { setIsRecording(false); setIsTranscribing(true); };
+      }
       recognition.lang = language;
       recognition.continuous = false;
       recognition.interimResults = true;
@@ -793,13 +808,15 @@ const ChatPage = () => {
       };
       recognition.onend = () => {
         setIsRecording(false);
+        setIsTranscribing(false);
         recogRef.current = null;
         stopMicrophoneCapture();
       };
       recognition.onerror = (event) => {
         setIsRecording(false);
+        if (event.error === "no-speech") setTranscript("");
         if (event.error !== "no-speech" && event.error !== "aborted") {
-          toast({ title: "Voice ত্রুটি", description: event.error || "", variant: "destructive" });
+          toast({ title: "Voice ত্রুটি", description: voiceErrorMessage(event.error), variant: "destructive" });
         }
         stopMicrophoneCapture();
       };
@@ -938,7 +955,7 @@ const ChatPage = () => {
       void supabase.functions.invoke("voice-session", { body: { action: "end", sessionId: activeVoiceSession } });
     }
     voiceModeRef.current = false;
-    try { recogRef.current?.stop(); } catch {}
+    try { const active = recogRef.current; if (active?.abort) active.abort(); else active?.stop(); } catch {}
     microphoneStreamRef.current?.getTracks().forEach((track) => track.stop());
     if (inputAudioContextRef.current && inputAudioContextRef.current.state !== "closed") {
       void inputAudioContextRef.current.close().catch(() => undefined);
@@ -1603,7 +1620,7 @@ const ChatPage = () => {
         <div className="mx-auto max-w-7xl">
           {voiceMinimized && !voicePanel && <div className="mb-2 flex justify-center">
             <Button type="button" variant="ghost" aria-label={`${getVoicePersona(selectedVoicePersonaId)?.name ?? assistantName} voice assistant আবার চালু করো`} title="Voice assistant" onClick={openVoiceAssistant} className="h-14 w-14 rounded-full p-1">
-              <CloudVoiceOrb personaId={selectedVoicePersonaId} state={isRecording ? "listening" : isSpeaking ? "speaking" : isLoading ? "thinking" : "idle"} inputLevel={inputLevel} outputLevel={outputLevel} />
+              <CloudVoiceOrb personaId={selectedVoicePersonaId} state={isRecording ? "listening" : isSpeaking ? "speaking" : isLoading || isTranscribing ? "thinking" : "idle"} inputLevel={inputLevel} outputLevel={outputLevel} />
             </Button>
           </div>}
           {(pendingImage || pendingTextAttachment || isReadingAttachment) && (
@@ -1837,7 +1854,7 @@ const ChatPage = () => {
         sessionId={sessionId}
         userId={user?.id ?? null}
         messages={messages.map(({ role, content }) => ({ role, content }))}
-        status={(isRecording ? "listening" : isSpeaking ? "speaking" : isLoading ? "thinking" : micPermission === "denied" || micPermission === "unsupported" ? "blocked" : "idle") as VoiceAssistantStatus}
+        status={(isRecording ? "listening" : isSpeaking ? "speaking" : isLoading || isTranscribing ? "thinking" : micPermission === "denied" || micPermission === "unsupported" ? "blocked" : "idle") as VoiceAssistantStatus}
         transcript={transcript}
         handsFree={voiceMode}
         isRecording={isRecording}

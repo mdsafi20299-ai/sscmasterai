@@ -288,3 +288,11 @@
 - [x] Reels: header removed, glass Back button, black glass bottom nav (Reels, Friend, Inbox, Profile).
 - [x] Song library: 297-song metadata catalog, Popular first, language/category chips, A–Z, search, Admin add/edit/hide/remove/reorder.
 - [ ] Real-device microphone and audible TTS check (sandbox has no microphone; TTS provider quota previously returned 429).
+
+## prompt-26 — Voice fix + Community social hub
+- [x] Android app asks for microphone and camera
+- [x] Server speech-to-text when browser recognition is missing (AI Chat voice + floating bubble)
+- [x] Lovable AI backup voice per character when the external voice quota is used up
+- [x] Still menu thumbnails; animated orb only in the opened character; distinct state motions
+- [x] Community screen: WhatsApp, Instagram (QR + scanner), TikTok (copy link, save card), Facebook, Admin WhatsApp
+- [ ] Real phone test of microphone, speaker and camera scanning (needs a rebuilt APK on a device)

@@ -2,7 +2,9 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { getVoicePersona } from "../_shared/voice-personas.ts";
-import { VoiceRequestSchema, openAiVoice } from "./voice-policy.ts";
+import { VoiceRequestSchema, openAiVoice, geminiVoice } from "./voice-policy.ts";
+import { GatewayError, generateSpeech } from "npm:@lovable.dev/ai-gateway";
+import type {} from "../_shared/ai-gateway/models.d.ts";
 const audioCorsHeaders = { ...corsHeaders, "Access-Control-Expose-Headers": "X-TTS-Provider" };
 
 // ElevenLabs voices
@@ -84,15 +86,33 @@ serve(async (req) => {
         });
       }
       console.error("openai tts error", res.status);
-      return new Response(JSON.stringify({ error: "tts_failed" }), {
-        status: res.status,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      // fall through to Lovable AI speech
     }
 
-    /* ---------- 3) Nothing configured → client uses device voice ---------- */
-    return new Response(JSON.stringify({ error: "tts_not_configured" }), {
-      status: 501,
+    /* ---------- 3) Lovable AI speech (no external key; per-persona voice) ---------- */
+    try {
+      console.log("tts:lovable-ai", { lang, gender, chars: text.length });
+      const speech = await generateSpeech({
+        model: "google/gemini-3.1-flash-tts-preview",
+        contents: [{
+          role: "user",
+          parts: [{ text: `${persona?.ttsStyle ?? "Use a warm, clear, natural delivery."} Read this aloud exactly, in natural ${lang.startsWith("bn") ? "Bangladeshi Bangla" : "English"}:\n${text}` }],
+        }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: geminiVoice(gender, personaId) } } },
+        },
+      });
+      return new Response(speech.body, {
+        headers: { ...audioCorsHeaders, "Content-Type": speech.contentType || "audio/wav", "X-TTS-Provider": "lovable-ai" },
+      });
+    } catch (error) {
+      console.error("lovable-ai tts error", error instanceof GatewayError ? `${error.code} ${error.httpStatus}` : error instanceof Error ? error.name : "unknown");
+    }
+
+    /* ---------- 4) Nothing worked → client uses device voice ---------- */
+    return new Response(JSON.stringify({ error: "tts_failed" }), {
+      status: 502,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {

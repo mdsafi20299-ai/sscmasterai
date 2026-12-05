@@ -50,6 +50,7 @@ import LanguageLearningPage from "./pages/LanguageLearningPage";
 import ThemeStudioPage from "./pages/ThemeStudioPage";
 import WordMiningPage from "./pages/WordMiningPage";
 import MusicPage from "./pages/MusicPage";
+import CommunityPage from "./pages/CommunityPage";
 import { MusicPlayerProvider } from "@/contexts/MusicPlayerContext";
 import ChatHistoryPage from "./pages/ChatHistoryPage";
 import PromptGeneratorPage from "./pages/PromptGeneratorPage";
@@ -229,6 +230,7 @@ const AppRoutes = () => {
         <Route path="/learning-lab/models" element={<Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">লোড হচ্ছে…</div>}><EducationLabPage /></Suspense>} />
         <Route path="/learning-lab/curriculum" element={<Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">লোড হচ্ছে…</div>}><EducationCurriculumPage /></Suspense>} />
         <Route path="/music" element={<MusicPage />} />
+        <Route path="/community" element={<CommunityPage />} />
         <Route path="/chat-history" element={<ChatHistoryPage />} />
         <Route path="/generate" element={<PromptGeneratorPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />

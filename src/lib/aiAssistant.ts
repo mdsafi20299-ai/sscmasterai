@@ -427,7 +427,8 @@ export type PermState = "granted" | "denied" | "unsupported" | "unknown";
 
 export async function requestMicPermission(): Promise<PermState> {
   const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-  if (!navigator.mediaDevices?.getUserMedia || !SR) return "unsupported";
+  // Without built-in recognition, voice still works by recording and transcribing on the server.
+  if (!navigator.mediaDevices?.getUserMedia || (!SR && typeof window.MediaRecorder !== "function")) return "unsupported";
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     stream.getTracks().forEach((t) => t.stop());

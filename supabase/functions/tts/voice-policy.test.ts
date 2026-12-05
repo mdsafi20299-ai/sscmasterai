@@ -1,4 +1,4 @@
-import { VoiceRequestSchema, openAiVoice } from "./voice-policy.ts";
+import { VoiceRequestSchema, geminiVoice, openAiVoice } from "./voice-policy.ts";
 import { VOICE_PERSONAS } from "../_shared/voice-personas.ts";
 
 Deno.test("Male and Female map to different real provider voices", () => {
@@ -18,4 +18,8 @@ Deno.test("Every character uses a distinct approved OpenAI voice and fixed gende
   if (VOICE_PERSONAS.slice(0, 3).some((persona) => persona.gender !== "female")) throw new Error("First three characters must be female");
   if (VOICE_PERSONAS.slice(3).some((persona) => persona.gender !== "male")) throw new Error("Last three characters must be male");
   if (VoiceRequestSchema.safeParse({ text: "Hello", personaId: "unknown" }).success) throw new Error("Unknown persona accepted");
+});
+Deno.test("Every character keeps a distinct Lovable AI backup voice", () => {
+  const voices = VOICE_PERSONAS.map((persona) => geminiVoice(persona.gender, persona.id));
+  if (new Set(voices).size !== VOICE_PERSONAS.length) throw new Error("Backup voices must be distinct");
 });

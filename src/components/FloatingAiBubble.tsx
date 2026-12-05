@@ -10,6 +10,7 @@ import {
   askAssistant, requestMicPermission, visibleText, captureScreenFrame,
   type AiAssistantSettings,
 } from "@/lib/aiAssistant";
+import { ServerSpeechRecognition, canRecordAudio, prefersServerTranscription } from "@/lib/serverSpeechRecognition";
 import AIMessageRenderer from "@/components/AIMessageRenderer";
 import AnimatedBubbleOrb from "@/components/AnimatedBubbleOrb";
 import { Button } from "@/components/ui/button";
@@ -216,6 +217,10 @@ const FloatingAiBubble = () => {
   const startRecognition = () => {
     if (!voiceSessionRef.current) return;
     const SR: any = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (prefersServerTranscription(Boolean(SR)) && canRecordAudio()) {
+      void startServerRecognition();
+      return;
+    }
     if (!SR) {
       voiceSessionRef.current = false;
       setVoiceActive(false);
@@ -259,6 +264,44 @@ const FloatingAiBubble = () => {
   };
   startRecognizerRef.current = startRecognition;
 
+  // Android app and browsers without built-in recognition: record, detect silence, transcribe on the server.
+  const startServerRecognition = async () => {
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      voiceSessionRef.current = false;
+      setVoiceActive(false);
+      setListening(false);
+      setNotice("মাইক্রোফোনের অনুমতি বন্ধ — ফোন বা ব্রাউজার সেটিংস থেকে অনুমতি দাও।");
+      return;
+    }
+    if (!voiceSessionRef.current) { stream.getTracks().forEach((track) => track.stop()); return; }
+    const rec = new ServerSpeechRecognition(stream);
+    rec.lang = "bn-BD";
+    rec.onprocessing = () => { setListening(false); setThinking(true); };
+    rec.onresult = (event) => {
+      const question = event.results[0]?.[0]?.transcript?.trim();
+      setThinking(false);
+      if (question && !assistantBusyRef.current) {
+        setTranscript(question);
+        void ask(question);
+      }
+    };
+    rec.onerror = (event) => {
+      setThinking(false);
+      if (event.error !== "no-speech") setNotice("কথা বোঝা যায়নি, আবার বলো।");
+    };
+    rec.onend = () => {
+      stream.getTracks().forEach((track) => track.stop());
+      setListening(false);
+      if (voiceSessionRef.current && !assistantBusyRef.current) scheduleVoiceRestart();
+    };
+    recRef.current = rec;
+    setListening(true);
+    try { rec.start(); } catch { stream.getTracks().forEach((track) => track.stop()); setListening(false); scheduleVoiceRestart(); }
+  };
+
   const startVoice = async () => {
     const perm = await requestMicPermission();
     if (perm === "unsupported") {
@@ -282,7 +325,11 @@ const FloatingAiBubble = () => {
     setVoiceActive(false);
     if (restartTimerRef.current !== null) window.clearTimeout(restartTimerRef.current);
     restartTimerRef.current = null;
-    try { recRef.current?.stop(); } catch {}
+    try {
+      const active = recRef.current;
+      if (active instanceof ServerSpeechRecognition) active.abort();
+      else active?.stop();
+    } catch {}
     setListening(false);
   };
 
