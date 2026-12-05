@@ -20,14 +20,14 @@
 - Keep the Graphics Skill editor in a dedicated Fabric workspace and store imported images in a private user-prefixed bucket; this isolates canvas behavior and protects student assets.
 - Keep the Video Editing studio separate from the generic Skill Create form and store its media in private owner-prefixed storage; this keeps editor behavior specialized without exposing student files.
 - Store cross-device chats in owner-scoped tables and attachments in private owner-prefixed storage; issue short-lived signed URLs only on demand and never cache them, preventing cross-account access and token persistence.
-- Keep screen captures in memory, require a preview and explicit send action, and authenticate voice-assistant requests; this prevents silent screen transmission and cross-account exposure.
-- Keep full-screen voice turns on the authenticated chat and owner-scoped history paths; this preserves model access, credit deduplication, and privacy without a second transcript store.
+- Screen captures stay in memory and need preview + explicit send; voice-assistant requests are authenticated.
+- Full-screen voice turns use the authenticated chat and owner-scoped history (no second transcript store).
 - Store the configurable voice-turn price in service-role-only settings and change it only through Super Admin-verified procedures; this prevents client-edited charges.
 - Use `AppLayout` as the shared responsive shell so mobile keeps compact navigation while desktop pages can use wider content.
 - Keep Theme Studio colors in global semantic tokens, Word Mining in a user-scoped workflow, and Education Lab curriculum/progress in dedicated modules and owner-scoped records; this prevents learning state from drifting across features or altering shared Skill curricula.
 - Manage published Education Lab lessons through Super Admin-verified content functions and keep learner completion/bookmarks in owner-scoped records; this separates curated content from private progress.
 - Keep authorized provider music in an app-root player context so playback survives SPA navigation; never download or rehost audio.
-- Store Admin AI chat history under authenticated-account-scoped browser keys and never reuse owner-unknown legacy history, preventing cross-admin leakage.
+- Admin AI chat history uses account-scoped browser keys; never reuse owner-unknown legacy history.
 - Keep Profile Home, AI, and Premium menus in a shared data-driven category catalogue that links only to real screens; this avoids duplicate shortcuts and false purchase flows.
 - Centralize global light/dark mode in a shared color-mode helper and synchronize profile, home, and chat controls; this prevents screen-specific theme drift and preserves the user's explicit choice.
 - Keep AI model IDs, provider mappings, and Premium authorization in shared server-side policy; this keeps chat and parallel execution consistent and prevents client-selected access from granting Premium models.
