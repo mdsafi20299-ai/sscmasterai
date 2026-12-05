@@ -1,5 +1,6 @@
 import { Home, MessageSquare, BookOpen, User, Crown } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
 
 const navItems = [
   { path: "/", icon: Home, label: "হোম" },
@@ -18,15 +19,18 @@ const BottomNav = () => {
   };
 
   return (
-    <nav className="shell-footer fixed bottom-0 left-0 right-0 z-50 border-t border-border">
+    <nav className="shell-footer desktop-glass-nav fixed bottom-0 left-0 right-0 z-50 border-t border-border">
       <div className="flex justify-around items-center h-16 w-full max-w-7xl mx-auto">
         {navItems.map((item) => {
           const active = location.pathname === item.path;
           return (
-            <button
+            <Button
+              type="button"
+              variant="ghost"
+              aria-current={active ? "page" : undefined}
               key={item.path}
               onClick={() => safeNavigate(item.path)}
-              className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all duration-200 ${
+              className={`glass-nav-item h-auto flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-all duration-200 ${
                 active
                   ? "text-primary"
                   : "text-muted-foreground hover:text-foreground"
@@ -34,7 +38,7 @@ const BottomNav = () => {
             >
               <item.icon className={`w-5 h-5 ${active ? "stroke-[2.5]" : ""}`} />
               <span className="text-[10px] font-medium">{item.label}</span>
-            </button>
+            </Button>
           );
         })}
       </div>

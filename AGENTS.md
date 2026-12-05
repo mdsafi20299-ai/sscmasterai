@@ -23,7 +23,7 @@
 - Screen captures stay in memory and need preview + explicit send; voice-assistant requests are authenticated.
 - Full-screen voice turns use the authenticated chat and owner-scoped history (no second transcript store).
 - Store the configurable voice-turn price in service-role-only settings and change it only through Super Admin-verified procedures; this prevents client-edited charges.
-- Use `AppLayout` as the shared responsive shell so mobile keeps compact navigation while desktop pages can use wider content.
+- Use `AppLayout` for navigation and `DesktopHome` only on large Home screens; this preserves mobile layout.
 - Keep Theme Studio colors in global semantic tokens, Word Mining in a user-scoped workflow, and Education Lab curriculum/progress in dedicated modules and owner-scoped records; this prevents learning state from drifting across features or altering shared Skill curricula.
 - Manage published Education Lab lessons through Super Admin-verified content functions and keep learner completion/bookmarks in owner-scoped records; this separates curated content from private progress.
 - Keep authorized provider music in an app-root player context so playback survives SPA navigation; never download or rehost audio.
@@ -44,6 +44,8 @@
 - Charge coin credit packages only from `credit_coin_package_prices` (Super Admin RPC, audited); client prices are fallbacks.
 - Song catalog metadata lives in `music_catalog_entries` with external streaming links; never host copyrighted audio.
 - `requireAccess` never paywalls; credits and server-side model policy are the only limits.
-- Outside the Android app use browser speech recognition when present; else `ServerSpeechRecognition` → `voice-transcribe` (WebView lacks Web Speech).
+- Use browser speech when available outside Android; otherwise use `ServerSpeechRecognition` → `voice-transcribe`.
 - TTS: own-key providers → Lovable AI per-persona voice → device voice, so quotas never silence the assistant.
-- Social links live in `src/data/communityLinks.ts`; share-card QRs are generated from them.
+- Social links live in `src/data/communityLinks.ts`; share-card QRs use them.
+
+- Scope school content and AI learning to saved Class server-side; verify sections before publishing.

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
 
 const GOAL = "ssc_study_goal_min";
 const DONE = "ssc_study_done";
@@ -42,10 +43,10 @@ const StudyTimer = () => {
 
   if (!goal) {
     return (
-      <div className="flex items-center gap-2 bg-primary-foreground/15 rounded-xl px-3 py-2 text-primary-foreground text-xs">
-        <span>⏱️ দৈনিক পড়ার সময়:</span>
+      <div className="flex flex-wrap items-center gap-2 bg-card rounded-lg px-3 py-2 text-foreground text-xs">
+        <span className="basis-full sm:basis-auto">⏱️ দৈনিক পড়ার সময়:</span>
         {[30, 60, 120, 180].map((m) => (
-          <button key={m} onClick={() => { localStorage.setItem(GOAL, String(m)); setGoal(m); }} className="px-2 py-0.5 rounded-md bg-primary-foreground/20 font-bold">{m}m</button>
+          <Button key={m} variant="secondary" size="sm" onClick={() => { localStorage.setItem(GOAL, String(m)); setGoal(m); }} className="h-7 px-2 text-xs font-bold">{m}m</Button>
         ))}
       </div>
     );
@@ -53,14 +54,14 @@ const StudyTimer = () => {
   const left = Math.max(0, goal * 60 - done);
   const fmt = (s: number) => `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
   return (
-    <div className="flex items-center gap-2 bg-primary-foreground/15 rounded-xl px-3 py-2 text-primary-foreground text-xs">
+    <div className="flex flex-wrap items-center gap-2 bg-card rounded-lg px-3 py-2 text-foreground text-xs">
       <span>⏱️ বাকি</span>
       <span className="font-black tabular-nums text-sm">{fmt(left)}</span>
-      <div className="flex-1 h-1.5 rounded-full bg-primary-foreground/20 overflow-hidden">
-        <div className="h-full bg-primary-foreground" style={{ width: `${Math.min(100, (done / (goal * 60)) * 100)}%` }} />
+      <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
+        <div className="h-full bg-primary" style={{ width: `${Math.min(100, (done / (goal * 60)) * 100)}%` }} />
       </div>
-      <button onClick={() => setRunning(!running)} className="px-2 py-0.5 rounded-md bg-primary-foreground/25 font-bold">{running ? "⏸" : "▶"}</button>
-      <button onClick={() => { localStorage.removeItem(GOAL); setGoal(0); setRunning(false); }} className="opacity-70">✕</button>
+      <Button variant="secondary" size="icon" aria-label={running ? "টাইমার থামাও" : "টাইমার চালাও"} onClick={() => setRunning(!running)} className="h-7 w-7">{running ? "⏸" : "▶"}</Button>
+      <Button variant="ghost" size="icon" aria-label="সময় আবার নির্বাচন করো" onClick={() => { localStorage.removeItem(GOAL); setGoal(0); setRunning(false); }} className="h-7 w-7">✕</Button>
     </div>
   );
 };

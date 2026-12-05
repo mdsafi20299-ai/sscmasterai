@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { EDUCATION_CURRICULUM, makeCurriculumTopicId } from "@/data/educationCurriculum";
 import { buildEducationLessonPayload, parseEducationLesson } from "@/lib/educationLessons";
 import { supabase } from "@/integrations/supabase/client";
+import AdminSchoolLibrary from "@/components/admin/AdminSchoolLibrary";
 
 type LessonRow = NonNullable<ReturnType<typeof parseEducationLesson>> & { published: boolean };
 type LessonDraft = {
@@ -135,6 +136,7 @@ const AdminEducationContentPage = () => {
         <div className="min-w-0 flex-1"><p className="text-[11px] font-semibold text-primary-foreground/70">শিক্ষার বিষয়বস্তু</p><h1 className="text-xl font-bold text-primary-foreground">Learning Content</h1></div>
         <Button type="button" size="sm" variant="secondary" onClick={reset}><Plus className="h-4 w-4" />নতুন পাঠ</Button>
       </header>
+      <AdminSchoolLibrary />
       <main className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
         <section className="space-y-4" aria-label="শিক্ষার পাঠ সম্পাদনা">
           <div className="border-b border-border pb-3"><h2 className="text-lg font-bold text-foreground">পাঠ তৈরি বা সম্পাদনা</h2><p className="mt-1 text-xs leading-relaxed text-muted-foreground">Draft হিসেবে রাখো, অথবা প্রকাশ করলে শিক্ষার্থীরা বিষয়ভিত্তিক পাঠে দেখতে পাবে। সব পরিবর্তন Admin audit history-তে থাকে।</p></div>

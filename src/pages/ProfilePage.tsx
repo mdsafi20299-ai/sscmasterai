@@ -30,6 +30,8 @@ import { BANGLADESH_DIVISIONS, DISTRICTS_BY_DIVISION } from "@/lib/studentRankin
 import { PROFILE_CATEGORIES, PROFILE_CATEGORY_ORDER } from "@/data/profileCategories";
 import { useColorMode } from "@/hooks/useColorMode";
 import { hasExplicitColorMode } from "@/lib/colorMode";
+import StudentClassFields from "@/components/StudentClassFields";
+import { parseStudentClass, parseStudentRoll } from "@/lib/studentClass";
 // wallpaper picker moved to /profile/ui-change
 
 type AiMode = "fast" | "smart" | "advanced";
@@ -60,6 +62,8 @@ const ProfilePage = () => {
   const [chatHistoryEnabled, setChatHistoryEnabled] = useState(true);
   const [profileName, setProfileName] = useState("");
   const [profileBatch, setProfileBatch] = useState("");
+  const [profileClass, setProfileClass] = useState<number | null>(null);
+  const [profileRoll, setProfileRoll] = useState<number | null>(null);
   const [profilePhone, setProfilePhone] = useState("");
   const [profileAge, setProfileAge] = useState<number | null>(null);
   const [profileAvatar, setProfileAvatar] = useState<string | null>(null);
@@ -77,6 +81,8 @@ const ProfilePage = () => {
   const [editOpen, setEditOpen] = useState(false);
   const [editName, setEditName] = useState("");
   const [editBatch, setEditBatch] = useState("");
+  const [editClass, setEditClass] = useState("");
+  const [editRoll, setEditRoll] = useState("");
   const [editPhone, setEditPhone] = useState("");
   const [editAvatar, setEditAvatar] = useState<string | null>(null);
   const [rawImage, setRawImage] = useState<string | null>(null);
@@ -90,6 +96,8 @@ const ProfilePage = () => {
       setProfileUserId(null);
       setProfileName("");
       setProfileBatch("");
+      setProfileClass(null);
+      setProfileRoll(null);
       setProfilePhone("");
       setProfileAge(null);
       setProfileAvatar(null);
@@ -112,18 +120,22 @@ const ProfilePage = () => {
     setProfileUserId(null);
     setProfileName("");
     setProfileBatch("");
+    setProfileClass(null);
+    setProfileRoll(null);
     setProfilePhone("");
     setProfileAvatar(null);
 
     supabase
       .from("profiles")
-      .select("full_name, ssc_batch, phone, age, avatar_url, preferences, ranking_public, ranking_details_public, public_nickname, division, district")
+      .select("full_name, ssc_batch, student_class, student_roll, phone, age, avatar_url, preferences, ranking_public, ranking_details_public, public_nickname, division, district")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data, error }) => {
         if (!active || error || !data) return;
         setProfileName(data.full_name ?? "");
         setProfileBatch(data.ssc_batch ?? "");
+        setProfileClass(data.student_class);
+        setProfileRoll(data.student_roll);
         setProfilePhone(data.phone ?? "");
         setProfileAge(data.age ?? null);
         setProfileAvatar(data.avatar_url);
@@ -232,6 +244,8 @@ const ProfilePage = () => {
   const openEdit = () => {
     setEditName(profileName || user?.user_metadata?.full_name || "");
     setEditBatch(profileBatch);
+    setEditClass(profileClass ? String(profileClass) : "");
+    setEditRoll(profileRoll ? String(profileRoll) : "");
     setEditPhone(profilePhone);
     setEditAvatar(profileAvatar || user?.user_metadata?.avatar_url || null);
     setEditOpen(true);
@@ -261,7 +275,8 @@ const ProfilePage = () => {
         const canvas = document.createElement("canvas");
         canvas.width = size;
         canvas.height = size;
-        const ctx = canvas.getContext("2d")!;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return reject(new Error("Canvas unavailable"));
         const minSide = Math.min(img.width, img.height);
         const sw = minSide / zoom;
         const sx = (img.width - sw) / 2;
@@ -285,15 +300,26 @@ const ProfilePage = () => {
 
   const saveProfile = async () => {
     if (!user || profileUserId !== user.id) return;
+    const selectedClass = parseStudentClass(editClass);
+    const selectedRoll = parseStudentRoll(editRoll);
+    if (!selectedClass || !selectedRoll) {
+      toast({ title: "Class ও Roll দাও", description: "ক্লাস ৬–১০ ও সঠিক রোল নম্বর প্রয়োজন।", variant: "destructive" });
+      return;
+    }
     setSavingProfile(true);
     try {
-      const { error } = await supabase.from("profiles").update({
+      const { data: savedProfile, error } = await supabase.from("profiles").update({
         full_name: editName.trim() || null,
         ssc_batch: editBatch.trim() || null,
+        student_class: selectedClass,
+        student_roll: selectedRoll,
         phone: editPhone.trim() || null,
         avatar_url: editAvatar,
-      }).eq("user_id", user.id);
+      }).eq("user_id", user.id).select("student_class,student_roll").single();
       if (error) throw error;
+      setProfileClass(savedProfile.student_class);
+      setProfileRoll(savedProfile.student_roll);
+      window.dispatchEvent(new Event("ssc-student-profile"));
       let reelsAvatarSyncFailed = false;
       if (editAvatar?.startsWith("data:image/")) {
         const { data: reelsProfile } = await supabase.from("reels_profiles").select("avatar_path").eq("user_id", user.id).maybeSingle();
@@ -440,6 +466,7 @@ const ProfilePage = () => {
                   SSC Batch {profileBatch || "—"} · {profilePhone || "ফোন যোগ করা হয়নি"}
                 </p>
                 {profileAge !== null && <p className="mt-0.5 text-[9px] text-muted-foreground">বয়স · {profileAge}</p>}
+                <p className="mt-0.5 text-[9px] sm:text-xs text-muted-foreground">Class · {profileClass ?? "নির্বাচন করা হয়নি"} · Roll · {profileRoll ?? "—"}</p>
                 <p className="mt-0.5 max-w-full truncate text-[9px] text-muted-foreground" title={email}>Email · {email}</p>
                 <p className="mt-0.5 text-[9px] text-muted-foreground">{user?.email_confirmed_at ? "Email verified" : isGuest ? "Guest account" : "Email confirmation pending"}</p>
                 <span className="mt-1 inline-flex items-center gap-1.5 neo-pill rounded-full px-2.5 py-1 text-[10px] font-bold text-primary">
@@ -853,6 +880,7 @@ const ProfilePage = () => {
                   <label className="text-xs font-semibold text-muted-foreground">SSC Batch</label>
                   <Input value={editBatch} onChange={(e) => setEditBatch(e.target.value)} placeholder="যেমন 2027" />
                 </div>
+                <StudentClassFields studentClass={editClass} roll={editRoll} onClassChange={setEditClass} onRollChange={setEditRoll} />
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-muted-foreground">ফোন নম্বর</label>
                   <Input type="tel" autoComplete="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} placeholder="ফোন নম্বর" />

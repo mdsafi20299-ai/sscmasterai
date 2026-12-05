@@ -1,0 +1,9 @@
+ALTER TABLE public.profiles ADD COLUMN student_class smallint CHECK (student_class BETWEEN 6 AND 10), ADD COLUMN student_roll integer CHECK (student_roll > 0);
+CREATE OR REPLACE FUNCTION public.handle_new_profile() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE registration_age smallint; age_text text := NEW.raw_user_meta_data ->> 'age'; class_text text := NEW.raw_user_meta_data ->> 'student_class'; roll_text text := NEW.raw_user_meta_data ->> 'student_roll'; registration_class smallint; registration_roll integer;
+BEGIN
+IF age_text ~ '^[0-9]{1,3}$' THEN registration_age := age_text::smallint; IF registration_age < 18 OR registration_age > 120 THEN registration_age := NULL; END IF; END IF;
+IF class_text IS NOT NULL THEN IF class_text !~ '^(6|7|8|9|10)$' THEN RAISE EXCEPTION 'Class must be between 6 and 10'; END IF; registration_class := class_text::smallint; END IF;
+IF roll_text IS NOT NULL THEN IF roll_text !~ '^[0-9]{1,10}$' OR roll_text::bigint < 1 OR roll_text::bigint > 2147483647 THEN RAISE EXCEPTION 'Roll must be a positive whole number'; END IF; registration_roll := roll_text::integer; END IF;
+INSERT INTO public.profiles (user_id, full_name, ssc_batch, phone, avatar_url, age, student_class, student_roll) VALUES (NEW.id, nullif(btrim(NEW.raw_user_meta_data ->> 'full_name'), ''), nullif(btrim(NEW.raw_user_meta_data ->> 'ssc_batch'), ''), nullif(btrim(NEW.raw_user_meta_data ->> 'phone'), ''), nullif(NEW.raw_user_meta_data ->> 'avatar_url', ''), registration_age, registration_class, registration_roll) ON CONFLICT (user_id) DO NOTHING;
+RETURN NEW; END; $$;

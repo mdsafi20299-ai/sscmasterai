@@ -2,8 +2,14 @@
 
 ## prompt-27 — Desktop redesign and class-wise education
 - [x] Inspect existing registration, Home, navigation, books and question paths; prepare the approval plan.
-- [ ] Implement the approved Class/Roll, verified class-wise curriculum, AI teaching context, book-style Questions and desktop/glass navigation; awaits plan approval, desktop reference image and curriculum edition choice.
-- [ ] Verify registration/profile readback, each Class 6–10 learning path, AI context and desktop/mobile regressions after implementation.
+- [x] Add private Class 6–10/Roll registration and profile editing; restore the missing signup profile trigger and backfill missing profiles without duplicate accounts. Real signup saved Class 7/Roll 17/Batch 2030 with email confirmation pending.
+- [x] Import 101 source-verified 2026 NCTB Bangla-medium book entries: 23 for Class 6, 23 for 7, 22 for 8, 33 shared for 9–10. Use owner-class RLS and server-scoped published content queries; add unique subject-cover artwork and book-style Questions with official reading links, not fake chapters/progress.
+- [x] Add saved-class AI context to Chat/parallel/Solver/voice; normal Generate and Exam use Chat. Live authenticated AI returned Class 6. Preserve existing models, prices, history and privacy behavior.
+- [x] Add desktop header/sidebar, six-column feature order, educational artwork/search, five-destination glass navigation, and preserve the compact mobile Home. Add protected audited Admin chapter/topic creation and content-to-book assignment.
+- [x] Verify profile save/readback for all five classes, counts, own-class RLS, cross-class deep-link rejection, invalid Roll and non-admin publish/assignment rejection, desktop/mobile overflow, and 65 test files/244 tests; preview build OK.
+- [ ] Complete source-verified chapter/topic/question imports for every book; official eGov downloads timed out and Google direct download returned quota exceeded. No fabricated replacement content was added. School sections/questions remain empty until source text is available.
+- [ ] Match the desktop reference screenshot exactly; user said “এটার মতো হবে” but no reference image was attached. Current design follows the written brief.
+- [ ] Verify confirmed-email registration completion and Super Admin curriculum publishing end-to-end; signup confirmation email and an authorized Super Admin session are required. Advanced subject/topic/year/board/revision filtering awaits verified linked chapter/question content; the buttons currently open the class book library.
 
 ## Credit checkout and voice presentation — uploaded prompt-24
 - [x] Remove the credit history section, fit package controls, keep 10–50 coin-only and add money checkout for 100/120/150/200 at ৳20/25/30/35 with protected review.

@@ -15,6 +15,8 @@ import { captionAtProgress, splitNarrationText, subtitleWordAt } from "@/lib/les
 import { supabase } from "@/integrations/supabase/client";
 import { getActiveModel } from "@/data/aiModels";
 import { getAiSettings, pauseSpeaking, resumeSpeaking, speakSmart, stopSpeaking } from "@/lib/aiAssistant";
+import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
+import type { CurriculumTopic } from "@/data/educationCurriculum";
 
 type ProgressState = { completedAt: string | null; bookmarked: boolean; quizScore: number | null };
 type ProgressRow = { lesson_id: string; completed_at: string | null; bookmarked: boolean; quiz_score: number | null };
@@ -39,6 +41,9 @@ const EducationCurriculumPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
+  const { studentClass, books } = useSchoolLibrary();
+  const [classCurriculum, setClassCurriculum] = useState<CurriculumTopic[]>([]);
+  const classGroups = [...new Set(classCurriculum.map((item) => item.group))];
   const [group, setGroup] = useState(EDUCATION_GROUPS[0] ?? "বাংলা");
   const [selectedId, setSelectedId] = useState(EDUCATION_CURRICULUM[0]?.id ?? "");
   const [search, setSearch] = useState("");
@@ -60,9 +65,24 @@ const EducationCurriculumPage = () => {
   const narrationRef = useRef<string[]>([]);
   const guestProgressKey = "ssc-education-learning-progress-v1";
 
-  const groupTopics = useMemo(() => EDUCATION_CURRICULUM.filter((item) => item.group === group), [group]);
+  useEffect(() => {
+    let active = true;
+    setClassCurriculum([]); setSelectedId(""); setGeneratedLesson(""); stopSpeaking();
+    if (books.length === 0) return;
+    void supabase.from("school_book_sections").select("*").in("book_id", books.map((book) => book.id)).eq("verified", true).eq("published", true).order("sort_order").then(({ data, error }) => {
+      if (!active || error) return;
+      const topics: CurriculumTopic[] = (data ?? []).filter((section) => section.section_type === "topic").flatMap((section) => {
+        const book = books.find((item) => item.id === section.book_id);
+        const chapter = data?.find((item) => item.id === section.parent_id);
+        return book && chapter ? [{ id: section.id, group: book.title, subject: book.title, chapter: chapter.title, topic: section.title, kind: "concept" as const }] : [];
+      });
+      setClassCurriculum(topics); setGroup(topics[0]?.group ?? ""); setSelectedId(topics[0]?.id ?? "");
+    });
+    return () => { active = false; };
+  }, [books, studentClass]);
+  const groupTopics = useMemo(() => classCurriculum.filter((item) => item.group === group), [group, classCurriculum]);
   const subjects = useMemo(() => [...new Set(groupTopics.map((item) => item.subject))], [groupTopics]);
-  const selectedTopic = findCurriculumTopic(selectedId) ?? groupTopics[0] ?? EDUCATION_CURRICULUM[0];
+  const selectedTopic = classCurriculum.find((item) => item.id === selectedId) ?? groupTopics[0];
   const subject = selectedTopic?.subject ?? subjects[0] ?? "";
   const subjectTopics = useMemo(() => groupTopics.filter((item) => item.subject === subject), [groupTopics, subject]);
   const chapters = useMemo(() => [...new Set(subjectTopics.map((item) => item.chapter))], [subjectTopics]);
@@ -137,7 +157,7 @@ const EducationCurriculumPage = () => {
   }, [selectedId]);
 
   const selectGroup = (value: string) => {
-    const first = EDUCATION_CURRICULUM.find((item) => item.group === value);
+    const first = classCurriculum.find((item) => item.group === value);
     setGroup(value);
     if (first) setSelectedId(first.id);
   };
@@ -178,7 +198,7 @@ const EducationCurriculumPage = () => {
     setGenerating(true);
     setGeneratedLesson("");
     setVoiceNotice("");
-    const prompt = buildEducationLessonPrompt(selectedTopic);
+    const prompt = `শিক্ষার্থীর Class ${studentClass}. ${buildEducationLessonPrompt(selectedTopic)}`;
     try {
       const { data, error } = await supabase.functions.invoke<unknown>("chat", {
         body: { mode: "ask", aiModel: getActiveModel().id, messages: [{ role: "user", content: prompt }], message: prompt, requestId: crypto.randomUUID(), jsonResponse: true },
@@ -301,8 +321,9 @@ const EducationCurriculumPage = () => {
       </header>
 
       <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5">
+        {classCurriculum.length === 0 && <section className="space-y-3 border-b border-border pb-5"><p className="text-sm text-muted-foreground">{studentClass ? `Class ${studentClass}-এর যাচাইকৃত অধ্যায়ভিত্তিক পাঠ এখনো যুক্ত হয়নি।` : "প্রোফাইলে নিজের ক্লাস নির্বাচন করো।"}</p><Button variant="outline" onClick={() => navigate("/all-books")}>আসল পাঠ্যবই দেখো</Button></section>}
         <section className="grid gap-3 border-b border-border pb-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="বিষয় নির্বাচন">
-          <label className="text-xs font-semibold text-muted-foreground">বিষয় বিভাগ<Select value={group} onValueChange={selectGroup}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{EDUCATION_GROUPS.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></label>
+          <label className="text-xs font-semibold text-muted-foreground">বিষয় বিভাগ<Select value={group} onValueChange={selectGroup}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{classGroups.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></label>
           <label className="text-xs font-semibold text-muted-foreground">বিষয়<Select value={subject} onValueChange={selectSubject}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{subjects.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></label>
           <label className="text-xs font-semibold text-muted-foreground">অধ্যায়<Select value={chapter} onValueChange={selectChapter}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{chapters.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></label>
           <label className="text-xs font-semibold text-muted-foreground">পাঠ<Select value={selectedTopic?.id ?? ""} onValueChange={setSelectedId}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{chapterTopics.map((item) => <SelectItem key={item.id} value={item.id}>{item.topic}</SelectItem>)}</SelectContent></Select></label>
@@ -311,8 +332,8 @@ const EducationCurriculumPage = () => {
         <section className="grid grid-cols-2 gap-3 border-b border-border pb-4 sm:grid-cols-4" aria-label="শেখার অগ্রগতি">
           <div><p className="text-xs text-muted-foreground">সম্পন্ন পাঠ</p><p className="text-lg font-bold text-foreground">{completedCount}</p></div>
           <div><p className="text-xs text-muted-foreground">বুকমার্ক</p><p className="text-lg font-bold text-foreground">{bookmarkedCount}</p></div>
-          <div><p className="text-xs text-muted-foreground">মোট বিষয়</p><p className="text-lg font-bold text-foreground">{EDUCATION_GROUPS.length}</p></div>
-          <div><p className="text-xs text-muted-foreground">পাঠের তালিকা</p><p className="text-lg font-bold text-foreground">{EDUCATION_CURRICULUM.length}</p></div>
+          <div><p className="text-xs text-muted-foreground">মোট বিষয়</p><p className="text-lg font-bold text-foreground">{classGroups.length}</p></div>
+          <div><p className="text-xs text-muted-foreground">পাঠের তালিকা</p><p className="text-lg font-bold text-foreground">{classCurriculum.length}</p></div>
         </section>
 
         <section className="grid gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
@@ -322,7 +343,7 @@ const EducationCurriculumPage = () => {
               {selectedTopic?.simulationId ? <Button type="button" size="sm" variant="outline" onClick={() => navigate(`/learning-lab/models?topic=${encodeURIComponent(selectedTopic.simulationId ?? "")}`)}>3D model</Button> : null}
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button type="button" onClick={() => void generateLesson()} disabled={generating}>
+              <Button type="button" onClick={() => void generateLesson()} disabled={generating || !selectedTopic}>
                 {generating ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                 {publishedLesson ? "AI ব্যাখ্যা তৈরি" : "AI দিয়ে পাঠ তৈরি"}
               </Button>

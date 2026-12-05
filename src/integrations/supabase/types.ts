@@ -433,6 +433,9 @@ export type Database = {
           kind: string
           payload: NonNullable<Json>
           published: boolean
+          school_book_id: string | null
+          school_section_id: string | null
+          student_classes: number[]
           subject: string | null
           title: string
           updated_at: string
@@ -446,6 +449,9 @@ export type Database = {
           kind?: string
           payload?: NonNullable<Json>
           published?: boolean
+          school_book_id?: string | null
+          school_section_id?: string | null
+          student_classes?: number[]
           subject?: string | null
           title: string
           updated_at?: string
@@ -458,11 +464,29 @@ export type Database = {
           kind?: string
           payload?: NonNullable<Json>
           published?: boolean
+          school_book_id?: string | null
+          school_section_id?: string | null
+          student_classes?: number[]
           subject?: string | null
           title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "app_content_school_book_id_fkey"
+            columns: ["school_book_id"]
+            isOneToOne: false
+            referencedRelation: "school_books"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "app_content_school_section_id_fkey"
+            columns: ["school_section_id"]
+            isOneToOne: false
+            referencedRelation: "school_book_sections"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       chat_credit_daily_usage: {
         Row: {
@@ -1439,6 +1463,8 @@ export type Database = {
           ranking_details_public: boolean
           ranking_public: boolean
           ssc_batch: string | null
+          student_class: number | null
+          student_roll: number | null
           updated_at: string
           user_id: string
         }
@@ -1457,6 +1483,8 @@ export type Database = {
           ranking_details_public?: boolean
           ranking_public?: boolean
           ssc_batch?: string | null
+          student_class?: number | null
+          student_roll?: number | null
           updated_at?: string
           user_id: string
         }
@@ -1474,6 +1502,8 @@ export type Database = {
           ranking_details_public?: boolean
           ranking_public?: boolean
           ssc_batch?: string | null
+          student_class?: number | null
+          student_roll?: number | null
           updated_at?: string
           user_id?: string
         }
@@ -1973,6 +2003,104 @@ export type Database = {
           },
         ]
       }
+      school_book_sections: {
+        Row: {
+          book_id: string
+          id: string
+          lesson_text: string | null
+          page_start: number | null
+          parent_id: string | null
+          published: boolean
+          section_type: string
+          sort_order: number
+          source_url: string
+          title: string
+          verified: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          book_id: string
+          id?: string
+          lesson_text?: string | null
+          page_start?: number | null
+          parent_id?: string | null
+          published?: boolean
+          section_type: string
+          sort_order?: number
+          source_url: string
+          title: string
+          verified?: boolean
+        }
+        Update: {
+          book_id?: string
+          id?: string
+          lesson_text?: string | null
+          page_start?: number | null
+          parent_id?: string | null
+          published?: boolean
+          section_type?: string
+          sort_order?: number
+          source_url?: string
+          title?: string
+          verified?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_book_sections_book_id_fkey"
+            columns: ["book_id"]
+            isOneToOne: false
+            referencedRelation: "school_books"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "school_book_sections_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "school_book_sections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      school_books: {
+        Row: {
+          classes: number[]
+          edition: number
+          id: string
+          medium: string
+          published: boolean
+          read_url: string | null
+          sort_order: number
+          source_url: string
+          title: string
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          classes: number[]
+          edition?: number
+          id: string
+          medium?: string
+          published?: boolean
+          read_url?: string | null
+          sort_order?: number
+          source_url: string
+          title: string
+          verified_at?: string | null
+        }
+        Update: {
+          classes?: number[]
+          edition?: number
+          id?: string
+          medium?: string
+          published?: boolean
+          read_url?: string | null
+          sort_order?: number
+          source_url?: string
+          title?: string
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
       skill_catalog: {
         Row: {
           category: string
@@ -2404,6 +2532,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_assign_school_content: {
+        Args: { _book_id: string; _content_id: string; _section_id?: string }
+        Returns: string
+      }
       admin_create_education_lesson: {
         Args: {
           _description: string
@@ -2602,6 +2734,20 @@ export type Database = {
         Args: { _decision: string; _subscription_id: string }
         Returns: boolean
       }
+      admin_save_school_section: {
+        Args: {
+          _book_id: string
+          _order?: number
+          _parent?: string
+          _published?: boolean
+          _source: string
+          _text?: string
+          _title: string
+          _type: string
+          _verified?: boolean
+        }
+        Returns: string
+      }
       admin_search_user_profiles: {
         Args: { _limit: number; _offset: number; _query: string }
         Returns: {
@@ -2763,6 +2909,30 @@ export type Database = {
       get_my_master_coin_summary: {
         Args: Record<PropertyKey, never>
         Returns: Json
+      }
+      get_my_school_content: {
+        Args: { _book_id?: string; _kind?: string }
+        Returns: {
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          kind: string
+          payload: NonNullable<Json>
+          published: boolean
+          school_book_id: string | null
+          school_section_id: string | null
+          student_classes: number[]
+          subject: string | null
+          title: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "app_content"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       get_student_ranking: {
         Args: {

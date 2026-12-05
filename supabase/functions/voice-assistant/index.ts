@@ -4,6 +4,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
 import { SPOKEN_RESPONSE_STYLE } from "../_shared/response-style.ts";
 import { CREATOR_PROFILE_PROMPT } from "../_shared/creator-profile.ts";
+import { buildStudentLearningContext } from "../_shared/student-learning.ts";
 
 const MessageContentSchema = z.union([
   z.string().max(20_000),
@@ -61,7 +62,7 @@ serve(async (req) => {
     if (!authorization?.startsWith("Bearer ") || !supabaseUrl || !anonKey) {
       return new Response(JSON.stringify({ error: "login_required" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
-    const authClient = createClient(supabaseUrl, anonKey);
+    const authClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authorization } } });
     const accessToken = authorization.slice("Bearer ".length).trim();
     const { data: authData, error: authError } = await authClient.auth.getUser(accessToken);
     if (authError || !authData.user) {
@@ -69,10 +70,11 @@ serve(async (req) => {
     }
 
     const openaiKey = Deno.env.get("OPENAI_API_KEY");
+    const { data: studentProfile } = await authClient.from("profiles").select("student_class").eq("user_id", authData.user.id).maybeSingle();
     const lovableKey = Deno.env.get("LOVABLE_API_KEY");
 
     const payload = {
-      messages: [{ role: "system", content: persona(lang, screen) }, ...messages.slice(-20)],
+      messages: [{ role: "system", content: `${persona(lang, screen)}\n${buildStudentLearningContext(studentProfile?.student_class)}` }, ...messages.slice(-20)],
       stream: true,
     };
 

@@ -16,6 +16,7 @@ import { useLang } from "@/contexts/LanguageContext";
 import { fetchNotifications, unreadCount } from "@/lib/notifications";
 import songLogo from "@/assets/song-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
+import DesktopHome from "@/components/DesktopHome";
 
 const SSC_EXAM_DATE = new Date("2026-02-15");
 
@@ -92,6 +93,13 @@ const Index = () => {
   const { t } = useLang();
   const [search, setSearch] = useState("");
   const [unread, setUnread] = useState(0);
+  const [desktop, setDesktop] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const update = () => setDesktop(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     fetchNotifications().then((list) => setUnread(unreadCount(list))).catch(() => setUnread(0));
@@ -112,14 +120,14 @@ const Index = () => {
       return;
     }
     if (!requireAccess()) return;
-    if (route.startsWith("/chat")) navigate(`/generate?topic=${encodeURIComponent(label || "SSC")}`);
-    else navigate(route);
+    navigate(route);
   };
 
   const handleSearch = () => {
     if (searchQuery && requireAccess()) navigate(`/generate?topic=${encodeURIComponent(searchQuery)}&search=1`);
   };
 
+  if (desktop) return <AppLayout><DesktopHome options={HOME_OPTIONS} /></AppLayout>;
   return (
     <AppLayout>
       {/* Header: Logo + Username + Edit */}

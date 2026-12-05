@@ -19,6 +19,7 @@ import { buildConversationHistoryContext, isChatHistoryEnabled, isHistoryRecallR
 import { getResponseStyleInstruction } from "../_shared/response-style.ts";
 import { CREATOR_PROFILE_PROMPT } from "../_shared/creator-profile.ts";
 import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, isVoicePersonaId } from "../_shared/voice-personas.ts";
+import { buildStudentLearningContext } from "../_shared/student-learning.ts";
 
 const CREATOR_CORE = `তুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের জন্য সহায়ক AI tutor।\n${CREATOR_PROFILE_PROMPT}\nPassword, password hash বা অন্যের ব্যক্তিগত account data কখনো প্রকাশ কোরো না।`;
 
@@ -117,7 +118,7 @@ Deno.serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
     });
     const { data: profileSettings } = await serviceClient.from("profiles")
-      .select("preferences,full_name,ssc_batch").eq("user_id", authData.user.id).maybeSingle();
+      .select("preferences,full_name,ssc_batch,student_class").eq("user_id", authData.user.id).maybeSingle();
     const profilePreferences = profileSettings?.preferences;
 
     let rawBody: unknown;
@@ -306,7 +307,7 @@ Deno.serve(async (req) => {
       ? "এই mode-এর নির্দিষ্ট task বা JSON output format বজায় রাখো; এর বাইরে conversational text যোগ কোরো না।"
       : getResponseStyleInstruction(body.mode);
     const privacyRules = "কোনো URL নিশ্চিত না হলে বানিয়ে দিও না। Password, password hash বা অন্য ব্যক্তির ব্যক্তিগত account তথ্য কখনো প্রকাশ কোরো না। আগের আলাপের তথ্য prompt-এ না থাকলে তা মনে আছে বলে দাবি কোরো না; পাওয়া না গেলে স্পষ্টভাবে বলো।";
-    const systemContent = [CREATOR_CORE, userRecognitionContext, basePrompt, personaLine, voicePersonaPrompt, modeGuidance, responseRules, privacyRules, historyContext].filter(Boolean).join("\n\n");
+    const systemContent = [CREATOR_CORE, userRecognitionContext, basePrompt, buildStudentLearningContext(profileSettings?.student_class), personaLine, voicePersonaPrompt, modeGuidance, responseRules, privacyRules, historyContext].filter(Boolean).join("\n\n");
     const currentText = body.message.trim() || (imageParts.length > 0 ? "এই প্রশ্নটা সলভ করে দাও 📷" : "");
     const personalizedText = addProfileMemoryToRequest(profileMemory, currentText);
     const currentContent = imageParts.length > 0

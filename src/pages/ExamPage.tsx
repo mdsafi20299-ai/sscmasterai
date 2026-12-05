@@ -9,6 +9,7 @@ import { generateExamReportPDF } from "@/lib/pdfReport";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
 
 type Question = {
   question: string;
@@ -23,6 +24,8 @@ const ExamPage = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const isDaily = searchParams.get("mode") === "daily";
+  const { books, studentClass } = useSchoolLibrary();
+  const [bookChapters, setBookChapters] = useState<string[]>([]);
 
   const [stage, setStage] = useState<"setup" | "loading" | "exam" | "result">("setup");
   const [downloadingPdf, setDownloadingPdf] = useState(false);
@@ -38,8 +41,16 @@ const ExamPage = () => {
   const [timeLeft, setTimeLeft] = useState(0);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const subjectId = subjects.find(s => s.name === selectedSubject)?.id || "";
-  const availableChapters = chapters[subjectId] || [];
+  const availableChapters = bookChapters;
+  useEffect(() => { setSelectedSubject(""); setSelectedChapter(""); }, [studentClass]);
+  useEffect(() => {
+    let active = true;
+    setBookChapters([]);
+    const book = books.find((item) => item.title === selectedSubject);
+    if (!book) return;
+    void supabase.from("school_book_sections").select("title").eq("book_id", book.id).eq("section_type", "chapter").eq("verified", true).eq("published", true).order("sort_order").then(({ data }) => { if (active) setBookChapters((data ?? []).map((item) => item.title)); });
+    return () => { active = false; };
+  }, [books, selectedSubject]);
 
   useEffect(() => {
     if (stage === "exam" && timeLeft > 0) {
@@ -51,14 +62,14 @@ const ExamPage = () => {
   }, [stage, timeLeft]);
 
   const startExam = async () => {
-    if (!selectedSubject) return;
+    if (!selectedSubject || !studentClass || !books.some((book) => book.title === selectedSubject)) return;
     if (!user) {
       toast({ title: "Login দরকার", description: "AI-generated পরীক্ষা তৈরি করতে আগে লগইন করো।", variant: "destructive" });
       return;
     }
     setStage("loading");
 
-    const prompt = `তুমি একটা SSC MCQ পরীক্ষার প্রশ্ন তৈরি করবে। বিষয়: ${selectedSubject}${selectedChapter ? `, অধ্যায়: ${selectedChapter}` : ""}। মোট ${count}টা MCQ দাও।
+    const prompt = `তুমি Class ${studentClass}-এর উপযোগী AI অনুশীলন MCQ পরীক্ষার প্রশ্ন তৈরি করবে। বিষয়: ${selectedSubject}${selectedChapter ? `, অধ্যায়: ${selectedChapter}` : ""}। মোট ${count}টা MCQ দাও।
 
 ⚠️ গুরুত্বপূর্ণ: শুধুমাত্র valid JSON array ফেরত দাও, কোনো extra text/markdown ছাড়া। Format:
 [
@@ -70,7 +81,7 @@ const ExamPage = () => {
   }
 ]
 
-correctIndex 0-3 এর মধ্যে। প্রতিটা প্রশ্ন SSC বোর্ড লেভেলের, ভিন্ন ভিন্ন কঠিনতার।`;
+correctIndex 0-3 এর মধ্যে। প্রতিটা প্রশ্ন Class ${studentClass}-এর উপযোগী, ভিন্ন ভিন্ন কঠিনতার; আসল বই বা বোর্ড প্রশ্ন বলে দাবি করবে না।`;
 
     try {
       const { data, error } = await supabase.functions.invoke<unknown>("chat", {
@@ -177,7 +188,7 @@ correctIndex 0-3 এর মধ্যে। প্রতিটা প্রশ্
               <select value={selectedSubject} onChange={(e) => { setSelectedSubject(e.target.value); setSelectedChapter(""); }}
                 className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm">
                 <option value="">বিষয় বাছাই করো...</option>
-                {subjects.map(s => <option key={s.id} value={s.name}>{s.icon} {s.name}</option>)}
+                {books.map(book => <option key={book.id} value={book.title}>{book.title}</option>)}
               </select>
             </div>
 

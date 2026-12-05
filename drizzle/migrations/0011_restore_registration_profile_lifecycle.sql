@@ -1,0 +1,3 @@
+CREATE TRIGGER on_auth_user_created_profile AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.handle_new_profile();
+INSERT INTO public.profiles(user_id,full_name,ssc_batch,phone,avatar_url,student_class,student_roll)
+SELECT id,nullif(btrim(raw_user_meta_data->>'full_name'),''),nullif(btrim(raw_user_meta_data->>'ssc_batch'),''),nullif(btrim(raw_user_meta_data->>'phone'),''),nullif(raw_user_meta_data->>'avatar_url',''),CASE WHEN raw_user_meta_data->>'student_class' ~ '^(6|7|8|9|10)$' THEN (raw_user_meta_data->>'student_class')::smallint END,CASE WHEN raw_user_meta_data->>'student_roll' ~ '^[0-9]{1,9}$' AND (raw_user_meta_data->>'student_roll')::bigint>0 THEN (raw_user_meta_data->>'student_roll')::integer END FROM auth.users ON CONFLICT(user_id) DO NOTHING;

@@ -986,3 +986,30 @@
   .community-card:active { transform: scale(0.99); }
   .community-action { @apply h-10 min-w-0 flex-1 basis-[calc(50%-0.25rem)] gap-1.5 rounded-xl px-2 text-xs font-semibold transition-transform active:scale-95; }
 }
+
+.desktop-home { display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+.desktop-home--collapsed { grid-template-columns: 72px minmax(0, 1fr); }
+.desktop-home-header { grid-column: 1 / -1; background: var(--gradient-desktop-header); }
+.desktop-home-header h1, .desktop-home-header p, .desktop-home-header button { color: hsl(var(--brand-foreground)); }
+.desktop-home-sidebar { position: sticky; top: 0; height: calc(100dvh - 180px); overflow-y: auto; }
+.desktop-feature-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.desktop-feature-card { min-height: 150px; transition: transform 180ms ease, box-shadow 180ms ease; }
+.desktop-feature-card:hover, .school-book-card:hover { transform: translateY(-3px); }
+.desktop-feature-card:active, .school-book-card:active { transform: scale(.97); }
+.desktop-study-banner { min-height: 250px; background: hsl(var(--card)); }
+.desktop-study-banner h2, .desktop-study-banner p { color: hsl(var(--study-banner-ink)); }
+:root { --study-banner-ink: 220 30% 15%; --desktop-header-start: 215 85% 47%; --desktop-header-end: 267 62% 49%; --gradient-desktop-header: linear-gradient(110deg, hsl(var(--desktop-header-start)), hsl(var(--desktop-header-end))); --glass-nav-shadow: 0 8px 32px hsl(var(--foreground) / .12); }
+.desktop-timer { background: hsl(var(--primary)); border-radius: 8px; }
+.school-book-card { transition: transform 180ms ease; }
+@media (min-width: 1280px) { .desktop-feature-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 1024px) {
+  .desktop-glass-nav { bottom: 16px; left: 24px; right: 24px; margin-inline: auto; width: calc(100% - 48px); max-width: 1160px; border: 1px solid hsl(var(--border) / .7); border-radius: 8px; background: hsl(var(--card) / .72); backdrop-filter: blur(22px) saturate(1.4); box-shadow: var(--glass-nav-shadow); }
+  .glass-nav-item { min-width: 120px; transition: transform 180ms ease, background 180ms ease; }
+  .glass-nav-item[aria-current="page"] { background: hsl(var(--primary) / .14); }
+  .glass-nav-item[aria-current="page"] svg { transform: translateY(-2px); }
+  .glass-nav-item:hover { transform: translateY(-2px); }
+  .glass-nav-item:active { transform: scale(.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desktop-feature-card, .school-book-card, .glass-nav-item, .glass-nav-item svg { transition: none; transform: none !important; }
+}

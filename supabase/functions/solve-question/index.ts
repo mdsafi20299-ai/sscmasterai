@@ -9,6 +9,7 @@ import { createClient } from "@supabase/supabase-js";
 import type {} from "../../../src/generated/ai-gateway/models.d.ts";
 import { validateSolverPayload } from "../_shared/question-solver-validation.ts";
 import { READABLE_MARKDOWN_STYLE } from "../_shared/response-style.ts";
+import { buildStudentLearningContext } from "../_shared/student-learning.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -38,6 +39,7 @@ Deno.serve(async (req) => {
     });
     const { data: authData, error: authError } = await authClient.auth.getUser();
     if (authError || !authData.user) return jsonResponse({ error: "login_required" }, 401);
+    const { data: studentProfile } = await authClient.from("profiles").select("student_class").eq("user_id", authData.user.id).maybeSingle();
 
     const contentLength = Number(req.headers.get("content-length") || "0");
     if (Number.isFinite(contentLength) && contentLength > 4_800_000) {
@@ -62,6 +64,7 @@ Deno.serve(async (req) => {
       model: "openai/gpt-6-astra",
       instructions: [
         READABLE_MARKDOWN_STYLE,
+        buildStudentLearningContext(studentProfile?.student_class),
         "তুমি SSC Master AI, বাংলাদেশের SSC শিক্ষার্থীদের শিক্ষক।",
         "প্রশ্নের উত্তর বাংলায় ধাপে ধাপে দাও। প্রথমে কী জানতে চাওয়া হয়েছে বলো, তারপর দরকারি ধারণা বা সূত্র, সমাধানের ধাপ, এবং শেষে স্পষ্ট উত্তর দাও।",
         "গণিত সাধারণ লেখা ও প্রচলিত চিহ্নে বোঝাও; LaTeX ব্যবহার কোরো না।",

@@ -64,6 +64,34 @@
       "when": 1796456595386,
       "tag": "0008_credit_prices_music_catalog",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796465917409,
+      "tag": "0009_student_class_roll",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796466188995,
+      "tag": "0010_class_textbook_library",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796466653787,
+      "tag": "0011_restore_registration_profile_lifecycle",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796466794922,
+      "tag": "0012_school_content_management",
+      "breakpoints": true
     }
   ]
 }

@@ -69,6 +69,11 @@ export const publishContent = async (draft: AdminContentDraft) => {
 };
 
 export const fetchContent = async (kind?: string): Promise<AppContentRow[]> => {
+  if (kind && ["model_test", "quiz", "lesson", "question_bank"].includes(kind)) {
+    const { data, error } = await supabase.rpc("get_my_school_content", { _kind: kind });
+    if (error) throw error;
+    return (data ?? []) as unknown as AppContentRow[];
+  }
   let query = supabase
     .from("app_content")
     .select("id, kind, title, subject, description, payload, created_at")

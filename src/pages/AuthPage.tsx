@@ -10,6 +10,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import StudentClassFields from "@/components/StudentClassFields";
+import { parseStudentClass, parseStudentRoll } from "@/lib/studentClass";
 
 const BATCHES = ["2024", "2025", "2026", "2027", "2028", "2029", "2030", "2031"];
 
@@ -61,6 +63,8 @@ const AuthPage = () => {
   // Registration fields
   const [fullName, setFullName] = useState("");
   const [batch, setBatch] = useState("");
+  const [studentClass, setStudentClass] = useState("");
+  const [studentRoll, setStudentRoll] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -74,6 +78,12 @@ const AuthPage = () => {
   const handleRegistration = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loading) return;
+    const selectedClass = parseStudentClass(studentClass);
+    const selectedRoll = parseStudentRoll(studentRoll);
+    if (!selectedClass || !selectedRoll) {
+      toast({ title: "Class ও Roll দাও", description: "ক্লাস ৬–১০ নির্বাচন করো এবং সঠিক রোল নম্বর দাও।", variant: "destructive" });
+      return;
+    }
     if (!fullName.trim() || !batch || !phone.trim() || !email.trim() || !password) {
       toast({ title: "তথ্য দাও", description: "সব ঘর পূরণ করো", variant: "destructive" });
       return;
@@ -93,7 +103,7 @@ const AuthPage = () => {
         password,
         options: {
           emailRedirectTo: window.location.origin,
-          data: { full_name: fullName.trim(), ssc_batch: batch, phone: phone.trim() },
+          data: { full_name: fullName.trim(), ssc_batch: batch, phone: phone.trim(), student_class: selectedClass, student_roll: selectedRoll },
         },
       });
       if (error) throw error;
@@ -186,7 +196,16 @@ const AuthPage = () => {
               />
             </div>
 
-            <BatchSelect value={batch} onChange={setBatch} />
+            <div className="relative">
+              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Email"
+                className={inputClass}
+              />
+            </div>
 
             <div className="relative">
               <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -199,16 +218,8 @@ const AuthPage = () => {
               />
             </div>
 
-            <div className="relative">
-              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Email"
-                className={inputClass}
-              />
-            </div>
+            <BatchSelect value={batch} onChange={setBatch} />
+            <StudentClassFields studentClass={studentClass} roll={studentRoll} onClassChange={setStudentClass} onRollChange={setStudentRoll} />
 
             <div className="relative">
               <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
