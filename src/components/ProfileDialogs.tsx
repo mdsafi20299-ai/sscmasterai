@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -415,20 +416,15 @@ export const FaqView = ({ topic = "help" }: { topic?: string } = {}) => {
 
 export const PrivacyView = () => (
   <div className="text-xs text-foreground space-y-2 leading-relaxed">
-    <p>🔒 SSC Master AI আপনার ব্যক্তিগত তথ্য সুরক্ষিত রাখে।</p>
-    <p>আমরা সংগ্রহ করি: ইমেইল, পরীক্ষার ইতিহাস, পছন্দসমূহ। এগুলো শুধুমাত্র অ্যাপের কার্যকারিতার জন্য ব্যবহৃত হয়।</p>
-    <p>কোনো ডেটা তৃতীয় পক্ষের কাছে বিক্রি করা হয় না।</p>
-    <p>সব AI চ্যাট স্থানীয়ভাবে সংরক্ষিত হয়।</p>
+    <p>অ্যাকাউন্ট, AI চ্যাট, ব্যক্তিগত ফাইল ও ডিভাইস অনুমতির বিস্তারিত নীতি পড়ো।</p>
+    <Button asChild variant="outline" className="w-full"><Link to="/privacy-policy">Privacy Policy</Link></Button>
   </div>
 );
 
 export const TermsView = () => (
   <div className="text-xs text-foreground space-y-2 leading-relaxed">
-    <p>📌 এই অ্যাপ ব্যবহার করে আপনি সম্মত হচ্ছেন:</p>
-    <p>১. শুধুমাত্র শিক্ষাগত উদ্দেশ্যে ব্যবহার।</p>
-    <p>২. AI-উৎপাদিত উত্তর সর্বদা সঠিক নাও হতে পারে — যাচাই করুন।</p>
-    <p>৩. অ্যাকাউন্ট শেয়ার করা যাবে না।</p>
-    <p>৪. প্রিমিয়াম সাবস্ক্রিপশন রিফান্ডযোগ্য নয়।</p>
+    <p>অ্যাকাউন্ট, শিক্ষার বিষয়বস্তু, AI ব্যবহার, Credits ও কপিরাইটের শর্ত পড়ো।</p>
+    <Button asChild variant="outline" className="w-full"><Link to="/terms">Terms &amp; Conditions</Link></Button>
   </div>
 );
 

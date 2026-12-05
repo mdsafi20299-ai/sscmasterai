@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { BookOpen, Home, ListChecks, History, MessageSquare, Mic, Image, Code, Menu, X, User, Search, ChevronLeft } from "lucide-react";
+import { BookOpen, Home, ListChecks, History, MessageSquare, Mic, Image, Code, Menu, X, User, Search, ChevronLeft, Box, GraduationCap, Video, Megaphone, Link as LinkIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
@@ -21,6 +21,13 @@ const STUDY_NAV = [
 const AI_NAV = [
   { label: "Ask AI", path: "/chat?mode=ask", icon: MessageSquare }, { label: "Voice Chat", path: "/chat?mode=ask&action=voice", icon: Mic },
   { label: "AI Image Create", path: "/image-create", icon: Image }, { label: "AI Coder", path: "/coder", icon: Code },
+  { label: "3D Learning Lab", path: "/learning-lab", icon: Box },
+  { label: "AI Learning", path: "/learning-lab/curriculum", icon: BookOpen },
+  { label: "AI Skills", path: "/skills-hub", icon: GraduationCap },
+  { label: "Vibe Coding", path: "/skills/vibe-coding", icon: Code },
+  { label: "Video Editing", path: "/skills/video-editing", icon: Video },
+  { label: "Affiliate Marketing", path: "/skills/affiliate-marketing", icon: LinkIcon },
+  { label: "Online Marketing", path: "/skills/digital-marketing", icon: Megaphone },
 ];
 const MAIN_ORDER = [0, 1, 2, 3, 4, 5, 6, 6.1, 6.2, 8, 9, 7];
 const AI_ORDER = [10, 11, 12, 13, 14, 15];

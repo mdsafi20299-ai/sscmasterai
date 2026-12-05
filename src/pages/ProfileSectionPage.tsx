@@ -55,9 +55,9 @@ const LanguageView = () => {
 const PrivacyContextPanel = ({ view, onNavigate }: { view: string; onNavigate: (path: string) => void }) => {
   if (view === "privacy" || view === "policy" || !view) return <PrivacyView />;
   const details: Record<string, { text: string; path?: string; label?: string }> = {
-    chat: { text: "Chat history is stored in this browser. You can review, archive, or delete conversations from Chat History.", path: "/chat-history", label: "Open Chat History" },
-    files: { text: "Uploads are selected in the browser and sent only when you submit them for AI processing. A separate saved-file library is not connected.", path: "/chat", label: "Open AI Chat" },
-    data: { text: "Profile fields are saved to your private account profile; chat history and notes are stored in this browser.", path: "/profile", label: "Open Profile" },
+    chat: { text: "Normal chats can be saved to your private account history. Temporary and Incognito chats are not automatically saved to normal history.", path: "/chat-history", label: "Open Chat History" },
+    files: { text: "Submitted attachments and saved AI images are kept in private account-scoped storage and opened with temporary links. Review generated images in Image Store.", path: "/image-store", label: "Open Image Store" },
+    data: { text: "Profile fields and normal chat history are stored under your private account; some preferences and local notes remain in this browser.", path: "/privacy-policy", label: "Privacy Policy" },
     sessions: { text: "An active-session management screen is not connected, so this page cannot list or revoke other sessions." },
     login: { text: "Email-based password recovery is available. Device-level login security controls are managed by your browser and account provider.", path: "/forgot-password", label: "Open Password Recovery" },
     permissions: { text: "Camera and microphone access is controlled by the browser or device settings. This app does not override those permissions." },

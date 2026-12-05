@@ -1,5 +1,16 @@
 # Roadmap
 
+## prompt-35/38 — Previous-request follow-through
+- [x] Re-read both uploaded references and the Skill/Desktop brief; current hook imports React and utils has six lines; reported errors are not present in the latest build.
+- [x] English Select Class/Roll Number fields; public Privacy Policy and Terms links from registration and Profile; correct outdated profile privacy descriptions.
+- [x] Add missing desktop learning/Skill shortcuts, using existing destinations (Online Marketing opens the existing Digital Marketing program, not a new independent curriculum).
+- [x] Add the supplied second image to Community with an actual download action; do not treat artwork's unverified claims as new application data.
+- [ ] Complete the remaining Skill ecosystem, 15 new Home images, floating timer placement, question filter relocation and All Model selector; these parts of the previous brief are not implemented in this pass.
+- [ ] Configure the uploaded image as social/search metadata once an approved absolute HTTPS image URL is provided; current static metadata remains unchanged.
+- [ ] Verify email-confirmed signup/login with an actual confirmed account; consent-link testing does not verify account creation.
+- [ ] Audio-only background music requires authorized provider audio playback rights; do not hide official video embeds or scrape copyrighted recordings. Automatic social Follow requires supported platform authorization; current links open the real profiles for the user to follow there.
+- [ ] Domain connection awaits a domain name in a future connection request; the user's follow-through instruction is saved.
+
 ## prompt-28/29/33 — Master Plan and Image Store
 - [x] Read the uploaded briefs and sample the voice reference video; inspect image generation, menu, native dependencies, Reels and class fields. Current reported hook/utils errors are absent; mobile preview opens without runtime errors or an error overlay.
 - [x] Master Plan approved unchanged.

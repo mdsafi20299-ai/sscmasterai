@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Mail, Lock, Eye, EyeOff, User, Phone, GraduationCap, ChevronDown, Check, LoaderCircle,
 } from "lucide-react";
@@ -261,7 +261,7 @@ const AuthPage = () => {
                   {agreePrivacy && <Check className="w-3.5 h-3.5 text-primary-foreground" />}
                 </button>
                 <span className="text-xs text-muted-foreground">
-                  I agree to the <span className="text-primary underline font-medium">Privacy &amp; Policy</span>
+                  I agree to the <Link to="/privacy-policy" target="_blank" rel="noopener noreferrer" className="text-primary underline font-medium">Privacy Policy</Link>
                 </span>
               </label>
               <label className="flex items-center gap-2.5 cursor-pointer">
@@ -275,7 +275,7 @@ const AuthPage = () => {
                   {agreeTerms && <Check className="w-3.5 h-3.5 text-primary-foreground" />}
                 </button>
                 <span className="text-xs text-muted-foreground">
-                  I agree to the <span className="text-primary underline font-medium">Terms and Condition</span>
+                  I agree to the <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-primary underline font-medium">Terms &amp; Conditions</Link>
                 </span>
               </label>
             </div>

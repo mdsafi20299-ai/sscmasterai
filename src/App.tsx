@@ -62,6 +62,7 @@ import ReelsPage from "./pages/ReelsPage";
 import SscReelsPage from "./pages/SscReelsPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
+import LegalPage from "./pages/LegalPage";
 import LifetimeFreeBanner from "./components/LifetimeFreeBanner";
 import AdminVerifyPage from "./pages/admin/AdminVerifyPage";
 import AdminAuthPage from "./pages/admin/AdminAuthPage";
@@ -109,6 +110,8 @@ const AppRoutes = () => {
 
   if (pathname === "/forgot-password") return <ForgotPasswordPage />;
   if (pathname === "/reset-password") return <ResetPasswordPage />;
+  if (pathname === "/privacy-policy") return <LegalPage kind="privacy" />;
+  if (pathname === "/terms") return <LegalPage kind="terms" />;
   if (pathname === "/admin/login" || pathname === "/admin/register") return <AdminAuthPage />;
 
   if (adminPathState === "auth-loading" || adminPathState === "role-checking") return null;

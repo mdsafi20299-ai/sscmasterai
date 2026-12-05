@@ -11,6 +11,7 @@ import QrScannerDialog from "@/components/community/QrScannerDialog";
 import { copyText, createTikTokShareCard, deliverImage } from "@/components/community/tiktokShareCard";
 import { COMMUNITY_LINKS, adminWhatsAppUrl } from "@/data/communityLinks";
 import instagramQr from "@/assets/instagram_profile_qr.png.asset.json";
+import communityShare from "@/assets/ssc-community-share.png.asset.json";
 
 const BADGE: Record<BrandName, string> = {
   whatsapp: "bg-brand-whatsapp text-brand-foreground",
@@ -49,6 +50,21 @@ export default function CommunityPage() {
   const [adminMessage, setAdminMessage] = useState<string>(COMMUNITY_LINKS.adminMessageDefault);
   const [shareCard, setShareCard] = useState<Blob | null>(null);
   const [shareCardFailed, setShareCardFailed] = useState(false);
+  const [savingCommunityImage, setSavingCommunityImage] = useState(false);
+
+  const saveCommunityImage = async () => {
+    if (savingCommunityImage) return;
+    setSavingCommunityImage(true);
+    try {
+      const response = await fetch(communityShare.url);
+      if (!response.ok) throw new Error("image_download_failed");
+      await deliverImage(await response.blob(), "ssc-master-ai-community.png");
+    } catch {
+      toast({ title: "ছবি সেভ হয়নি", description: "আবার চেষ্টা করো।", variant: "destructive" });
+    } finally {
+      setSavingCommunityImage(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -125,6 +141,13 @@ export default function CommunityPage() {
           </Button>
         </section>
         <p className="mt-4 text-center text-[11px] text-muted-foreground">Follow বা Message সংশ্লিষ্ট অ্যাপে হয়; এখানে Follow-এর অবস্থা দেখানো হয় না।</p>
+        <section className="mt-8 border-t border-border pt-6" aria-label="SSC Master AI community image">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="text-base font-bold text-foreground">SSC Master AI</h2>
+            <Button variant="outline" disabled={savingCommunityImage} onClick={() => void saveCommunityImage()}><Download className="mr-2 h-4 w-4" />Save Image</Button>
+          </div>
+          <img src={communityShare.url} alt="SSC Master AI community image" loading="lazy" width={1365} height={768} className="h-auto w-full rounded-lg object-contain" />
+        </section>
       </div>
 
       <Dialog open={qrOpen} onOpenChange={setQrOpen}>
