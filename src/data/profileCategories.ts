@@ -23,7 +23,6 @@ import {
   Home,
   Image,
   MessageSquare,
-  MessagesSquare,
   Music2,
   Palette,
   Pin,
@@ -140,7 +139,6 @@ export const PROFILE_CATEGORIES: Record<ProfileCategoryId, ProfileCategory> = {
           { label: "AI Chat", description: "প্রশ্ন করো ও উত্তর নাও", route: "/chat", icon: MessageSquare },
           { label: "All-in-One AI", description: "সাধারণ AI assistant mode", route: "/chat?mode=omni-assistant", icon: WandSparkles },
           { label: "Voice Chat", description: "কথা বলে AI-এর সঙ্গে যোগাযোগ", route: "/chat?mode=ask&action=voice", icon: Headphones },
-          { label: "AI History", description: "আগের chat conversations", route: "/chat-history", icon: MessagesSquare },
         ],
       },
       {
@@ -197,12 +195,11 @@ export const PROFILE_CATEGORIES: Record<ProfileCategoryId, ProfileCategory> = {
         ],
       },
       {
-        title: "AI Chat Credits",
-        description: "বর্তমান daily credit balance ও ব্যবহারের ইতিহাস দেখো।",
+        title: "Credits",
+        description: "বর্তমান credit balance দেখো বা নতুন credit কেনো।",
         items: [
-          { label: "AI Credit Balance", description: "AI Chat-এ বর্তমান daily balance ও message limit", route: "/chat#ai-credit-balance", icon: Sparkles },
-          { label: "AI Credit Packages", description: "package amount ও price Admin প্রকাশ করলে দেখা যাবে", route: "/subscription?tab=ai-credits#credit-packages", icon: CreditCard },
-          { label: "AI Credit History", description: "নিজের AI Chat credit transaction history", route: "/subscription?tab=ai-credits#credit-history", icon: History },
+          { label: "Credit Balance", description: "AI Chat-এ বর্তমান balance ও message limit", route: "/chat#ai-credit-balance", icon: Sparkles },
+          { label: "Buy Credits", description: "Coin বা bKash/Nagad দিয়ে credit কেনো", route: "/subscription?tab=ai-credits#credit-packages", icon: CreditCard },
         ],
       },
     ],

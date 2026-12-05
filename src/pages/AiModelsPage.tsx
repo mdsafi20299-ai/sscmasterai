@@ -100,7 +100,7 @@ const AiModelsPage = () => {
               className={`h-auto w-full justify-start whitespace-normal rounded-md border border-border bg-card p-3.5 text-left ${active === m.id && (!m.premium || access === "premium") ? "ring-2 ring-primary" : ""}`}
             >
               <span className="flex w-full items-start gap-3">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-primary/10 text-2xl">{m.emoji}</span>
+                <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-primary/10 text-2xl ring-1 ring-border">{m.imageUrl ? <img src={m.imageUrl} alt="" width={48} height={48} loading="lazy" className="h-full w-full object-cover" onError={(event) => { event.currentTarget.style.display = "none"; }} /> : m.emoji}</span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-1.5">
                     <span className="text-[13px] font-black text-foreground">{m.name}</span>

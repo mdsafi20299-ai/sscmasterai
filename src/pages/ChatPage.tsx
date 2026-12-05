@@ -1660,6 +1660,7 @@ const ChatPage = () => {
                         toast({ title: `${model.name} সিলেক্ট হয়েছে` });
                       }} className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left hover:bg-muted ${model.id === aiModel.id ? "bg-muted" : ""}`}>
                         <span className={`flex h-4 w-4 items-center justify-center rounded-full border-2 ${model.id === aiModel.id ? "border-primary" : "border-muted-foreground"}`}>{model.id === aiModel.id && <span className="h-2 w-2 rounded-full bg-primary" />}</span>
+                        {model.imageUrl && <img src={model.imageUrl} alt="" width={24} height={24} loading="lazy" className="h-6 w-6 shrink-0 rounded-md object-cover" />}
                         <span className="flex-1 text-xs font-bold text-foreground">{model.name}</span>
                         {model.premium && <span className="text-[9px] text-muted-foreground">Pro</span>}
                       </button>

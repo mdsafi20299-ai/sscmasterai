@@ -12,7 +12,7 @@ import CloudVoiceOrb from "@/components/CloudVoiceOrb";
 import ChatCreditBox from "@/components/ChatCreditBox";
 import type { ChatCreditStatus } from "@/lib/chatCredits";
 import type { ColorMode } from "@/lib/colorMode";
-import { VOICE_PERSONA_CARDS, type VoicePersonaId } from "@/data/voicePersonas";
+import { VOICE_PERSONA_CARDS, getVoicePersonaGreeting, type VoicePersonaId } from "@/data/voicePersonas";
 
 export type ChatCommandAction =
   | { type: "new-chat" }
@@ -256,7 +256,8 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
                   <section className="voice-persona-detail py-4 text-center" aria-label={`${expandedVoicePersona.name} পরিচিতি`}>
                     <div className="mx-auto mb-3 h-32 w-32"><CloudVoiceOrb personaId={expandedVoicePersona.id} /></div>
                     <h2 className="text-lg font-bold text-foreground">{expandedVoicePersona.name}</h2>
-                    <p className="mx-auto mt-2 max-w-64 text-xs leading-relaxed text-muted-foreground">{expandedVoicePersona.description}</p>
+                    <p className="mx-auto mt-2 max-w-72 text-sm leading-relaxed text-foreground">“{getVoicePersonaGreeting(expandedVoicePersona.id, voiceLanguage)}”</p>
+                    <p className="mx-auto mt-1 max-w-64 text-[11px] text-muted-foreground">{expandedVoicePersona.description}</p>
                     <div className="mt-3 flex justify-center gap-2">
                       <Button type="button" onClick={() => { onSelectVoicePersona(expandedVoicePersona.id); setExpandedVoicePersonaId(null); }} className="voice-persona-select h-10 px-8">Select</Button>
                       <Button type="button" variant="outline" size="icon" title="কণ্ঠ পরীক্ষা করো" aria-label={`${expandedVoicePersona.name} কণ্ঠ পরীক্ষা করো`} onClick={() => onTestVoicePersona(expandedVoicePersona.id)}><AudioLines className="h-4 w-4" /></Button>

@@ -15,7 +15,7 @@ import { PRICING, YEARLY_SAVING, toBn } from "@/lib/pricing";
 import { fetchCoinWallet, signedCoinTransactionAmount } from "@/lib/coins";
 import { COIN_PREMIUM_TRIALS, type CoinPremiumTrialPackage } from "@/lib/coinPremiumTrials";
 import { parseChatCreditStatus, type ChatCreditStatus } from "@/lib/chatCredits";
-import { CREDIT_PACKAGES } from "@/lib/creditPackages";
+import { CREDIT_PACKAGES, withCoinPrices, type CreditPackage } from "@/lib/creditPackages";
 import CreditMoneyCheckout from "@/components/CreditMoneyCheckout";
 
 
@@ -99,6 +99,7 @@ const SubscriptionPage = () => {
     setQueryValue("method", value);
   };
 
+  const [creditPackages, setCreditPackages] = useState<CreditPackage[]>(CREDIT_PACKAGES);
   const loadAiCreditData = useCallback(async () => {
     if (!user) {
       setAiCreditStatus(null);
@@ -108,7 +109,11 @@ const SubscriptionPage = () => {
     setAiCreditLoading(true);
     setAiCreditError("");
     try {
-      const statusResult = await supabase.functions.invoke("chat", { body: { action: "credit-status" } });
+      const [statusResult, priceResult] = await Promise.all([
+        supabase.functions.invoke("chat", { body: { action: "credit-status" } }),
+        supabase.from("credit_coin_package_prices").select("credits,coins"),
+      ]);
+      if (!priceResult.error) setCreditPackages(withCoinPrices(priceResult.data));
       const parsedStatus = parseChatCreditStatus(statusResult.data);
       setAiCreditStatus(parsedStatus);
       if (statusResult.error || !parsedStatus) {
@@ -154,7 +159,7 @@ const SubscriptionPage = () => {
   const buyCredits = async (credits: number) => {
     if (creditPurchaseBusy.current) return;
     if (!user) { toast({ title: "ক্রেডিট কিনতে লগইন করো", variant: "destructive" }); return; }
-    const item = CREDIT_PACKAGES.find((pack) => pack.credits === credits);
+    const item = creditPackages.find((pack) => pack.credits === credits);
     if (!item) return;
     const previous = creditPurchaseRequest.current;
     if (previous && previous.credits !== credits) { toast({ title: "আগের প্যাকেজটির ফল যাচাই করতে সেটিতে আবার চাপো", variant: "destructive" }); return; }
@@ -349,7 +354,7 @@ const SubscriptionPage = () => {
       <div className="mx-5 mt-4 grid grid-cols-3 gap-2" role="tablist" aria-label="Premium payment type">
         <Button type="button" role="tab" aria-selected={activeTab === "money"} variant={activeTab === "money" ? "default" : "outline"} onClick={() => chooseTab("money")} className="rounded-lg">Money</Button>
         <Button type="button" role="tab" aria-selected={activeTab === "coins"} variant={activeTab === "coins" ? "default" : "outline"} onClick={() => chooseTab("coins")} className="rounded-lg">Coins</Button>
-        <Button type="button" role="tab" aria-selected={activeTab === "ai-credits"} variant={activeTab === "ai-credits" ? "default" : "outline"} onClick={() => chooseTab("ai-credits")} className="rounded-lg">AI Credits</Button>
+        <Button type="button" role="tab" aria-selected={activeTab === "ai-credits"} variant={activeTab === "ai-credits" ? "default" : "outline"} onClick={() => chooseTab("ai-credits")} className="rounded-lg">Buy Credits</Button>
       </div>
 
       {activeTab === "money" && <div className="px-5 pt-4 space-y-4 pb-4">
@@ -535,16 +540,29 @@ const SubscriptionPage = () => {
       </section>}
 
       {activeTab === "ai-credits" && <div className="space-y-4 px-4 py-5">
-        <section id="credit-packages" className="scroll-mt-20 space-y-3 border-b border-border pb-5" aria-label="AI credit packages">
-          <h2 className="text-base font-bold text-foreground">AI Credit Packages</h2>
-          <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground"><span>কয়েন · {coinBalance ?? "—"}</span><span>কেনা ক্রেডিট · {aiCreditStatus?.purchased_remaining ?? 0}</span></div>
-          {CREDIT_PACKAGES.map((item) => <article key={item.credits} className="grid min-w-0 grid-cols-[1fr_auto] items-center gap-3 border-t border-border py-4">
-            <div className="min-w-0"><h3 className="text-sm font-bold">{item.credits} Credits</h3><p className="mt-1 text-xs text-muted-foreground">{item.coins} Coins{item.money !== null ? ` · ৳${item.money}` : ""}</p></div>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Button type="button" variant="outline" disabled={buyingCredits !== null || loadingCoins} onClick={() => void buyCredits(item.credits)} className="h-9 gap-1.5 px-2 text-[11px]">{buyingCredits === item.credits ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Coins className="h-3.5 w-3.5" />}Coin to Buy</Button>
-              {item.money !== null && <Button type="button" variant="secondary" onClick={() => setMoneyCreditPackage(item.credits)} className="h-9 gap-1.5 px-2 text-[11px]"><Wallet className="h-3.5 w-3.5" />Money to Buy</Button>}
+        <section id="credit-packages" className="scroll-mt-20 space-y-3" aria-label="Credit packages">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <h2 className="text-base font-bold text-foreground">Credit কেনো</h2>
+            <p className="text-xs text-muted-foreground">কয়েন · {coinBalance ?? "—"} · কেনা ক্রেডিট · {aiCreditStatus?.purchased_remaining ?? 0}</p>
+          </div>
+          {([["Coin to Buy", creditPackages.filter((item) => item.money === null)], ["Coin + Money to Buy", creditPackages.filter((item) => item.money !== null)]] as const).map(([title, items]) => (
+            <div key={title} className="space-y-2">
+              <h3 className="text-xs font-semibold text-muted-foreground">{title}</h3>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {items.map((item) => <article key={item.credits} className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-border bg-card p-3 shadow-card">
+                  <div className="min-w-0">
+                    <p className="text-lg font-black leading-none text-foreground">{item.credits}<span className="ml-1 text-xs font-semibold text-muted-foreground">Credits</span></p>
+                    <p className="mt-1.5 flex items-center gap-1 text-xs text-muted-foreground"><Coins className="h-3.5 w-3.5 shrink-0" />{item.coins} Coins</p>
+                    {item.money !== null && <p className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-foreground"><Wallet className="h-3.5 w-3.5 shrink-0" />৳{item.money}</p>}
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Button type="button" variant="outline" disabled={buyingCredits !== null || loadingCoins} onClick={() => void buyCredits(item.credits)} className="h-8 w-full gap-1 px-2 text-[11px]">{buyingCredits === item.credits ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Coins className="h-3.5 w-3.5" />}Coin to Buy</Button>
+                    {item.money !== null && <Button type="button" variant="secondary" onClick={() => setMoneyCreditPackage(item.credits)} className="h-8 w-full gap-1 px-2 text-[11px]"><Wallet className="h-3.5 w-3.5" />Money to Buy</Button>}
+                  </div>
+                </article>)}
+              </div>
             </div>
-          </article>)}
+          ))}
         </section>
         {aiCreditLoading && <Loader2 className="h-4 w-4 animate-spin text-primary" aria-label="ক্রেডিট দেখা হচ্ছে" />}
         {aiCreditError && <p role="alert" className="text-xs text-destructive">{aiCreditError}</p>}

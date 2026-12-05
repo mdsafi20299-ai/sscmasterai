@@ -1028,23 +1028,21 @@ const SscReelsPage = () => {
   }
 
   return (
-    <AppLayout wide>
-      <main data-reels-page className="mx-auto w-full max-w-5xl px-3 pb-6 sm:px-5">
-        <header className="-mx-3 grid grid-cols-[2.25rem_minmax(0,1fr)_2.25rem] items-center gap-1 border-b border-border bg-background/95 px-2 py-1.5 sm:-mx-5 sm:px-5">
-          <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="h-9 w-9"><ArrowLeft className="h-5 w-5" /></Button>
-          <nav className="flex min-w-0 items-center justify-center gap-0.5 overflow-x-auto scrollbar-hide" aria-label="SSC Reels sections">
-            {([
-              ["reels", "Reels", Clapperboard], ["friends", "Friends", Users], ["inbox", "Inbox", MessageCircle], ["profile", "Profile", UserRound],
-            ] as const).map(([key, label, Icon]) => (
-              <Button key={key} type="button" variant={tab === key ? "default" : "ghost"} size="icon" aria-label={label} title={label} aria-pressed={tab === key} onClick={() => changeTab(key)} className="h-9 w-9 shrink-0 rounded-full p-0 sm:w-auto sm:gap-1.5 sm:px-3">
-                <Icon className="h-4 w-4" /><span className="sr-only text-[11px] sm:not-sr-only">{label}</span>
-              </Button>
-            ))}
-          </nav>
-          <Button type="button" variant="ghost" size="icon" aria-label="My Reels profile" title="Profile" onClick={() => changeTab("profile")} className="h-9 w-9 rounded-full p-0 ring-2 ring-primary">
-            <Avatar src={profile ? avatarUrls[user.id] : null} name={profile?.full_name ?? "Profile"} size="sm" />
-          </Button>
-        </header>
+    <AppLayout wide hideNav>
+      <main data-reels-page className="mx-auto w-full max-w-5xl px-3 pb-24 pt-14 sm:px-5">
+        <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="reels-glass fixed left-3 top-3 z-50 h-10 w-10 rounded-full">
+          <ArrowLeft className="h-5 w-5" />
+        </Button>
+        <nav aria-label="SSC Reels sections" className="reels-glass fixed inset-x-0 bottom-0 z-50 mx-auto grid max-w-md grid-cols-4 gap-1 rounded-t-2xl px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 sm:bottom-3 sm:rounded-2xl">
+          {([
+            ["reels", "Reels", Clapperboard], ["friends", "Friend", Users], ["inbox", "Inbox", MessageCircle], ["profile", "Profile", UserRound],
+          ] as const).map(([key, label, Icon]) => (
+            <button key={key} type="button" aria-label={label} aria-current={tab === key ? "page" : undefined} onClick={() => changeTab(key)} className={`flex h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold transition-colors duration-200 ${tab === key ? "bg-white/15 text-white" : "text-white/60 hover:text-white"}`}>
+              <Icon className="h-5 w-5" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
 
         <div className="space-y-4 pb-4">
           {requestedPostUnavailable && requestedVideoId && <p role="status" className="border-y border-border py-2 text-center text-xs text-muted-foreground">এই Post দেখা যাচ্ছে না বা লিংকটি আর সক্রিয় নেই।</p>}
@@ -1056,7 +1054,7 @@ const SscReelsPage = () => {
               {loading ? <LoadingLine /> : feedLoadError ? (
                 <EmptyState icon={<FileVideo2 className="h-8 w-8" />} title="Reels আনা যায়নি" description="সংযোগ ঠিক করে আবার চেষ্টা করো।" action={<Button type="button" variant="outline" onClick={() => void loadWorkspace()} className="gap-2"><RefreshCw className="h-4 w-4" />আবার চেষ্টা</Button>} />
               ) : displayedVideos.length ? (
-                <div className="mx-auto h-[calc(100dvh-11rem)] max-w-md snap-y snap-mandatory overflow-y-auto rounded-2xl bg-foreground/95 scrollbar-hide" data-testid="reels-feed">
+                <div className="mx-auto h-[calc(100dvh-9rem)] max-w-md snap-y snap-mandatory overflow-y-auto rounded-2xl bg-foreground/95 scrollbar-hide" data-testid="reels-feed">
                   {displayedVideos.map((video) => (
                     <article key={video.id} className="relative h-full snap-start snap-always" aria-label={`Reel by ${video.creator?.full_name ?? "SSC creator"}`}>
                       {video.signedUrl ? video.media_type === "image" ? <FeedImage src={video.signedUrl} onFirstView={() => void registerVideoView(video.id)} label={`Photo by ${video.creator?.full_name ?? "SSC creator"}`} /> : <FeedVideo src={video.signedUrl} poster={video.thumbnailUrl ?? undefined} onFirstPlay={() => void registerVideoView(video.id)} label={`Video by ${video.creator?.full_name ?? "SSC creator"}`} /> : <div className="grid h-full place-items-center text-center text-sm text-background/70"><FileVideo2 className="mb-2 h-8 w-8" /><span>এই post-টি এখন দেখা যাচ্ছে না</span></div>}

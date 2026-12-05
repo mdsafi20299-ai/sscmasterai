@@ -957,3 +957,14 @@
 .voice-persona-select { box-shadow: 0 0 16px hsl(var(--primary) / 0.35); animation: persona-select-glow 2s ease-in-out infinite alternate; }
 @keyframes persona-select-glow { to { box-shadow: 0 0 25px hsl(var(--primary) / 0.6); } }
 @media (prefers-reduced-motion: reduce) { .voice-persona-select { animation: none; } }
+
+/* SSC Reels: black glassmorphism controls over video content */
+.reels-glass {
+  background: hsl(0 0% 0% / 0.55);
+  color: hsl(0 0% 100%);
+  border: 1px solid hsl(0 0% 100% / 0.14);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 8px 28px hsl(0 0% 0% / 0.35);
+}
+.reels-glass:hover { background: hsl(0 0% 0% / 0.65); color: hsl(0 0% 100%); }

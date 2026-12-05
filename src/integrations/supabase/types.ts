@@ -752,6 +752,28 @@ export type Database = {
         }
         Relationships: []
       }
+      credit_coin_package_prices: {
+        Row: {
+          coins: number
+          credits: number
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          coins: number
+          credits: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          coins?: number
+          credits?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       credit_payment_requests: {
         Row: {
           amount: number
@@ -1076,6 +1098,64 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      music_catalog_entries: {
+        Row: {
+          album: string | null
+          artist: string
+          country: string
+          cover_url: string | null
+          created_at: string
+          duration_seconds: number | null
+          external_url: string
+          genre: string | null
+          id: string
+          is_active: boolean
+          language: string
+          popularity: number
+          sort_order: number
+          tags: string[]
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          album?: string | null
+          artist: string
+          country: string
+          cover_url?: string | null
+          created_at?: string
+          duration_seconds?: number | null
+          external_url: string
+          genre?: string | null
+          id?: string
+          is_active?: boolean
+          language: string
+          popularity?: number
+          sort_order?: number
+          tags?: string[]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          album?: string | null
+          artist?: string
+          country?: string
+          cover_url?: string | null
+          created_at?: string
+          duration_seconds?: number | null
+          external_url?: string
+          genre?: string | null
+          id?: string
+          is_active?: boolean
+          language?: string
+          popularity?: number
+          sort_order?: number
+          tags?: string[]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       music_favorites: {
         Row: {
@@ -2563,6 +2643,10 @@ export type Database = {
       admin_set_ai_voice_usage_cost: {
         Args: { _credits: number }
         Returns: number
+      }
+      admin_set_credit_coin_price: {
+        Args: { _coins: number; _credits: number }
+        Returns: Json
       }
       admin_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_upsert_banner: {

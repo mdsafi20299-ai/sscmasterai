@@ -279,3 +279,12 @@
 - [x] Show truthful waiting/processing/analyzing/completed/failed states; preserve image/text/PDF paths and specialized chat modes; keep provider calls and execution metrics server-side.
 - [x] Verify 13 focused tests, Deno checks, latest preview build, and signed-in Free chats with text plus image/document input; all Prova models and the coordinator completed with correct extracted details. The earlier PDF text-extraction path remains supported; `src/lib/utils.ts` has 5 lines, so the reported line 8 does not exist.
 - [ ] Verify a live Premium collaboration and Super Vision solo answer with an authorized Pro account; only a Free test account was available, so Premium was not simulated.
+
+## SSC Master AI Professional Upgrade — prompt-25
+- [x] Six personalities: user-specified greetings shown on the expanded card, distinct voices and tones (Surovi cutest).
+- [x] Credit purchase: "AI Credits"/"AI History"/"Credit History" options removed; 10–50 coin-only incl. 30/40; 100–200 coin + money (৳20/25/30/35); Admin-configurable coin prices; equal-height responsive package grid.
+- [x] Free access for general features; Super Vision stays Pro.
+- [x] AI model images for Prova 2.7/3.7/5.6 and Super Vision.
+- [x] Reels: header removed, glass Back button, black glass bottom nav (Reels, Friend, Inbox, Profile).
+- [x] Song library: 297-song metadata catalog, Popular first, language/category chips, A–Z, search, Admin add/edit/hide/remove/reorder.
+- [ ] Real-device microphone and audible TTS check (sandbox has no microphone; TTS provider quota previously returned 429).

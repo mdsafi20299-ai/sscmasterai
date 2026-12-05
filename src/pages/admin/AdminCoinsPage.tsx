@@ -3,6 +3,7 @@ import { ArrowLeft, Coins, Loader2, RefreshCw, Search, Send, UserRound } from "l
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import AdminLayout from "@/components/admin/AdminLayout";
+import AdminCreditPriceEditor from "@/components/admin/AdminCreditPriceEditor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -105,6 +106,7 @@ const AdminCoinsPage = () => {
       </header>
 
       <main className="space-y-4 px-4 pb-6 pt-4">
+        <AdminCreditPriceEditor />
         <section className="space-y-3 border-y border-border py-4" aria-label="Send coins">
           <div className="flex items-center gap-2 text-sm font-bold text-foreground"><Send className="h-4 w-4 text-primary" /> Coins পাঠানোর তথ্য</div>
           <label className="flex items-center gap-2 rounded-lg border border-border bg-card px-3">

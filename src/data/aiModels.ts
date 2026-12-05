@@ -1,4 +1,15 @@
 import { AI_MODEL_POLICY } from "../../supabase/functions/_shared/ai-model-policy";
+import prova27Image from "@/assets/ai_model_prova27.webp.asset.json";
+import prova37Image from "@/assets/ai_model_prova37.webp.asset.json";
+import prova56Image from "@/assets/ai_model_prova56.webp.asset.json";
+import superVisionImage from "@/assets/ai_model_supervision.webp.asset.json";
+
+const MODEL_IMAGES: Record<string, string> = {
+  "prova-2.7": prova27Image.url,
+  "prova-3.7": prova37Image.url,
+  "prova-5.6": prova56Image.url,
+  "super-vision": superVisionImage.url,
+};
 
 export type AiModel = {
   id: string;
@@ -12,11 +23,13 @@ export type AiModel = {
   engineId: string;
   engineName: string;
   capabilities: readonly string[];
+  imageUrl?: string;
 };
 
 export const AI_MODELS: AiModel[] = AI_MODEL_POLICY.map((model) => ({
   ...model,
   capabilities: [...model.capabilities],
+  imageUrl: MODEL_IMAGES[model.id],
 }));
 
 const KEY = "ssc_ai_model";

@@ -34,11 +34,14 @@
 - Keep AI model IDs, provider mappings, and Premium authorization in shared server-side policy; this keeps chat and parallel execution consistent and prevents client-selected access from granting Premium models.
 - Keep AI memory and chat-history preferences in owner-scoped profile settings, and retrieve prior chats only for authenticated recall requests outside Temporary or Incognito Chat; this prevents cross-account and privacy-mode leakage.
 - Keep appearance controls under one UI Change destination with shared validated settings; this prevents duplicate Studio controls and inconsistent app styling.
-- Keep social SSC Reels separate from private student-learning videos, store all post/story/inbox media in owner-prefixed private storage, and issue short-lived signed links only after checking post visibility or conversation membership; this preserves student privacy while allowing approved sharing.
-- Keep the Music catalogue limited to verified official provider embeds; store Reels soundtrack choices as nullable catalogue references and never copy or fabricate audio, preserving licensing and provider controls.
-- Render the shared assistant face with Three.js and resolve expressions and voice-session restart rules through pure helpers; this keeps all logo placements consistent and makes microphone behavior testable.
+- Keep social Reels separate from learning videos; store post/story/inbox media privately (owner-prefixed) and sign short-lived links only after visibility or membership checks.
+- Playable music is limited to verified official embeds; Reels soundtracks are nullable references; never copy audio.
+- Render the assistant face with Three.js; keep expression and voice-restart rules in pure, testable helpers.
 - Song playback stops when leaving the Song screen unless the shared player's `keepPlaying` flag is on; keep that flag in `MusicPlayerContext` so every screen agrees on background playback.
 - Map every Home destination through the shared ID-to-image catalogue so each option and search result keeps its own recognizable artwork.
 - Keep voice personas in one pure catalog shared by chat and server policies; this keeps greetings, styles, and supported TTS voices aligned.
 - Render living voice clouds in a shared texture-based WebGL orb with measured audio levels and visibility cleanup; this preserves persona artwork without simulated audio activity.
 - Keep purchased credits in an owner-readable protected wallet, redeemed atomically from coins and spent after free allowance; this prevents client grants and duplicate debits.
+- Charge coin credit packages only from `credit_coin_package_prices` (Super Admin RPC, audited); client prices are fallbacks.
+- Song catalog metadata lives in `music_catalog_entries` with external streaming links; never host copyrighted audio.
+- `requireAccess` never paywalls; credits and server-side model policy are the only limits.

@@ -42,8 +42,15 @@ describe("SSC Master AI voice characters", () => {
   });
 
   it("provides a personalized greeting in Bangla or English", () => {
-    expect(getVoicePersonaGreeting("surovi", "en-US")).toContain("Hey, I am Surovi");
-    expect(getVoicePersonaGreeting("prova", "bn-BD")).toContain("আমি Prova");
+    expect(getVoicePersonaGreeting("surovi", "bn-BD")).toBe("Hey! I am Surovi. তোমার AI বন্ধু! বলো, আজ কী নিয়ে কথা বলবে? আমি কিন্তু তোমার সব প্রশ্নের উত্তর দিতে প্রস্তুত!");
+    expect(getVoicePersonaGreeting("safi", "bn-BD")).toBe("Hey! I am Safi. Let's build something amazing. তোমার পরবর্তী আইডিয়াটি কী?");
+    expect(getVoicePersonaGreeting("surovi", "en-US")).toContain("Hey! I am Surovi");
+  });
+
+  it("gives each of the six characters its own greeting and voice", () => {
+    const ids = ["surovi", "prova", "mera", "jackson", "zero", "safi"] as const;
+    expect(new Set(ids.map((id) => getVoicePersonaGreeting(id, "bn-BD"))).size).toBe(6);
+    expect(new Set(ids.map((id) => getVoicePersona(id)?.ttsVoice)).size).toBe(6);
   });
 
   it("stores the selected character separately for each account", () => {

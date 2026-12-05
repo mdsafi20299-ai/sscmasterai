@@ -117,12 +117,9 @@ export const TrialProvider = ({ children }: { children: ReactNode }) => {
     return "failed";
   }, [refreshPremium, user]);
 
-  const requireAccess = useCallback(() => {
-    if (premiumStatusLoading) return false;
-    if (isPremium || trialActive) return true;
-    setShowPaywall(true);
-    return false;
-  }, [isPremium, premiumStatusLoading, trialActive]);
+  // General features are free for everyone; chargeable AI usage is enforced by server-side credits,
+  // and Premium-only models are verified by the server policy.
+  const requireAccess = useCallback(() => true, []);
 
   const closePaywall = useCallback(() => setShowPaywall(false), []);
 
