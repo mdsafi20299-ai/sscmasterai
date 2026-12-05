@@ -43,6 +43,7 @@ const EducationCurriculumPage = () => {
   const { toast } = useToast();
   const { studentClass, books } = useSchoolLibrary();
   const [classCurriculum, setClassCurriculum] = useState<CurriculumTopic[]>([]);
+  const [verifiedText, setVerifiedText] = useState<Record<string, string>>({});
   const classGroups = [...new Set(classCurriculum.map((item) => item.group))];
   const [group, setGroup] = useState(EDUCATION_GROUPS[0] ?? "বাংলা");
   const [selectedId, setSelectedId] = useState(EDUCATION_CURRICULUM[0]?.id ?? "");
@@ -67,7 +68,7 @@ const EducationCurriculumPage = () => {
 
   useEffect(() => {
     let active = true;
-    setClassCurriculum([]); setSelectedId(""); setGeneratedLesson(""); stopSpeaking();
+    setClassCurriculum([]); setVerifiedText({}); setSelectedId(""); setGeneratedLesson(""); stopSpeaking();
     if (books.length === 0) return;
     void supabase.from("school_book_sections").select("*").in("book_id", books.map((book) => book.id)).eq("verified", true).eq("published", true).order("sort_order").then(({ data, error }) => {
       if (!active || error) return;
@@ -77,6 +78,7 @@ const EducationCurriculumPage = () => {
         return book && chapter ? [{ id: section.id, group: book.title, subject: book.title, chapter: chapter.title, topic: section.title, kind: "concept" as const }] : [];
       });
       setClassCurriculum(topics); setGroup(topics[0]?.group ?? ""); setSelectedId(topics[0]?.id ?? "");
+      setVerifiedText(Object.fromEntries((data ?? []).filter((section) => section.lesson_text).map((section) => [section.id, section.lesson_text ?? ''])));
     });
     return () => { active = false; };
   }, [books, studentClass]);
@@ -93,7 +95,8 @@ const EducationCurriculumPage = () => {
     return chapterTopics.filter((item) => !term || `${item.topic} ${item.chapter} ${item.subject}`.toLocaleLowerCase().includes(term));
   }, [chapterTopics, search]);
   const publishedLesson = selectedTopic ? matchEducationLesson(selectedTopic, publishedLessons) : undefined;
-  const lessonText = generatedLesson || (publishedLesson ? [publishedLesson.englishStory, publishedLesson.bengaliMeaning, publishedLesson.lessonText].filter(Boolean).join("\n\n") : "");
+  const simulationId = publishedLesson?.simulationId ?? selectedTopic?.simulationId;
+  const lessonText = generatedLesson || (publishedLesson ? [publishedLesson.englishStory, publishedLesson.bengaliMeaning, publishedLesson.lessonText].filter(Boolean).join("\n\n") : verifiedText[selectedTopic?.id ?? ''] ?? "");
   const selectedProgress = selectedTopic ? progressMap[selectedTopic.id] ?? emptyProgress : emptyProgress;
   const completedCount = Object.values(progressMap).filter((entry) => Boolean(entry.completedAt)).length;
   const bookmarkedCount = Object.values(progressMap).filter((entry) => entry.bookmarked).length;
@@ -198,7 +201,8 @@ const EducationCurriculumPage = () => {
     setGenerating(true);
     setGeneratedLesson("");
     setVoiceNotice("");
-    const prompt = `শিক্ষার্থীর Class ${studentClass}. ${buildEducationLessonPrompt(selectedTopic)}`;
+    const excerpt = verifiedText[selectedTopic.id];
+    const prompt = `শিক্ষার্থীর Class ${studentClass}. ${buildEducationLessonPrompt(selectedTopic)}${excerpt ? `\nVerified textbook excerpt:\n${excerpt.slice(0, 12000)}\nউপরের পাঠ্যাংশ অনুযায়ী বোঝাও; এর বাইরের উদাহরণকে AI practice বলো।` : ''}`;
     try {
       const { data, error } = await supabase.functions.invoke<unknown>("chat", {
         body: { mode: "ask", aiModel: getActiveModel().id, messages: [{ role: "user", content: prompt }], message: prompt, requestId: crypto.randomUUID(), jsonResponse: true },
@@ -340,7 +344,7 @@ const EducationCurriculumPage = () => {
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
               <div><p className="text-xs font-semibold text-primary">{selectedTopic?.group} · {selectedTopic?.subject}</p><h2 className="mt-1 text-lg font-bold text-foreground">{selectedTopic?.topic}</h2><p className="mt-1 text-xs text-muted-foreground">{selectedTopic?.chapter}</p></div>
-              {selectedTopic?.simulationId ? <Button type="button" size="sm" variant="outline" onClick={() => navigate(`/learning-lab/models?topic=${encodeURIComponent(selectedTopic.simulationId ?? "")}`)}>3D model</Button> : null}
+              {simulationId ? <Button type="button" size="sm" variant="outline" onClick={() => navigate(`/learning-lab/models?topic=${encodeURIComponent(simulationId)}`)}>3D model</Button> : null}
             </div>
             <div className="flex flex-wrap gap-2">
               <Button type="button" onClick={() => void generateLesson()} disabled={generating || !selectedTopic}>
@@ -356,7 +360,7 @@ const EducationCurriculumPage = () => {
             </div>
             <p className="text-[10px] leading-relaxed text-muted-foreground">AI পাঠ তৈরি করলে সাধারণ দৈনিক AI credits ব্যবহার হতে পারে।</p>
             {libraryLoading ? <p className="text-xs text-muted-foreground">প্রকাশিত পাঠ খোঁজা হচ্ছে…</p> : publishedLesson && <p className="text-xs text-muted-foreground">Admin-প্রকাশিত পাঠ · বিষয়বস্তু সম্পাদনা শুধু Admin পারে</p>}
-            {!selectedTopic?.simulationId && <p className="border-l-2 border-accent py-1 pl-3 text-xs leading-relaxed text-muted-foreground">এই পাঠের নিজস্ব 3D দৃশ্য এখনো নেই। এখানে লেখা ও কণ্ঠ AI দিয়ে তৈরি হবে; কোনো অনুপস্থিত অ্যানিমেশনকে তৈরি বলে দেখানো হচ্ছে না।</p>}
+            {!simulationId && <p className="border-l-2 border-accent py-1 pl-3 text-xs leading-relaxed text-muted-foreground">এই পাঠের 3D দৃশ্য এখনো যুক্ত হয়নি।</p>}
             <div className="flex items-center gap-2 border-t border-border pt-3">
               <Button type="button" variant="ghost" size="icon" aria-label="আগের পাঠ" disabled={!chapterTopics.findIndex((item) => item.id === selectedTopic?.id)} onClick={() => moveTopic(-1)}><ChevronLeft className="h-4 w-4" /></Button>
               <div className="relative min-w-0 flex-1"><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="এই অধ্যায়ে পাঠ খুঁজো" aria-label="পাঠ খুঁজো" /></div>

@@ -3,6 +3,8 @@ import { useLocation, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, Send, Brain, Loader2, Image as ImageIcon, Mic, X, MicOff, Heart, Bookmark, Download, MoreHorizontal, Copy, Share2, Volume2, Camera, Plus, Code2, CheckCircle2, GitCompare, Headphones, FileUp, Search, UserRound, Bot, FileText, ShieldCheck, AudioLines } from "lucide-react";
 import { resolveChatImageRequest } from "@/lib/chatImageCommands";
+import { createAiImage, type GeneratedImageResult } from "@/lib/imageStore";
+import GeneratedImageControls from "@/components/GeneratedImageControls";
 import TypewriterText from "@/components/TypewriterText";
 import AIMessageRenderer from "@/components/AIMessageRenderer";
 import AppLayout from "@/components/AppLayout";
@@ -197,6 +199,7 @@ const ChatPage = () => {
   const routePrivacyMode = location.pathname === "/chat/temporary" ? "temporary" : location.pathname === "/chat/incognito" ? "incognito" : null;
   const privacyMode = resolveChatPrivacyMode(routePrivacyMode || requestedMode);
   const isPrivateChat = privacyMode !== "normal";
+  const [generatedImageResults, setGeneratedImageResults] = useState<Record<string, GeneratedImageResult>>({});
   const mode = isPrivateChat ? null : requestedMode;
   const usesAutomaticCollaboration = mode === null || mode === "ask";
   const qtype = searchParams.get("qtype");
@@ -206,6 +209,7 @@ const ChatPage = () => {
   const sessionParam = isPrivateChat ? null : searchParams.get("session");
   const commandRunId = searchParams.get("run");
   const [sessionId, setSessionId] = useState<string>(() => sessionParam || crypto.randomUUID());
+  useEffect(() => { setGeneratedImageResults({}); }, [sessionId, privacyMode]);
   const [messages, setMessages] = useState<Message[]>(() =>
     sessionParam ? ((getChat(sessionParam)?.messages as Message[]) ?? []) : []);
   const [input, setInput] = useState("");
@@ -276,6 +280,7 @@ const ChatPage = () => {
   const [aiModel, setAiModel] = useState(() => getActiveModel());
   const navigate = useNavigate();
   const { user, session } = useAuth();
+  useEffect(() => { setGeneratedImageResults({}); }, [user?.id]);
   const { colorMode, setColorMode } = useColorMode();
   const [webSearch, setWebSearch] = useState(false);
   const [codeMode, setCodeMode] = useState(mode === "coder");
@@ -1037,6 +1042,10 @@ const ChatPage = () => {
       });
       const status = parseChatCreditHeader(response.headers);
       if (status) setCreditStatus(status);
+      if (response.status === 403) {
+        setMessages([...nextMessages, { role: 'assistant', content: 'এই অনুরোধ তোমার অ্যাকাউন্টে পাওয়া যাচ্ছে না। ক্লাস ৬–৮-এর জন্য নিজের বইয়ের অনুশীলন বেছে নাও।' }]);
+        return;
+      }
 
       if (response.status === 401) {
         setMessages(messages);
@@ -1116,20 +1125,12 @@ const ChatPage = () => {
     setInput("");
     setIsLoading(true);
     try {
-      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-image`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ prompt }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.image) {
-        const reason = response.status === 429 ? "এখন অনেক অনুরোধ, একটু পরে চেষ্টা করো।" : response.status === 402 ? "ছবি তৈরির AI ক্রেডিট শেষ।" : "ছবি তৈরি করা যায়নি, আবার চেষ্টা করো।";
-        setMessages([...base, { role: "assistant", content: reason }]);
-        return;
-      }
+      const data = await createAiImage(prompt, privacyMode);
+      setGeneratedImageResults((current) => ({ ...current, [data.image]: data }));
+      if (privacyMode === 'normal' && !data.saved) toast({ title: 'ছবি তৈরি হয়েছে, সংগ্রহে জমা হয়নি', description: 'Save to Image Store চাপলে নতুন AI খরচ ছাড়াই জমা হবে।' });
       setMessages([...base, { role: "assistant", content: "তোমার ছবি তৈরি হয়েছে ✨", image: data.image }]);
-    } catch {
-      setMessages([...base, { role: "assistant", content: "ছবি তৈরি করা যায়নি, ইন্টারনেট দেখে আবার চেষ্টা করো।" }]);
+    } catch (error) {
+      setMessages([...base, { role: "assistant", content: error instanceof Error ? error.message : "ছবি তৈরি করা যায়নি, ইন্টারনেট দেখে আবার চেষ্টা করো।" }]);
     } finally {
       setIsLoading(false);
       submittingRef.current = false;
@@ -1276,6 +1277,10 @@ const ChatPage = () => {
 
       const responseStatus = parseChatCreditHeader(response.headers);
       if (responseStatus) setCreditStatus(responseStatus);
+      if (response.status === 403) {
+        setMessages([...newMessages, { role: 'assistant', content: 'এই অনুরোধ তোমার অ্যাকাউন্টে পাওয়া যাচ্ছে না। ক্লাস ৬–৮-এর জন্য নিজের বইয়ের অনুশীলন বেছে নাও।' }]);
+        return;
+      }
 
       if (response.status === 401) {
         setMessages(messages);
@@ -1423,7 +1428,11 @@ const ChatPage = () => {
 
   const handleCommand = (action: ChatCommandAction) => {
     if (action.type === "navigate") {
-      navigate(action.path);
+      if (action.path.split('?')[0] === '/image-create' && isPrivateChat) {
+        const destination = new URL(action.path, window.location.origin);
+        destination.searchParams.set('privacy', privacyMode);
+        navigate(destination.pathname + destination.search);
+      } else navigate(action.path);
       return;
     }
     if (action.type === "theme") {
@@ -1554,6 +1563,7 @@ const ChatPage = () => {
                     <img src={msg.image} alt={msg.role === "assistant" ? "AI তৈরি ছবি" : "uploaded"} className={`mb-2 rounded-lg object-contain ${msg.role === "assistant" ? "max-h-96 w-full max-w-sm" : "max-h-48"}`} />
                   )}
                   {msg.image && msg.role === "assistant" && <p className="mb-2 text-xs text-muted-foreground" role="status">100% · ছবি তৈরি সম্পূর্ণ</p>}
+                  {msg.image && msg.role === "assistant" && <GeneratedImageControls image={msg.image} result={generatedImageResults[msg.image]} />}
                     {msg.role === "assistant" ? (
                     <>
                       {msg.version && (

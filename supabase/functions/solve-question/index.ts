@@ -9,7 +9,7 @@ import { createClient } from "@supabase/supabase-js";
 import type {} from "../../../src/generated/ai-gateway/models.d.ts";
 import { validateSolverPayload } from "../_shared/question-solver-validation.ts";
 import { READABLE_MARKDOWN_STYLE } from "../_shared/response-style.ts";
-import { buildStudentLearningContext } from "../_shared/student-learning.ts";
+import { buildStudentLearningContext, shouldBlockBoardQuestions } from "../_shared/student-learning.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -50,6 +50,7 @@ Deno.serve(async (req) => {
     const validation = validateSolverPayload(body);
     if (!validation.valid) return jsonResponse({ error: validation.error }, validation.status);
     const { question, imageData } = validation.payload;
+    if (shouldBlockBoardQuestions(studentProfile?.student_class, question)) return jsonResponse({ error: 'board_questions_not_available' }, 403);
 
     const content: Array<
       | { type: "input_text"; text: string }

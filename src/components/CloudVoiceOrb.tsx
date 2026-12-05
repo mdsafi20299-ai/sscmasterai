@@ -30,13 +30,15 @@ void main() {
   vec2 p=c+0.5;
   float r=length(p-0.5)*2.0;
   if(r>1.0) discard;
-  float flow=cloud(p*4.0+vec2(time,-time*0.45));
+  vec2 current=vec2(time*0.65,-time*0.32);
+  float flow=cloud(p*4.0+current);
   float detail=cloud(p*7.0+vec2(-time*0.6,time*0.2)+flow);
   float envelope=1.0-smoothstep(0.7,1.0,r);
   vec2 drift=vec2(flow-0.5,detail-0.5)*(0.19+amplitude*0.06)*envelope;
   vec4 reference=texture2D(artwork,clamp((p-0.5)*0.88+0.5+drift,0.01,0.99));
-  float mist=smoothstep(0.38,0.72,flow+detail*0.2)*envelope;
-  vec3 color=mix(reference.rgb,highlight,mist*0.28);
+  float band=1.0-smoothstep(0.07,0.34,abs(p.y-0.50+(flow-0.5)*0.42));
+  float mist=smoothstep(0.34,0.68,flow+detail*0.24)*envelope*band;
+  vec3 color=mix(reference.rgb,highlight,mist*0.54);
   color*=1.0+amplitude*0.08;
   gl_FragColor=vec4(color,1.0-smoothstep(0.985,1.0,r));
 }`;

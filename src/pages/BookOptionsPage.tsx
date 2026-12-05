@@ -8,6 +8,7 @@ import { useSchoolLibrary, type SchoolSection } from "@/hooks/useSchoolLibrary";
 import { supabase } from "@/integrations/supabase/client";
 import { schoolBookCover } from "@/data/schoolBookCovers";
 import type { AppContentRow } from "@/lib/adminContent";
+import { canAccessBoardQuestions } from '@/lib/schoolAccess';
 
 export default function BookOptionsPage() {
   const navigate = useNavigate();
@@ -31,7 +32,8 @@ export default function BookOptionsPage() {
       if (!active) return;
       if (sectionResult.error || questionResult.error) { setError("অধ্যায় বা প্রশ্ন আনা যায়নি।"); return; }
       setSections(sectionResult.data ?? []);
-      setQuestions((questionResult.data ?? []) as unknown as AppContentRow[]);
+      const records = (questionResult.data ?? []) as unknown as AppContentRow[];
+      setQuestions(canAccessBoardQuestions(studentClass) ? records : records.filter((record) => record.payload.source !== 'board' && !record.payload.board && record.payload.questionSource !== 'board'));
     }).finally(() => { if (active) setPending(false); });
     return () => { active = false; };
   }, [book?.id, studentClass]);

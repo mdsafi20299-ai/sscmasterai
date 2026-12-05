@@ -32,6 +32,7 @@ import SkillTopicsPage from "./pages/SkillTopicsPage";
 import TrackerPage from "./pages/TrackerPage";
 import NotesPage from "./pages/NotesPage";
 import ImageCreatePage from "./pages/ImageCreatePage";
+import ImageStorePage from "./pages/ImageStorePage";
 import TradingPage from "./pages/TradingPage";
 import AiCoderPage from "./pages/AiCoderPage";
 import SkillsHubPage from "./pages/SkillsHubPage";
@@ -209,6 +210,7 @@ const AppRoutes = () => {
         <Route path="/tracker" element={<TrackerPage />} />
         <Route path="/notes" element={<NotesPage />} />
         <Route path="/image-create" element={<ImageCreatePage />} />
+        <Route path="/image-store" element={<ImageStorePage />} />
         <Route path="/trading" element={<TradingPage />} />
         <Route path="/coder" element={<AiCoderPage />} />
         <Route path="/skills-hub" element={<SkillsHubPage />} />

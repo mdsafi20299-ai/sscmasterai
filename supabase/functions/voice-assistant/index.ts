@@ -4,7 +4,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
 import { SPOKEN_RESPONSE_STYLE } from "../_shared/response-style.ts";
 import { CREATOR_PROFILE_PROMPT } from "../_shared/creator-profile.ts";
-import { buildStudentLearningContext } from "../_shared/student-learning.ts";
+import { buildStudentLearningContext, shouldBlockBoardQuestions } from "../_shared/student-learning.ts";
 
 const MessageContentSchema = z.union([
   z.string().max(20_000),
@@ -71,6 +71,9 @@ serve(async (req) => {
 
     const openaiKey = Deno.env.get("OPENAI_API_KEY");
     const { data: studentProfile } = await authClient.from("profiles").select("student_class").eq("user_id", authData.user.id).maybeSingle();
+    const latest = messages[messages.length - 1]?.content;
+    const latestText = typeof latest === 'string' ? latest : latest?.filter((part) => part.type === 'text').map((part) => part.text).join(' ') ?? '';
+    if (shouldBlockBoardQuestions(studentProfile?.student_class, latestText)) return new Response(JSON.stringify({ error: 'board_questions_not_available' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     const lovableKey = Deno.env.get("LOVABLE_API_KEY");
 
     const payload = {

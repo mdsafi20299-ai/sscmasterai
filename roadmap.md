@@ -2,12 +2,15 @@
 
 ## prompt-28/29/33 — Master Plan and Image Store
 - [x] Read the uploaded briefs and sample the voice reference video; inspect image generation, menu, native dependencies, Reels and class fields. Current reported hook/utils errors are absent; mobile preview opens without runtime errors or an error overlay.
-- [ ] Approve the Master Plan before feature implementation.
-- [ ] Add an owner-private Image Store in AI Chat, persist generated images and verify save/reload/privacy-mode behavior.
-- [ ] Add native Android Gallery download with version-appropriate permission handling and honest browser fallback; verify on a rebuilt APK and real phone.
-- [ ] Move Reels sections to its header and restore the main five-destination bottom navigation; remove visible Class/Roll labels and slightly narrow Home banners.
-- [ ] Enforce no Board questions for Classes 6–8 and connect class-wise verified chapters/topics to appropriate Learning Lab animations; complete missing source imports only when verified text is available.
-- [ ] Improve streaming/voice response startup and reference cloud motion without fixed latency promises; preserve persona, privacy and credit rules, and verify real microphone/speaker behavior.
+- [x] Master Plan approved unchanged.
+- [x] Add private Image Store in AI Chat and Image Create; real generated PNG saved, reloaded, previewed and downloaded. Private generation auto-saved zero rows; manual Save twice produced one row; duplicate generation reused the saved image. Owner receipts, expiry, tamper checks and privacy rules pass tests.
+- [x] Add Android MediaStore Gallery saver (Pictures/SSC Master AI), legacy-only storage permission, truthful browser download and save retry controls. Existing native shell retained.
+- [ ] Verify Gallery on a rebuilt APK and real phone; sandbox has no Java/Android SDK or physical device. Other-account live isolation test remains unverified (owner-only policies and receipt rejection tested).
+- [x] Move Reels sections to its header and restore five main bottom destinations; real test-account profile created and all four section transitions checked, no mobile overflow/runtime errors. Hide visible Class/Roll labels and slightly narrow Home banners.
+- [x] Enforce Board eligibility server-side in chat/parallel/solver/voice and published-content reads; live Class 6/7/8 requests return 403, own-class book counts 23/23/22/33/33. Tighten verified-section reads; show verified lesson excerpts and registered published-lesson simulation associations.
+- [ ] Complete verified chapter/topic/question imports and per-topic animations; zero published verified sections exist and source text is unavailable. No invented textbook content added.
+- [x] Strengthen internal cloud flow; two real Voice-screen frames differ within the orb; preserve persona/privacy/credit policies. Stream buffered lesson JSON generation internally rather than waiting on a buffered AI call. 67 test files/256 tests and six image-receipt tests pass.
+- [ ] Measure live Chat/Voice first-answer latency and verify physical mic/speaker; live Chat returned 402 workspace_credits_exhausted. No 1–2 second promise or live audio success claim.
 
 ## prompt-27 — Desktop redesign and class-wise education
 - [x] Inspect existing registration, Home, navigation, books and question paths; prepare the approval plan.

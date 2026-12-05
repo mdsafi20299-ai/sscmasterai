@@ -4,7 +4,6 @@ import {
   PermissionDeniedError,
   RateLimitError,
   RequestRejectedError,
-  generateChatCompletion,
   streamChatCompletion,
   type ChatRequest,
 } from "npm:@lovable.dev/ai-gateway";
@@ -19,7 +18,7 @@ import { buildConversationHistoryContext, isChatHistoryEnabled, isHistoryRecallR
 import { getResponseStyleInstruction } from "../_shared/response-style.ts";
 import { CREATOR_PROFILE_PROMPT } from "../_shared/creator-profile.ts";
 import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, isVoicePersonaId } from "../_shared/voice-personas.ts";
-import { buildStudentLearningContext } from "../_shared/student-learning.ts";
+import { buildStudentLearningContext, shouldBlockBoardQuestions } from "../_shared/student-learning.ts";
 
 const CREATOR_CORE = `তুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের জন্য সহায়ক AI tutor।\n${CREATOR_PROFILE_PROMPT}\nPassword, password hash বা অন্যের ব্যক্তিগত account data কখনো প্রকাশ কোরো না।`;
 
@@ -139,6 +138,7 @@ Deno.serve(async (req) => {
     const validation = ChatBodySchema.safeParse(rawBody);
     if (!validation.success) return jsonResponse({ error: "invalid_request", fields: validation.error.flatten().fieldErrors }, 400);
     const body = validation.data;
+    if (shouldBlockBoardQuestions(profileSettings?.student_class, body.message, body.mode ?? '')) return jsonResponse({ error: 'board_questions_not_available', message: 'ক্লাস ৬–৮-এ Board প্রশ্ন নেই; নিজের বইয়ের অনুশীলন করো।' }, 403);
     const privacyMode = body.privacyMode ?? "normal";
     const profileMemory = privacyMode === "normal" ? getEnabledProfileMemory(profilePreferences) : "";
     const userRecognitionContext = privacyMode === "normal"
@@ -341,9 +341,12 @@ Deno.serve(async (req) => {
     if (!requestBase) return jsonResponse({ error: "invalid_ai_model" }, 400);
 
     if (body.jsonResponse) {
-      const completion = await generateChatCompletion({ ...requestBase } satisfies ChatRequest);
-      const content = completion.choices[0]?.message.content;
-      const resultText = typeof content === "string" ? content : content ? JSON.stringify(content) : "";
+      const completion = await streamChatCompletion(requestBase, { runId: body.requestId });
+      let resultText = '';
+      for await (const event of completion) {
+        const content = event.choices?.[0]?.delta?.content;
+        if (typeof content === 'string') resultText += content;
+      }
       return jsonResponse({ content: resultText }, 200, creditHeaders(creditStatusRecord));
     }
 

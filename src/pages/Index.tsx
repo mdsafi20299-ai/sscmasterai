@@ -17,6 +17,8 @@ import { fetchNotifications, unreadCount } from "@/lib/notifications";
 import songLogo from "@/assets/song-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
 import DesktopHome from "@/components/DesktopHome";
+import { useSchoolLibrary } from '@/hooks/useSchoolLibrary';
+import { canAccessBoardQuestions } from '@/lib/schoolAccess';
 
 const SSC_EXAM_DATE = new Date("2026-02-15");
 
@@ -89,6 +91,7 @@ const HOME_CATEGORIES: HomeCategory[] = ["Education", "Skill", "Other"];
 const Index = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { studentClass } = useSchoolLibrary();
   const { requireAccess, daysLeft: trialDaysLeft, trialActive, isPremium } = useTrial();
   const { t } = useLang();
   const [search, setSearch] = useState("");
@@ -257,7 +260,7 @@ const Index = () => {
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}
           className="bg-card rounded-2xl p-3 shadow-elevated border border-border">
           <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-1 px-1">
-            {FILTERS.map((f) => (
+            {FILTERS.filter((f) => f.key !== 'board' || canAccessBoardQuestions(studentClass)).map((f) => (
               <button key={f.key} onClick={() => go(f.route)}
                 className="rainbow-border rounded-full px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap shrink-0 active:scale-95 transition-all">
                 <span className="mr-1">{f.emoji}</span>{f.label}

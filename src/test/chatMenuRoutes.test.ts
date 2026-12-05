@@ -11,9 +11,9 @@ import {
 describe("AI Chat command destination registry", () => {
   it("discovers every category, nested option, and footer shortcut", () => {
     expect(CHAT_COMMAND_GROUPS).toHaveLength(35);
-    expect(CHAT_COMMAND_GROUPS.reduce((count, group) => count + group.items.length, 0)).toBe(295);
+    expect(CHAT_COMMAND_GROUPS.reduce((count, group) => count + group.items.length, 0)).toBe(296);
     expect(CHAT_COMMAND_SHORTCUTS).toHaveLength(4);
-    expect(CHAT_COMMAND_DESTINATIONS).toHaveLength(299);
+    expect(CHAT_COMMAND_DESTINATIONS).toHaveLength(300);
   });
 
   it("assigns a unique route to every menu entry and category", () => {
@@ -21,9 +21,9 @@ describe("AI Chat command destination registry", () => {
     const categoryRoutes = CHAT_COMMAND_GROUPS.map((_, index) => getChatCommandCategoryPath(index, "session-check"));
     const allRoutes = [...entryRoutes, ...categoryRoutes];
 
-    expect(entryRoutes).toHaveLength(299);
+    expect(entryRoutes).toHaveLength(300);
     expect(categoryRoutes).toHaveLength(35);
-    expect(new Set(allRoutes).size).toBe(334);
+    expect(new Set(allRoutes).size).toBe(335);
     expect(entryRoutes.every((route) => route.includes("menuEntry="))).toBe(true);
   });
 

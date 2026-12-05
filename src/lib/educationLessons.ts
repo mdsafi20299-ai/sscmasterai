@@ -1,4 +1,5 @@
 import type { CurriculumTopic } from "@/data/educationCurriculum";
+import { EDUCATION_SIMULATIONS, type SimulationTopic } from '@/data/educationSimulations';
 
 export type EducationLessonContent = {
   id: string;
@@ -13,6 +14,7 @@ export type EducationLessonContent = {
   bengaliMeaning: string;
   vocabulary: string;
   createdAt: string;
+  simulationId?: SimulationTopic['id'];
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -41,6 +43,7 @@ export const parseEducationLesson = (value: unknown): EducationLessonContent | n
     bengaliMeaning: asText(payload.bengaliMeaning),
     vocabulary: asText(payload.vocabulary),
     createdAt: asText(value.created_at),
+    simulationId: EDUCATION_SIMULATIONS.find((simulation) => simulation.id === payload.simulationId)?.id,
   };
 };
 

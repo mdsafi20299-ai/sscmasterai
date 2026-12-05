@@ -124,6 +124,67 @@ export type Database = {
           },
         ]
       }
+      ai_generated_images: {
+        Row: {
+          created_at: string
+          id: string
+          prompt: string
+          storage_path: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: string
+          prompt: string
+          storage_path: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          prompt?: string
+          storage_path?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_generated_images_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "ai_image_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_image_requests: {
+        Row: {
+          created_at: string
+          id: string
+          image_hash: string | null
+          prompt: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id: string
+          image_hash?: string | null
+          prompt: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          image_hash?: string | null
+          prompt?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ai_model_execution_logs: {
         Row: {
           created_at: string

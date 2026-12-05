@@ -6,12 +6,12 @@ export default function StudentClassFields({ studentClass, roll, onClassChange, 
   studentClass: string; roll: string; onClassChange: (value: string) => void; onRollChange: (value: string) => void;
 }) {
   return <>
-    <div className="space-y-1.5"><label htmlFor="student-class" className="text-xs font-semibold text-muted-foreground">Class</label>
+    <div className="space-y-1.5"><label htmlFor="student-class" className="sr-only">Class</label>
       <Select value={studentClass} onValueChange={onClassChange}><SelectTrigger id="student-class"><SelectValue placeholder="ক্লাস নির্বাচন করো" /></SelectTrigger>
         <SelectContent>{STUDENT_CLASSES.map((value) => <SelectItem key={value} value={String(value)}>Class {value}</SelectItem>)}</SelectContent>
       </Select>
     </div>
-    <div className="space-y-1.5"><label htmlFor="student-roll" className="text-xs font-semibold text-muted-foreground">Roll</label>
+    <div className="space-y-1.5"><label htmlFor="student-roll" className="sr-only">Roll</label>
       <Input id="student-roll" inputMode="numeric" value={roll} onChange={(event) => onRollChange(event.target.value)} placeholder="রোল নম্বর" />
     </div>
   </>;

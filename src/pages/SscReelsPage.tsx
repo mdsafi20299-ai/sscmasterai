@@ -1028,21 +1028,23 @@ const SscReelsPage = () => {
   }
 
   return (
-    <AppLayout wide hideNav>
-      <main data-reels-page className="mx-auto w-full max-w-5xl px-3 pb-24 pt-14 sm:px-5">
-        <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="reels-glass fixed left-3 top-3 z-50 h-10 w-10 rounded-full">
+    <AppLayout wide>
+      <main data-reels-page className="mx-auto w-full max-w-5xl px-3 pb-4 pt-20 sm:px-5">
+        <header className="reels-glass fixed inset-x-0 top-0 z-50 mx-auto flex w-full max-w-5xl items-center gap-1 border-b border-border px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+        <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="h-10 w-10 shrink-0 rounded-full text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
           <ArrowLeft className="h-5 w-5" />
         </Button>
-        <nav aria-label="SSC Reels sections" className="reels-glass fixed inset-x-0 bottom-0 z-50 mx-auto grid max-w-md grid-cols-4 gap-1 rounded-t-2xl px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 sm:bottom-3 sm:rounded-2xl">
+        <nav aria-label="SSC Reels sections" className="grid min-w-0 flex-1 grid-cols-4 gap-1">
           {([
             ["reels", "Reels", Clapperboard], ["friends", "Friend", Users], ["inbox", "Inbox", MessageCircle], ["profile", "Profile", UserRound],
           ] as const).map(([key, label, Icon]) => (
-            <button key={key} type="button" aria-label={label} aria-current={tab === key ? "page" : undefined} onClick={() => changeTab(key)} className={`flex h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-[11px] font-semibold transition-colors duration-200 ${tab === key ? "bg-white/15 text-white" : "text-white/60 hover:text-white"}`}>
+            <Button variant="ghost" key={key} type="button" aria-label={label} aria-current={tab === key ? "page" : undefined} onClick={() => changeTab(key)} className={`flex h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[10px] font-semibold transition-colors duration-200 hover:bg-primary-foreground/10 hover:text-primary-foreground ${tab === key ? "bg-primary-foreground/15 text-primary-foreground" : "text-primary-foreground/70"}`}>
               <Icon className="h-5 w-5" />
               <span>{label}</span>
-            </button>
+            </Button>
           ))}
         </nav>
+        </header>
 
         <div className="space-y-4 pb-4">
           {requestedPostUnavailable && requestedVideoId && <p role="status" className="border-y border-border py-2 text-center text-xs text-muted-foreground">এই Post দেখা যাচ্ছে না বা লিংকটি আর সক্রিয় নেই।</p>}

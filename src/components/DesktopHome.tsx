@@ -10,6 +10,7 @@ import HomeAdCarousel from "@/components/HomeAdCarousel";
 import appLogo from "@/assets/app-logo.png";
 import banner from "@/assets/study-banner.png.asset.json";
 import { HomeFeatureIcon } from "@/components/HomeFeatureIcon";
+import { canAccessBoardQuestions } from '@/lib/schoolAccess';
 
 type Feature = { n: number; label: string; route: string; icon: string; category: string; description: string };
 const STUDY_NAV = [
@@ -52,14 +53,14 @@ export default function DesktopHome({ options }: { options: Feature[] }) {
       <Button variant="ghost" size="icon" aria-label="সাইডবার ভাঁজ করো" onClick={() => setCollapsed(!collapsed)}><ChevronLeft className={collapsed ? "rotate-180" : ""} /></Button>
     </aside>
     <main className="desktop-home-main min-w-0 space-y-6 px-6 py-6">
-      <section className="desktop-study-banner relative overflow-hidden rounded-lg">
+      <section className="desktop-study-banner relative mx-1.5 overflow-hidden rounded-lg">
         <img src={banner.url} alt="পাঠ্যবই, মাইক্রোস্কোপ ও পৃথিবীর মডেল" className="absolute inset-0 h-full w-full object-cover" />
         <div className="relative z-10 max-w-xl space-y-4 p-6"><p className="text-xs font-semibold text-muted-foreground">{studentClass ? `Class ${studentClass} · NCTB ২০২৬` : "তোমার পড়াশোনার সঙ্গী"}</p><h2 className="text-2xl font-bold text-foreground">{studentClass && studentClass < 9 ? `Class ${studentClass} পাঠ প্রস্তুতি` : "SSC পরীক্ষার প্রস্তুতি"}</h2>
           <div className="flex items-center gap-2"><Input aria-label="যেকোনো প্রশ্ন খুঁজো" placeholder="যেকোনো প্রশ্ন খুঁজো…" value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") goSearch(); }} className="bg-card" /><Button size="icon" aria-label="প্রশ্ন অনুসন্ধান" onClick={goSearch}><Search className="h-4 w-4" /></Button></div>
           <div className="desktop-timer"><StudyTimer /></div>
         </div>
       </section>
-      <nav className="flex flex-wrap gap-3 border-b border-border pb-5" aria-label="শিক্ষার বাছাই">{["বিষয়", "উপবিষয়", "বছর", "বোর্ড", "প্রশ্ন", "রিভিশন"].map((label, index) => <Button key={label} variant="outline" className="rainbow-border rounded-lg bg-card" onClick={() => navigate(index < 2 ? "/all-books" : `/questions?filter=${["subject", "topic", "year", "board", "question", "revision"][index]}`)}>{label}</Button>)}</nav>
+      <nav className="flex flex-wrap gap-3 border-b border-border pb-5" aria-label="শিক্ষার বাছাই">{["বিষয়", "উপবিষয়", "বছর", "বোর্ড", "প্রশ্ন", "রিভিশন"].map((label, index) => label === 'বোর্ড' && !canAccessBoardQuestions(studentClass) ? null : <Button key={label} variant="outline" className="rainbow-border rounded-lg bg-card" onClick={() => navigate(index < 2 ? "/all-books" : `/questions?filter=${["subject", "topic", "year", "board", "question", "revision"][index]}`)}>{label}</Button>)}</nav>
       {groups.map((group, groupIndex) => <section key={group.name} className="space-y-4"><h2 className="text-base font-bold text-foreground">{group.name}</h2><div className="desktop-feature-grid">{group.ids.map((id, index) => {
         const option = arranged.find((item) => item.n === id);
         return option ? <Button key={id} variant="ghost" className="desktop-feature-card relative h-auto min-w-0 flex-col gap-2 whitespace-normal rounded-lg border border-border bg-card px-3 py-4 shadow-card" onClick={() => navigate(option.route)}><span className="absolute left-2 top-2 text-[10px] font-bold text-muted-foreground">{groupIndex === 0 ? index + 1 : groupIndex === 1 ? index + 13 : index + 19}</span><HomeFeatureIcon id={id} /><span className="text-xs font-bold leading-relaxed text-foreground">{option.label.replace(/^[^A-Za-z\u0980-\u09FF]+/, "")}</span></Button> : null;

@@ -1,155 +1,44 @@
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { Loader2, Download, Sparkles, Wand2, Bookmark } from "lucide-react";
-import AppLayout from "@/components/AppLayout";
-import { useToast } from "@/hooks/use-toast";
-import { saveNote } from "@/lib/notes";
-import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Images, Loader2, Sparkles, Wand2 } from 'lucide-react';
+import AppLayout from '@/components/AppLayout';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { useAuth } from '@/contexts/AuthContext';
+import { createAiImage, type GeneratedImageResult } from '@/lib/imageStore';
+import GeneratedImageControls from '@/components/GeneratedImageControls';
+import { toast } from 'sonner';
 
-const GEN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-image`;
-
-const PRESETS = [
-  "একটি ফিউচারিস্টিক শহর রাতের আকাশে নিয়ন আলোয়",
-  "একজন বাঙালি ছাত্র বই পড়ছে সূর্যাস্তের আলোয়",
-  "স্পেসে উড়ন্ত একটি চা-এর কাপ, ছবি বাস্তবধর্মী",
-  "3D cartoon robot teacher with a chalkboard",
-  "Cyberpunk anime girl holding a glowing SSC book",
-  "Minimalist logo for an AI education app, gradient blue-purple",
-];
-
-const ImageCreatePage = () => {
-  const { toast } = useToast();
-  const [prompt, setPrompt] = useState("");
+const PRESETS = ['একজন বাঙালি ছাত্র বই পড়ছে সূর্যাস্তের আলোয়', '3D cartoon robot teacher with a chalkboard', 'একটি ভবিষ্যতের শহর রাতের আকাশে', 'A clean educational logo with an open book'];
+export default function ImageCreatePage() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const privacy = params.get('privacy') === 'temporary' || params.get('privacy') === 'incognito' ? params.get('privacy') ?? 'normal' : 'normal';
+  const [prompt, setPrompt] = useState('');
   const [loading, setLoading] = useState(false);
-  const [image, setImage] = useState<string | null>(null);
-
-  const generate = async (p?: string) => {
-    const finalPrompt = (p ?? prompt).trim();
-    if (!finalPrompt) return;
-    setLoading(true);
-    setImage(null);
+  const [result, setResult] = useState<{ owner: string; value: GeneratedImageResult } | null>(null);
+  const visible = result?.owner === user?.id ? result.value : null;
+  useEffect(() => { setResult(null); }, [user?.id, privacy]);
+  const generate = async () => {
+    if (!user) { toast.error('ছবি বানাতে লগইন করো।'); return; }
+    if (!prompt.trim() || loading) return;
+    const owner = user.id;
+    setLoading(true); setResult(null);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { toast({ title: "লগইন করো", description: "ছবি বানাতে অ্যাকাউন্ট দরকার।", variant: "destructive" }); return; }
-      const res = await fetch(GEN_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
-        },
-        body: JSON.stringify({ prompt: finalPrompt }),
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        if (res.status === 429) toast({ title: "Rate limit", description: "একটু পরে আবার চেষ্টা করো", variant: "destructive" });
-        else if (res.status === 402) toast({ title: "Credit শেষ", description: "Workspace-এ credit যোগ করো", variant: "destructive" });
-        else toast({ title: "Image তৈরি করা যায়নি", description: err.error || "Try again", variant: "destructive" });
-        return;
-      }
-      const data = await res.json();
-      setImage(data.image);
-    } catch (e) {
-      toast({ title: "Network ত্রুটি", variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
+      const value = await createAiImage(prompt.trim(), privacy);
+      setResult({ owner, value });
+      if (privacy === 'normal' && !value.saved) toast.error('ছবি তৈরি হয়েছে, সংগ্রহে জমা হয়নি; Save to Image Store চাপো।');
+    } catch (e) { toast.error(e instanceof Error ? e.message : 'ছবি তৈরি হয়নি।'); }
+    finally { setLoading(false); }
   };
-
-  const download = () => {
-    if (!image) return;
-    const a = document.createElement("a");
-    a.href = image;
-    a.download = `ssc-ai-image-${Date.now()}.png`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    toast({ title: "⬇️ Download শুরু হয়েছে" });
-  };
-
-  const saveToNotes = () => {
-    if (!image) return;
-    saveNote({ title: prompt.slice(0, 60) || "AI Image", content: `![image](${image})\n\nPrompt: ${prompt}`, source: "Image Create" });
-    toast({ title: "✅ Profile Notes-এ সেভ হয়েছে" });
-  };
-
-  return (
-    <AppLayout>
-      <div className="gradient-hero px-5 pt-6 pb-8 rounded-b-3xl">
-        <div className="flex items-center gap-2 text-primary-foreground">
-          <Wand2 className="w-5 h-5" />
-          <h1 className="text-lg font-bold">🎨 AI Image Create</h1>
-        </div>
-        <p className="text-[11px] text-primary-foreground/85 mt-1">যা কল্পনা করো, লিখে দাও — AI ছবি বানিয়ে দেবে।</p>
-      </div>
-
-      <div className="px-5 -mt-4 pb-24 space-y-4">
-        <div className="rgb-glow rounded-2xl">
-          <div className="bg-card rounded-2xl p-3 border border-border/60">
-            <textarea
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              rows={3}
-              placeholder="যেকোনো ছবির বিবরণ লেখো... (Bangla / English)"
-              className="w-full bg-transparent text-sm outline-none resize-none text-foreground placeholder:text-muted-foreground"
-            />
-            <div className="flex items-center justify-between mt-1">
-              <span className="text-[10px] text-muted-foreground">Powered by Gemini 3.1 Flash Image</span>
-              <button
-                onClick={() => generate()}
-                disabled={loading || !prompt.trim()}
-                className="gradient-primary text-primary-foreground text-xs font-bold px-4 py-2 rounded-xl flex items-center gap-1.5 disabled:opacity-50 active:scale-95"
-              >
-                {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                Generate
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <p className="text-[11px] font-semibold text-muted-foreground mb-2 px-1">💡 আইডিয়া</p>
-          <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
-            {PRESETS.map((p) => (
-              <button
-                key={p}
-                onClick={() => { setPrompt(p); generate(p); }}
-                className="shrink-0 max-w-[220px] text-left text-[11px] px-3 py-2 rounded-xl bg-card border border-border/60 active:scale-95"
-              >
-                {p}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="min-h-[300px] rounded-2xl bg-card border border-border/60 p-3 flex items-center justify-center overflow-hidden">
-          {loading ? (
-            <div className="flex flex-col items-center gap-2 text-muted-foreground py-16">
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
-              <p className="text-xs">ছবি তৈরি হচ্ছে...</p>
-            </div>
-          ) : image ? (
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="w-full">
-              <img src={image} alt="Generated" className="w-full rounded-xl" />
-              <p role="status" className="mt-2 text-xs text-muted-foreground">100% · ছবি তৈরি সম্পূর্ণ</p>
-              <div className="mt-3 flex gap-2">
-                <button onClick={download} className="flex-1 bg-primary text-primary-foreground text-xs font-bold px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5 active:scale-95">
-                  <Download className="w-4 h-4" /> Download
-                </button>
-                <button onClick={saveToNotes} className="flex-1 bg-muted text-foreground text-xs font-bold px-3 py-2.5 rounded-xl flex items-center justify-center gap-1.5 active:scale-95">
-                  <Bookmark className="w-4 h-4" /> Save to Notes
-                </button>
-              </div>
-            </motion.div>
-          ) : (
-            <div className="flex flex-col items-center gap-2 text-muted-foreground py-16">
-              <Wand2 className="w-8 h-8" />
-              <p className="text-xs">তোমার প্রথম ছবি এখানে দেখাবে</p>
-            </div>
-          )}
-        </div>
-      </div>
-    </AppLayout>
-  );
-};
-
-export default ImageCreatePage;
+  return <AppLayout wide>
+    <header className="flex items-center gap-3 border-b border-border px-4 py-5 sm:px-6"><Button variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate('/chat')}><ArrowLeft className="h-5 w-5" /></Button><h1 className="min-w-0 flex-1 text-xl font-bold text-foreground">AI Image Create</h1><Button variant="outline" size="sm" onClick={() => navigate('/image-store')}><Images className="mr-2 h-4 w-4" />Image Store</Button></header>
+    <main className="mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-6">
+      {privacy !== 'normal' && <p role="status" className="text-xs text-muted-foreground">{privacy === 'incognito' ? 'Incognito' : 'Temporary'} · Save না করলে ছবিটি সংগ্রহে জমা হবে না।</p>}
+      <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void generate(); }}><Textarea aria-label="ছবির বিবরণ" placeholder="কী ছবি বানাবে? বাংলায় বা ইংরেজিতে লেখো…" value={prompt} onChange={(event) => setPrompt(event.target.value)} maxLength={2000} rows={4} className="resize-none bg-card" /><div className="flex items-center justify-between gap-3"><span className="text-xs text-muted-foreground">{prompt.length}/2000</span><Button type="submit" disabled={loading || !prompt.trim()}>{loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}Generate</Button></div></form>
+      <div className="flex flex-wrap gap-2">{PRESETS.map((preset) => <Button key={preset} size="sm" variant="outline" disabled={loading} className="h-auto max-w-full whitespace-normal text-left text-xs" onClick={() => setPrompt(preset)}>{preset}</Button>)}</div>
+      <section className="min-h-80 border-t border-border pt-6" aria-label="তৈরি ছবি">{loading ? <div role="status" className="flex min-h-72 flex-col items-center justify-center gap-3 text-muted-foreground"><Loader2 className="h-8 w-8 animate-spin text-primary" /><p className="text-sm">ছবি তৈরি হচ্ছে…</p></div> : visible ? <><img src={visible.image} alt={prompt} className="w-full rounded-lg object-contain" /><p role="status" className="my-3 text-xs text-muted-foreground">100% · ছবি তৈরি সম্পূর্ণ</p><GeneratedImageControls key={visible.id} image={visible.image} result={visible} /></> : <div className="flex min-h-72 flex-col items-center justify-center gap-4 text-muted-foreground"><Wand2 className="h-10 w-10 text-primary" /><p className="text-sm">তোমার ছবি এখানে দেখা যাবে।</p></div>}</section>
+    </main>
+  </AppLayout>;
+}

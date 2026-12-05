@@ -33,4 +33,9 @@ describe("Education Lab lessons", () => {
     expect(buildEducationLessonPayload({ group: "Science", subject: "Chemistry", chapter: "Matter", topic: "Atoms", title: "Atoms", lessonText: "Original lesson" }))
       .toMatchObject({ domain: "education_lab", kind: "lesson", title: "Atoms", lessonText: "Original lesson" });
   });
+  it('accepts only a registered simulation for a published lesson', () => {
+    const row = { id: 'lesson', title: 'Atom', subject: 'Chemistry', payload: { domain: 'education_lab', kind: 'lesson', simulationId: 'atom' } };
+    expect(parseEducationLesson(row)?.simulationId).toBe('atom');
+    expect(parseEducationLesson({ ...row, payload: { ...row.payload, simulationId: 'unverified-made-up-model' } })?.simulationId).toBeUndefined();
+  });
 });

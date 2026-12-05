@@ -14,7 +14,7 @@ import { buildConversationHistoryContext, isChatHistoryEnabled, isHistoryRecallR
 import { getResponseStyleInstruction, NATURAL_RESPONSE_STYLE } from "../_shared/response-style.ts";
 import { CREATOR_PROFILE_PROMPT } from "../_shared/creator-profile.ts";
 import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, isVoicePersonaId } from "../_shared/voice-personas.ts";
-import { buildStudentLearningContext } from "../_shared/student-learning.ts";
+import { buildStudentLearningContext, shouldBlockBoardQuestions } from "../_shared/student-learning.ts";
 
 const MessageContentSchema = z.union([
   z.string().max(200_000),
@@ -179,6 +179,7 @@ Deno.serve(async (req) => {
     const { data: profileSettings } = await serviceClient.from("profiles")
       .select("preferences,full_name,ssc_batch,student_class").eq("user_id", authData.user.id).maybeSingle();
     const profilePreferences = profileSettings?.preferences;
+    if (shouldBlockBoardQuestions(profileSettings?.student_class, textFromContent(latestMessage.content), validation.data.mode ?? '')) return jsonResponse({ error: 'board_questions_not_available', message: 'ক্লাস ৬–৮-এ Board প্রশ্ন নেই; নিজের বইয়ের অনুশীলন করো।' }, 403);
 
     const privacyMode = validation.data.privacyMode ?? "normal";
     const profileMemory = privacyMode === "normal" ? getEnabledProfileMemory(profilePreferences) : "";
