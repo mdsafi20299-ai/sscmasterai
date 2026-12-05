@@ -7,7 +7,6 @@
 - Keep private account fields in owner-scoped `public.profiles`, created by Auth lifecycle triggers; keep roles in server-validated `public.user_roles` so client state cannot grant privileges.
 - Keep the student question solver in its own page and authenticated Edge Function so image handling and AI requests stay out of general chat and client code.
 - Derive AI Chat category, option, and shortcut destinations from the `ChatCommandMenu` catalogue so navigation cannot drift; reuse shared UI primitives while keeping each destination's behavior task-specific.
-- Keep the chat credit summary separate from the command catalogue so balance presentation stays independent of menu definitions.
 - Enforce message and voice-session credits, request deduplication, and subscription approval through server-side database procedures; authenticated chat functions may consume credits, and model metrics store only model IDs, outcomes, and latency—not prompts or responses.
 - Keep one-time Premium trials in an owner-readable, client-write-protected record and grant them only through an authenticated server procedure; this prevents device resets and direct client grants.
 - Read optional profile memory only from the authenticated owner's profile, filter secrets, and apply only owner-approved allowlisted personal settings; require Super Admin review and a manual release for application-wide update requests to prevent cross-account leakage and arbitrary code changes.
@@ -36,7 +35,7 @@
 - Keep appearance controls under one UI Change destination with shared validated settings; this prevents duplicate Studio controls and inconsistent app styling.
 - Keep social Reels separate from learning videos; store post/story/inbox media privately (owner-prefixed) and sign short-lived links only after visibility or membership checks.
 - Playable music is limited to verified official embeds; Reels soundtracks are nullable references; never copy audio.
-- Render the assistant face with Three.js; keep expression and voice-restart rules in pure, testable helpers.
+- Keep orb/voice motion and restart rules in pure, testable helpers.
 - Song playback stops when leaving the Song screen unless the shared player's `keepPlaying` flag is on; keep that flag in `MusicPlayerContext` so every screen agrees on background playback.
 - Map every Home destination through the shared ID-to-image catalogue so each option and search result keeps its own recognizable artwork.
 - Keep voice personas in one pure catalog shared by chat and server policies; this keeps greetings, styles, and supported TTS voices aligned.
@@ -45,6 +44,6 @@
 - Charge coin credit packages only from `credit_coin_package_prices` (Super Admin RPC, audited); client prices are fallbacks.
 - Song catalog metadata lives in `music_catalog_entries` with external streaming links; never host copyrighted audio.
 - `requireAccess` never paywalls; credits and server-side model policy are the only limits.
-- Voice listening uses browser speech recognition only where it exists outside the Android app; otherwise `ServerSpeechRecognition` records with silence detection and sends audio to the authenticated `voice-transcribe` function, because Android WebView has no working Web Speech API.
-- TTS order is ElevenLabs/OpenAI (own keys) → Lovable AI speech with a distinct per-persona voice → device voice, so the assistant still speaks when an external quota runs out.
-- Community social links live in `src/data/communityLinks.ts`; the TikTok share card QR is generated from that URL, never copied from a screenshot.
+- Outside the Android app use browser speech recognition when present; else `ServerSpeechRecognition` → `voice-transcribe` (WebView lacks Web Speech).
+- TTS: own-key providers → Lovable AI per-persona voice → device voice, so quotas never silence the assistant.
+- Social links live in `src/data/communityLinks.ts`; share-card QRs are generated from them.
