@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import type { ExamRecord } from "./examHistory";
+import { escapeHtml } from "./htmlEscape";
 
 // Build a styled HTML node off-screen, render via html2canvas (preserves Bangla),
 // then paginate into a jsPDF document. Works perfectly with all Bangla fonts.
@@ -27,9 +28,9 @@ export async function generateExamReportPDF(record: ExamRecord, studentName = "S
     </div>
 
     <table style="width:100%;font-size:14px;margin-bottom:20px;">
-      <tr><td style="padding:6px 0;color:#64748b;">শিক্ষার্থী:</td><td style="font-weight:bold;">${studentName}</td></tr>
-      <tr><td style="padding:6px 0;color:#64748b;">বিষয়:</td><td style="font-weight:bold;">${record.subject}</td></tr>
-      ${record.chapter ? `<tr><td style="padding:6px 0;color:#64748b;">অধ্যায়:</td><td>${record.chapter}</td></tr>` : ""}
+      <tr><td style="padding:6px 0;color:#64748b;">শিক্ষার্থী:</td><td style="font-weight:bold;">${escapeHtml(studentName)}</td></tr>
+      <tr><td style="padding:6px 0;color:#64748b;">বিষয়:</td><td style="font-weight:bold;">${escapeHtml(record.subject)}</td></tr>
+      ${record.chapter ? `<tr><td style="padding:6px 0;color:#64748b;">অধ্যায়:</td><td>${escapeHtml(record.chapter)}</td></tr>` : ""}
       <tr><td style="padding:6px 0;color:#64748b;">তারিখ:</td><td>${date}</td></tr>
       <tr><td style="padding:6px 0;color:#64748b;">সময় নেওয়া:</td><td>${Math.floor(record.durationSec / 60)} মিনিট ${record.durationSec % 60} সেকেন্ড</td></tr>
     </table>
@@ -72,7 +73,7 @@ export async function generateExamReportPDF(record: ExamRecord, studentName = "S
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:10px;page-break-inside:avoid;">
           <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
             <span style="background:${correct ? "#dcfce7" : "#fee2e2"};color:${correct ? "#15803d" : "#b91c1c"};font-weight:bold;padding:2px 8px;border-radius:6px;font-size:12px;">${i + 1}</span>
-            <p style="margin:0;font-size:13px;font-weight:600;flex:1;">${q.question}</p>
+            <p style="margin:0;font-size:13px;font-weight:600;flex:1;">${escapeHtml(q.question)}</p>
           </div>
           ${q.options.map((opt, oi) => {
             const isCorrect = oi === q.correctIndex;
@@ -80,11 +81,11 @@ export async function generateExamReportPDF(record: ExamRecord, studentName = "S
             const bg = isCorrect ? "#dcfce7" : isUser ? "#fee2e2" : "transparent";
             const color = isCorrect ? "#15803d" : isUser ? "#b91c1c" : "#475569";
             return `<div style="background:${bg};color:${color};padding:4px 8px;border-radius:6px;font-size:12px;margin:2px 0;">
-              <strong>${labels[oi]})</strong> ${opt} ${isCorrect ? " ✓" : isUser && !isCorrect ? " ✗" : ""}
+              <strong>${labels[oi]})</strong> ${escapeHtml(opt)} ${isCorrect ? " ✓" : isUser && !isCorrect ? " ✗" : ""}
             </div>`;
           }).join("")}
           <div style="background:#eff6ff;color:#1e40af;padding:8px;border-radius:6px;font-size:11px;margin-top:8px;">
-            <strong>💡 ব্যাখ্যা:</strong> ${q.explanation}
+            <strong>💡 ব্যাখ্যা:</strong> ${escapeHtml(q.explanation)}
           </div>
         </div>
       `;

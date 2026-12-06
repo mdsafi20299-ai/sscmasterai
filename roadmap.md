@@ -1,5 +1,14 @@
 # Roadmap
 
+## Security scan follow-through — deep scan 2026-12-06
+- [x] The reported `src/lib/utils.ts` line 8 and `src/hooks/use-mobile.tsx` UMD-global errors are absent: utils is six lines and the hook imports React. Latest build is OK.
+- [x] Exam report PDF: question wording, options, explanations, subject, chapter and student name are HTML-escaped before the report node is built. New shared escape helper with four tests.
+- [x] Home banner media: signed links now expire in 5 minutes instead of 1 hour, so a withdrawn banner stops opening soon after it is withdrawn.
+- [x] Chat and voice-assistant reject a transcript whose last turn is a caller-authored assistant reply; parallel-chat and admin chat already required the user's own message last.
+- [x] Reels likes: a signed-in user now sees only their own likes plus likes on published videos; likes on drafts or removed videos are no longer readable by others.
+- [ ] Remaining scan items are the app's own design and need the owner's decision: Reels profile cards, follower counts and likes being visible to signed-in users; the music album and singer catalogue being browsable by signed-in users; Reels avatars being readable by signed-in users. The credit package price list finding was dismissed as info-level because the purchase screen needs it.
+- [ ] Prior assistant turns in a chat transcript still come from the device. Removing that needs chat history held on the server instead, which changes how Temporary and Incognito chats behave; awaiting the owner's decision.
+
 ## prompt-35/38 — Previous-request follow-through
 - [x] Re-read both uploaded references and the Skill/Desktop brief; current hook imports React and utils has six lines; reported errors are not present in the latest build.
 - [x] English Select Class/Roll Number fields; public Privacy Policy and Terms links from registration and Profile; correct outdated profile privacy descriptions.

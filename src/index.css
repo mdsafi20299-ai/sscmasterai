@@ -712,7 +712,6 @@
 .voice-assistant-screen[data-persona="mera"] { --voice-persona-a: 204 90% 58%; --voice-persona-b: 184 90% 62%; --voice-persona-c: 192 82% 78%; }
 .voice-assistant-screen[data-persona="jackson"] { --voice-persona-a: 40 95% 55%; --voice-persona-b: 49 98% 67%; --voice-persona-c: 29 92% 70%; }
 .voice-assistant-screen[data-persona="zero"] { --voice-persona-a: 16 93% 58%; --voice-persona-b: 326 88% 65%; --voice-persona-c: 300 82% 74%; }
-.voice-assistant-screen[data-persona="safi"] { --voice-persona-a: 300 88% 60%; --voice-persona-b: 222 94% 60%; --voice-persona-c: 150 78% 52%; }
 .voice-assistant-screen .text-muted-foreground { color: hsl(var(--voice-muted)); }
 .voice-assistant-screen .voice-control { color: hsl(var(--voice-foreground)); background: hsl(var(--voice-panel)); }
 .cloud-voice-orb { position: relative; display: block; width: 100%; height: 100%; aspect-ratio: 1; overflow: hidden; border-radius: 50%; }
@@ -733,7 +732,6 @@
 .voice-persona-strip-shell[data-persona="mera"] { --voice-persona-a: 204 90% 58%; }
 .voice-persona-strip-shell[data-persona="jackson"] { --voice-persona-a: 40 95% 55%; }
 .voice-persona-strip-shell[data-persona="zero"] { --voice-persona-a: 16 93% 58%; }
-.voice-persona-strip-shell[data-persona="safi"] { --voice-persona-a: 300 88% 60%; }
 .voice-persona-strip-shell .voice-persona-card[aria-pressed="true"] .voice-persona-avatar {
   border-color: hsl(var(--voice-persona-a) / 0.72);
 }

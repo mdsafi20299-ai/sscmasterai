@@ -17,6 +17,12 @@ const BodySchema = z.object({
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: MessageContentSchema })).min(1).max(20),
   lang: z.string().min(1).max(40).optional(),
   screen: z.string().max(120).optional(),
+}).superRefine((body, context) => {
+  // The spoken turn must be the caller's own message, never a caller-authored
+  // assistant reply the assistant would be asked to continue.
+  if (body.messages[body.messages.length - 1]?.role !== "user") {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["messages"], message: "last_message_must_be_user" });
+  }
 });
 
 /**

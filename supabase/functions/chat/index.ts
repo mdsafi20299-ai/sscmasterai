@@ -53,6 +53,11 @@ const ChatBodySchema = z.object({
   if (body.voiceRequest === true && !body.voiceSessionId) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["voiceSessionId"], message: "active_voice_session_required" });
   }
+  // The turn being answered must be the caller's own message, never a
+  // caller-authored assistant reply the model would be asked to continue.
+  if (body.messages[body.messages.length - 1]?.role !== "user") {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["messages"], message: "last_message_must_be_user" });
+  }
 });
 
 const CreditStatusBodySchema = z.object({ action: z.literal("credit-status") });

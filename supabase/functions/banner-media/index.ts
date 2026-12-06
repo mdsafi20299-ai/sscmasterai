@@ -37,9 +37,11 @@ Deno.serve(async (req) => {
     const serviceClient = createClient(url, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
     });
+    // Short-lived links only: a banner withdrawn or un-published after this
+    // response stops working once the link expires instead of staying open.
     const { data: signedAssets, error: signingError } = await serviceClient
       .storage.from("app-banners-public")
-      .createSignedUrls(paths, 3600);
+      .createSignedUrls(paths, 300);
     if (signingError) return jsonResponse({ error: "banner_media_unavailable" }, 503);
 
     const signedUrls = new Map<string, string>();
