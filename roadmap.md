@@ -1,5 +1,13 @@
 # Roadmap
 
+## Approved request — 18 Master Skills & Desktop Experience
+- [x] Reconcile the approved Master Plan with the existing registry, shared four-action Skill flow, project persistence, and dedicated Graphics/Video studios.
+- [x] Resolve the 18 requested Skills to distinct existing published canonical IDs; reuse the full Vibe Coding, Affiliate Marketing and Online Marketing curricula without duplicating learner progress.
+- [x] Add the branded 18-Skill view, category filters, search, full 467-Skill catalogue toggle, owner-scoped progress bars and Continue routing; keep unpublished entries suppressed.
+- [x] Add tailored workspace profiles and safe tools for all 18 Skills; reuse Graphics/Video studios, add UI wireframe, motion, SEO, affiliate, sample-sheet and mobile-flow previews, and retain non-executing code and defensive cyber boundaries.
+- [x] Add direct matching Skill Certificate exam links and align Home Vibe/Marketing banners and shortcuts with the existing full A–Z courses.
+- [x] Verify signed-in project save/readback/export, saved-lesson Continue routing, certificate subject preselection, 18 cards, desktop six-column Home, tablet/mobile grids, search, no horizontal overflow, 22 focused tests, type-check and preview build OK. Real external publishing and arbitrary code execution remain deliberately simulated/unavailable.
+
 ## Current request — prompt-47
 - [x] Replace React namespace references in the mobile hook with explicit imports; resize and listener cleanup test passes, preview build OK.
 - [x] Reduce Home artwork to 2:1 and its description spacing; reduce active timer to 132×36 with draggable time, pause/play and refresh. Signed-in start/countdown/reset verified, no mobile overflow.

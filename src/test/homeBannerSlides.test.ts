@@ -16,4 +16,9 @@ describe("Home feature banner collection", () => {
       "A–Z Skill Programs",
     ]);
   });
+
+  it("routes the featured A–Z banners to their full existing curricula", () => {
+    expect(HOME_BANNER_SLIDES.find((slide) => slide.title === "Vibe Coding Skill")?.route).toBe("/skills/vibe-coding-mastery");
+    expect(HOME_BANNER_SLIDES.find((slide) => slide.title === "Online Marketing")?.route).toBe("/skills/complete-online-marketing-mastery");
+  });
 });

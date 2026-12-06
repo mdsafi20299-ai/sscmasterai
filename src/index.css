@@ -1008,8 +1008,18 @@
 :root { --study-banner-ink: 220 30% 15%; --desktop-header-start: 215 85% 47%; --desktop-header-end: 267 62% 49%; --gradient-desktop-header: linear-gradient(110deg, hsl(var(--desktop-header-start)), hsl(var(--desktop-header-end))); --glass-nav-shadow: 0 8px 32px hsl(var(--foreground) / .12); }
 .desktop-timer { background: hsl(var(--primary)); border-radius: 8px; }
 .school-book-card { transition: transform 180ms ease; }
+.master-skill-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.master-skill-card { min-width: 0; transition: transform 180ms ease, box-shadow 180ms ease; }
+.master-skill-card:hover { transform: translateY(-2px); }
+.mobile-app-preview-frame { border: 1px solid hsl(var(--border)); border-radius: 24px; background: hsl(var(--background)); padding: 18px; }
+.motion-workspace-preview { display: grid; min-height: 120px; place-items: center; overflow: hidden; border-block: 1px solid hsl(var(--border)); padding: 16px; text-align: center; }
+.motion-workspace-preview span { color: hsl(var(--primary)); font-size: 1.25rem; font-weight: 700; animation: skill-motion-preview 1.8s ease-in-out infinite alternate; }
+@keyframes skill-motion-preview { from { transform: translateY(8px); opacity: .7; } to { transform: translateY(-8px); opacity: 1; } }
+@media (min-width: 640px) { .master-skill-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .master-skill-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1440px) { .master-skill-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (min-width: 1200px) { .desktop-feature-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-@media (min-width: 1440px) { .desktop-feature-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .desktop-feature-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (min-width: 1024px) {
   .desktop-glass-nav { bottom: 16px; left: 24px; right: 24px; margin-inline: auto; width: calc(100% - 48px); max-width: 1160px; border: 1px solid hsl(var(--border) / .7); border-radius: 8px; background: hsl(var(--card) / .72); backdrop-filter: blur(22px) saturate(1.4); box-shadow: var(--glass-nav-shadow); }
   .glass-nav-item { min-width: 120px; transition: transform 180ms ease, background 180ms ease; }
@@ -1019,7 +1029,8 @@
   .glass-nav-item:active { transform: scale(.96); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .desktop-feature-card, .school-book-card, .glass-nav-item, .glass-nav-item svg { transition: none; transform: none !important; }
+  .desktop-feature-card, .school-book-card, .glass-nav-item, .glass-nav-item svg, .master-skill-card { transition: none; transform: none !important; }
+  .motion-workspace-preview span { animation: none; }
 }
 
 /* Profile balance cards: Master Coin (gold + navy) and AI Chat Credits (blue + cyan) */

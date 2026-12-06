@@ -25,7 +25,7 @@ export type HomeBannerSlide = {
 
 export const HOME_BANNER_SLIDES: HomeBannerSlide[] = [
   { title: "AI Voice Assistant", kicker: "কথার মাধ্যমে শেখা", description: "কথা বলে পড়াশোনার সাহায্য নাও।", image: voiceAssistant.url, route: "/chat?mode=ask&action=voice", artwork: true },
-  { title: "Vibe Coding Skill", kicker: "A–Z coding path", description: "ধাপে ধাপে coding শেখো ও project পরিকল্পনা করো।", image: vibeCoding.url, route: "/skills/vibe-coding", artwork: true },
+  { title: "Vibe Coding Skill", kicker: "A–Z coding path", description: "ধাপে ধাপে coding শেখো ও project পরিকল্পনা করো।", image: vibeCoding.url, route: "/skills/vibe-coding-mastery", artwork: true },
   { title: "Credits & Coins", kicker: "Coin wallet", description: "Coin balance ও package options দেখো।", image: credits.url, route: "/coins", artwork: true },
   { title: "AI Features", kicker: "পড়া ও সৃজনশীলতার tools", description: "app-এর AI tools explore করো।", image: aiFeatures.url, route: "/features", artwork: true },
   { title: "A–Z Skill Programs", kicker: "শেখার চারটি পথ", description: "চারটি mastery path-এ lesson ধরে এগিয়ে চলো।", image: azSkills.url, route: "/skills-hub", artwork: true },
@@ -35,7 +35,7 @@ export const HOME_BANNER_SLIDES: HomeBannerSlide[] = [
   { title: "Model Test", kicker: "পরীক্ষার প্রস্তুতি", description: "উপলভ্য পরীক্ষায় নিজের প্রস্তুতি যাচাই করো।", image: modelTest.url, route: "/exam", artwork: true },
   { title: "AI Image Create", kicker: "AI image creation", description: "কল্পনাকে নতুন artwork-এ রূপ দাও।", image: imageCreate.url, route: "/image-create", artwork: true },
   { title: "Video Editing Mastery", kicker: "Video skills", description: "ধাপে ধাপে video editing skill শিখে নাও।", image: videoEditing.url, route: "/skills/video-editing", artwork: true },
-  { title: "Online Marketing", kicker: "Marketing practice", description: "A–Z lesson ও practice task নিয়ে এগিয়ে চলো।", image: digitalMarketing.url, route: "/skills/digital-marketing", artwork: true },
+  { title: "Online Marketing", kicker: "Marketing practice", description: "A–Z lesson ও practice task নিয়ে এগিয়ে চলো।", image: digitalMarketing.url, route: "/skills/complete-online-marketing-mastery", artwork: true },
   { title: "Image Store", kicker: "তোমার AI ছবি", description: "AI দিয়ে তৈরি ছবিগুলো নিজের collection-এ খুঁজে নাও।", image: imageStore.url, route: "/image-store", artwork: true },
   { title: "SSC Reels & Community", kicker: "Reels & community", description: "Reels ও community tools explore করো।", image: reelsCommunity.url, route: "/ssc-reels", artwork: true },
   { title: "Education Lab", kicker: "Curriculum & activities", description: "প্রকাশিত lesson ও শেখার activity browse করো।", image: learningLab.url, route: "/learning-lab/curriculum", artwork: true },

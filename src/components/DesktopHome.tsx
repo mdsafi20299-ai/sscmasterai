@@ -24,10 +24,10 @@ const AI_NAV = [
   { label: "3D Learning Lab", path: "/learning-lab", icon: Box },
   { label: "AI Learning", path: "/learning-lab/curriculum", icon: BookOpen },
   { label: "AI Skills", path: "/skills-hub", icon: GraduationCap },
-  { label: "Vibe Coding", path: "/skills/vibe-coding", icon: Code },
+  { label: "Vibe Coding", path: "/skills/vibe-coding-mastery", icon: Code },
   { label: "Video Editing", path: "/skills/video-editing", icon: Video },
-  { label: "Affiliate Marketing", path: "/skills/affiliate-marketing", icon: LinkIcon },
-  { label: "Online Marketing", path: "/skills/digital-marketing", icon: Megaphone },
+  { label: "Affiliate Marketing", path: "/skills/affiliate-marketing-professional-mastery", icon: LinkIcon },
+  { label: "Online Marketing", path: "/skills/complete-online-marketing-mastery", icon: Megaphone },
 ];
 const MAIN_ORDER = [0, 1, 2, 3, 4, 5, 6, 6.1, 6.2, 8, 9, 7];
 const AI_ORDER = [10, 11, 12, 13, 14, 15];

@@ -8,9 +8,10 @@ export const EDUCATION_CERTIFICATE_SUBJECTS = [
 ];
 
 export const SKILL_CERTIFICATE_GROUPS: Array<{ category: string; skills: string[] }> = [
-  { category: "Coding & AI", skills: ["Vibe Coding", "Web Development", "App Development", "Software Development", "AI Engineering", "AI Tools", "Prompt Engineering", "Programming", "Python", "JavaScript", "HTML & CSS", "React Development", "WordPress", "Data Analysis", "Cybersecurity Fundamentals"] },
-  { category: "Design & Media", skills: ["Video Editing", "Graphics Design", "UI/UX Design", "Content Creation", "YouTube Automation"] },
+  { category: "Coding & AI", skills: ["Vibe Coding", "Web Development", "App Development", "Software Development", "AI Engineering", "AI Tools", "Prompt Engineering", "Programming", "Python", "JavaScript", "HTML & CSS", "React Development", "WordPress", "Data Analysis", "Cybersecurity Fundamentals", "Mobile App Development"] },
+  { category: "Design & Media", skills: ["Video Editing", "Graphics Design", "UI/UX Design", "Motion Graphics", "Content Creation", "YouTube Automation"] },
   { category: "Marketing & Business", skills: ["Affiliate Marketing", "Online Marketing", "Digital Marketing", "Social Media Marketing", "SEO", "Facebook Marketing", "Instagram Marketing", "TikTok Marketing", "Email Marketing", "Copywriting", "Freelancing", "E-commerce"] },
+  { category: "Communication & Professional Skills", skills: ["English Speaking"] },
 ];
 
 export const certificateTypeLabel = (type: CertificateType) => (type === "education" ? "Educational Certificate" : "Skill Certificate");

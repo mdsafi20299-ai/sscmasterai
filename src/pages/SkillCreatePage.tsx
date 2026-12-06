@@ -16,6 +16,8 @@ import GraphicsStudio from "@/components/skills/GraphicsStudio";
 import VideoStudioPage from "@/pages/VideoStudioPage";
 import type { Json } from "@/integrations/supabase/types";
 
+const usesGraphicsCanvas = (skill: SkillDefinition) => skill.workspaceKind === "design" && !/ui\/ux/i.test(skill.name);
+
 const initialDocument = (skill: SkillDefinition): SkillProjectDocument => ({
   title: `${skill.name} — নতুন প্রকল্প`,
   brief: "এই কাজটির উদ্দেশ্য ও কার জন্য তৈরি তা লিখো।",
@@ -74,7 +76,7 @@ const SkillCreatePage = () => {
     setProjectId(null);
     graphicsCanvasRef.current = null;
     setCanvasRevision((revision) => revision + 1);
-    setCanvasHydrating(skill.workspaceKind === "design");
+    setCanvasHydrating(usesGraphicsCanvas(skill));
     setLoading(true);
     if (!user) {
       setLoading(false);
@@ -113,7 +115,7 @@ const SkillCreatePage = () => {
     }
     setSaving(true);
     try {
-      const documentToSave = skill.workspaceKind === "design"
+      const documentToSave = usesGraphicsCanvas(skill)
         ? { ...document, graphicsCanvas: graphicsCanvasRef.current ?? document.graphicsCanvas ?? null }
         : document;
       setDocument(documentToSave);
@@ -159,7 +161,7 @@ const SkillCreatePage = () => {
     setDocument(restored);
     graphicsCanvasRef.current = restored.graphicsCanvas ?? null;
     setCanvasRevision((revision) => revision + 1);
-    setCanvasHydrating(skill.workspaceKind === "design");
+    setCanvasHydrating(usesGraphicsCanvas(skill));
   };
 
   const startNewProject = () => {
@@ -168,7 +170,7 @@ const SkillCreatePage = () => {
     setDocument(initialDocument(skill));
     graphicsCanvasRef.current = null;
     setCanvasRevision((revision) => revision + 1);
-    setCanvasHydrating(skill.workspaceKind === "design");
+    setCanvasHydrating(usesGraphicsCanvas(skill));
   };
 
   const toggleChecklist = (item: string) => {
@@ -179,7 +181,14 @@ const SkillCreatePage = () => {
     setDocument((current) => ({ ...current, settings: { ...current.settings, [key]: value } }));
   };
 
-  const isVibeCoding = skill.id === "vibe-coding";
+  const isVibeCoding = /vibe coding/i.test(skill.name);
+  const isUiUxWorkspace = /ui\/ux/i.test(skill.name);
+  const isMotionGraphics = /motion graphics|2d animation/i.test(skill.name);
+  const isDataAnalysis = /data analysis|excel|spreadsheet/i.test(skill.name);
+  const isEcommerce = /e-commerce/i.test(skill.name);
+  const isAffiliateWorkspace = /affiliate marketing/i.test(skill.name);
+  const isSeoWorkspace = /digital marketing|online marketing|seo/i.test(skill.name);
+  const isMobileApp = /mobile app development/i.test(skill.name);
   const requestVibePlan = () => {
     const settings = document.settings;
     const prompt = [
@@ -217,6 +226,14 @@ const SkillCreatePage = () => {
   const impressions = Math.max(0, Number(document.settings.impressions ?? 0) || 0);
   const clicks = Math.max(0, Number(document.settings.clicks ?? 0) || 0);
   const conversions = Math.max(0, Number(document.settings.conversions ?? 0) || 0);
+  const salesCount = Math.max(0, Number(document.settings.salesCount ?? 0) || 0);
+  const commissionPerSale = Math.max(0, Number(document.settings.commissionPerSale ?? 0) || 0);
+  const affiliateCommission = salesCount * commissionPerSale;
+  const sampleA = Number(document.settings.sampleA ?? 0) || 0;
+  const sampleB = Number(document.settings.sampleB ?? 0) || 0;
+  const sampleC = Number(document.settings.sampleC ?? 0) || 0;
+  const sampleTotal = sampleA + sampleB + sampleC;
+  const sampleAverage = sampleTotal / 3;
   const clickRate = impressions > 0 ? `${((clicks / impressions) * 100).toFixed(2)}%` : "—";
   const conversionRate = clicks > 0 ? `${((conversions / clicks) * 100).toFixed(2)}%` : "—";
 
@@ -236,7 +253,7 @@ const SkillCreatePage = () => {
           <Button type="button" onClick={() => void save()} disabled={saving || loading || (skill.workspaceKind === "design" && canvasHydrating)} className="gap-2">
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} সংরক্ষণ
           </Button>
-          {skill.workspaceKind !== "design" && <Button type="button" variant="outline" onClick={exportProject} className="gap-2"><Download className="h-4 w-4" /> Export</Button>}
+          {!usesGraphicsCanvas(skill) && <Button type="button" variant="outline" onClick={exportProject} className="gap-2"><Download className="h-4 w-4" /> Export</Button>}
           <Button type="button" variant="outline" onClick={isVibeCoding ? requestVibePlan : () => navigate(`/chat?mode=ask&q=${encodeURIComponent(`${skill.name} project planning — আমাকে ধাপে ধাপে সাহায্য করো।`)}`)} className="gap-2"><Sparkles className="h-4 w-4" />{isVibeCoding ? "AI দিয়ে build plan" : "AI Assistant"}</Button>
           {skill.workspaceKind === "design" && skill.name.toLowerCase().includes("image") && <Button type="button" variant="outline" onClick={() => navigate("/image-create")} className="gap-2"><WandSparkles className="h-4 w-4" /> ছবি তৈরি</Button>}
           {skill.workspaceKind === "code" && skill.name.toLowerCase().includes("ai coder") && <Button type="button" variant="outline" onClick={() => navigate("/coder")} className="gap-2"><ExternalLink className="h-4 w-4" /> AI Coder</Button>}
@@ -252,7 +269,7 @@ const SkillCreatePage = () => {
         {loading && <p className="flex items-center gap-2 text-[11px] text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" />সংরক্ষিত প্রকল্প দেখা হচ্ছে...</p>}
         {!user && <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-[10px] text-muted-foreground">এখন তৈরি করা যাবে; account-এ সংরক্ষণ করতে sign in করো।</p>}
 
-        {skill.workspaceKind === "design" ? (
+        {usesGraphicsCanvas(skill) ? (
           <div className="space-y-4">
             <section className="grid gap-3 border-b border-border py-3 sm:grid-cols-2">
               <Input value={document.title} onChange={(event) => updateDocument("title", event.target.value)} aria-label="প্রকল্পের নাম" placeholder="প্রকল্পের নাম" />
@@ -299,6 +316,39 @@ const SkillCreatePage = () => {
           </section>
         )}
 
+        {isUiUxWorkspace && (
+          <section className="space-y-3 rounded-lg border border-border bg-card p-3">
+            <h2 className="text-xs font-bold text-foreground">UI Wireframe Builder</h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1 text-[10px] text-muted-foreground">Screen title<Input value={document.settings.screenTitle ?? document.title} onChange={(event) => updateSetting("screenTitle", event.target.value)} aria-label="Screen title" maxLength={70} /></label>
+              <label className="space-y-1 text-[10px] text-muted-foreground">Primary action<Input value={document.settings.primaryAction ?? "চালিয়ে যাও"} onChange={(event) => updateSetting("primaryAction", event.target.value)} aria-label="Primary action" maxLength={40} /></label>
+            </div>
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.8fr)]">
+              <Textarea value={document.secondaryContent} onChange={(event) => updateDocument("secondaryContent", event.target.value)} aria-label="Screen elements and states" placeholder="Header, input, button, loading/empty/error state" rows={5} />
+              <div className="mobile-app-preview-frame" aria-label="Wireframe preview">
+                <p className="text-[10px] font-semibold text-muted-foreground">SCREEN PREVIEW</p>
+                <h3 className="mt-3 break-words text-base font-bold text-foreground">{document.settings.screenTitle || document.title || "তোমার screen"}</h3>
+                <p className="mt-2 break-words text-xs leading-relaxed text-muted-foreground">{document.brief || "ব্যবহারকারীর কাজ এখানে দেখা যাবে।"}</p>
+                <div className="mt-5 border-t border-border pt-3 text-xs text-muted-foreground">{document.secondaryContent.split("\n").filter(Boolean).slice(0, 3).join(" · ") || "Screen elements"}</div>
+                <div className="mt-4 rounded-md bg-primary/10 px-3 py-2 text-center text-xs font-semibold text-primary">{document.settings.primaryAction || "চালিয়ে যাও"}</div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {isMotionGraphics && (
+          <section className="space-y-3 rounded-lg border border-border bg-card p-3">
+            <h2 className="text-xs font-bold text-foreground">Keyframe Motion Studio</h2>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="space-y-1 text-[10px] text-muted-foreground">Animated title<Input value={document.settings.motionTitle ?? document.title} onChange={(event) => updateSetting("motionTitle", event.target.value)} aria-label="Animated title" maxLength={80} /></label>
+              <label className="space-y-1 text-[10px] text-muted-foreground">Duration (seconds)<Input type="number" min="1" max="30" value={document.settings.motionDuration ?? "3"} onChange={(event) => updateSetting("motionDuration", event.target.value)} aria-label="Motion duration" /></label>
+            </div>
+            <div className="motion-workspace-preview"><span>{document.settings.motionTitle || document.title || "Motion preview"}</span></div>
+            <Textarea value={document.secondaryContent} onChange={(event) => updateDocument("secondaryContent", event.target.value)} aria-label="Keyframe timeline notes" placeholder="0s — start · 1s — transition · 3s — end; easing ও loop notes" rows={4} />
+            <p className="text-[10px] text-muted-foreground">এটি timeline planning ও preview; video render বা export নয়।</p>
+          </section>
+        )}
+
         {skill.workspaceKind === "code" && !isVibeCoding && (
           <section className="space-y-3 rounded-lg border border-border bg-card p-3">
             <h2 className="text-xs font-bold text-foreground">{skill.workspaceLabel}</h2>
@@ -312,6 +362,7 @@ const SkillCreatePage = () => {
             ) : (
               <p className="rounded-md bg-muted/50 p-3 text-[10px] leading-relaxed text-muted-foreground">এই editor code execute করে না। Expected output ও test notes লিখে নিজে যাচাই করো; বাস্তব application data এখানে চলে না।</p>
             )}
+            {isMobileApp && <div className="mobile-app-preview-frame mx-auto w-full max-w-xs"><p className="text-[10px] font-semibold text-muted-foreground">APP FLOW PREVIEW · SIMULATED</p><h3 className="mt-3 break-words text-base font-bold text-foreground">{document.title || "নতুন app"}</h3><p className="mt-2 break-words text-xs leading-relaxed text-muted-foreground">{document.brief || "প্রথম screen ও user goal-এর সংক্ষিপ্ত preview"}</p><p className="mt-4 border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground">{document.secondaryContent || "Navigation, screen states এবং permission notes"}</p></div>}
           </section>
         )}
 
@@ -327,12 +378,12 @@ const SkillCreatePage = () => {
 
         {skill.workspaceKind === "finance" && (
           <section className="space-y-3 rounded-lg border border-border bg-card p-3">
-            <h2 className="text-xs font-bold text-foreground">{/trading/i.test(skill.name) ? "Paper practice · কাল্পনিক সংখ্যা" : "Practice ledger · কাল্পনিক সংখ্যা"}</h2>
+            <h2 className="text-xs font-bold text-foreground">{isEcommerce ? "Store & Profit Planner · sample figures" : /trading/i.test(skill.name) ? "Paper practice · কাল্পনিক সংখ্যা" : "Practice ledger · কাল্পনিক সংখ্যা"}</h2>
             <div className="grid grid-cols-2 gap-2">
-              <label className="space-y-1 text-[10px] text-muted-foreground">নমুনা budget <Input type="number" min="0" value={document.settings.budget ?? "0"} onChange={(event) => updateSetting("budget", event.target.value)} /></label>
-              <label className="space-y-1 text-[10px] text-muted-foreground">নমুনা খরচ <Input type="number" min="0" value={document.settings.costs ?? "0"} onChange={(event) => updateSetting("costs", event.target.value)} /></label>
+              <label className="space-y-1 text-[10px] text-muted-foreground">{isEcommerce ? "নমুনা বিক্রয়মূল্য" : "নমুনা budget"} <Input type="number" min="0" value={document.settings.budget ?? "0"} onChange={(event) => updateSetting("budget", event.target.value)} /></label>
+              <label className="space-y-1 text-[10px] text-muted-foreground">{isEcommerce ? "পণ্য ও delivery খরচ" : "নমুনা খরচ"} <Input type="number" min="0" value={document.settings.costs ?? "0"} onChange={(event) => updateSetting("costs", event.target.value)} /></label>
             </div>
-            <p className="rounded-md bg-secondary px-3 py-2 text-xs font-semibold text-secondary-foreground">অবশিষ্ট: ৳{balance.toLocaleString("bn-BD")}</p>
+            <p className="rounded-md bg-secondary px-3 py-2 text-xs font-semibold text-secondary-foreground">{isEcommerce ? "নমুনা লাভ/ক্ষতি" : "অবশিষ্ট"}: ৳{balance.toLocaleString("bn-BD")}</p>
             <Textarea value={document.content} onChange={(event) => updateDocument("content", event.target.value)} aria-label={primaryLabel} placeholder="কী scenario যাচাই করছ" rows={3} />
             <Textarea value={document.secondaryContent} onChange={(event) => updateDocument("secondaryContent", event.target.value)} aria-label={secondaryLabel} placeholder={secondaryLabel} rows={3} />
             <p className="text-[10px] leading-relaxed text-muted-foreground">এটি শুধু শিক্ষামূলক অনুশীলন; কোনো real money, bank account বা broker সংযোগ নেই।</p>
@@ -361,7 +412,29 @@ const SkillCreatePage = () => {
           </section>
         )}
 
-        {skill.workspaceKind === "research" && !isMarketingWorkspace && (
+        {isDataAnalysis && (
+          <section className="space-y-3 rounded-lg border border-border bg-card p-3">
+            <h2 className="text-xs font-bold text-foreground">Interactive Spreadsheet Lab · sample values</h2>
+            <div className="grid grid-cols-3 gap-2">
+              {(["sampleA", "sampleB", "sampleC"] as const).map((key, index) => <label key={key} className="space-y-1 text-[10px] text-muted-foreground">Cell {String.fromCharCode(65 + index)}<Input type="number" value={document.settings[key] ?? "0"} onChange={(event) => updateSetting(key, event.target.value)} aria-label={`Sample cell ${String.fromCharCode(65 + index)}`} /></label>)}
+            </div>
+            <div className="flex flex-wrap gap-x-6 gap-y-2 border-y border-border py-3 text-xs"><p><span className="text-muted-foreground">SUM</span> <strong className="ml-1 text-foreground">{sampleTotal.toLocaleString("bn-BD")}</strong></p><p><span className="text-muted-foreground">AVERAGE</span> <strong className="ml-1 text-foreground">{sampleAverage.toLocaleString("bn-BD", { maximumFractionDigits: 2 })}</strong></p></div>
+            <Textarea value={document.content} onChange={(event) => updateDocument("content", event.target.value)} aria-label="Spreadsheet question and notes" placeholder="কোন প্রশ্নের উত্তর খুঁজছ? Formula বা chart note এখানে রাখো।" rows={4} />
+            <p className="text-[10px] text-muted-foreground">শুধু নমুনা সংখ্যা—বাস্তব sheet বা ব্যবসার তথ্য সংযুক্ত নয়।</p>
+          </section>
+        )}
+
+        {isSeoWorkspace && (
+          <section className="space-y-3 rounded-lg border border-border bg-card p-3">
+            <h2 className="text-xs font-bold text-foreground">SEO Audit & Keyword Workspace</h2>
+            <Input value={document.settings.metaTitle ?? ""} onChange={(event) => updateSetting("metaTitle", event.target.value)} aria-label="Page title draft" placeholder="Page title draft" maxLength={100} />
+            <Textarea value={document.settings.metaDescription ?? ""} onChange={(event) => updateSetting("metaDescription", event.target.value)} aria-label="Meta description draft" placeholder="Page description draft" rows={3} maxLength={320} />
+            <Input value={document.settings.primaryKeyword ?? ""} onChange={(event) => updateSetting("primaryKeyword", event.target.value)} aria-label="Primary keyword" placeholder="Primary keyword" maxLength={100} />
+            <p className="text-[10px] text-muted-foreground">Title: {(document.settings.metaTitle ?? "").length} অক্ষর · Description: {(document.settings.metaDescription ?? "").length} অক্ষর · ranking নিশ্চিত নয়</p>
+          </section>
+        )}
+
+        {skill.workspaceKind === "research" && !isMarketingWorkspace && !isDataAnalysis && (
           <section className="space-y-3 rounded-lg border border-border bg-card p-3">
             <h2 className="text-xs font-bold text-foreground">Evidence & findings desk</h2>
             <Textarea value={document.content} onChange={(event) => updateDocument("content", event.target.value)} aria-label={primaryLabel} placeholder="প্রশ্ন, উৎস, তারিখ ও evidence" rows={6} />
@@ -387,6 +460,7 @@ const SkillCreatePage = () => {
             <label className="block space-y-1 text-[10px] font-medium text-muted-foreground"><span className="flex items-center gap-1"><CalendarDays className="h-3 w-3" />সময়কাল</span><Input value={document.settings.duration ?? "৭ দিন"} onChange={(event) => updateSetting("duration", event.target.value)} placeholder="যেমন: ৭ দিন" /></label>
             <div className="grid gap-3 sm:grid-cols-3"><label className="space-y-1 text-[10px] font-medium text-muted-foreground">Impressions<Input type="number" min="0" max="1000000000" value={document.settings.impressions ?? "0"} onChange={(event) => updateSetting("impressions", event.target.value)} /></label><label className="space-y-1 text-[10px] font-medium text-muted-foreground">Clicks<Input type="number" min="0" max="1000000000" value={document.settings.clicks ?? "0"} onChange={(event) => updateSetting("clicks", event.target.value)} /></label><label className="space-y-1 text-[10px] font-medium text-muted-foreground">Conversions<Input type="number" min="0" max="1000000000" value={document.settings.conversions ?? "0"} onChange={(event) => updateSetting("conversions", event.target.value)} /></label></div>
             <div className="grid grid-cols-2 gap-2 border-y border-border py-3"><div className="flex items-center gap-2"><BarChart3 className="h-4 w-4 text-primary" /><div><p className="text-[9px] text-muted-foreground">Click-through rate</p><p className="text-sm font-bold text-foreground">{clickRate}</p></div></div><div><p className="text-[9px] text-muted-foreground">Conversion rate</p><p className="text-sm font-bold text-foreground">{conversionRate}</p></div></div>
+            {isAffiliateWorkspace && <div className="grid gap-3 border-b border-border pb-3 sm:grid-cols-2"><label className="space-y-1 text-[10px] text-muted-foreground">নমুনা sales<Input type="number" min="0" value={document.settings.salesCount ?? "0"} onChange={(event) => updateSetting("salesCount", event.target.value)} aria-label="Sample affiliate sales" /></label><label className="space-y-1 text-[10px] text-muted-foreground">নমুনা commission per sale<Input type="number" min="0" value={document.settings.commissionPerSale ?? "0"} onChange={(event) => updateSetting("commissionPerSale", event.target.value)} aria-label="Sample commission per sale" /></label><p className="text-xs font-semibold text-foreground sm:col-span-2">আনুমানিক commission: ৳{affiliateCommission.toLocaleString("bn-BD")} · কাল্পনিক হিসাব</p></div>}
             <Textarea value={document.content} onChange={(event) => updateDocument("content", event.target.value)} aria-label="Campaign content plan" placeholder="Content calendar, post ideas ও publishing plan" rows={6} />
             <Textarea value={document.secondaryContent} onChange={(event) => updateDocument("secondaryContent", event.target.value)} aria-label="Audience analysis and campaign notes" placeholder="Audience insight, campaign goal, test ও next step" rows={4} />
             <p className="text-[9px] leading-relaxed text-muted-foreground">Metrics তুমি নিজে লিখছ; কোনো advertising account বা live campaign সংযুক্ত নেই। সব সংখ্যা ও পরিকল্পনা তোমার project-এ সংরক্ষিত হবে।</p>

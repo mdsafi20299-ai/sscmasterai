@@ -1,9 +1,10 @@
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, BookOpen, CheckSquare, ChevronRight, Clapperboard, Sparkles, Wrench, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Award, BookOpen, CheckSquare, ChevronRight, Clapperboard, Sparkles, Wrench, type LucideIcon } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { useTrial } from "@/contexts/TrialContext";
 import { SKILL_PRIMARY_ACTIONS, skillPath, type SkillAction } from "@/data/skillRegistry";
+import { getMasterSkillCertificatePath } from "@/data/masterSkills";
 import { useSkillById } from "@/hooks/useSkillCatalog";
 
 const SkillChoicePage = () => {
@@ -11,13 +12,15 @@ const SkillChoicePage = () => {
   const navigate = useNavigate();
   const { requireAccess, trialLoading } = useTrial();
   const { skill, loading } = useSkillById(skillId);
+  const isVibeCoding = Boolean(skill && /vibe coding/i.test(skill.name));
+  const certificatePath = skill ? getMasterSkillCertificatePath(skill.id) : null;
   const actionIcons: Record<SkillAction, LucideIcon> = {
     learn: BookOpen,
     "practice-ai": Sparkles,
     practice: CheckSquare,
     create: skill?.id === "video-editing" ? Clapperboard : Wrench,
   };
-  const actions = skill?.id === "vibe-coding"
+  const actions = isVibeCoding
     ? [SKILL_PRIMARY_ACTIONS[0], SKILL_PRIMARY_ACTIONS[3], SKILL_PRIMARY_ACTIONS[1], SKILL_PRIMARY_ACTIONS[2]]
     : SKILL_PRIMARY_ACTIONS;
 
@@ -50,8 +53,8 @@ const SkillChoicePage = () => {
       <main className="space-y-3 px-5 pb-24 pt-5">
         {skill ? actions.map((action) => {
           const Icon = actionIcons[action.key];
-          const label = skill.id === "vibe-coding" && action.key === "learn" ? "Learn"
-            : skill.id === "vibe-coding" && action.key === "create" ? "Create Yourself"
+          const label = isVibeCoding && action.key === "learn" ? "Learn"
+            : isVibeCoding && action.key === "create" ? "Create Yourself"
               : action.label;
           return (
             <Button
@@ -77,6 +80,13 @@ const SkillChoicePage = () => {
           <p role="status" className="border-y border-border py-8 text-center text-xs text-muted-foreground">Skill লোড হচ্ছে…</p>
         ) : (
           <Button type="button" onClick={() => navigate("/skills-hub")}>Skill তালিকায় ফিরে যাও</Button>
+        )}
+        {skill && certificatePath && (
+          <Button type="button" variant="outline" disabled={trialLoading} onClick={() => navigate(certificatePath)} className="h-auto w-full justify-start gap-4 whitespace-normal rounded-lg border-primary/30 bg-primary/5 p-4 text-left">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"><Award className="h-5 w-5" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-sm font-bold text-foreground">Skill Certificate Exam</span><span className="mt-1 block text-[11px] leading-relaxed text-muted-foreground">এই Skill-এর নির্দিষ্ট পরীক্ষাটি খোলো</span></span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+          </Button>
         )}
       </main>
     </AppLayout>
