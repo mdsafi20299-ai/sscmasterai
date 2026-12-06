@@ -29,6 +29,7 @@ import { takePendingChatUpload } from "@/lib/chatUploadTransfer";
 import { getChat, permanentlyDeleteChat, renameChat, replaceChatSession, upsertChat } from "@/lib/chatHistory";
 import { deleteChatFromCloud, loadCloudChat, saveChatToCloud } from "@/lib/chatCloudHistory";
 import { applyParallelAiEvent, type MultiModelResponse, type MultiModelStatus } from "@/lib/parallelAi";
+import { shouldUseAllModels } from "@/lib/chatModelSelection";
 import { DEFAULT_PROFILE_PREFERENCES, parseProfilePreferences } from "@/lib/profilePreferences";
 import { extractPdfText, formatChatAttachmentPrompt, MAX_CHAT_ATTACHMENT_TEXT_LENGTH, MAX_CHAT_TEXT_ATTACHMENT_BYTES, type ChatTextAttachment } from "@/lib/chatAttachments";
 import { useColorMode } from "@/hooks/useColorMode";
@@ -201,7 +202,7 @@ const ChatPage = () => {
   const isPrivateChat = privacyMode !== "normal";
   const [generatedImageResults, setGeneratedImageResults] = useState<Record<string, GeneratedImageResult>>({});
   const mode = isPrivateChat ? null : requestedMode;
-  const usesAutomaticCollaboration = mode === null || mode === "ask";
+  const [usesAutomaticCollaboration, setAllModelsSelected] = useState(mode === null || mode === "ask");
   const qtype = searchParams.get("qtype");
   const action = searchParams.get("action");
   const queryQ = searchParams.get("q");
@@ -1211,7 +1212,7 @@ const ChatPage = () => {
     } else {
       setChatActivityStatus("");
     }
-    if ((usesAutomaticCollaboration || parallelMode) && !options.forceSingle) {
+    if (shouldUseAllModels(usesAutomaticCollaboration || parallelMode, options.forceSingle)) {
       await sendParallelMessage(requestText, imageData, { voiceRequest: options.voiceRequest });
       return;
     }
@@ -1454,12 +1455,8 @@ const ChatPage = () => {
     else if (action.key === "code") setCodeMode((value) => !value);
     else if (action.key === "thinking") setThinkingMode((value) => !value);
     else if (action.key === "parallel") {
-      if (usesAutomaticCollaboration) {
-        setToolsMenuOpen(true);
-        setModelOpen(true);
-      } else {
-        setParallelMode((value) => !value);
-      }
+      setAllModelsSelected(!(usesAutomaticCollaboration || parallelMode));
+      setParallelMode(false);
     }
     else if (action.key === "model") {
       setToolsMenuOpen(true);
@@ -1674,8 +1671,9 @@ const ChatPage = () => {
                     transition={{ duration: 0.16 }}
                     className="absolute bottom-full left-0 right-0 z-50 mb-2 max-h-72 overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-elevated"
                   >
+                    <Button type="button" role="menuitemradio" aria-checked={usesAutomaticCollaboration} variant={usesAutomaticCollaboration ? "secondary" : "ghost"} onClick={() => { setAllModelsSelected(true); setParallelMode(false); setModelOpen(false); }} className="h-10 w-full justify-start gap-2 px-3"><GitCompare className="h-4 w-4" />All Model</Button>
                     {AI_MODELS.map((model) => (
-                      <button key={model.id} type="button" role="menuitemradio" aria-checked={model.id === aiModel.id} onClick={() => {
+                      <Button key={model.id} variant="ghost" type="button" role="menuitemradio" aria-checked={!usesAutomaticCollaboration && model.id === aiModel.id} onClick={() => {
                         setModelOpen(false);
                         if (model.premium && !creditStatus?.premium) {
                           navigate("/subscription");
@@ -1684,13 +1682,15 @@ const ChatPage = () => {
                         }
                         setActiveModel(model.id);
                         setAiModel(model);
+                        setAllModelsSelected(false);
+                        setParallelMode(false);
                         toast({ title: `${model.name} সিলেক্ট হয়েছে` });
-                      }} className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left hover:bg-muted ${model.id === aiModel.id ? "bg-muted" : ""}`}>
-                        <span className={`flex h-4 w-4 items-center justify-center rounded-full border-2 ${model.id === aiModel.id ? "border-primary" : "border-muted-foreground"}`}>{model.id === aiModel.id && <span className="h-2 w-2 rounded-full bg-primary" />}</span>
+                      }} className={`flex h-auto w-full items-center justify-start gap-2.5 rounded-lg px-3 py-2.5 text-left hover:bg-muted ${!usesAutomaticCollaboration && model.id === aiModel.id ? "bg-muted" : ""}`}>
+                        <span className={`flex h-4 w-4 items-center justify-center rounded-full border-2 ${!usesAutomaticCollaboration && model.id === aiModel.id ? "border-primary" : "border-muted-foreground"}`}>{!usesAutomaticCollaboration && model.id === aiModel.id && <span className="h-2 w-2 rounded-full bg-primary" />}</span>
                         {model.imageUrl && <img src={model.imageUrl} alt="" width={24} height={24} loading="lazy" className="h-6 w-6 shrink-0 rounded-md object-cover" />}
                         <span className="flex-1 text-xs font-bold text-foreground">{model.name}</span>
                         {model.premium && <span className="text-[9px] text-muted-foreground">Pro</span>}
-                      </button>
+                      </Button>
                     ))}
                   </motion.div>
                 )}
@@ -1720,12 +1720,12 @@ const ChatPage = () => {
                         <Button type="button" variant={webSearch ? "default" : "ghost"} aria-pressed={webSearch} onClick={() => setWebSearch((value) => !value)} className="h-9 justify-start gap-2 px-2 text-xs"><Search className="h-4 w-4" />ওয়েব খোঁজা</Button>
                         <Button type="button" variant={thinkingMode ? "default" : "ghost"} aria-pressed={thinkingMode} onClick={() => setThinkingMode((value) => !value)} className="h-9 justify-start gap-2 px-2 text-xs"><Brain className="h-4 w-4" />Thinking</Button>
                         <Button type="button" variant={codeMode ? "default" : "ghost"} aria-pressed={codeMode} onClick={() => setCodeMode((value) => !value)} className="h-9 justify-start gap-2 px-2 text-xs"><Code2 className="h-4 w-4" />কোড মোড</Button>
-                        <Button type="button" variant={usesAutomaticCollaboration || parallelMode ? "default" : "ghost"} aria-pressed={usesAutomaticCollaboration || parallelMode} onClick={() => usesAutomaticCollaboration ? setModelOpen((value) => !value) : setParallelMode((value) => !value)} className="h-9 justify-start gap-2 px-2 text-xs"><GitCompare className="h-4 w-4" />মডেল দল</Button>
+                        <Button type="button" variant={usesAutomaticCollaboration || parallelMode ? "default" : "ghost"} aria-pressed={usesAutomaticCollaboration || parallelMode} onClick={() => { setAllModelsSelected(!(usesAutomaticCollaboration || parallelMode)); setParallelMode(false); }} className="h-9 justify-start gap-2 px-2 text-xs"><GitCompare className="h-4 w-4" />All Model</Button>
                         <Button type="button" variant={modelOpen ? "secondary" : "ghost"} aria-expanded={modelOpen} onClick={() => setModelOpen((value) => !value)} className="h-9 justify-start gap-2 px-2 text-xs"><Bot className="h-4 w-4 text-primary" /><span className="truncate">{aiModel.name}</span></Button>
                       </div>
                       {modelOpen && (
                         <div className="max-h-56 overflow-y-auto rounded-md border border-border p-1">
-                          {usesAutomaticCollaboration && <p className="px-2 py-1.5 text-[10px] leading-relaxed text-muted-foreground">AI Ask-এ তিনটি Prova একসাথে চলে; Pro access থাকলে Super Vision চূড়ান্ত উত্তর যাচাই করে।</p>}
+                          <Button type="button" variant={usesAutomaticCollaboration ? "secondary" : "ghost"} aria-pressed={usesAutomaticCollaboration} onClick={() => { setAllModelsSelected(true); setParallelMode(false); setModelOpen(false); setToolsMenuOpen(false); }} className="h-9 w-full justify-start gap-2 px-2 text-xs"><GitCompare className="h-4 w-4" />All Model</Button>
                           {AI_MODELS.map((model) => (
                             <Button key={model.id} type="button" variant={model.id === aiModel.id ? "secondary" : "ghost"} aria-pressed={model.id === aiModel.id} onClick={() => {
                               if (model.premium && !creditStatus?.premium) {
@@ -1737,9 +1737,11 @@ const ChatPage = () => {
                               }
                               setActiveModel(model.id);
                               setAiModel(model);
+                              setAllModelsSelected(false);
+                              setParallelMode(false);
                               setModelOpen(false);
                               setToolsMenuOpen(false);
-                              toast({ title: `${model.name} নির্বাচিত`, description: usesAutomaticCollaboration ? "AI Ask-এ মডেল দল একসাথে কাজ করবে।" : "এই মডেলটি নির্বাচিত হয়েছে।" });
+                              toast({ title: `${model.name} নির্বাচিত`, description: "এই মডেলটি একাই উত্তর দেবে।" });
                             }} className="h-9 w-full justify-start gap-2 px-2 text-left text-xs">
                               <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${model.id === aiModel.id ? "border-primary" : "border-muted-foreground"}`}>{model.id === aiModel.id && <span className="h-2 w-2 rounded-full bg-primary" />}</span>
                               <span className="min-w-0 flex-1 truncate">{model.name}</span>

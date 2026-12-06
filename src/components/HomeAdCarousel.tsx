@@ -6,6 +6,7 @@ import appLogo from "@/assets/app-logo.png";
 import { HOME_BANNER_SLIDES, type HomeBannerSlide } from "@/data/homeBannerSlides";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { HOME_BANNER_INTERVAL_MS, nextHomeBannerIndex } from "@/lib/homeBannerPlayback";
 
 type DisplaySlide = Omit<HomeBannerSlide, "image" | "artwork"> & {
   id?: string;
@@ -94,8 +95,7 @@ const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
   const fullBleedImage = Boolean(slide.remote || slide.artwork);
 
   useEffect(() => {
-    if (prefersReducedMotion) return;
-    const timer = window.setInterval(() => setActiveIndex((current) => (current + 1) % slides.length), 5600);
+    const timer = window.setInterval(() => setActiveIndex((current) => nextHomeBannerIndex(current, slides.length)), HOME_BANNER_INTERVAL_MS);
     return () => window.clearInterval(timer);
   }, [prefersReducedMotion, slides.length]);
 
@@ -139,21 +139,21 @@ const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
     onOpen(slide.route, slide.title);
   };
 
-  const showPreviousSlide = () => setActiveIndex((current) => (current - 1 + slides.length) % slides.length);
-  const showNextSlide = () => setActiveIndex((current) => (current + 1) % slides.length);
+  const showPreviousSlide = () => setActiveIndex((current) => nextHomeBannerIndex(current, slides.length, -1));
+  const showNextSlide = () => setActiveIndex((current) => nextHomeBannerIndex(current, slides.length));
 
   return (
-    <section aria-label="SSC Master AI feature highlights" className="home-ad-canvas relative isolate left-1/2 aspect-[2.4/1] md:aspect-[3.2/1] min-h-[9rem] max-h-[34vh] w-[calc(100vw-12px)] max-w-[calc(80rem-12px)] -translate-x-1/2 overflow-hidden rounded-lg border border-border shadow-elevated">
-      {fullBleedImage && slide.image && <img src={slide.image} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" referrerPolicy="no-referrer" />}
+    <section aria-label="SSC Master AI feature highlights" className="home-ad-canvas relative isolate w-full overflow-hidden rounded-lg border border-border shadow-elevated">
+      <div className="relative aspect-video">
+      {fullBleedImage && slide.image && <img src={slide.image} alt={slide.title} className="absolute inset-0 h-full w-full object-contain" loading="lazy" referrerPolicy="no-referrer" />}
       {slide.remote && slide.video && <video src={slide.video} className="absolute inset-0 h-full w-full object-cover" autoPlay loop playsInline muted={!soundOn} aria-label={slide.title} />}
-      {fullBleedImage && <div className="absolute inset-0 bg-background/40" aria-hidden="true" />}
       <div className="absolute inset-0 home-ad-shimmer" aria-hidden="true" />
       <div className="relative z-10 flex h-full flex-col p-3 sm:p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <img src={appLogo} alt="" className="h-8 w-8 shrink-0 rounded-md" />
             <div className="min-w-0">
-              <p className="truncate text-xs font-black">SSC Master AI</p>
+              <p className="truncate text-xs font-black bg-background/85 rounded px-1">SSC Master AI</p>
               <p className="text-[9px] opacity-75">{String(activeIndex + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}</p>
             </div>
           </div>
@@ -168,13 +168,13 @@ const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
               <motion.img key={slide.image} src={slide.image} alt={slide.title} initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.95 }} transition={{ duration: prefersReducedMotion ? 0 : 0.3 }} className="h-16 w-16 shrink-0 object-contain sm:h-20 sm:w-20" />
             </AnimatePresence>
           )}
-          <AnimatePresence mode="wait" initial={false}>
+          {slide.remote && <AnimatePresence mode="wait" initial={false}>
             <motion.div key={slide.id ?? slide.title} initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }} transition={{ duration: prefersReducedMotion ? 0 : 0.25 }} className={`min-w-0 ${fullBleedImage ? "w-3/5 flex-none max-w-md rounded-md bg-background/80 p-2 backdrop-blur-sm" : "flex-1"}`}>
               <p className="truncate text-[9px] font-bold uppercase">{slide.kicker}</p>
               <h2 className="mt-0.5 line-clamp-2 text-sm font-black leading-tight sm:text-base">{slide.title}</h2>
               <p className="mt-0.5 line-clamp-2 text-[10px] leading-relaxed opacity-85">{slide.description}</p>
             </motion.div>
-          </AnimatePresence>
+          </AnimatePresence>}
         </div>
 
         <div className="flex items-center justify-between gap-3">
@@ -188,6 +188,11 @@ const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
             </Button>
           )}
         </div>
+      </div>
+      </div>
+      <div className="border-t border-border bg-card px-3 py-3 text-card-foreground" aria-live="off">
+        <h2 className="text-sm font-bold">{slide.title}</h2>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{slide.description}</p>
       </div>
     </section>
   );

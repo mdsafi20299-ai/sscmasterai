@@ -54,11 +54,13 @@ export default function DesktopHome({ options }: { options: Feature[] }) {
       <img src={appLogo} alt="" className="h-11 w-11 rounded-lg" /><div className="min-w-0"><h1 className="text-xl font-bold text-primary-foreground">SSC Master AI</h1><p className="text-xs text-primary-foreground/85">{user?.user_metadata?.full_name || "Student"} · {user?.email || "Guest"}</p></div>
       <div className="ml-auto flex flex-col items-end gap-2">
         <div className="flex gap-2">
-          <Button size="icon" variant="ghost" aria-label="নোটিফিকেশন খোলো" className="text-primary-foreground" onClick={() => navigate("/notifications")}><Bell /></Button>
+          <div className="flex flex-col items-center gap-2">
+            <Button size="icon" variant="ghost" aria-label="নোটিফিকেশন খোলো" className="h-9 w-9 text-primary-foreground" onClick={() => navigate("/notifications")}><Bell className="h-4 w-4" /></Button>
+            <StudyTimer compact />
+          </div>
           <Button size="icon" variant="ghost" aria-label="সাইডবার বন্ধ করো" className="text-primary-foreground" onClick={() => setCollapsed(true)}><X /></Button>
           <Button size="icon" variant="ghost" aria-label="প্রোফাইল খোলো" className="text-primary-foreground" onClick={() => navigate("/profile")}><User /></Button>
         </div>
-        <StudyTimer compact />
       </div>
     </header>
     <aside className="desktop-home-sidebar border-r border-border bg-card/75 px-3 py-6 backdrop-blur-xl" aria-label="ডেস্কটপ মেনু">
@@ -66,6 +68,7 @@ export default function DesktopHome({ options }: { options: Feature[] }) {
       <Button variant="ghost" size="icon" aria-label="সাইডবার ভাঁজ করো" onClick={() => setCollapsed(!collapsed)}><ChevronLeft className={collapsed ? "rotate-180" : ""} /></Button>
     </aside>
     <main className="desktop-home-main min-w-0 space-y-6 px-6 py-6 pb-32">
+      <h2 className="text-base font-bold text-foreground">⚡ মূল ফিচারসমূহ</h2>
       <section className="desktop-study-banner relative mx-1.5 overflow-hidden rounded-lg">
         <img src={banner.url} alt="পাঠ্যবই, মাইক্রোস্কোপ ও পৃথিবীর মডেল" className="absolute inset-0 h-full w-full object-cover" />
         <div className="relative z-10 max-w-xl space-y-4 p-6"><p className="text-xs font-semibold text-muted-foreground">{studentClass ? `Class ${studentClass} · NCTB ২০২৬` : "তোমার পড়াশোনার সঙ্গী"}</p><h2 className="text-2xl font-bold text-foreground">{studentClass && studentClass < 9 ? `Class ${studentClass} পাঠ প্রস্তুতি` : "SSC পরীক্ষার প্রস্তুতি"}</h2>

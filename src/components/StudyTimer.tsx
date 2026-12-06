@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
-import { Move, Pause, Play, RotateCcw } from "lucide-react";
+import { Clock3, Move, Pause, Play, RotateCcw } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { STUDY_TIMER_MINUTES } from "@/lib/studyTimer";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 const GOAL = "ssc_study_goal_min";
 const DONE = "ssc_study_done";
@@ -19,6 +20,7 @@ const StudyTimer = ({ compact = false }: { compact?: boolean }) => {
     return d.day === today ? d.sec : 0;
   });
   const [running, setRunning] = useState(false);
+  const [choicesOpen, setChoicesOpen] = useState(false);
   const [position, setPosition] = useState(() => ({
     left: Math.max(12, window.innerWidth - 236),
     top: Math.max(72, window.innerHeight - 160),
@@ -71,19 +73,27 @@ const StudyTimer = ({ compact = false }: { compact?: boolean }) => {
     };
   }, [running, today, user?.id]);
 
-  if (!goal) {
-    return (
-      <div className={`flex max-w-full flex-wrap items-center gap-1.5 rounded-lg border border-border bg-card/90 px-2 py-1.5 text-foreground ${compact ? "justify-end" : ""}`}>
-        <span className={`text-[10px] font-semibold ${compact ? "sr-only" : "mr-1"}`}>দৈনিক পড়ার সময়</span>
+  const choices = (
+    <Popover open={choicesOpen} onOpenChange={setChoicesOpen}>
+      <PopoverTrigger asChild>
+        <Button type="button" variant="ghost" size="icon" aria-label="পড়ার সময় নির্বাচন করো" title="পড়ার সময়" className={compact ? "h-9 w-9 rounded-xl bg-primary-foreground/15 text-primary-foreground" : "h-9 w-9"}>
+          <Clock3 className="h-4 w-4" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-56 p-3">
+        <p className="mb-2 text-xs font-semibold">দৈনিক পড়ার সময়</p>
+        <div className="grid grid-cols-2 gap-2">
         {STUDY_TIMER_MINUTES.map((minutes) => (
-          <Button key={minutes} type="button" variant="secondary" size="sm" onClick={() => { localStorage.setItem(GOAL, String(minutes)); setGoal(minutes); }} className="h-7 px-2 text-[10px] font-bold">{minutes}m</Button>
+          <Button key={minutes} type="button" variant={goal === minutes ? "default" : "secondary"} size="sm" onClick={() => { localStorage.setItem(GOAL, String(minutes)); setGoal(minutes); setChoicesOpen(false); }} className="text-xs font-bold">{minutes} মিনিট</Button>
         ))}
-      </div>
-    );
-  }
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+  if (!goal) return choices;
   const left = Math.max(0, goal * 60 - done);
   const fmt = (s: number) => `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-  return createPortal(
+  return <>{choices}{createPortal(
     <div className="fixed z-50 w-56 max-w-[calc(100vw-1.5rem)] rounded-lg border border-border bg-popover p-2.5 text-popover-foreground shadow-card" style={{ left: position.left, top: position.top }}>
       <div className="flex items-center gap-2">
         <Button type="button" variant="ghost" size="icon" aria-label="টাইমার সরাও" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={stopDrag} onPointerCancel={stopDrag} className="h-7 w-7 touch-none cursor-grab active:cursor-grabbing">
@@ -103,6 +113,6 @@ const StudyTimer = ({ compact = false }: { compact?: boolean }) => {
       </div>
     </div>,
     document.body,
-  );
+  )}</>;
 };
 export default StudyTimer;

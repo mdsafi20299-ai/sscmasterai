@@ -1,12 +1,22 @@
 # Roadmap
 
+## Current request — prompt-46 Home labels and completion
+- [x] Recheck the reported hook TS2686: the file imports React and contains none of the quoted injected text; preview build is clean.
+- [x] Supersede the text-free artwork preference: bake each feature name into all 15 existing images, retaining matching app descriptions.
+- [x] Place a Notification-sized timer icon directly below Notification; clicking opens all four time options. Keep the active draggable timer.
+- [x] Move the main-feature heading completely below the mobile header and add its desktop counterpart.
+- [x] Reuse the 467-Skill registry and all four A–Z programs; existing lessons and progress remain intact.
+- [x] Verify all 15 labeled image/description matches, sequential wraparound helper, real-time automatic progression, and desktop sizing. Notification/timer size and below-header heading checked at 384×636; four mastery destinations opened in a signed-in test account.
+- [x] Verify explicit All Model/single-model selection in the signed-in picker; 72 test files / 269 tests pass and preview build OK. Live billed inference remains unverified.
+- [ ] Continue remaining unblocked studio/menu modules from the approved plan; this is unfinished implementation, not a source/device blocker.
+
 ## Unified Master Plan — prompt-45 and attached briefs
 - [x] Read the uploaded Home screenshots, prompts 35/42/43/45, and the full Skills brief; compare against the existing plan archive and roadmap.
 - [x] Present the consolidated Master Plan; the user approved it.
 - [x] Move Home timer choices below Notification, create a draggable active timer bubble, move data-backed filters to Questions, and set desktop grid breakpoints. Guest preview verified timer dragging, six desktop columns, Question controls, and the Revision shortcut; timer duration and skill-registry tests pass.
 - [x] Add all 310 source entries from the two uploaded Skills inventories (canonicalized to 467 registry items) and four featured A–Z curricula (34/36/34/37 modules), without deleting existing learning progress.
 - [x] Generate and add 15 text-free Home banner images with separate feature titles, uploaded as optimized WebP assets; desktop/mobile previews verified image loading, slide navigation, Voice Assistant destination, and no horizontal overflow.
-- [ ] Chat Ask still auto-collaborates after a single model selection; add explicit All Model/single-model routing while retaining server-side Prova and Super Vision access rules.
+- [x] Add explicit All Model/single-model routing while retaining existing server-side Prova and Super Vision access rules; live paid inference verification still needs available model credits.
 - [ ] Continue remaining approved phases in order; hold work that needs verified textbook/music sources, Android tools/device, confirmed Super Admin, model credits, or the listed owner decisions.
 
 ## Security scan follow-through — deep scan 2026-12-06

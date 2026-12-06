@@ -1,18 +1,18 @@
-import voiceAssistant from "@/assets/home/voice-assistant.webp.asset.json";
-import vibeCoding from "@/assets/home/vibe-coding.webp.asset.json";
-import credits from "@/assets/home/credits.webp.asset.json";
-import aiFeatures from "@/assets/home/ai-features.webp.asset.json";
-import azSkills from "@/assets/home/az-skills.webp.asset.json";
-import askAi from "@/assets/home/ask-ai.webp.asset.json";
-import allBooks from "@/assets/home/all-books.webp.asset.json";
-import questionBank from "@/assets/home/question-bank.webp.asset.json";
-import modelTest from "@/assets/home/model-test.webp.asset.json";
-import imageCreate from "@/assets/home/image-create.webp.asset.json";
-import videoEditing from "@/assets/home/video-editing.webp.asset.json";
-import digitalMarketing from "@/assets/home/digital-marketing.webp.asset.json";
-import imageStore from "@/assets/home/image-store.webp.asset.json";
-import reelsCommunity from "@/assets/home/reels-community.webp.asset.json";
-import learningLab from "@/assets/home/learning-lab.webp.asset.json";
+import voiceAssistant from "@/assets/home/voice-assistant-labeled.webp.asset.json";
+import vibeCoding from "@/assets/home/vibe-coding-labeled.webp.asset.json";
+import credits from "@/assets/home/credits-labeled.webp.asset.json";
+import aiFeatures from "@/assets/home/ai-features-labeled.webp.asset.json";
+import azSkills from "@/assets/home/az-skills-labeled.webp.asset.json";
+import askAi from "@/assets/home/ask-ai-labeled.webp.asset.json";
+import allBooks from "@/assets/home/all-books-labeled.webp.asset.json";
+import questionBank from "@/assets/home/question-bank-labeled.webp.asset.json";
+import modelTest from "@/assets/home/model-test-labeled.webp.asset.json";
+import imageCreate from "@/assets/home/image-create-labeled.webp.asset.json";
+import videoEditing from "@/assets/home/video-editing-labeled.webp.asset.json";
+import digitalMarketing from "@/assets/home/digital-marketing-labeled.webp.asset.json";
+import imageStore from "@/assets/home/image-store-labeled.webp.asset.json";
+import reelsCommunity from "@/assets/home/reels-community-labeled.webp.asset.json";
+import learningLab from "@/assets/home/learning-lab-labeled.webp.asset.json";
 
 export type HomeBannerSlide = {
   title: string;

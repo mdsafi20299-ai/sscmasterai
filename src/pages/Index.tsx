@@ -119,7 +119,7 @@ const Index = () => {
   return (
     <AppLayout>
       {/* Header: Logo + Username + Edit */}
-      <div className="header-dark px-5 pt-6 pb-16 rounded-b-3xl relative overflow-hidden">
+      <div className="header-dark px-5 pt-6 pb-6 rounded-b-3xl relative overflow-hidden">
         <div className="absolute -top-10 -right-10 w-40 h-40 rounded-full bg-primary-foreground/10 blur-2xl" />
 
         <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
@@ -141,7 +141,8 @@ const Index = () => {
               </div>
             </div>
           </div>
-          <button onClick={() => navigate("/notifications")} aria-label="Notifications"
+          <div className="flex flex-col items-center gap-2">
+          <Button variant="ghost" size="icon" onClick={() => navigate("/notifications")} aria-label="Notifications"
             className="relative w-9 h-9 rounded-xl bg-primary-foreground/15 backdrop-blur flex items-center justify-center">
             <Bell className="w-4 h-4 text-primary-foreground" />
             {unread > 0 && (
@@ -149,11 +150,10 @@ const Index = () => {
                 {unread > 99 ? "99+" : unread}
               </span>
             )}
-          </button>
-        </motion.div>
-        <div className="relative z-10 mt-2 flex justify-end">
+          </Button>
           <StudyTimer compact />
-        </div>
+          </div>
+        </motion.div>
 
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }}
           className="mt-4 relative z-10">
@@ -183,7 +183,7 @@ const Index = () => {
         </motion.div>
       </div>
 
-      <div className="px-5 -mt-10 space-y-5 pb-2 relative z-10">
+      <div className="px-5 mt-5 space-y-5 pb-2 relative z-10">
         {searchQuery && (
           <div className="overflow-hidden rounded-xl border border-border bg-popover shadow-elevated" aria-live="polite" aria-label="সার্চ ফলাফল">
             <div className="flex items-center justify-between border-b border-border px-3 py-2">
