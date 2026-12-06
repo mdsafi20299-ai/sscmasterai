@@ -1,4 +1,4 @@
-import { FEATURE_GROUPS, SKILL_CATEGORIES } from "@/data/futureSkills";
+import { FEATURE_GROUPS, PROMPT_SKILL_CATEGORIES, PROMPT_SKILL_PROGRAMS, SKILL_CATEGORIES } from "@/data/futureSkills";
 import { SKILL_TOPIC_SECTIONS } from "@/data/skillTopics";
 import { VIDEO_EDITING_LESSONS } from "@/data/videoEditingCurriculum";
 import { VIBE_CODING_LESSONS } from "@/data/vibeCodingCurriculum";
@@ -280,7 +280,7 @@ type WorkspaceOverride = {
 };
 
 const workspaceOverrides: WorkspaceOverride[] = [
-  { match: /^vibe coding$/i, label: "Project Builder", profile: { tools: ["Project brief", "AI prompt builder", "Frontend/backend plan", "Database and auth plan", "Build milestones", "Safe notes preview"], primaryLabel: "Project idea and requirements", secondaryLabel: "AI-generated build plan and test notes", primaryStarter: "Project idea:\nAudience:\nMain task:\nExpected result:", secondaryStarter: "Milestone 1:\nUI plan:\nData and permission plan:\nTest checklist:", checklist: ["Project scope ও audience নির্দিষ্ট", "Frontend/backend দায়িত্ব আলাদা", "Data owner ও access rule লেখা", "Test ও release ধাপ রাখা"], exportExtension: "md" } },
+  { match: /^vibe coding(?: mastery)?$/i, label: "Project Builder", profile: { tools: ["Project brief", "AI prompt builder", "Frontend/backend plan", "Database and auth plan", "Build milestones", "Safe notes preview"], primaryLabel: "Project idea and requirements", secondaryLabel: "AI-generated build plan and test notes", primaryStarter: "Project idea:\nAudience:\nMain task:\nExpected result:", secondaryStarter: "Milestone 1:\nUI plan:\nData and permission plan:\nTest checklist:", checklist: ["Project scope ও audience নির্দিষ্ট", "Frontend/backend দায়িত্ব আলাদা", "Data owner ও access rule লেখা", "Test ও release ধাপ রাখা"], exportExtension: "md" } },
   { match: /ai coder/i, label: "AI Coding Lab", profile: { tools: ["Project prompt", "HTML/CSS editor", "Safe static preview", "Debug notes", "Project export"], primaryLabel: "কাজের prompt ও project brief", secondaryLabel: "Code draft ও debugging notes", primaryStarter: "একটি ছোট feature কী করবে, কার জন্য, আর কোন input/output দরকার—লিখো।", secondaryStarter: "// এখানে নিজের code draft লিখো\n// এই workspace arbitrary code execute করে না", checklist: ["প্রয়োজন ও output স্পষ্ট", "ছোট code section লেখা", "expected behavior নথিবদ্ধ", "security review করা"], exportExtension: "md" } },
   { match: /ai image create/i, label: "Image Creation Studio", profile: { tools: ["Image prompt editor", "Aspect-ratio selector", "Generation link", "Prompt history", "Image export"], primaryLabel: "ছবির ধারণা / image prompt", secondaryLabel: "Aspect ratio ও visual direction", checklist: ["Subject ও scene নির্দিষ্ট", "Style ও composition লেখা", "ব্যবহারের অধিকার যাচাই", "Export size বেছে নেওয়া"] } },
   { match: /database/i, label: "Sample Database Lab", profile: { tools: ["Sample schema planner", "SQL editor", "Fictional data preview", "Relationship map"], primaryLabel: "Sample table ও SQL query", secondaryLabel: "Expected rows ও relationship notes", primaryStarter: "CREATE TABLE sample_items (\n  id INTEGER PRIMARY KEY,\n  title TEXT NOT NULL\n);", secondaryStarter: "-- শুধু fictional sample data-তে অনুশীলন করো", checklist: ["শুধু sample data ব্যবহার", "Primary key চিহ্নিত", "Query result যাচাই", "Access rule নোট করা"], exportExtension: "sql" } },
@@ -294,7 +294,10 @@ const workspaceOverrides: WorkspaceOverride[] = [
   { match: /artificial intelligence|ai basics|ai fundamentals/i, label: "AI Experiment Workspace", profile: { tools: ["Experiment question", "Model behavior notes", "Prompt tests", "Output review", "Responsible-use checklist"], primaryLabel: "AI প্রশ্ন / experiment brief", secondaryLabel: "Input, output ও limitation notes", primaryStarter: "একটি নিরাপদ, ছোট AI task বেছে নাও।", checklist: ["AI-এর সীমা চিহ্নিত", "একই input-এ ফল পরীক্ষা", "ভুল বা bias খোঁজা", "মানুষের review রাখা"] } },
   { match: /ui\/ux|user experience|user interface/i, label: "UI/UX Prototype Board", profile: { tools: ["User-flow map", "Wireframe brief", "Component notes", "Usability checklist"], primaryLabel: "User flow / screen concept", secondaryLabel: "Components ও usability notes", checklist: ["User task এক বাক্যে বলা", "Flow-এর সব state রাখা", "Keyboard path পরীক্ষা", "একটি ব্যবহারকারী-ভিত্তিক iteration"] } },
   { match: /graphic(s)? design/i, label: "Graphic Design Canvas", profile: { tools: ["Design brief", "Poster layout", "Typography notes", "Palette tokens", "Export checklist"], primaryLabel: "Poster / visual headline", secondaryLabel: "Composition, type ও color notes", checklist: ["একটি visual goal", "Headline hierarchy", "Contrast ও spacing", "License ও export যাচাই"] } },
+  { match: /professional video editing mastery/i, label: "Mastery Timeline Studio", profile: { tools: ["Media library", "Multi-track timeline plan", "Cut and transition notes", "Audio and caption review", "Color/effects checklist", "Export and portfolio plan"], primaryLabel: "Project brief ও shot timeline", secondaryLabel: "Audio, caption, effects ও delivery notes", primaryStarter: "Project goal:\nAudience:\nTarget platform:\nSource media rights:", secondaryStarter: "Shot order:\nCaption notes:\nAudio/color review:\nExport target:", checklist: ["Source media ব্যবহারের অধিকার আছে", "Story order ও pacing যাচাই", "Dialogue/caption স্পষ্ট", "Export preview ও portfolio note সম্পন্ন"], exportExtension: "md" } },
   { match: /video editing/i, label: "Video Editing Timeline", profile: { tools: ["Local clip preview", "Shot timeline", "Caption draft", "Audio notes", "Export checklist"], primaryLabel: "Clip order / shot timeline", secondaryLabel: "Caption, sound ও export notes", checklist: ["Story order পরিষ্কার", "Dialogue ও music balance", "Caption timing পরীক্ষা", "Export preview দেখা"] } },
+  { match: /affiliate marketing professional mastery/i, label: "Affiliate Campaign Workspace", profile: { tools: ["Campaign brief", "Niche and audience research", "Product comparison notes", "Link and disclosure organizer", "SEO/content calendar", "Sample commission worksheet", "Performance review"], primaryLabel: "Campaign goal, niche ও audience", secondaryLabel: "Product evidence, disclosure ও campaign notes", primaryStarter: "Campaign goal:\nAudience/niche:\nProduct (fictional or authorized):\nSuccess measure:", secondaryStarter: "Product evidence:\nDisclosure wording:\nContent plan:\nSample commission calculation:", checklist: ["Product claims ও source যাচাই", "Affiliate disclosure স্পষ্ট", "শুধু authorized link ব্যবহার", "Sample data দিয়ে commission হিসাব", "Privacy ও platform rules review"], exportExtension: "md" } },
+  { match: /complete online marketing mastery/i, label: "Online Marketing Workspace", profile: { tools: ["Marketing strategy brief", "Audience and channel planner", "Content calendar", "SEO checklist", "Campaign and copy drafts", "Lead/funnel plan", "Analytics review"], primaryLabel: "Marketing goal ও target audience", secondaryLabel: "Channel, content, budget assumption ও measurement", primaryStarter: "Campaign goal:\nAudience:\nChannel:\nSuccess measure:", secondaryStarter: "Content calendar:\nConsent/disclosure check:\nSample metrics:\nNext test:", checklist: ["Audience ও goal নির্দিষ্ট", "কোনো real ad spend নেই—শুধু plan", "Consent/disclosure বিবেচনা", "Metric ও sample limitation লেখা", "Privacy-safe review সম্পন্ন"], exportExtension: "md" } },
   { match: /digital marketing/i, label: "Campaign Planning Studio", profile: { tools: ["Audience brief", "Campaign calendar", "SEO checklist", "Measurement plan"], primaryLabel: "Campaign goal ও audience", secondaryLabel: "Channel, content ও measurement", checklist: ["Audience নির্দিষ্ট", "একটি measurable goal", "Consent ও disclosure যাচাই", "ফল থেকে পরের test"] } },
   { match: /content creation/i, label: "Content Creator Studio", profile: { tools: ["Script editor", "Post draft", "Content calendar", "Editorial checklist"], primaryLabel: "Content draft / script", secondaryLabel: "Hook, outline ও publishing notes", checklist: ["Audience ও format ঠিক", "নিজস্ব মূল বক্তব্য", "Caption ও source review", "Publish-এর আগে preview"] } },
   { match: /freelancing|portfolio|proposal/i, label: "Freelance Portfolio Workspace", profile: { tools: ["Portfolio brief", "Proposal editor", "Client project planner", "Pricing notes"], primaryLabel: "Client brief / service offer", secondaryLabel: "Proposal, scope ও delivery plan", checklist: ["Client need স্পষ্ট", "Scope ও revision সীমা", "Delivery milestone লেখা", "Payment terms যাচাই"] } },
@@ -384,7 +387,7 @@ const categoryCurriculumTopics: Record<string, [string, string, string, string, 
   freelancing: ["Freelance scope ও expectations", "Niche ও sample demo", "Portfolio/profile proof", "Proposal, offer ও delivery", "Pricing, revision ও payment safety", "Client handoff ও case study"],
 };
 
-export const skillIdFor = (name: string) => name.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+export const skillIdFor = (name: string) => name.trim().toLowerCase().replace(/\+\+/g, "-plus-plus").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 const buildLessons = (name: string, kind: WorkspaceKind, categoryKey: string): SkillLesson[] => {
   const curatedTopics = skillCurriculumTracks.find((track) => track.match.test(name))?.topics;
@@ -413,6 +416,28 @@ const buildLessons = (name: string, kind: WorkspaceKind, categoryKey: string): S
     }),
   );
 };
+
+const buildProgramLessons = (name: string, kind: WorkspaceKind, modules: string[]): SkillLesson[] => modules.map((title, index) => {
+  const firstLevelEnd = Math.ceil(modules.length / 3);
+  const secondLevelEnd = Math.ceil((modules.length * 2) / 3);
+  const level: SkillLevel = index < firstLevelEnd ? "beginner" : index < secondLevelEnd ? "intermediate" : "advanced";
+  const templates = lessonTemplates[kind][level];
+  const template = templates[index % templates.length];
+  const quiz = template.quiz(name);
+  return {
+    id: `${skillIdFor(name)}-module-${String(index + 1).padStart(2, "0")}`,
+    level,
+    title,
+    objectives: [`${title} module-এর লক্ষ্য ও ব্যবহার ব্যাখ্যা করতে পারা`, ...template.objectives.slice(1)],
+    tools: template.tools,
+    steps: [`${title} নিয়ে একটি নির্দিষ্ট output বা কাজ বেছে নাও।`, ...template.steps.slice(1)],
+    example: `${template.example(name)} এই module-এর focus: ${title}.`,
+    practice: `${template.practice(name)} Practice focus: ${title}.`,
+    quiz: { ...quiz, question: `${title}: ${quiz.question}` },
+    explanation: quiz.explanation,
+    aiHelpPrompt: `${name} এর “${title}” module সহজ বাংলায় বুঝিয়ে ধাপে ধাপে একটি নিরাপদ practice task দাও।`,
+  };
+});
 
 export type SkillDefinitionInput = {
   name: string;
@@ -454,16 +479,27 @@ export const createSkillDefinition = (entry: SkillDefinitionInput): SkillDefinit
     introduction: entry.introduction ?? `${entry.name} শেখার জন্য পাঠ, নিরাপদ অনুশীলন এবং নিজের কাজ গড়ার পথ।`,
     tools: workspaceProfile.tools.map((tool) => `${entry.name}: ${tool}`),
     lessons,
-    practiceTasks: entry.practiceTasks ?? [],
+    practiceTasks: entry.practiceTasks?.length ? entry.practiceTasks : lessons.map((lesson) => lesson.practice),
     sources: entry.sources ?? ["Skill Catalog"],
   };
 };
 
-const sourceEntries: Array<{ name: string; category: string; categoryKey: string; icon: string; source: string }> = [];
+  const sourceEntries: Array<{ name: string; category: string; categoryKey: string; icon: string; source: string; lessons?: SkillLesson[]; practiceTasks?: string[] }> = [];
+
+PROMPT_SKILL_PROGRAMS.forEach((program) => sourceEntries.push({
+  name: program.name,
+  category: program.category,
+  categoryKey: program.categoryKey,
+  icon: program.emoji,
+  lessons: buildProgramLessons(program.name, workspaceFor(program.name, program.categoryKey, program.category), program.modules),
+  practiceTasks: program.practiceTasks,
+  source: "Featured A–Z Program",
+}));
 
 SKILL_CATEGORIES.forEach((group) => group.items.forEach((name) => sourceEntries.push({ name, category: group.title, categoryKey: group.key, icon: group.emoji, source: "Future Skills Hub" })));
 Object.entries(SKILL_TOPIC_SECTIONS).forEach(([key, group]) => group.items.forEach((topic) => sourceEntries.push({ name: topic.title, category: group.title.replace(/^[^ ]+\s*/, ""), categoryKey: key, icon: topic.icon, source: "Skill Topics" })));
 FEATURE_GROUPS.forEach((group) => group.items.forEach((name) => sourceEntries.push({ name, category: group.title, categoryKey: group.key, icon: group.emoji, source: "Feature Universe" })));
+PROMPT_SKILL_CATEGORIES.forEach((group) => group.items.forEach((name) => sourceEntries.push({ name, category: group.title, categoryKey: group.key, icon: group.emoji, source: "Uploaded Skill Master Brief" })));
 [
   { name: "Artificial Intelligence", category: "AI Skills", categoryKey: "ai", icon: "🤖" },
   { name: "AI Tools", category: "AI Skills", categoryKey: "ai", icon: "🧰" },

@@ -2,8 +2,12 @@
 
 ## Unified Master Plan — prompt-45 and attached briefs
 - [x] Read the uploaded Home screenshots, prompts 35/42/43/45, and the full Skills brief; compare against the existing plan archive and roadmap.
-- [ ] Present a consolidated, status-aware Master Plan for approval; do not make unrelated feature changes while preparing it.
-- [ ] If approved for implementation, deliver the plan by dependency-ordered phases; preserve all existing features, private records, current prices, and owner-verified permissions, and stop at any unresolved owner decision or external blocker.
+- [x] Present the consolidated Master Plan; the user approved it.
+- [x] Move Home timer choices below Notification, create a draggable active timer bubble, move data-backed filters to Questions, and set desktop grid breakpoints. Guest preview verified timer dragging, six desktop columns, Question controls, and the Revision shortcut; timer duration and skill-registry tests pass.
+- [x] Add all 310 source entries from the two uploaded Skills inventories (canonicalized to 467 registry items) and four featured A–Z curricula (34/36/34/37 modules), without deleting existing learning progress.
+- [x] Generate and add 15 text-free Home banner images with separate feature titles, uploaded as optimized WebP assets; desktop/mobile previews verified image loading, slide navigation, Voice Assistant destination, and no horizontal overflow.
+- [ ] Chat Ask still auto-collaborates after a single model selection; add explicit All Model/single-model routing while retaining server-side Prova and Super Vision access rules.
+- [ ] Continue remaining approved phases in order; hold work that needs verified textbook/music sources, Android tools/device, confirmed Super Admin, model credits, or the listed owner decisions.
 
 ## Security scan follow-through — deep scan 2026-12-06
 - [x] The reported `src/lib/utils.ts` line 8 and `src/hooks/use-mobile.tsx` UMD-global errors are absent: utils is six lines and the hook imports React. Latest build is OK.
@@ -19,7 +23,7 @@
 - [x] English Select Class/Roll Number fields; public Privacy Policy and Terms links from registration and Profile; correct outdated profile privacy descriptions.
 - [x] Add missing desktop learning/Skill shortcuts, using existing destinations (Online Marketing opens the existing Digital Marketing program, not a new independent curriculum).
 - [x] Add the supplied second image to Community with an actual download action; do not treat artwork's unverified claims as new application data.
-- [ ] Complete the remaining Skill ecosystem, 15 new Home images, floating timer placement, question filter relocation and All Model selector; these parts of the previous brief are not implemented in this pass.
+- [x] Complete the Skills inventory/program additions and move the Home timer and filters as part of the approved Master Plan work; the remaining banner and All Model tasks are tracked above.
 - [ ] Configure the uploaded image as social/search metadata once an approved absolute HTTPS image URL is provided; current static metadata remains unchanged.
 - [ ] Verify email-confirmed signup/login with an actual confirmed account; consent-link testing does not verify account creation.
 - [ ] Audio-only background music requires authorized provider audio playback rights; do not hide official video embeds or scrape copyrighted recordings. Automatic social Follow requires supported platform authorization; current links open the real profiles for the user to follow there.

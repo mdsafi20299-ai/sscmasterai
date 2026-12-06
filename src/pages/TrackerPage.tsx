@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, Brain, BookCheck, RefreshCcw, Trash2, Check, Plus } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
@@ -25,8 +25,9 @@ const KEYS: { k: keyof ChapterProgress; label: string }[] = [
 
 const TrackerPage = () => {
   const nav = useNavigate();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
-  const [tab, setTab] = useState<Tab>("mistake");
+  const [tab, setTab] = useState<Tab>(() => searchParams.get("tab") === "revision" ? "revision" : "mistake");
   const [mistakes, setMistakes] = useState<Mistake[]>([]);
   const [chapters, setChapters] = useState<ChapterProgress[]>([]);
   const [revs, setRevs] = useState<RevisionItem[]>([]);

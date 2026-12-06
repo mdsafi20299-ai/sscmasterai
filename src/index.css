@@ -991,7 +991,7 @@
 .desktop-home-header { grid-column: 1 / -1; background: var(--gradient-desktop-header); }
 .desktop-home-header h1, .desktop-home-header p, .desktop-home-header button { color: hsl(var(--brand-foreground)); }
 .desktop-home-sidebar { position: sticky; top: 0; height: calc(100dvh - 180px); overflow-y: auto; }
-.desktop-feature-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.desktop-feature-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .desktop-feature-card { min-height: 150px; transition: transform 180ms ease, box-shadow 180ms ease; }
 .desktop-feature-card:hover, .school-book-card:hover { transform: translateY(-3px); }
 .desktop-feature-card:active, .school-book-card:active { transform: scale(.97); }
@@ -1000,7 +1000,8 @@
 :root { --study-banner-ink: 220 30% 15%; --desktop-header-start: 215 85% 47%; --desktop-header-end: 267 62% 49%; --gradient-desktop-header: linear-gradient(110deg, hsl(var(--desktop-header-start)), hsl(var(--desktop-header-end))); --glass-nav-shadow: 0 8px 32px hsl(var(--foreground) / .12); }
 .desktop-timer { background: hsl(var(--primary)); border-radius: 8px; }
 .school-book-card { transition: transform 180ms ease; }
-@media (min-width: 1280px) { .desktop-feature-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .desktop-feature-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1440px) { .desktop-feature-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (min-width: 1024px) {
   .desktop-glass-nav { bottom: 16px; left: 24px; right: 24px; margin-inline: auto; width: calc(100% - 48px); max-width: 1160px; border: 1px solid hsl(var(--border) / .7); border-radius: 8px; background: hsl(var(--card) / .72); backdrop-filter: blur(22px) saturate(1.4); box-shadow: var(--glass-nav-shadow); }
   .glass-nav-item { min-width: 120px; transition: transform 180ms ease, background 180ms ease; }

@@ -1,22 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Volume2, VolumeX } from "lucide-react";
+import { ArrowLeft, ArrowRight, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import appLogo from "@/assets/app-logo.png";
-import { HOME_ICONS } from "@/data/homeIcons";
+import { HOME_BANNER_SLIDES, type HomeBannerSlide } from "@/data/homeBannerSlides";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
-type DisplaySlide = {
+type DisplaySlide = Omit<HomeBannerSlide, "image" | "artwork"> & {
   id?: string;
-  title: string;
-  kicker: string;
-  description: string;
   image?: string;
   video?: string;
-  route: string;
   ctaText?: string;
   remote?: boolean;
+  artwork?: boolean;
 };
 
 type BannerMediaResponse = {
@@ -28,15 +25,6 @@ type BannerMediaResponse = {
   target_url: string | null;
   cta_text: string | null;
 };
-
-const FALLBACK_SLIDES: DisplaySlide[] = [
-  { title: "SSC প্রস্তুতি, আরও সহজ", kicker: "প্রতিদিন একটু এগিয়ে যাও", description: "বই, অনুশীলন আর AI সহায়তা—সব এক জায়গায়।", image: HOME_ICONS.allBooks, route: "/all-books" },
-  { title: "নিজেকে যাচাই করো", kicker: "পরীক্ষার আগে প্রস্তুতি", description: "মডেল টেস্ট ও কুইজে নিজের প্রস্তুতি বুঝে নাও।", image: HOME_ICONS.modelTest, route: "/exam" },
-  { title: "প্রশ্নে আটকে গেলে", kicker: "সহজ করে বুঝে নাও", description: "পড়াশোনার প্রশ্নে SSC Master AI-এর সাহায্য নাও।", image: HOME_ICONS.askAi, route: "/chat?mode=ask" },
-  { title: "নতুন দক্ষতা শিখো", kicker: "ভবিষ্যতের জন্য", description: "ডিজাইন, ওয়েব, ফ্রিল্যান্সিংসহ নানা দক্ষতা অনুশীলন করো।", image: HOME_ICONS.webApp, route: "/skills-hub" },
-  { title: "নিজের আইডিয়া তৈরি করো", kicker: "সৃজনশীলতার নতুন পথ", description: "AI Image Create দিয়ে কল্পনাকে ছবিতে রূপ দাও।", image: HOME_ICONS.imageCreate, route: "/image-create" },
-  { title: "পড়া আর দক্ষতা—একসাথে", kicker: "SSC Master AI", description: "আজই তোমার শেখার পরের ধাপটি বেছে নাও।", image: HOME_ICONS.performance, route: "/ranking" },
-];
 
 type HomeAdCarouselProps = {
   onOpen: (route: string, label: string) => void;
@@ -101,8 +89,9 @@ const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
     return () => { active = false; window.clearInterval(refresh); };
   }, []);
 
-  const slides = useMemo(() => remoteSlides.length ? remoteSlides : FALLBACK_SLIDES, [remoteSlides]);
-  const slide = slides[activeIndex % slides.length] ?? FALLBACK_SLIDES[0];
+  const slides = useMemo<DisplaySlide[]>(() => remoteSlides.length ? remoteSlides : HOME_BANNER_SLIDES, [remoteSlides]);
+  const slide: DisplaySlide = slides[activeIndex % slides.length] ?? HOME_BANNER_SLIDES[0];
+  const fullBleedImage = Boolean(slide.remote || slide.artwork);
 
   useEffect(() => {
     if (prefersReducedMotion) return;
@@ -150,11 +139,14 @@ const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
     onOpen(slide.route, slide.title);
   };
 
+  const showPreviousSlide = () => setActiveIndex((current) => (current - 1 + slides.length) % slides.length);
+  const showNextSlide = () => setActiveIndex((current) => (current + 1) % slides.length);
+
   return (
-    <section aria-label="SSC Master AI বিজ্ঞাপন" className="home-ad-canvas relative isolate left-1/2 aspect-[2.4/1] md:aspect-[3.2/1] min-h-[9rem] max-h-[34vh] w-[calc(100vw-12px)] max-w-[calc(80rem-12px)] -translate-x-1/2 overflow-hidden rounded-lg border border-border shadow-elevated">
-      {slide.remote && slide.image && <img src={slide.image} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" referrerPolicy="no-referrer" />}
+    <section aria-label="SSC Master AI feature highlights" className="home-ad-canvas relative isolate left-1/2 aspect-[2.4/1] md:aspect-[3.2/1] min-h-[9rem] max-h-[34vh] w-[calc(100vw-12px)] max-w-[calc(80rem-12px)] -translate-x-1/2 overflow-hidden rounded-lg border border-border shadow-elevated">
+      {fullBleedImage && slide.image && <img src={slide.image} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" referrerPolicy="no-referrer" />}
       {slide.remote && slide.video && <video src={slide.video} className="absolute inset-0 h-full w-full object-cover" autoPlay loop playsInline muted={!soundOn} aria-label={slide.title} />}
-      {slide.remote && <div className="absolute inset-0 bg-background/55" aria-hidden="true" />}
+      {fullBleedImage && <div className="absolute inset-0 bg-background/40" aria-hidden="true" />}
       <div className="absolute inset-0 home-ad-shimmer" aria-hidden="true" />
       <div className="relative z-10 flex h-full flex-col p-3 sm:p-4">
         <div className="flex items-center justify-between gap-3">
@@ -171,13 +163,13 @@ const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
         </div>
 
         <div className="flex min-h-0 flex-1 items-center gap-3 py-1">
-          {!slide.remote && slide.image && (
+          {!fullBleedImage && slide.image && (
             <AnimatePresence mode="wait" initial={false}>
               <motion.img key={slide.image} src={slide.image} alt={slide.title} initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.95 }} transition={{ duration: prefersReducedMotion ? 0 : 0.3 }} className="h-16 w-16 shrink-0 object-contain sm:h-20 sm:w-20" />
             </AnimatePresence>
           )}
           <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={slide.id ?? slide.title} initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }} transition={{ duration: prefersReducedMotion ? 0 : 0.25 }} className={`min-w-0 flex-1 ${slide.remote ? "rounded-md bg-background/75 p-2 backdrop-blur-sm" : ""}`}>
+            <motion.div key={slide.id ?? slide.title} initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }} transition={{ duration: prefersReducedMotion ? 0 : 0.25 }} className={`min-w-0 ${fullBleedImage ? "w-3/5 flex-none max-w-md rounded-md bg-background/80 p-2 backdrop-blur-sm" : "flex-1"}`}>
               <p className="truncate text-[9px] font-bold uppercase">{slide.kicker}</p>
               <h2 className="mt-0.5 line-clamp-2 text-sm font-black leading-tight sm:text-base">{slide.title}</h2>
               <p className="mt-0.5 line-clamp-2 text-[10px] leading-relaxed opacity-85">{slide.description}</p>
@@ -186,10 +178,9 @@ const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
         </div>
 
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-1" aria-label={`${activeIndex + 1} of ${slides.length}`}>
-            {slides.map((item, index) => (
-              <Button key={item.id ?? item.title} type="button" variant="ghost" size="icon" aria-label={`${index + 1} নম্বর বিজ্ঞাপন দেখো`} aria-current={activeIndex === index ? "true" : undefined} onClick={() => setActiveIndex(index)} className={`h-6 w-4 min-w-0 rounded-full p-0 ${activeIndex === index ? "bg-primary" : "bg-foreground/30"}`} />
-            ))}
+          <div className="flex items-center gap-1">
+            <Button type="button" variant="ghost" size="icon" aria-label="আগের feature দেখো" title="আগের feature দেখো" onClick={showPreviousSlide} className="h-8 w-8 rounded-full bg-background/65"><ArrowLeft className="h-4 w-4" /></Button>
+            <Button type="button" variant="ghost" size="icon" aria-label="পরের feature দেখো" title="পরের feature দেখো" onClick={showNextSlide} className="h-8 w-8 rounded-full bg-background/65"><ArrowRight className="h-4 w-4" /></Button>
           </div>
           {(slide.ctaText || !slide.remote) && (
             <Button type="button" size="sm" onClick={openSlide} className="h-8 shrink-0 rounded-md px-2.5 text-[10px]">

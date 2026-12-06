@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FEATURE_GROUPS, SKILL_CATEGORIES } from "@/data/futureSkills";
+import { FEATURE_GROUPS, PROMPT_SKILL_CATEGORIES, PROMPT_SKILL_PROGRAMS, SKILL_CATEGORIES } from "@/data/futureSkills";
 import { SKILL_TOPIC_SECTIONS } from "@/data/skillTopics";
 import { getSkillByName, getSkillResumeTarget, SKILL_PRIMARY_ACTIONS, SKILL_REGISTRY, skillPath } from "@/data/skillRegistry";
 
@@ -27,6 +27,34 @@ describe("all-Skills learning and creation registry", () => {
     expect(topicNames.every((name) => getSkillByName(name))).toBe(true);
   });
 
+  it("includes every skill from both uploaded inventories without merging C and C++", () => {
+    const firstInventory = PROMPT_SKILL_CATEGORIES.slice(0, 11).flatMap((category) => category.items);
+    const secondInventory = PROMPT_SKILL_CATEGORIES.slice(11).flatMap((category) => category.items);
+    const allBriefSkills = [...firstInventory, ...secondInventory];
+
+    expect(firstInventory).toHaveLength(186);
+    expect(secondInventory).toHaveLength(124);
+    expect(allBriefSkills.every((name) => getSkillByName(name))).toBe(true);
+    expect(getSkillByName("Online Marketing")).toBeDefined();
+    expect(getSkillByName("C Programming")?.id).not.toBe(getSkillByName("C++ Programming")?.id);
+  });
+
+  it("keeps all four uploaded A–Z programs as complete, separately saved curricula", () => {
+    expect(PROMPT_SKILL_PROGRAMS.map((program) => [program.name, program.modules.length])).toEqual([
+      ["Vibe Coding Mastery", 34],
+      ["Professional Video Editing Mastery", 36],
+      ["Affiliate Marketing Professional Mastery", 34],
+      ["Complete Online Marketing Mastery", 37],
+    ]);
+    for (const program of PROMPT_SKILL_PROGRAMS) {
+      const skill = getSkillByName(program.name);
+      expect(skill).toBeDefined();
+      if (!skill) continue;
+      expect(skill.lessons.map((lesson) => lesson.title)).toEqual(program.modules);
+      expect(skill.practiceTasks).toEqual(program.practiceTasks);
+    }
+  });
+
   it("connects every Feature Universe entry and Home Skill to every unique Skill mode", () => {
     const featureNames = FEATURE_GROUPS.flatMap((group) => group.items);
     const homeSkillNames = ["Languages Learning", "Graphics Design", "Freelancing", "Web & Apps Development", "Trading Education", "AI Image Create", "AI Coder", "Dropshipping"];
@@ -46,7 +74,11 @@ describe("all-Skills learning and creation registry", () => {
     expect(SKILL_PRIMARY_ACTIONS.map((action) => action.label)).toEqual(["AI দিয়ে শিখো", "AI দিয়ে Practice", "নিজে Practice", "নিজে করো / Workspace"]);
     expect(SKILL_REGISTRY.length).toBeGreaterThan(150);
     expect(new Set(SKILL_REGISTRY.map((skill) => skill.workspaceLabel)).size).toBe(SKILL_REGISTRY.length);
-    expect(SKILL_REGISTRY.every((skill) => (skill.id === "video-editing" ? skill.lessons.length === 46 : skill.id === "vibe-coding" ? skill.lessons.length === 10 : skill.lessons.length === 6) && skill.tools.length > 0 && skill.workspaceLabel.length > 0)).toBe(true);
+    expect(SKILL_REGISTRY.every((skill) => {
+      const program = PROMPT_SKILL_PROGRAMS.find((item) => item.name === skill.name);
+      const expectedLessons = program?.modules.length ?? (skill.id === "video-editing" ? 46 : skill.id === "vibe-coding" ? 10 : 6);
+      return skill.lessons.length === expectedLessons && skill.practiceTasks.length > 0 && skill.tools.length > 0 && skill.workspaceLabel.length > 0;
+    })).toBe(true);
     expect(SKILL_REGISTRY.every((skill) => skill.workspaceProfile.primaryLabel.length > 0 && skill.workspaceProfile.secondaryLabel.length > 0 && skill.workspaceProfile.checklist.length > 0)).toBe(true);
     expect(SKILL_REGISTRY.every((skill) => new Set(skill.lessons.map((lesson) => lesson.title)).size === skill.lessons.length)).toBe(true);
     expect(SKILL_REGISTRY.every((skill) => skill.lessons.every((lesson) => lesson.objectives.length > 0 && lesson.steps.length > 0 && lesson.practice.length > 0 && lesson.quiz.options.length >= 3))).toBe(true);

@@ -17,22 +17,8 @@ import { fetchNotifications, unreadCount } from "@/lib/notifications";
 import songLogo from "@/assets/song-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
 import DesktopHome from "@/components/DesktopHome";
-import { useSchoolLibrary } from '@/hooks/useSchoolLibrary';
-import { canAccessBoardQuestions } from '@/lib/schoolAccess';
 
 const SSC_EXAM_DATE = new Date("2026-02-15");
-
-const FILTERS = [
-  { key: "subject", label: "বিষয়", emoji: "📚", route: "/all-books" },
-  { key: "topic", label: "টপিক", emoji: "🧩", route: "/all-books" },
-  { key: "year", label: "সাল", emoji: "📅", route: "/questions?filter=year" },
-  { key: "board", label: "বোর্ড", emoji: "🏛️", route: "/questions?filter=board" },
-  { key: "revision", label: "রিভিশন", emoji: "🔄", route: "/questions?filter=revision" },
-  { key: "basic", label: "ব্যাসিক", emoji: "🔤", route: "/questions?filter=basic" },
-  { key: "cq", label: "CQ", emoji: "📝", route: "/questions?type=cq" },
-  { key: "sq", label: "SQ", emoji: "✏️", route: "/questions?type=sq" },
-  { key: "mcq", label: "MCQ", emoji: "✅", route: "/questions?type=mcq" },
-];
 
 type HomeCategory = "Education" | "Skill" | "Other";
 type HomeOption = {
@@ -91,7 +77,6 @@ const HOME_CATEGORIES: HomeCategory[] = ["Education", "Skill", "Other"];
 const Index = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { studentClass } = useSchoolLibrary();
   const { requireAccess, daysLeft: trialDaysLeft, trialActive, isPremium } = useTrial();
   const { t } = useLang();
   const [search, setSearch] = useState("");
@@ -166,6 +151,9 @@ const Index = () => {
             )}
           </button>
         </motion.div>
+        <div className="relative z-10 mt-2 flex justify-end">
+          <StudyTimer compact />
+        </div>
 
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }}
           className="mt-4 relative z-10">
@@ -255,20 +243,6 @@ const Index = () => {
           </div>
         )}
         
-        <StudyTimer />
-        {/* TOP FILTER CHIPS: Sub / Topic / Year / Board / Revision / Basic / CQ / SQ / MCQ */}
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}
-          className="bg-card rounded-2xl p-3 shadow-elevated border border-border">
-          <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-1 px-1">
-            {FILTERS.filter((f) => f.key !== 'board' || canAccessBoardQuestions(studentClass)).map((f) => (
-              <button key={f.key} onClick={() => go(f.route)}
-                className="rainbow-border rounded-full px-3 py-1.5 text-[11px] font-semibold whitespace-nowrap shrink-0 active:scale-95 transition-all">
-                <span className="mr-1">{f.emoji}</span>{f.label}
-              </button>
-            ))}
-          </div>
-        </motion.div>
-
         <div className="space-y-5">
           <h3 className="px-1 text-sm font-bold text-foreground">⚡ মূল ফিচারসমূহ</h3>
           {HOME_CATEGORIES.map((category, sectionIndex) => {
