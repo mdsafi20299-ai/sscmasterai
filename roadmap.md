@@ -1,5 +1,10 @@
 # Roadmap
 
+## Unified Master Plan — prompt-45 and attached briefs
+- [x] Read the uploaded Home screenshots, prompts 35/42/43/45, and the full Skills brief; compare against the existing plan archive and roadmap.
+- [ ] Present a consolidated, status-aware Master Plan for approval; do not make unrelated feature changes while preparing it.
+- [ ] If approved for implementation, deliver the plan by dependency-ordered phases; preserve all existing features, private records, current prices, and owner-verified permissions, and stop at any unresolved owner decision or external blocker.
+
 ## Security scan follow-through — deep scan 2026-12-06
 - [x] The reported `src/lib/utils.ts` line 8 and `src/hooks/use-mobile.tsx` UMD-global errors are absent: utils is six lines and the hook imports React. Latest build is OK.
 - [x] Exam report PDF: question wording, options, explanations, subject, chapter and student name are HTML-escaped before the report node is built. New shared escape helper with four tests.
