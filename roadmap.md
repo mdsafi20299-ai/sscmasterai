@@ -370,3 +370,12 @@
 - [x] Still menu thumbnails; animated orb only in the opened character; distinct state motions
 - [x] Community screen: WhatsApp, Instagram (QR + scanner), TikTok (copy link, save card), Facebook, Admin WhatsApp
 - [ ] Real phone test of microphone, speaker and camera scanning (needs a rebuilt APK on a device)
+
+## Certificate & PDF system — prompt-48
+- [x] Home categories Education, Certificate, Skill, Other; Certificate → Certificate / PDF; Certificate Center → Educational / Skill with own icons.
+- [x] 40 Hard MCQ, 30-minute exam with timer, navigation, confirm and auto-submit; server-side grading (pass 15, A+…D/Fail), retake, result screen.
+- [x] Certificate form (profile prefill), owner's template with details, Certificate ID and QR; Download PNG/PDF, Copy, Share, Verify; public verification page.
+- [x] My Certificates in Student Ranking; Admin Certificate Management (list, stats, disable/restore with audit history).
+- [x] PDF guide on the owner's letterhead: cover, contents, sections A–G; Preview, Download, Share.
+- [ ] Live AI question generation: blocked — the workspace AI balance returned "payment required"; top up, then run one real exam.
+- [ ] Admin-editable question bank, template upload, exam duration/pass-mark settings (rules are fixed in code for now).

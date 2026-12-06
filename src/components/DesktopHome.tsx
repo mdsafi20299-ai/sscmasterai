@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Bell, BookOpen, Home, ListChecks, History, MessageSquare, Mic, Image, Code, Menu, X, User, Search, ChevronLeft, Box, GraduationCap, Video, Megaphone, Link as LinkIcon } from "lucide-react";
+import { Award, Bell, BookOpen, Home, ListChecks, History, MessageSquare, Mic, Image, Code, Menu, X, User, Search, ChevronLeft, Box, GraduationCap, Video, Megaphone, Link as LinkIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
@@ -16,6 +16,7 @@ const STUDY_NAV = [
   { label: "হোম", path: "/", icon: Home }, { label: "সব বই", path: "/all-books", icon: BookOpen },
   { label: "প্রশ্ন ব্যাংক", path: "/questions", icon: ListChecks }, { label: "মডেল টেস্ট", path: "/exam", icon: ListChecks },
   { label: "ডেইলি কুইজ", path: "/exam?mode=daily", icon: ListChecks }, { label: "পরীক্ষার ইতিহাস", path: "/profile/exams", icon: History },
+  { label: "Certificate", path: "/certificates", icon: Award },
 ];
 const AI_NAV = [
   { label: "Ask AI", path: "/chat?mode=ask", icon: MessageSquare }, { label: "Voice Chat", path: "/chat?mode=ask&action=voice", icon: Mic },
@@ -30,6 +31,7 @@ const AI_NAV = [
 ];
 const MAIN_ORDER = [0, 1, 2, 3, 4, 5, 6, 6.1, 6.2, 8, 9, 7];
 const AI_ORDER = [10, 11, 12, 13, 14, 15];
+const CERTIFICATE_ORDER = [34, 35];
 export default function DesktopHome({ options }: { options: Feature[] }) {
   const { user } = useAuth();
   const { books, studentClass } = useSchoolLibrary();
@@ -44,8 +46,8 @@ export default function DesktopHome({ options }: { options: Feature[] }) {
   });
   const arranged = options.map(resolve);
   const groups = [
-    { name: "পড়াশোনা ও দক্ষতা", ids: MAIN_ORDER }, { name: "AI টুলস", ids: AI_ORDER },
-    { name: "আরও সুবিধা", ids: arranged.filter((item) => ![...MAIN_ORDER, ...AI_ORDER].includes(item.n)).map((item) => item.n) },
+    { name: "পড়াশোনা ও দক্ষতা", ids: MAIN_ORDER }, { name: "Certificate", ids: CERTIFICATE_ORDER }, { name: "AI টুলস", ids: AI_ORDER },
+    { name: "আরও সুবিধা", ids: arranged.filter((item) => ![...MAIN_ORDER, ...CERTIFICATE_ORDER, ...AI_ORDER].includes(item.n)).map((item) => item.n) },
   ];
   const goSearch = () => { if (search.trim()) navigate(`/chat?mode=ask&q=${encodeURIComponent(search.trim())}`); };
   return <div className={`desktop-home ${collapsed ? "desktop-home--collapsed" : ""}`}>
@@ -77,7 +79,7 @@ export default function DesktopHome({ options }: { options: Feature[] }) {
       </section>
       {groups.map((group, groupIndex) => <section key={group.name} className="space-y-4"><h2 className="text-base font-bold text-foreground">{group.name}</h2><div className="desktop-feature-grid">{group.ids.map((id, index) => {
         const option = arranged.find((item) => item.n === id);
-        return option ? <Button key={id} variant="ghost" className="desktop-feature-card relative h-auto min-w-0 flex-col gap-2 whitespace-normal rounded-lg border border-border bg-card px-3 py-4 shadow-card" onClick={() => navigate(option.route)}><span className="absolute left-2 top-2 text-[10px] font-bold text-muted-foreground">{groupIndex === 0 ? index + 1 : groupIndex === 1 ? index + 13 : index + 19}</span><HomeFeatureIcon id={id} /><span className="text-xs font-bold leading-relaxed text-foreground">{option.label.replace(/^[^A-Za-z\u0980-\u09FF]+/, "")}</span></Button> : null;
+        return option ? <Button key={id} variant="ghost" className="desktop-feature-card relative h-auto min-w-0 flex-col gap-2 whitespace-normal rounded-lg border border-border bg-card px-3 py-4 shadow-card" onClick={() => navigate(option.route)}><span className="absolute left-2 top-2 text-[10px] font-bold text-muted-foreground">{groups.slice(0, groupIndex).reduce((sum, g) => sum + g.ids.length, 0) + index + 1}</span><HomeFeatureIcon id={id} /><span className="text-xs font-bold leading-relaxed text-foreground">{option.label.replace(/^[^A-Za-z\u0980-\u09FF]+/, "")}</span></Button> : null;
       })}</div></section>)}
       <HomeAdCarousel onOpen={(route) => navigate(route)} />
     </main>

@@ -28,11 +28,11 @@
 - Manage published Education Lab lessons through Super Admin-verified content functions and keep learner completion/bookmarks in owner-scoped records; this separates curated content from private progress.
 - Keep authorized provider music in an app-root player context so playback survives SPA navigation; never download or rehost audio.
 - Admin AI chat history uses account-scoped browser keys; never reuse owner-unknown legacy history.
-- Keep Profile Home, AI, and Premium menus in a shared data-driven category catalogue that links only to real screens; this avoids duplicate shortcuts and false purchase flows.
+- Profile Home/AI/Premium menus come from one data-driven catalogue linking only to real screens (no duplicate shortcuts or fake purchases).
 - Centralize global light/dark mode in a shared color-mode helper and synchronize profile, home, and chat controls; this prevents screen-specific theme drift and preserves the user's explicit choice.
 - Keep AI model IDs, provider mappings, and Premium authorization in shared server-side policy; this keeps chat and parallel execution consistent and prevents client-selected access from granting Premium models.
 - Keep AI memory and chat-history preferences in owner-scoped profile settings, and retrieve prior chats only for authenticated recall requests outside Temporary or Incognito Chat; this prevents cross-account and privacy-mode leakage.
-- Keep appearance controls under one UI Change destination with shared validated settings; this prevents duplicate Studio controls and inconsistent app styling.
+- Appearance controls live under one UI Change destination with shared validated settings, preventing duplicate Studio controls.
 - Keep social Reels separate from learning videos; store post/story/inbox media privately (owner-prefixed) and sign short-lived links only after visibility or membership checks.
 - Playable music is limited to verified official embeds; Reels soundtracks are nullable references; never copy audio.
 - Keep orb/voice motion and restart rules in pure, testable helpers.
@@ -49,3 +49,4 @@
 - Social links live in `src/data/communityLinks.ts`; share-card QRs use them.
 
 - Scope school content and AI learning to saved Class server-side; verify sections before publishing.
+- Certificate exams are generated, graded and issued only in `certificate-exam`; answer keys stay service-only so clients cannot see keys or set scores.

@@ -161,6 +161,14 @@ export const ADMIN_CATEGORIES: AdminCategory[] = [
     items: ["Admin AI Assistant"],
   },
   {
+    key: "certificates",
+    title: "Certificates",
+    emoji: "🎓",
+    subtitle: "Issued certificates & exams",
+    gradient: "from-amber-500 to-orange-600",
+    items: ["Issued Certificates"],
+  },
+  {
     key: "analytics",
     title: "Analytics",
     emoji: "📈",
@@ -174,6 +182,7 @@ export const adminCategoryOptionPath = (categoryKey: string, optionIndex: number
   const selectedOption = ADMIN_CATEGORIES.find((category) => category.key === categoryKey)?.items[optionIndex];
   if (categoryKey === "coin-operations") return selectedOption === "Reward rules, claims & ranking" ? "/admin/rewards" : "/admin/coins";
   if (categoryKey === "banner-ads") return "/admin/banners";
+  if (categoryKey === "certificates") return "/admin/certificates";
   if (categoryKey === "education" && selectedOption === "Learning Content") return "/admin/learning-content";
   if (categoryKey === "skills" && selectedOption === "Skill Catalog") return "/admin/skills";
   if (categoryKey === "payment-review") return "/admin/payments";

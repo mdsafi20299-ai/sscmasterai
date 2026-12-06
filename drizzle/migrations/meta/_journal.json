@@ -113,6 +113,20 @@
       "when": 1796534181009,
       "tag": "0015_tighten_reels_likes_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796546767699,
+      "tag": "0016_create_certificate_system",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796547212609,
+      "tag": "0017_audit_certificate_status_changes",
+      "breakpoints": true
     }
   ]
 }

@@ -20,7 +20,7 @@ import DesktopHome from "@/components/DesktopHome";
 
 const SSC_EXAM_DATE = new Date("2026-02-15");
 
-type HomeCategory = "Education" | "Skill" | "Other";
+type HomeCategory = "Education" | "Certificate" | "Skill" | "Other";
 type HomeOption = {
   n: number;
   label: string;
@@ -62,6 +62,8 @@ const OPTIONS: HomeOption[] = [
   { n: 30, label: "3D Learning Lab", icon: HOME_ICONS.allBooks, route: "/learning-lab/curriculum", category: "Education", description: "সব বিষয়ের পাঠ ও 3D মডেল দেখো" },
   { n: 31, label: "Theme Studio", icon: HOME_ICONS.imageCreate, route: "/theme-studio", category: "Other", description: "নিজের পছন্দে অ্যাপের রং সাজাও" },
   { n: 32, label: "Song 🤫", icon: songLogo.url, route: "/music", category: "Other", description: "Sad Fonk ও A-Z World All Song" },
+  { n: 34, label: "Certificate", icon: HOME_ICONS.modelTest, route: "/certificates/center", category: "Certificate", description: "৪০ MCQ পরীক্ষায় পাস করে Educational ও Skill সার্টিফিকেট" },
+  { n: 35, label: "PDF", icon: HOME_ICONS.allBooks, route: "/certificates/guide", category: "Certificate", description: "SSC Master AI-এর সম্পূর্ণ A–Z অ্যাপ গাইড PDF" },
   { n: 33, label: "Study Video Library", icon: HOME_ICONS.imageCreate, route: "/reels", category: "Other", description: "ব্যক্তিগত শিক্ষামূলক ভিডিও, Playlist ও বিষয়ের মানচিত্র" },
 ];
 
@@ -72,7 +74,7 @@ const HOME_OPTIONS: HomeOption[] = [
   { n: 25, label: "👥 SSC COMMUNITY", icon: getHomeFeatureImage(25) ?? HOME_ICONS.groups, route: "/community", category: "Education", description: "SSC Master AI-এর WhatsApp, Instagram, TikTok ও Facebook" },
 ];
 
-const HOME_CATEGORIES: HomeCategory[] = ["Education", "Skill", "Other"];
+const HOME_CATEGORIES: HomeCategory[] = ["Education", "Certificate", "Skill", "Other"];
 
 const Index = () => {
   const navigate = useNavigate();

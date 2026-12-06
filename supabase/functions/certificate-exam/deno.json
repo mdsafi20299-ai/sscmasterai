@@ -1,0 +1,6 @@
+{
+  "imports": {
+    "@lovable.dev/ai-gateway": "npm:@lovable.dev/ai-gateway@0.1.21",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2"
+  }
+}

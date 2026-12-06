@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import MyCertificatesSection from "@/components/certificates/MyCertificatesSection";
 import { fetchStudentRanking, type RankingPeriod, type RankingResult } from "@/lib/studentRanking";
 
 const PERIODS: Array<{ key: RankingPeriod; label: string }> = [
@@ -56,6 +57,8 @@ const RankingPage = () => {
                 <div className="text-right"><p className="text-xl font-bold text-primary">{result.myXp.toLocaleString("bn-BD")}</p><p className="text-xs text-muted-foreground">XP</p></div>
               </section>
             )}
+
+            <MyCertificatesSection />
 
             <div className="neo-soft-inset grid grid-cols-3 gap-1 rounded-full p-1" role="group" aria-label="সময়">
               {PERIODS.map((item) => (

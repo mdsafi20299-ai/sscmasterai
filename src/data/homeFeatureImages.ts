@@ -33,6 +33,8 @@ import studyVideoLibrary from "@/assets/home-icons/study-video-library.png";
 import learn from "@/assets/home-icons/learn.png";
 import ai from "@/assets/home-icons/ai.png";
 import sscCommunity from "@/assets/home-icons/ssc-community.png";
+import certificate from "@/assets/home-icons/certificate.png";
+import pdfGuide from "@/assets/home-icons/pdf-guide.png";
 
 export const HOME_FEATURE_IMAGES: Record<string, string> = {
   "0": studentRanking,
@@ -70,6 +72,8 @@ export const HOME_FEATURE_IMAGES: Record<string, string> = {
   "23": learn,
   "24": ai,
   "25": sscCommunity,
+  "34": certificate,
+  "35": pdfGuide,
 };
 
 export const getHomeFeatureImage = (id: number) => HOME_FEATURE_IMAGES[String(id)];

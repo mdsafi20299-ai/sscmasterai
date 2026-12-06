@@ -549,6 +549,85 @@ export type Database = {
           },
         ]
       }
+      certificate_attempt_keys: {
+        Row: {
+          attempt_id: string
+          created_at: string
+          questions: NonNullable<Json>
+          submitted_answers: Json | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempt_id: string
+          created_at?: string
+          questions: NonNullable<Json>
+          submitted_answers?: Json | null
+        }
+        Update: {
+          attempt_id?: string
+          created_at?: string
+          questions?: NonNullable<Json>
+          submitted_answers?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "certificate_attempt_keys_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: true
+            referencedRelation: "certificate_attempts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      certificate_attempts: {
+        Row: {
+          certificate_type: string
+          correct_count: number | null
+          created_at: string
+          expires_at: string
+          grade: string | null
+          id: string
+          passed: boolean | null
+          started_at: string
+          status: string
+          subject: string
+          submitted_at: string | null
+          total_questions: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          certificate_type: string
+          correct_count?: number | null
+          created_at?: string
+          expires_at: string
+          grade?: string | null
+          id?: string
+          passed?: boolean | null
+          started_at?: string
+          status?: string
+          subject: string
+          submitted_at?: string | null
+          total_questions?: number
+          user_id: string
+        }
+        Update: {
+          certificate_type?: string
+          correct_count?: number | null
+          created_at?: string
+          expires_at?: string
+          grade?: string | null
+          id?: string
+          passed?: boolean | null
+          started_at?: string
+          status?: string
+          subject?: string
+          submitted_at?: string | null
+          total_questions?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       chat_credit_daily_usage: {
         Row: {
           characters_used: number
@@ -2357,6 +2436,87 @@ export type Database = {
         }
         Relationships: []
       }
+      student_certificates: {
+        Row: {
+          age: string | null
+          attempt_id: string
+          certificate_code: string
+          certificate_type: string
+          district: string | null
+          exam_date: string
+          extra_info: string | null
+          full_name: string
+          grade: string
+          id: string
+          issued_at: string
+          marks: number
+          registration_no: string | null
+          school: string | null
+          ssc_batch: string | null
+          status: string
+          student_class: string | null
+          student_roll: string | null
+          subject: string
+          total_marks: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          age?: string | null
+          attempt_id: string
+          certificate_code?: string
+          certificate_type: string
+          district?: string | null
+          exam_date: string
+          extra_info?: string | null
+          full_name: string
+          grade: string
+          id?: string
+          issued_at?: string
+          marks: number
+          registration_no?: string | null
+          school?: string | null
+          ssc_batch?: string | null
+          status?: string
+          student_class?: string | null
+          student_roll?: string | null
+          subject: string
+          total_marks?: number
+          user_id: string
+        }
+        Update: {
+          age?: string | null
+          attempt_id?: string
+          certificate_code?: string
+          certificate_type?: string
+          district?: string | null
+          exam_date?: string
+          extra_info?: string | null
+          full_name?: string
+          grade?: string
+          id?: string
+          issued_at?: string
+          marks?: number
+          registration_no?: string | null
+          school?: string | null
+          ssc_batch?: string | null
+          status?: string
+          student_class?: string | null
+          student_roll?: string | null
+          subject?: string
+          total_marks?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_certificates_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: true
+            referencedRelation: "certificate_attempts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       student_logins: {
         Row: {
           batch: string
@@ -2851,6 +3011,10 @@ export type Database = {
         Args: { _credits: number }
         Returns: number
       }
+      admin_set_certificate_status: {
+        Args: { _certificate_id: string; _status: string }
+        Returns: undefined
+      }
       admin_set_credit_coin_price: {
         Args: { _coins: number; _credits: number }
         Returns: Json
@@ -3108,6 +3272,21 @@ export type Database = {
         Returns: string
       }
       verify_admin_username: { Args: { _username: string }; Returns: boolean }
+      verify_certificate: {
+        Args: { _code: string }
+        Returns: {
+          certificate_code: string
+          certificate_type: string
+          exam_date: string
+          full_name: string
+          grade: string
+          issued_at: string
+          marks: number
+          status: string
+          subject: string
+          total_marks: number
+        }[]
+      }
     }
     Enums: {
       app_role: "super_admin" | "admin" | "moderator" | "user"

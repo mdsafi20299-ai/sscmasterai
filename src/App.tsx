@@ -57,6 +57,13 @@ import ChatHistoryPage from "./pages/ChatHistoryPage";
 import PromptGeneratorPage from "./pages/PromptGeneratorPage";
 import NotificationsPage from "./pages/NotificationsPage";
 import RankingPage from "./pages/RankingPage";
+import CertificateHubPage from "./pages/certificates/CertificateHubPage";
+import CertificateCenterPage from "./pages/certificates/CertificateCenterPage";
+import CertificateExamPage from "./pages/certificates/CertificateExamPage";
+import CertificateViewPage from "./pages/certificates/CertificateViewPage";
+import CertificateVerifyPage from "./pages/certificates/CertificateVerifyPage";
+import AppGuidePage from "./pages/certificates/AppGuidePage";
+import AdminCertificatesPage from "./pages/admin/AdminCertificatesPage";
 import QuestionSolverPage from "./pages/QuestionSolverPage";
 import ReelsPage from "./pages/ReelsPage";
 import SscReelsPage from "./pages/SscReelsPage";
@@ -112,6 +119,7 @@ const AppRoutes = () => {
   if (pathname === "/reset-password") return <ResetPasswordPage />;
   if (pathname === "/privacy-policy") return <LegalPage kind="privacy" />;
   if (pathname === "/terms") return <LegalPage kind="terms" />;
+  if (pathname === "/verify-certificate") return <CertificateVerifyPage />;
   if (pathname === "/admin/login" || pathname === "/admin/register") return <AdminAuthPage />;
 
   if (adminPathState === "auth-loading" || adminPathState === "role-checking") return null;
@@ -138,6 +146,7 @@ const AppRoutes = () => {
         <Route path="/admin/models" element={<AdminModelsPage />} />
         <Route path="/admin/update-requests" element={<AdminAiUpdateRequestsPage />} />
         <Route path="/admin/banners" element={<AdminBannersPage />} />
+        <Route path="/admin/certificates" element={<AdminCertificatesPage />} />
         <Route path="/admin/learning-content" element={<Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">লোড হচ্ছে…</div>}><AdminEducationContentPage /></Suspense>} />
         <Route path="*" element={<AdminHomePage />} />
       </Routes>
@@ -173,6 +182,7 @@ const AppRoutes = () => {
         <Route path="/admin/models" element={<AdminModelsPage />} />
         <Route path="/admin/update-requests" element={<AdminAiUpdateRequestsPage />} />
         <Route path="/admin/banners" element={<AdminBannersPage />} />
+        <Route path="/admin/certificates" element={<AdminCertificatesPage />} />
         <Route path="/admin/learning-content" element={<Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">লোড হচ্ছে…</div>}><AdminEducationContentPage /></Suspense>} />
         <Route path="*" element={<AdminHomePage />} />
       </Routes>
@@ -240,6 +250,11 @@ const AppRoutes = () => {
         <Route path="/generate" element={<PromptGeneratorPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="/ranking" element={<RankingPage />} />
+        <Route path="/certificates" element={<CertificateHubPage />} />
+        <Route path="/certificates/center" element={<CertificateCenterPage />} />
+        <Route path="/certificates/exam" element={<CertificateExamPage />} />
+        <Route path="/certificates/view/:code" element={<CertificateViewPage />} />
+        <Route path="/certificates/guide" element={<AppGuidePage />} />
         <Route path="/solve-question" element={<QuestionSolverPage />} />
         <Route path="/ssc-reels" element={<SscReelsPage />} />
         <Route path="/reels" element={<ReelsPage />} />
