@@ -1,6 +1,6 @@
 # Architecture Decisions
 
-- Keep the large AI Chat command catalogue in `ChatCommandMenu`; this prevents the main chat screen from becoming an unmaintainable menu definition.
+- Keep the AI Chat command catalogue in `ChatCommandMenu` so the chat screen stays maintainable.
 - Store coin balances and coin-purchased premium access server-side; client storage may cache display only.
 - Use Capacitor as the native Android shell; native-only overlay behavior must be implemented as an Android plugin, not Python.
 - Serve Home promotion media through a dedicated function that signs only currently active, scheduled banner files; keep direct storage reads Super Admin-only to prevent access to drafts.
@@ -23,10 +23,10 @@
 - Screen captures stay in memory and need preview + explicit send; voice-assistant requests are authenticated.
 - Full-screen voice turns use the authenticated chat and owner-scoped history (no second transcript store).
 - Store the configurable voice-turn price in service-role-only settings and change it only through Super Admin-verified procedures; this prevents client-edited charges.
-- Use `AppLayout` for navigation and `DesktopHome` only on large Home screens; this preserves mobile layout.
+- `AppLayout` handles navigation; `DesktopHome` only on large Home screens (keeps mobile layout).
 - Keep Theme Studio colors in global semantic tokens, Word Mining in a user-scoped workflow, and Education Lab curriculum/progress in dedicated modules and owner-scoped records; this prevents learning state from drifting across features or altering shared Skill curricula.
 - Manage published Education Lab lessons through Super Admin-verified content functions and keep learner completion/bookmarks in owner-scoped records; this separates curated content from private progress.
-- Keep authorized provider music in an app-root player context so playback survives SPA navigation; never download or rehost audio.
+- Provider music plays from an app-root player context (survives navigation); never download or rehost audio.
 - Admin AI chat history uses account-scoped browser keys; never reuse owner-unknown legacy history.
 - Profile Home/AI/Premium menus come from one data-driven catalogue linking only to real screens (no duplicate shortcuts or fake purchases).
 - Centralize global light/dark mode in a shared color-mode helper and synchronize profile, home, and chat controls; this prevents screen-specific theme drift and preserves the user's explicit choice.
@@ -35,10 +35,9 @@
 - Appearance controls live under one UI Change destination with shared validated settings, preventing duplicate Studio controls.
 - Keep social Reels separate from learning videos; store post/story/inbox media privately (owner-prefixed) and sign short-lived links only after visibility or membership checks.
 - Playable music is limited to verified official embeds; Reels soundtracks are nullable references; never copy audio.
-- Keep orb/voice motion and restart rules in pure, testable helpers.
 - Song playback stops when leaving the Song screen unless the shared player's `keepPlaying` flag is on; keep that flag in `MusicPlayerContext` so every screen agrees on background playback.
-- Map every Home destination through the shared ID-to-image catalogue so each option and search result keeps its own recognizable artwork.
-- Keep voice personas in one pure catalog shared by chat and server policies; this keeps greetings, styles, and supported TTS voices aligned.
+- Map Home destinations through the shared ID-to-image catalogue so each keeps its own artwork.
+- Keep voice personas in one pure catalog shared by chat and server so greetings, styles and TTS voices align.
 - Render living voice clouds in a shared texture-based WebGL orb with measured audio levels and visibility cleanup; this preserves persona artwork without simulated audio activity.
 - Keep purchased credits in an owner-readable protected wallet, redeemed atomically from coins and spent after free allowance; this prevents client grants and duplicate debits.
 - Charge coin credit packages only from `credit_coin_package_prices` (Super Admin RPC, audited); client prices are fallbacks.
@@ -50,4 +49,4 @@
 
 - Scope school content and AI learning to saved Class server-side; verify sections before publishing.
 - Certificate exams are generated, graded and issued only in `certificate-exam`; answer keys stay service-only so clients cannot see keys or set scores.
-- Profile balance cards read coins from `get_my_master_coin_summary` and credits from chat `credit-status` (free remaining + purchased); never keep a second balance on the client.
+- Profile balance cards read server balances only (coin summary RPC; chat credit-status free+purchased); no client-side balance copy.
