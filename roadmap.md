@@ -1,5 +1,13 @@
 # Roadmap
 
+## Current request — prompt-47
+- [ ] Replace React namespace references in the mobile hook with explicit imports and verify resize/cleanup behavior.
+- [ ] Reduce Home banner height and the active timer to a compact refresh/time control.
+- [ ] Recheck featured Vibe Coding, Video Editing, Affiliate Marketing and Online Marketing destinations.
+- [ ] Review current security findings without weakening existing privacy or role checks.
+- [ ] Request 15 OpenAI key slots securely and implement bounded provider fallback; live inference waits on supplied keys with available quota.
+- [ ] Continue the unfinished Master Plan studio phases listed below; do not mark device/source/provider-dependent phases complete.
+
 ## Current request — prompt-46 Home labels and completion
 - [x] Recheck the reported hook TS2686: the file imports React and contains none of the quoted injected text; preview build is clean.
 - [x] Supersede the text-free artwork preference: bake each feature name into all 15 existing images, retaining matching app descriptions.
