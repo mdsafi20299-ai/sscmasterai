@@ -19,7 +19,6 @@ export const GEMINI_PERSONA_VOICES: Record<string, string> = {
   mera: "Achernar",
   jackson: "Puck",
   zero: "Charon",
-  safi: "Orus",
 };
 
 export const geminiVoice = (gender: "male" | "female", personaId?: string) =>

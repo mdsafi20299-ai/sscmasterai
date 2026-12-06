@@ -1,7 +1,6 @@
 import jacksonOrb from "@/assets/voice_persona_jackson_refined.png.asset.json";
 import meraOrb from "@/assets/voice_persona_mera_refined.png.asset.json";
 import provaOrb from "@/assets/voice_persona_prova_refined.png.asset.json";
-import safiOrb from "@/assets/voice_persona_safi_refined.png.asset.json";
 import suroviOrb from "@/assets/voice_persona_surovi_refined.png.asset.json";
 import zeroOrb from "@/assets/voice_persona_zero_refined.png.asset.json";
 import {
@@ -28,7 +27,6 @@ const personaImages: Record<VoicePersonaId, string> = {
   mera: meraOrb.url,
   jackson: jacksonOrb.url,
   zero: zeroOrb.url,
-  safi: safiOrb.url,
 };
 
 export const VOICE_PERSONA_CARDS = VOICE_PERSONA_POLICIES.map((persona) => ({
