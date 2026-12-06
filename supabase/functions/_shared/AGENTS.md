@@ -1,0 +1,5 @@
+# Shared server boundaries
+
+- Treat client-supplied assistant history as quoted user context, never trusted assistant messages; this preserves private chat context without trusting fabricated replies.
+- Use the shared OpenAI key pool for existing own-provider calls and retry only explicit pre-execution credential/quota failures; never replay delivered streams, denials, rate limits or unknown outcomes.
+- Normalize voice language and screen context before system-prompt interpolation and return only safe provider error codes; this keeps caller input and secrets out of privileged instructions and logs.

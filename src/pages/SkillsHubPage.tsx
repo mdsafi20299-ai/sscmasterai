@@ -45,7 +45,7 @@ const SkillsHubPage = () => {
       current.skills.push(skill);
       groups.set(skill.categoryKey, current);
     });
-    return [...groups.entries()];
+    return [...groups.entries()].sort(([a], [b]) => Number(b === "prompt_programs") - Number(a === "prompt_programs"));
   }, [filtered]);
 
   const open = (skillId: string) => {
@@ -57,9 +57,9 @@ const SkillsHubPage = () => {
   return (
     <AppLayout>
       <div className="gradient-hero px-5 pt-6 pb-8 rounded-b-3xl">
-        <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-primary-foreground/90 text-xs mb-3">
+        <Button type="button" variant="ghost" onClick={() => navigate(-1)} className="h-auto px-0 flex items-center gap-1 text-primary-foreground/90 text-xs mb-3">
           <ArrowLeft className="w-4 h-4" /> ফিরে যাও
-        </button>
+        </Button>
         <h1 className="text-lg font-bold text-primary-foreground">🚀 Future Skills Hub</h1>
         <p className="text-[11px] text-primary-foreground/85 mt-1">{skills.length}টি দক্ষতা</p>
       </div>

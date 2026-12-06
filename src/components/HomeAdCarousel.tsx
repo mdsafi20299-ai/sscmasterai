@@ -144,7 +144,7 @@ const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
 
   return (
     <section aria-label="SSC Master AI feature highlights" className="home-ad-canvas relative isolate w-full overflow-hidden rounded-lg border border-border shadow-elevated">
-      <div className="relative aspect-video">
+      <div className="relative aspect-[2/1]">
       {fullBleedImage && slide.image && <img src={slide.image} alt={slide.title} className="absolute inset-0 h-full w-full object-contain" loading="lazy" referrerPolicy="no-referrer" />}
       {slide.remote && slide.video && <video src={slide.video} className="absolute inset-0 h-full w-full object-cover" autoPlay loop playsInline muted={!soundOn} aria-label={slide.title} />}
       <div className="absolute inset-0 home-ad-shimmer" aria-hidden="true" />
@@ -190,9 +190,9 @@ const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
         </div>
       </div>
       </div>
-      <div className="border-t border-border bg-card px-3 py-3 text-card-foreground" aria-live="off">
+      <div className="border-t border-border bg-card px-3 py-2 text-card-foreground" aria-live="off">
         <h2 className="text-sm font-bold">{slide.title}</h2>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{slide.description}</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{slide.description}</p>
       </div>
     </section>
   );

@@ -15,6 +15,7 @@ import { getResponseStyleInstruction, NATURAL_RESPONSE_STYLE } from "../_shared/
 import { CREATOR_PROFILE_PROMPT } from "../_shared/creator-profile.ts";
 import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, isVoicePersonaId } from "../_shared/voice-personas.ts";
 import { buildStudentLearningContext, shouldBlockBoardQuestions } from "../_shared/student-learning.ts";
+import { untrustedHistory } from "../_shared/untrusted-history.ts";
 
 const MessageContentSchema = z.union([
   z.string().max(200_000),
@@ -256,8 +257,7 @@ Deno.serve(async (req) => {
       modeGuidance,
       historyContext,
     ].filter(Boolean).join("\n\n");
-    const personalizedMessages: Message[] = inputMessages.map((message, index) => {
-      if (message.role === "assistant") return { role: "assistant", content: message.content };
+    const personalizedMessages: Message[] = untrustedHistory(inputMessages).map((message, index) => {
       return {
         role: "user",
         content: index === inputMessages.length - 1 ? personalizeContent(message.content, profileMemory) : message.content,

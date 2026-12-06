@@ -5,6 +5,7 @@ import { getVoicePersona } from "../_shared/voice-personas.ts";
 import { VoiceRequestSchema, openAiVoice, geminiVoice } from "./voice-policy.ts";
 import { GatewayError, generateSpeech } from "npm:@lovable.dev/ai-gateway";
 import type {} from "../_shared/ai-gateway/models.d.ts";
+import { fetchOpenAIWithFallback, OPENAI_KEY_SLOTS } from "../_shared/openai-key-pool.ts";
 const audioCorsHeaders = { ...corsHeaders, "Access-Control-Expose-Headers": "X-TTS-Provider" };
 
 // ElevenLabs voices
@@ -34,10 +35,10 @@ serve(async (req) => {
     const gender = persona?.gender ?? requestedGender;
 
     const elevenKey = Deno.env.get("ELEVENLABS_API_KEY");
-    const openaiKey = Deno.env.get("OPENAI_API_KEY");
+    const hasOpenaiKey = OPENAI_KEY_SLOTS.some((name) => Boolean(Deno.env.get(name)));
 
     /* ---------- 1) ElevenLabs (preferred, most natural) ---------- */
-    if (elevenKey && (!persona || !openaiKey)) {
+    if (elevenKey && (!persona || !hasOpenaiKey)) {
       const voiceId = gender === "male" ? EL_MALE : EL_FEMALE;
       console.log("tts:elevenlabs", { lang, gender, chars: text.length });
       const res = await fetch(
@@ -67,25 +68,23 @@ serve(async (req) => {
     }
 
     /* ---------- 2) OpenAI TTS fallback (server-side key only) ---------- */
-    if (openaiKey) {
+    if (hasOpenaiKey) {
       console.log("tts:openai", { lang, gender, chars: text.length });
-      const res = await fetch("https://api.openai.com/v1/audio/speech", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${openaiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const res = await fetchOpenAIWithFallback("/audio/speech", {
           model: "gpt-4o-mini-tts",
           voice: openAiVoice(gender, personaId),
           input: text,
           response_format: "mp3",
           instructions: `Speak naturally, clearly and warmly in the language of the text (locale: ${lang}). For Bengali use conversational Bangladeshi pronunciation. Use a ${gender} voice. You are ${persona?.name ?? "SSC Master AI"}, a friendly tutor. ${persona?.ttsStyle ?? "Use a warm, clear, natural delivery."}`,
-        }),
-      });
-      if (res.ok) {
+        }, (name) => Deno.env.get(name), req.signal);
+      if (res?.ok) {
         return new Response(res.body, {
           headers: { ...audioCorsHeaders, "Content-Type": "audio/mpeg", "X-TTS-Provider": "openai" },
         });
       }
-      console.error("openai tts error", res.status);
+      console.error("openai tts error", { status: res?.status });
+      if (res && res.status !== 401 && res.status !== 429) return new Response(JSON.stringify({ error: "tts_failed" }), { status: res.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (res?.status === 429 && res.body) return new Response(JSON.stringify({ error: "rate_limited" }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": res.headers.get("Retry-After") ?? "60" } });
       // fall through to Lovable AI speech
     }
 

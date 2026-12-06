@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
-import { Clock3, Move, Pause, Play, RotateCcw } from "lucide-react";
+import { Clock3, Pause, Play, RotateCcw } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -22,8 +22,8 @@ const StudyTimer = ({ compact = false }: { compact?: boolean }) => {
   const [running, setRunning] = useState(false);
   const [choicesOpen, setChoicesOpen] = useState(false);
   const [position, setPosition] = useState(() => ({
-    left: Math.max(12, window.innerWidth - 236),
-    top: Math.max(72, window.innerHeight - 160),
+    left: Math.max(12, window.innerWidth - 144),
+    top: Math.max(72, window.innerHeight - 120),
   }));
   const drag = useRef<{ pointerId: number; x: number; y: number; left: number; top: number } | null>(null);
 
@@ -36,8 +36,8 @@ const StudyTimer = ({ compact = false }: { compact?: boolean }) => {
     const activeDrag = drag.current;
     if (!activeDrag || activeDrag.pointerId !== event.pointerId) return;
     setPosition({
-      left: Math.max(12, Math.min(window.innerWidth - 236, activeDrag.left + event.clientX - activeDrag.x)),
-      top: Math.max(72, Math.min(window.innerHeight - 160, activeDrag.top + event.clientY - activeDrag.y)),
+      left: Math.max(12, Math.min(window.innerWidth - 144, activeDrag.left + event.clientX - activeDrag.x)),
+      top: Math.max(72, Math.min(window.innerHeight - 120, activeDrag.top + event.clientY - activeDrag.y)),
     });
   };
   const stopDrag = (event: PointerEvent<HTMLButtonElement>) => {
@@ -94,23 +94,12 @@ const StudyTimer = ({ compact = false }: { compact?: boolean }) => {
   const left = Math.max(0, goal * 60 - done);
   const fmt = (s: number) => `${String(Math.floor(s / 3600)).padStart(2, "0")}:${String(Math.floor((s % 3600) / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
   return <>{choices}{createPortal(
-    <div className="fixed z-50 w-56 max-w-[calc(100vw-1.5rem)] rounded-lg border border-border bg-popover p-2.5 text-popover-foreground shadow-card" style={{ left: position.left, top: position.top }}>
-      <div className="flex items-center gap-2">
-        <Button type="button" variant="ghost" size="icon" aria-label="টাইমার সরাও" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={stopDrag} onPointerCancel={stopDrag} className="h-7 w-7 touch-none cursor-grab active:cursor-grabbing">
-          <Move className="h-3.5 w-3.5" />
-        </Button>
-        <span className="min-w-0 flex-1 truncate text-[10px] font-semibold">পড়ার লক্ষ্য · {goal} মিনিট</span>
-        <span className="font-bold tabular-nums text-xs">{fmt(left)}</span>
-      </div>
-      <div className="my-2 h-1.5 overflow-hidden rounded-full bg-muted">
-        <div className="h-full bg-primary" style={{ width: `${Math.min(100, (done / (goal * 60)) * 100)}%` }} />
-      </div>
-      <div className="flex justify-end gap-1">
+    <div className="fixed z-50 flex h-9 w-[132px] max-w-[calc(100vw-1.5rem)] items-center rounded-lg border border-border bg-popover px-1 text-popover-foreground shadow-card" style={{ left: position.left, top: position.top }}>
+        <Button type="button" variant="ghost" aria-label="টাইমার সরাও" title="টাইমার সরাও" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={stopDrag} onPointerCancel={stopDrag} className="h-7 min-w-0 flex-1 touch-none cursor-grab px-0.5 font-bold tabular-nums text-[10px] active:cursor-grabbing">{fmt(left)}</Button>
         <Button type="button" variant="secondary" size="icon" aria-label={running ? "টাইমার থামাও" : "টাইমার চালাও"} onClick={() => setRunning(!running)} className="h-7 w-7">
           {running ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
         </Button>
         <Button type="button" variant="ghost" size="icon" aria-label="সময় আবার নির্বাচন করো" onClick={reset} className="h-7 w-7"><RotateCcw className="h-3.5 w-3.5" /></Button>
-      </div>
     </div>,
     document.body,
   )}</>;

@@ -1,9 +1,10 @@
-import { streamChatCompletion, type ChatRequest } from "npm:@lovable.dev/ai-gateway@0.1.14";
+import { streamChatCompletion, type ChatRequest } from "npm:@lovable.dev/ai-gateway";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
-import type {} from "../_shared/ai-gateway.types.ts";
+import type {} from "../_shared/ai-gateway/models.d.ts";
 import { NATURAL_RESPONSE_STYLE } from "../_shared/response-style.ts";
+import { untrustedHistory } from "../_shared/untrusted-history.ts";
 
 const BodySchema = z.object({
   requestId: z.string().uuid(),
@@ -50,8 +51,7 @@ Password, API key বা অন্যের account details চাইবে ন�
 বর্তমান aggregate Admin statistics (এই snapshot-এ নির্দিষ্ট তারিখের revenue নেই): ${JSON.stringify(stats ?? {})}`;
     const request = {
       model: "openai/gpt-6-astra",
-      messages: [{ role: "system" as const, content: systemMessage }, ...messages],
-      stream: true,
+      messages: [{ role: "system" as const, content: systemMessage }, ...untrustedHistory(messages)],
       reasoning_effort: "low",
     } satisfies ChatRequest;
     const stream = await streamChatCompletion(request, { signal: req.signal, runId: requestId });

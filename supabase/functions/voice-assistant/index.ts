@@ -5,6 +5,8 @@ import { z } from "npm:zod@3.25.76";
 import { SPOKEN_RESPONSE_STYLE } from "../_shared/response-style.ts";
 import { CREATOR_PROFILE_PROMPT } from "../_shared/creator-profile.ts";
 import { buildStudentLearningContext, shouldBlockBoardQuestions } from "../_shared/student-learning.ts";
+import { safeVoiceLanguage, safeVoiceScreen, untrustedHistory } from "../_shared/untrusted-history.ts";
+import { fetchOpenAIWithFallback } from "../_shared/openai-key-pool.ts";
 
 const MessageContentSchema = z.union([
   z.string().max(20_000),
@@ -75,7 +77,6 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "login_required" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const openaiKey = Deno.env.get("OPENAI_API_KEY");
     const { data: studentProfile } = await authClient.from("profiles").select("student_class").eq("user_id", authData.user.id).maybeSingle();
     const latest = messages[messages.length - 1]?.content;
     const latestText = typeof latest === 'string' ? latest : latest?.filter((part) => part.type === 'text').map((part) => part.text).join(' ') ?? '';
@@ -83,22 +84,21 @@ serve(async (req) => {
     const lovableKey = Deno.env.get("LOVABLE_API_KEY");
 
     const payload = {
-      messages: [{ role: "system", content: `${persona(lang, screen)}\n${buildStudentLearningContext(studentProfile?.student_class)}` }, ...messages.slice(-20)],
+      messages: [{ role: "system", content: `${persona(safeVoiceLanguage(lang), safeVoiceScreen(screen))}\n${buildStudentLearningContext(studentProfile?.student_class)}` }, ...untrustedHistory(messages.slice(-20))],
       stream: true,
     };
 
-    if (openaiKey) {
-      const res = await fetch("https://api.openai.com/v1/chat/completions", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${openaiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ ...payload, model: "gpt-4o-mini" }),
-      });
+    const openaiResponse = await fetchOpenAIWithFallback("/chat/completions", { ...payload, model: "gpt-4o-mini" }, (name) => Deno.env.get(name), req.signal);
+    if (openaiResponse) {
+      const res = openaiResponse;
       if (res.ok) {
         return new Response(res.body, {
           headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
         });
       }
-      console.error("openai chat error", res.status, await res.text());
+      console.error("openai chat error", { status: res.status });
+      if (res.status !== 401 && res.status !== 429) return new Response(JSON.stringify({ error: "ai_failed", status: res.status }), { status: res.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      if (res.status === 429 && res.body) return new Response(JSON.stringify({ error: "rate_limited" }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": res.headers.get("Retry-After") ?? "60" } });
     }
 
     if (!lovableKey) {
@@ -113,16 +113,15 @@ serve(async (req) => {
       body: JSON.stringify({ ...payload, model: "openai/gpt-5.6-sol", reasoning_effort: "none" }),
     });
     if (!res.ok) {
-      const details = await res.text();
-      console.error("gateway error", res.status, details);
-      return new Response(JSON.stringify({ error: "ai_failed", status: res.status, details }), {
+      console.error("gateway error", { status: res.status });
+      return new Response(JSON.stringify({ error: "ai_failed", status: res.status }), {
         status: res.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
     return new Response(res.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
   } catch (e) {
-    console.error("voice-assistant error", e);
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "unknown" }), {
+    console.error("voice-assistant error", { code: e instanceof Error ? e.name : "unknown" });
+    return new Response(JSON.stringify({ error: "ai_failed" }), {
       status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }

@@ -19,6 +19,7 @@ import { getResponseStyleInstruction } from "../_shared/response-style.ts";
 import { CREATOR_PROFILE_PROMPT } from "../_shared/creator-profile.ts";
 import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, isVoicePersonaId } from "../_shared/voice-personas.ts";
 import { buildStudentLearningContext, shouldBlockBoardQuestions } from "../_shared/student-learning.ts";
+import { untrustedHistory } from "../_shared/untrusted-history.ts";
 
 const CREATOR_CORE = `তুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের জন্য সহায়ক AI tutor।\n${CREATOR_PROFILE_PROMPT}\nPassword, password hash বা অন্যের ব্যক্তিগত account data কখনো প্রকাশ কোরো না।`;
 
@@ -319,7 +320,7 @@ Deno.serve(async (req) => {
       ? [{ type: "text" as const, text: personalizedText }, ...imageParts]
       : personalizedText;
     const modelMessages = [
-      ...messages.slice(0, -1),
+      ...untrustedHistory(messages.slice(0, -1)),
       { role: "user" as const, content: currentContent },
     ];
     const gatewayMessages = [{ role: "system" as const, content: systemContent }, ...modelMessages];

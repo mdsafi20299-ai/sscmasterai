@@ -1,11 +1,15 @@
 # Roadmap
 
 ## Current request — prompt-47
-- [ ] Replace React namespace references in the mobile hook with explicit imports and verify resize/cleanup behavior.
-- [ ] Reduce Home banner height and the active timer to a compact refresh/time control.
-- [ ] Recheck featured Vibe Coding, Video Editing, Affiliate Marketing and Online Marketing destinations.
-- [ ] Review current security findings without weakening existing privacy or role checks.
-- [ ] Request 15 OpenAI key slots securely and implement bounded provider fallback; live inference waits on supplied keys with available quota.
+- [x] Replace React namespace references in the mobile hook with explicit imports; resize and listener cleanup test passes, preview build OK.
+- [x] Reduce Home artwork to 2:1 and its description spacing; reduce active timer to 132×36 with draggable time, pause/play and refresh. Signed-in start/countdown/reset verified, no mobile overflow.
+- [x] Put Featured A–Z Programs first; signed-in Vibe Coding, Video Editing, Affiliate Marketing and Online Marketing destinations verified.
+- [x] Review current security findings; downgrade caller-authored assistant history to explicitly untrusted user context in all four chat paths, constrain voice system language/screen, and remove raw provider error details. Five functions deploy and Deno check passes.
+- [x] Secure form saved all 15 OpenAI slots; existing OpenAI voice/TTS use bounded sequential fallback only for invalid credentials or explicit exhausted quota, never policy/rate/network/ambiguous failures. Existing general-chat models unchanged.
+- [ ] Live OpenAI answer blocked: authenticated request returned 429 rate_limited; keys being stored does not establish available capacity. Same-project keys share quota.
+- [ ] Five quick-scan findings remain: intended signed-in music metadata, Reels profiles/follows and visibility-authorized media. Reels audience decision requested; no privacy rules weakened and no findings dismissed.
+- [x] 75 test files / 278 tests pass; signed-in phone timer and four Skill destinations open without runtime errors.
+- [x] Banner artwork/description readable at 384×371 and 1600×900, images fully load and automatic progression works; no horizontal overflow.
 - [ ] Continue the unfinished Master Plan studio phases listed below; do not mark device/source/provider-dependent phases complete.
 
 ## Current request — prompt-46 Home labels and completion
@@ -34,7 +38,7 @@
 - [x] Chat and voice-assistant reject a transcript whose last turn is a caller-authored assistant reply; parallel-chat and admin chat already required the user's own message last.
 - [x] Reels likes: a signed-in user now sees only their own likes plus likes on published videos; likes on drafts or removed videos are no longer readable by others.
 - [ ] Remaining scan items are the app's own design and need the owner's decision: Reels profile cards, follower counts and likes being visible to signed-in users; the music album and singer catalogue being browsable by signed-in users; Reels avatars being readable by signed-in users. The credit package price list finding was dismissed as info-level because the purchase screen needs it.
-- [ ] Prior assistant turns in a chat transcript still come from the device. Removing that needs chat history held on the server instead, which changes how Temporary and Incognito chats behave; awaiting the owner's decision.
+- [x] Caller-supplied prior assistant turns no longer receive trusted assistant roles in chat, parallel-chat, admin-ai-chat or voice-assistant; retain quoted unverified context without storing Temporary/Incognito history.
 
 ## prompt-35/38 — Previous-request follow-through
 - [x] Re-read both uploaded references and the Skill/Desktop brief; current hook imports React and utils has six lines; reported errors are not present in the latest build.
