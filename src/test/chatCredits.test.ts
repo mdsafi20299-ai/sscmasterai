@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CREDITS_PER_MESSAGE, DAILY_FREE_CREDIT_LIMIT, DAILY_FREE_MESSAGE_LIMIT, ensureVoiceSessionRequestId, VOICE_CREDITS_PER_SESSION, parseChatCreditStatus } from "@/lib/chatCredits";
+import { CREDITS_PER_MESSAGE, DAILY_FREE_CREDIT_LIMIT, DAILY_FREE_MESSAGE_LIMIT, ensureVoiceSessionRequestId, VOICE_CREDITS_PER_SESSION, parseChatCreditStatus, availableChatCredits } from "@/lib/chatCredits";
 
 describe("SSC Master AI daily message credits", () => {
   it("keeps purchased credits separate from daily free credits", () => {
@@ -51,5 +51,17 @@ describe("SSC Master AI daily message credits", () => {
     const retry = ensureVoiceSessionRequestId(firstAttempt, createId);
     expect(retry).toBe(firstAttempt);
     expect(createdIds).toBe(1);
+  });
+});
+describe("availableChatCredits", () => {
+  const base = parseChatCreditStatus({ premium: false, plan_label: "Free", used: 30, remaining: 70, purchased_remaining: 40 })!;
+  it("adds today's free credits and purchased credits", () => {
+    expect(availableChatCredits(base)).toBe(110);
+  });
+  it("never shows a negative balance", () => {
+    expect(availableChatCredits({ ...base, remaining: -5, purchased_remaining: 0 })).toBe(0);
+  });
+  it("reports no daily limit for Premium", () => {
+    expect(availableChatCredits({ ...base, remaining: null })).toBeNull();
   });
 });

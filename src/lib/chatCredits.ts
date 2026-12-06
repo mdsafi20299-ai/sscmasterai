@@ -77,3 +77,9 @@ export const parseChatCreditHeader = (headers: Headers): ChatCreditStatus | null
     return null;
   }
 };
+/** Credits the user can spend on AI Chat right now: today's free allowance plus purchased credits. Null means no daily limit (Premium). */
+export const availableChatCredits = (status: ChatCreditStatus | null): number | null => {
+  if (!status) return 0;
+  if (status.remaining === null) return null;
+  return Math.max(0, status.remaining) + Math.max(0, status.purchased_remaining ?? 0);
+};

@@ -31,6 +31,7 @@ import { PROFILE_CATEGORIES, PROFILE_CATEGORY_ORDER } from "@/data/profileCatego
 import { useColorMode } from "@/hooks/useColorMode";
 import { hasExplicitColorMode } from "@/lib/colorMode";
 import StudentClassFields from "@/components/StudentClassFields";
+import ProfileBalanceCards from "@/components/profile/ProfileBalanceCards";
 import { parseStudentClass, parseStudentRoll } from "@/lib/studentClass";
 // wallpaper picker moved to /profile/ui-change
 
@@ -512,6 +513,8 @@ const ProfilePage = () => {
           </div>
         </motion.div>
       </div>
+
+      <ProfileBalanceCards userId={user?.id} />
 
       <Button
         type="button"

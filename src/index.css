@@ -62,6 +62,10 @@
 
 @layer base {
   :root {
+    --coin-gold: 40 85% 42%;
+    --coin-navy: 222 70% 16%;
+    --coin-glow: 212 100% 55%;
+    --credit-cyan: 188 90% 42%;
     --brand-whatsapp: 142 70% 41%;
     --brand-instagram: 330 80% 52%;
     --brand-instagram-alt: 270 70% 55%;
@@ -146,6 +150,10 @@
   }
 
   .dark {
+    --coin-gold: 43 85% 58%;
+    --coin-navy: 222 72% 12%;
+    --coin-glow: 210 100% 62%;
+    --credit-cyan: 188 90% 58%;
     --background: 222 28% 8%;
     --foreground: 210 20% 96%;
 
@@ -1013,3 +1021,44 @@
 @media (prefers-reduced-motion: reduce) {
   .desktop-feature-card, .school-book-card, .glass-nav-item, .glass-nav-item svg { transition: none; transform: none !important; }
 }
+
+/* Profile balance cards: Master Coin (gold + navy) and AI Chat Credits (blue + cyan) */
+@layer components {
+  .balance-card { @apply relative flex items-center gap-3 overflow-hidden rounded-2xl border px-3 py-3 backdrop-blur-md; min-height: 5.5rem; }
+  .balance-card-coin { border-color: hsl(var(--coin-gold) / 0.45); background: linear-gradient(135deg, hsl(var(--card) / 0.9), hsl(var(--coin-glow) / 0.1) 60%, hsl(var(--coin-gold) / 0.14)); box-shadow: 0 10px 28px -14px hsl(var(--coin-glow) / 0.45), inset 0 1px 0 hsl(var(--card) / 0.8); }
+  .balance-card-credit { border-color: hsl(var(--credit-cyan) / 0.4); background: linear-gradient(135deg, hsl(var(--card) / 0.9), hsl(var(--coin-glow) / 0.1) 55%, hsl(var(--credit-cyan) / 0.16)); box-shadow: 0 10px 28px -14px hsl(var(--credit-cyan) / 0.45), inset 0 1px 0 hsl(var(--card) / 0.8); }
+  .dark .balance-card-coin { background: linear-gradient(135deg, hsl(var(--coin-navy)), hsl(222 60% 22%) 60%, hsl(var(--coin-gold) / 0.18)); box-shadow: 0 12px 30px -12px hsl(var(--coin-glow) / 0.5), inset 0 1px 0 hsl(var(--coin-gold) / 0.2); }
+  .dark .balance-card-credit { background: linear-gradient(135deg, hsl(var(--coin-navy)), hsl(205 70% 20%) 55%, hsl(var(--credit-cyan) / 0.2)); box-shadow: 0 12px 30px -12px hsl(var(--credit-cyan) / 0.5), inset 0 1px 0 hsl(var(--credit-cyan) / 0.2); }
+  .balance-card-sheen { @apply pointer-events-none absolute inset-y-0 -left-1/2 w-1/3; background: linear-gradient(100deg, transparent, hsl(var(--card) / 0.35), transparent); animation: balance-sheen 6s ease-in-out infinite; }
+  .dark .balance-card-sheen { background: linear-gradient(100deg, transparent, hsl(var(--credit-cyan) / 0.16), transparent); }
+
+  .master-coin { @apply relative grid h-16 w-16 shrink-0 place-items-center sm:h-[4.5rem] sm:w-[4.5rem]; perspective: 600px; }
+  .master-coin-float { @apply relative h-full w-full; animation: coin-float 3.2s ease-in-out infinite; }
+  .master-coin-ring { @apply absolute -inset-1.5 rounded-full; background: conic-gradient(from 0deg, transparent, hsl(var(--coin-glow) / 0.9), transparent 40%, hsl(var(--credit-cyan) / 0.8), transparent 75%); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px)); animation: coin-ring 4s linear infinite; filter: drop-shadow(0 0 4px hsl(var(--coin-glow) / 0.8)); }
+  .master-coin-body { @apply relative h-full w-full; transform-style: preserve-3d; animation: coin-spin 7s cubic-bezier(.45,.05,.55,.95) infinite; }
+  .master-coin-face { @apply absolute inset-0 h-full w-full rounded-full object-cover; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 0 0 2px hsl(var(--coin-gold)), 0 6px 16px -4px hsl(var(--coin-glow) / 0.7); }
+  .master-coin-face-back { transform: rotateY(180deg); }
+  .master-coin-shine { @apply pointer-events-none absolute inset-0 overflow-hidden rounded-full; }
+  .master-coin-shine::after { content: ""; @apply absolute inset-y-0 -left-full w-1/2; background: linear-gradient(110deg, transparent, hsl(0 0% 100% / 0.55), transparent); animation: coin-shine 3.5s ease-in-out infinite; }
+  .master-coin-particle { @apply pointer-events-none absolute h-1 w-1 rounded-full bg-coin-gold; box-shadow: 0 0 6px hsl(var(--coin-gold)); animation: coin-particle 2.8s ease-out infinite; }
+  .master-coin-collect { animation: coin-collect 0.9s ease-out; }
+  .balance-gain-chip { @apply pointer-events-none absolute right-3 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold; color: hsl(var(--coin-navy)); background: hsl(var(--coin-gold)); animation: gain-chip 1.4s ease-out forwards; }
+
+  .credit-icon { @apply relative grid h-16 w-16 shrink-0 place-items-center rounded-2xl sm:h-[4.5rem] sm:w-[4.5rem]; background: radial-gradient(circle at 30% 25%, hsl(var(--credit-cyan) / 0.9), hsl(var(--coin-glow)) 55%, hsl(var(--coin-navy))); box-shadow: 0 8px 20px -6px hsl(var(--credit-cyan) / 0.7), inset 0 1px 0 hsl(0 0% 100% / 0.35); animation: coin-float 3.6s ease-in-out infinite; }
+  .credit-icon-pulse { @apply absolute inset-0 rounded-2xl; box-shadow: 0 0 0 0 hsl(var(--credit-cyan) / 0.6); animation: credit-pulse 2.4s ease-out infinite; }
+}
+
+@keyframes coin-spin { 0% { transform: rotateY(0deg); } 45% { transform: rotateY(180deg); } 50% { transform: rotateY(180deg); } 95% { transform: rotateY(360deg); } 100% { transform: rotateY(360deg); } }
+@keyframes coin-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes coin-ring { to { transform: rotate(360deg); } }
+@keyframes coin-shine { 0%, 55% { transform: translateX(0); } 100% { transform: translateX(400%); } }
+@keyframes coin-particle { 0% { opacity: 0; transform: translate(0, 0) scale(0.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--px, 6px), -22px) scale(1); } }
+@keyframes coin-collect { 0% { transform: scale(1); } 35% { transform: scale(1.18); filter: brightness(1.35); } 100% { transform: scale(1); } }
+@keyframes gain-chip { 0% { opacity: 0; transform: translateY(6px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+@keyframes credit-pulse { 0% { box-shadow: 0 0 0 0 hsl(var(--credit-cyan) / 0.55); } 80%, 100% { box-shadow: 0 0 0 10px hsl(var(--credit-cyan) / 0); } }
+@keyframes balance-sheen { 0%, 60% { transform: translateX(0); } 100% { transform: translateX(450%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .master-coin-float, .master-coin-ring, .master-coin-body, .master-coin-shine::after, .master-coin-particle, .credit-icon, .credit-icon-pulse, .balance-card-sheen { animation: none; }
+}
+:root[data-motion-3d="off"] .master-coin-body, :root[data-motion-3d="off"] .master-coin-float, :root[data-motion-3d="off"] .credit-icon { animation: none; }

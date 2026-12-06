@@ -17,6 +17,12 @@ export default {
         sans: ['Inter', 'Noto Sans Bengali', 'sans-serif'],
       },
       colors: {
+        coin: {
+          gold: "hsl(var(--coin-gold))",
+          navy: "hsl(var(--coin-navy))",
+          glow: "hsl(var(--coin-glow))",
+          cyan: "hsl(var(--credit-cyan))",
+        },
         brand: {
           whatsapp: "hsl(var(--brand-whatsapp))",
           instagram: "hsl(var(--brand-instagram))",

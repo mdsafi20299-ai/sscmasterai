@@ -379,3 +379,10 @@
 - [x] PDF guide on the owner's letterhead: cover, contents, sections A–G; Preview, Download, Share.
 - [ ] Live AI question generation: blocked — the workspace AI balance returned "payment required"; top up, then run one real exam.
 - [ ] Admin-editable question bank, template upload, exam duration/pass-mark settings (rules are fixed in code for now).
+
+## Profile balances & large brief — prompt-49
+- [x] Animated 3D Master Coin card (owner's coin art) and AI Chat Credits card under the Profile name plate, showing real balances with count-up and coin-collect effects.
+- [ ] Enterprise A–Z security upgrade (22 sections) — waiting on the owner's choice of what to do next.
+- [ ] Advanced desktop & mobile device integration — waiting on the owner's choice.
+- [ ] ChatGPT-style response rendering upgrade — waiting on the owner's choice.
+- [ ] Unique question generation system — waiting on the owner's choice.

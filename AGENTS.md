@@ -50,3 +50,4 @@
 
 - Scope school content and AI learning to saved Class server-side; verify sections before publishing.
 - Certificate exams are generated, graded and issued only in `certificate-exam`; answer keys stay service-only so clients cannot see keys or set scores.
+- Profile balance cards read coins from `get_my_master_coin_summary` and credits from chat `credit-status` (free remaining + purchased); never keep a second balance on the client.
