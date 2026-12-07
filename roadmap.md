@@ -1,13 +1,18 @@
 # Roadmap
 
+## Current request — selected security plan
+- [ ] Create and show the Bengali approval plan; security changes must use zero AI credits.
+- [ ] After plan approval, fix only the selected email-verification, Reels-profile and social-media-file findings.
+- [ ] Test approved-user access and owner controls, then mark only those three findings fixed.
+
 ## Selected security findings — 2026-12-07
 - [x] Validate certificate exam topics against the shared catalog and keep them out of server instructions; deploy and test the function.
 - [x] Use fixed approved speech-language guidance instead of caller-supplied locale text; deploy and test the function.
 - [x] Recheck Home banner schedule on each media request so withdrawn media stops loading immediately; deploy and test the function. No active banner exists for a full media-playback check.
 - [x] Return payment evidence only through a fresh Super Admin check, without reusable storage links; deploy and test the function. A Super Admin session was unavailable for image readback.
-- [ ] Secure first Super Admin bootstrap after confirmation of the email-verification signup change.
-- [ ] Restrict Reels profile rows after the owner chooses the intended audience.
-- [ ] Restrict Reels social-file reads to that same audience and its membership rules.
+- [ ] Require confirmed email before allowlisted Super Admin bootstrap; owner approved email verification.
+- [ ] Keep Reels profile cards visible to all signed-in users and editable only by their owner.
+- [ ] Keep public social media files visible to signed-in users while protecting private stories, drafts and inbox files.
 
 ## Approved request — 18 Master Skills & Desktop Experience
 - [x] Reconcile the approved Master Plan with the existing registry, shared four-action Skill flow, project persistence, and dedicated Graphics/Video studios.
