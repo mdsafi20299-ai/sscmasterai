@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { getVoicePersona } from "../_shared/voice-personas.ts";
-import { VoiceRequestSchema, openAiVoice, geminiVoice } from "./voice-policy.ts";
+import { VoiceRequestSchema, openAiVoice, geminiVoice, speechLanguageInstruction } from "./voice-policy.ts";
 import { GatewayError, generateSpeech } from "npm:@lovable.dev/ai-gateway";
 import type {} from "../_shared/ai-gateway/models.d.ts";
 import { fetchOpenAIWithFallback, OPENAI_KEY_SLOTS } from "../_shared/openai-key-pool.ts";
@@ -75,7 +75,7 @@ serve(async (req) => {
           voice: openAiVoice(gender, personaId),
           input: text,
           response_format: "mp3",
-          instructions: `Speak naturally, clearly and warmly in the language of the text (locale: ${lang}). For Bengali use conversational Bangladeshi pronunciation. Use a ${gender} voice. You are ${persona?.name ?? "SSC Master AI"}, a friendly tutor. ${persona?.ttsStyle ?? "Use a warm, clear, natural delivery."}`,
+          instructions: `Speak naturally, clearly and warmly. ${speechLanguageInstruction(lang)} Use a ${gender} voice. You are ${persona?.name ?? "SSC Master AI"}, a friendly tutor. ${persona?.ttsStyle ?? "Use a warm, clear, natural delivery."}`,
         }, (name) => Deno.env.get(name), req.signal);
       if (res?.ok) {
         return new Response(res.body, {
@@ -95,7 +95,7 @@ serve(async (req) => {
         model: "google/gemini-3.1-flash-tts-preview",
         contents: [{
           role: "user",
-          parts: [{ text: `${persona?.ttsStyle ?? "Use a warm, clear, natural delivery."} Read this aloud exactly, in natural ${lang.startsWith("bn") ? "Bangladeshi Bangla" : "English"}:\n${text}` }],
+          parts: [{ text: `${persona?.ttsStyle ?? "Use a warm, clear, natural delivery."} ${speechLanguageInstruction(lang)} Read this aloud exactly:\n${text}` }],
         }],
         generationConfig: {
           responseModalities: ["AUDIO"],

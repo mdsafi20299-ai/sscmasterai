@@ -38,6 +38,13 @@ const AdminPaymentsPage = () => {
   const [screenshotLoadingId, setScreenshotLoadingId] = useState<string | null>(null);
   const [screenshotView, setScreenshotView] = useState<{ id: string; url: string } | null>(null);
 
+  useEffect(() => {
+    const url = screenshotView?.url;
+    return () => {
+      if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
+    };
+  }, [screenshotView?.url]);
+
   const loadPayments = useCallback(async () => {
     setLoading(true);
     const [subscriptions, credits] = await Promise.all([supabase.rpc("admin_list_pending_subscriptions"), supabase.rpc("admin_list_credit_payments")]);
@@ -76,14 +83,19 @@ const AdminPaymentsPage = () => {
     if (!payment.screenshot_url) return;
     setScreenshotLoadingId(payment.id);
     try {
-      const { data, error } = await supabase.functions.invoke<{ signedUrl?: unknown }>("admin-payment-screenshot", {
+      const { data, error, response } = await supabase.functions.invoke<Blob>("admin-payment-screenshot", {
         body: { path: payment.screenshot_url },
       });
-      const signedUrl = data?.signedUrl;
-      if (error || typeof signedUrl !== "string") {
+      if (error || !(data instanceof Blob)) {
         toast({ title: "স্ক্রিনশট খোলা যায়নি", description: "পেমেন্ট মালিককে খোলার অনুমতি দেওয়া হয়নি বা ফাইলটি পাওয়া যায়নি।", variant: "destructive" });
       } else {
-        setScreenshotView({ id: payment.id, url: signedUrl });
+        const contentType = response?.headers.get("X-Payment-Screenshot-Content-Type");
+        if (!contentType?.startsWith("image/")) {
+          toast({ title: "স্ক্রিনশট খোলা যায়নি", variant: "destructive" });
+        } else {
+          const image = new Blob([data], { type: contentType });
+          setScreenshotView({ id: payment.id, url: URL.createObjectURL(image) });
+        }
       }
     } catch {
       toast({ title: "স্ক্রিনশট খোলা যায়নি", variant: "destructive" });

@@ -1,10 +1,20 @@
 import { z } from "npm:zod@3.25.76";
 import { getVoicePersona, isVoicePersonaId } from "../_shared/voice-personas.ts";
 
+export const TTS_LANGUAGES = ["bn-BD", "en-US"] as const;
+export type TtsLanguage = (typeof TTS_LANGUAGES)[number];
+
+const languageInstructions: Record<TtsLanguage, string> = {
+  "bn-BD": "Speak in conversational Bangladeshi Bangla.",
+  "en-US": "Speak naturally in English.",
+};
+
+export const speechLanguageInstruction = (language: TtsLanguage): string => languageInstructions[language];
+
 export const VoiceRequestSchema = z.object({
   text: z.string().trim().min(1).max(4500),
   gender: z.enum(["male", "female"]).default("female"),
-  lang: z.string().regex(/^[a-z]{2,3}(?:-[A-Za-z]{2,8})?$/).default("bn-BD"),
+  lang: z.enum(TTS_LANGUAGES).default("bn-BD"),
   personaId: z.string().refine(isVoicePersonaId).optional(),
 }).strict();
 

@@ -21,3 +21,26 @@ export const getScheduledBannerRows = (rows: BannerMediaRow[], now = Date.now())
     return row.is_active && Number.isFinite(startsAt) && startsAt <= now &&
       (expiresAt === null || (Number.isFinite(expiresAt) && expiresAt > now));
   }).slice(0, 8);
+
+export type BannerAssetKind = "image" | "video";
+
+export const getScheduledBannerAssetPath = (
+  row: BannerMediaRow | null,
+  assetKind: unknown,
+  now = Date.now(),
+): string | null => {
+  if (!row || (assetKind !== "image" && assetKind !== "video")) return null;
+  const current = getScheduledBannerRows([row], now)[0];
+  if (!current) return null;
+  const path = assetKind === "image" ? current.image_path : current.video_path;
+  return isSafeBannerObjectPath(path) ? path : null;
+};
+
+export const buildBannerAssetUrl = (functionUrl: string, bannerId: string, assetKind: BannerAssetKind): string => {
+  const url = new URL(functionUrl);
+  url.search = "";
+  url.hash = "";
+  url.searchParams.set("banner", bannerId);
+  url.searchParams.set("asset", assetKind);
+  return url.toString();
+};

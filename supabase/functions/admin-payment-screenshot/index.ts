@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { isSafePaymentScreenshotPath } from "../_shared/payment-screenshot.ts";
+import { createPrivatePaymentScreenshotResponse, isSafePaymentScreenshotPath } from "../_shared/payment-screenshot.ts";
 
 const jsonResponse = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -38,9 +38,10 @@ Deno.serve(async (req) => {
     const serviceClient = createClient(url, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
     });
-    const { data, error } = await serviceClient.storage.from("payment-screenshots").createSignedUrl(path, 120);
-    if (error || !data?.signedUrl) return jsonResponse({ error: "screenshot_unavailable" }, 404);
-    return jsonResponse({ signedUrl: data.signedUrl });
+    const { data: file, error } = await serviceClient.storage.from("payment-screenshots").download(path);
+    if (error || !file) return jsonResponse({ error: "screenshot_unavailable" }, 404);
+    const response = createPrivatePaymentScreenshotResponse(file, path, corsHeaders);
+    return response ?? jsonResponse({ error: "screenshot_unavailable" }, 404);
   } catch (error) {
     console.error("Admin payment screenshot signing failed", { code: error instanceof Error ? error.name : "unknown_error" });
     return jsonResponse({ error: "screenshot_unavailable" }, 500);
