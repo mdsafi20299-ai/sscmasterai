@@ -398,3 +398,10 @@
 ## Consolidated Master Plan — prompt-57
 - [ ] Implement the approved combined coin/profile, security, desktop/mobile, AI response, voice, question-generation, PDF and ranking plan.
 - [x] Run the initial security scan: five error-level access findings were found across music metadata, Reels records and social-media files; the requested deep scan is running.
+
+## Selected Security Findings — 2026-12-07
+- [x] Limit learner music metadata to singers/albums linked to active songs; current catalog has no hidden entries.
+- [x] Limit Reels follower records to the signed-in user's own incoming or outgoing relationships; current screens query only these.
+- [ ] Close Super Admin self-promotion by requiring verified email; waiting for approval to disable automatic email confirmation, which changes signup.
+- [ ] Restrict Reels profile and avatar access consistently with social visibility; waiting for the owner's choice because two of four profiles have no published posts or active stories.
+- [x] Leave the four active findings outside this requested selection untouched.

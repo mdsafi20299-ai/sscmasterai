@@ -127,6 +127,13 @@
       "when": 1796547212609,
       "tag": "0017_audit_certificate_status_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796626120954,
+      "tag": "0018_scope_music_and_reels_reads",
+      "breakpoints": true
     }
   ]
 }
