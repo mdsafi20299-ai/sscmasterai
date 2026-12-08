@@ -40,7 +40,7 @@ void main() {
   float mist=smoothstep(0.34,0.68,flow+detail*0.24)*envelope*band;
   vec3 color=mix(reference.rgb,highlight,mist*0.54);
   color*=1.0+amplitude*0.08;
-  gl_FragColor=vec4(color,1.0-smoothstep(0.985,1.0,r));
+  gl_FragColor=vec4(color,reference.a*(1.0-smoothstep(0.985,1.0,r)));
 }`;
 
 function CloudSurface({ texture, state, inputLevel, outputLevel, reduced }: {

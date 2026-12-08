@@ -1,13 +1,6 @@
-import {
-  GatewayError,
-  streamChatCompletion,
-  type ChatRequest,
-  type GeminiChatMessage,
-} from "npm:@lovable.dev/ai-gateway";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
-import type {} from "../_shared/ai-gateway/models.d.ts";
 import { getChatCollaborators, getFinalCoordinator, hasSuccessfulModelFinish } from "../_shared/ai-model-policy.ts";
 import { addProfileMemoryToRequest, buildUserRecognitionContext, getEnabledProfileMemory } from "../_shared/profile-personalization.ts";
 import { buildConversationHistoryContext, isChatHistoryEnabled, isHistoryRecallRequest } from "../_shared/history-retrieval.ts";
@@ -16,6 +9,8 @@ import { CREATOR_PROFILE_PROMPT } from "../_shared/creator-profile.ts";
 import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, isVoicePersonaId } from "../_shared/voice-personas.ts";
 import { buildStudentLearningContext, shouldBlockBoardQuestions } from "../_shared/student-learning.ts";
 import { untrustedHistory } from "../_shared/untrusted-history.ts";
+import { openOwnChatStream, ownChatEvents, OwnOpenAIError } from "../_shared/own-openai-chat.ts";
+import { aiFailureMessage, classifyAiFailure } from "../_shared/ai-failure.ts";
 
 const MessageContentSchema = z.union([
   z.string().max(200_000),
@@ -48,10 +43,6 @@ const BodySchema = z.object({
 type MessageContent = z.infer<typeof MessageContentSchema>;
 type InputMessage = z.infer<typeof MessageSchema>;
 type Message = { role: "system"; content: string } | InputMessage;
-type AstraMessage = Extract<ChatRequest, { model: "openai/gpt-6-astra" }>["messages"][number];
-type SuperVisionMessage = Extract<ChatRequest, { model: "openai/gpt-6.2-astra" }>["messages"][number];
-type AiStream = AsyncIterable<unknown>;
-
 const jsonResponse = (body: Record<string, unknown>, status = 200, extraHeaders: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json", ...extraHeaders } });
 
@@ -63,56 +54,15 @@ const creditHeaders = (creditStatus: unknown) => ({
   "Access-Control-Expose-Headers": "X-Chat-Credit-Status",
 });
 
-const toGeminiMessage = (message: Message): GeminiChatMessage => {
-  if (message.role === "system") return { role: "system", content: message.content };
-  if (message.role === "assistant") return { role: "assistant", content: message.content };
-  return { role: "user", content: message.content };
-};
-
-const toAstraMessage = (message: Message): AstraMessage => {
-  if (message.role === "system") return { role: "system", content: message.content };
-  if (message.role === "assistant") return { role: "assistant", content: message.content };
-  if (typeof message.content === "string") return { role: "user", content: message.content };
-  return {
-    role: "user",
-    content: message.content.map((part) => part.type === "text"
-      ? { type: "text", text: part.text }
-      : { type: "image_url", image_url: { url: part.image_url.url } }),
-  };
-};
-
-const toSuperVisionMessage = (message: Message): SuperVisionMessage => {
-  if (message.role === "system") return { role: "system", content: message.content };
-  if (message.role === "assistant") return { role: "assistant", content: message.content };
-  if (typeof message.content === "string") return { role: "user", content: message.content };
-  return {
-    role: "user",
-    content: message.content.map((part) => part.type === "text"
-      ? { type: "text", text: part.text }
-      : { type: "image_url", image_url: { url: part.image_url.url } }),
-  };
-};
-
 const startModelStream = async (
   modelId: string,
   messages: Message[],
   signal: AbortSignal,
-  runId: string,
-  webSearch: boolean,
-): Promise<AiStream> => {
-  const options = { signal, runId };
-  switch (modelId) {
-    case "google/gemini-3.8-flash":
-      return streamChatCompletion({ model: "google/gemini-3.8-flash", messages: messages.map(toGeminiMessage), ...(webSearch ? { tools: [{ type: "google_search" as const }] } : {}) }, options);
-    case "google/gemini-3.1-pro-preview":
-      return streamChatCompletion({ model: "google/gemini-3.1-pro-preview", messages: messages.map(toGeminiMessage), ...(webSearch ? { tools: [{ type: "google_search" as const }] } : {}) }, options);
-    case "openai/gpt-6-astra":
-      return streamChatCompletion({ model: "openai/gpt-6-astra", messages: messages.map(toAstraMessage) }, options);
-    case "openai/gpt-6.2-astra":
-      return streamChatCompletion({ model: "openai/gpt-6.2-astra", messages: messages.map(toSuperVisionMessage) }, options);
-    default:
-      throw new Error("unsupported_model");
-  }
+  _runId: string,
+  _webSearch: boolean,
+): Promise<AsyncIterable<unknown>> => {
+  const response = await openOwnChatStream(modelId, messages, (name) => Deno.env.get(name), signal);
+  return ownChatEvents(response);
 };
 
 const textFromContent = (content: MessageContent) => typeof content === "string"
@@ -240,7 +190,7 @@ Deno.serve(async (req) => {
     const coordinator = getFinalCoordinator(isPremium);
     const modeFlags = validation.data.modes ?? { webSearch: false, codeMode: false, thinkingMode: false };
     const modeGuidance = [
-      modeFlags.webSearch ? "Use live web search when helpful; only cite real relevant links, and do not invent URLs." : "",
+      modeFlags.webSearch ? "Live web search is not connected on this own-key chat route. State that limitation for current facts; never claim you browsed or invent citations." : "",
       modeFlags.codeMode ? "For code requests, give runnable code with a concise explanation." : "",
       modeFlags.thinkingMode ? "Explain useful conclusions and steps, but never reveal hidden chain-of-thought." : "",
     ].filter(Boolean).join("\n");
@@ -295,11 +245,12 @@ Deno.serve(async (req) => {
               emit({ type: "model-complete", id: model.id, latencyMs });
               return { id: model.id, name: model.name, engineId: model.engineId, content, status: "completed" as const };
             } catch (error) {
-              const errorCode = error instanceof GatewayError ? error.code : "provider_error";
+              const errorCode = error instanceof OwnOpenAIError ? error.code : "provider_error";
               console.error("Parallel AI model failed", { modelId: model.engineId, code: errorCode });
               await recordExecution(model.id, model.engineId, "failed", Date.now() - startedAt, errorCode);
-              emit({ type: "model-failed", id: model.id, message: "এই মডেলটি এখন উত্তর দিতে পারেনি।" });
-              return { id: model.id, name: model.name, engineId: model.engineId, content: "", status: "failed" as const };
+              const failureCode = classifyAiFailure(errorCode);
+              emit({ type: "model-failed", id: model.id, code: failureCode, message: aiFailureMessage(failureCode) });
+              return { id: model.id, name: model.name, engineId: model.engineId, content: "", status: "failed" as const, failureCode };
             }
           }));
 
@@ -307,7 +258,9 @@ Deno.serve(async (req) => {
           const premiumReviewAvailable = !isPremium || completedResults.some((result) => result.id === "super-vision");
           if (completedResults.length === 0 || !premiumReviewAvailable) {
             emit({ type: "model-failed", id: coordinator.id, message: "চূড়ান্ত যাচাইয়ের জন্য সফল মডেল উত্তর পাওয়া যায়নি।" });
-            emit({ type: "final-error", message: "দুঃখিত, মডেলগুলোর যাচাই সম্পন্ন হয়নি—এবার কোনো চূড়ান্ত উত্তর তৈরি করা যায়নি।" });
+            const failureCode = workerResults.find((result) => result.status === "failed" && result.failureCode === "workspace_credits_exhausted")?.failureCode
+              ?? workerResults.find((result) => result.status === "failed")?.failureCode ?? "ai_unavailable";
+            emit({ type: "final-error", code: failureCode, message: aiFailureMessage(failureCode) });
             return;
           }
 
@@ -344,16 +297,17 @@ Deno.serve(async (req) => {
             emit({ type: "model-complete", id: coordinator.id, latencyMs: Date.now() - coordinatorStart });
             emit({ type: "final-complete" });
           } catch (error) {
-            const errorCode = error instanceof GatewayError ? error.code : "coordinator_error";
+            const errorCode = error instanceof OwnOpenAIError ? error.code : "coordinator_error";
             console.error("AI coordinator failed", { modelId: coordinator.engineId, code: errorCode });
             await recordExecution(coordinator.id, coordinator.engineId, "failed", Date.now() - coordinatorStart, errorCode);
             emit({ type: "model-failed", id: coordinator.id, message: "চূড়ান্ত যাচাই সম্পন্ন হয়নি।" });
-            emit({ type: "final-error", message: finalAnswer ? "চূড়ান্ত যাচাই অসম্পূর্ণ হয়েছে; এই উত্তরটি সম্পূর্ণ নয়।" : "দুঃখিত, চূড়ান্ত উত্তর যাচাই করা যায়নি। পরে নিজে আবার চেষ্টা করো।" });
+            const failureCode = classifyAiFailure(errorCode);
+            emit({ type: "final-error", code: failureCode, message: finalAnswer ? "চূড়ান্ত যাচাই অসম্পূর্ণ হয়েছে; এই উত্তরটি সম্পূর্ণ নয়।" : aiFailureMessage(failureCode) });
           }
         };
 
         void runPipeline().catch((error) => {
-          const code = error instanceof GatewayError ? error.code : "pipeline_error";
+          const code = error instanceof OwnOpenAIError ? error.code : "pipeline_error";
           console.error("Parallel AI pipeline failed", { code });
           emit({ type: "final-error", message: "দুঃখিত, মডেল সমন্বয় শেষ করা যায়নি। পরে নিজে আবার চেষ্টা করো।" });
         }).finally(() => {

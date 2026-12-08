@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { ensureVoiceSessionRequestId, parseChatCreditHeader, parseChatCreditStatus, type ChatCreditStatus, VOICE_CREDITS_PER_SESSION } from "@/lib/chatCredits";
 import { parseAssistantStream } from "@/lib/chatResponse";
+import { aiFailureMessage, classifyAiFailure } from "../../supabase/functions/_shared/ai-failure";
 import ChatCommandMenu, { type ChatCommandAction } from "@/components/ChatCommandMenu";
 import { takePendingChatUpload } from "@/lib/chatUploadTransfer";
 import { getChat, permanentlyDeleteChat, renameChat, replaceChatSession, upsertChat } from "@/lib/chatHistory";
@@ -1001,11 +1002,15 @@ const ChatPage = () => {
     setIsLoading(true);
 
     let parallelAssistantRaw = "";
+    let parallelCompleted = false;
+    let parallelFailed = false;
     const updateResponses = (event: unknown) => {
       const eventRecord = typeof event === "object" && event !== null && !Array.isArray(event)
         ? event as Record<string, unknown>
         : {};
       if (eventRecord.type === "final-delta" && typeof eventRecord.content === "string") parallelAssistantRaw += eventRecord.content;
+      if (eventRecord.type === "final-complete") parallelCompleted = true;
+      if (eventRecord.type === "final-error") parallelFailed = true;
       setMessages((previous) => {
         const lastIndex = previous.length - 1;
         const last = previous[lastIndex];
@@ -1013,7 +1018,7 @@ const ChatPage = () => {
         const multiResponses = applyParallelAiEvent(last.multiResponses ?? [], event);
         let content = last.content;
         if (eventRecord.type === "final-delta" && typeof eventRecord.content === "string") content += eventRecord.content;
-        if (eventRecord.type === "final-error" && typeof eventRecord.message === "string") content = eventRecord.message;
+        if (eventRecord.type === "final-error" && typeof eventRecord.message === "string") content = content ? `${content}\n\n${eventRecord.message}` : eventRecord.message;
         const updated: Message = { ...last, multiResponses, content };
         return previous.map((message, index) => index === lastIndex ? updated : message);
       });
@@ -1044,7 +1049,7 @@ const ChatPage = () => {
       const status = parseChatCreditHeader(response.headers);
       if (status) setCreditStatus(status);
       if (response.status === 403) {
-        setMessages([...nextMessages, { role: 'assistant', content: 'এই অনুরোধ তোমার অ্যাকাউন্টে পাওয়া যাচ্ছে না। ক্লাস ৬–৮-এর জন্য নিজের বইয়ের অনুশীলন বেছে নাও।' }]);
+        setMessages([...messages, userMsg, { role: 'assistant', content: 'এই অনুরোধ তোমার অ্যাকাউন্টে পাওয়া যাচ্ছে না। ক্লাস ৬–৮-এর জন্য নিজের বইয়ের অনুশীলন বেছে নাও।' }]);
         return;
       }
 
@@ -1062,7 +1067,8 @@ const ChatPage = () => {
         setMessages(messages);
         setInput(text);
         setPendingImage(img || null);
-        toast({ title: "আজকের Free credits শেষ", description: `বাকি: ${updated?.remaining ?? 0}/100 credits.`, variant: "destructive" });
+        const isLearnerLimit = typeof body === "object" && body !== null && "error" in body && body.error === "insufficient_credits";
+        toast({ title: isLearnerLimit ? "আজকের Free credits শেষ" : "AI পরিষেবার ক্রেডিট শেষ", description: isLearnerLimit ? `বাকি: ${updated?.remaining ?? 0}/100 credits.` : "এটি তোমার দৈনিক চ্যাট ক্রেডিটের সীমা নয়।", variant: "destructive" });
         return;
       }
       if (!response.ok || !response.body) {
@@ -1091,8 +1097,13 @@ const ChatPage = () => {
           try { updateResponses(JSON.parse(data)); } catch { /* Ignore incomplete stream frames. */ }
         }
       }
+      if (!parallelCompleted && !parallelFailed) {
+        parallelFailed = true;
+        updateResponses({ type: "final-error", message: "উত্তর সম্পূর্ণ হওয়ার আগে সংযোগ শেষ হয়েছে। আংশিক উত্তর রাখা হয়েছে; পরে নিজে আবার চেষ্টা করো।" });
+      }
     } catch {
-      setMessages(messages);
+      parallelFailed = true;
+      if (!parallelAssistantRaw) setMessages(messages);
       setInput(text);
       setPendingImage(img || null);
       toast({ title: "Multi-Model উত্তর থেমে গেছে", description: "যে উত্তরগুলো এসেছে সেগুলো রাখা হয়েছে; আবার পাঠাতে নতুন করে চেষ্টা করো।", variant: "destructive" });
@@ -1103,7 +1114,7 @@ const ChatPage = () => {
 
     const spokenAnswer = parseAssistantStream(parallelAssistantRaw).content;
     const shouldSpeak = shouldSpeakVoiceReply({ userRequested: true, voicePanel: voiceVisibleRef.current, voiceMode: voiceModeRef.current, voiceReplyEnabled: getAiSettings().voiceReply });
-    if (shouldSpeak && spokenAnswer && spokenAnswer !== lastSpokenRef.current) {
+    if (shouldSpeak && parallelCompleted && !parallelFailed && spokenAnswer && spokenAnswer !== lastSpokenRef.current) {
       lastSpokenRef.current = spokenAnswer;
       speak(spokenAnswer, () => {
         if (voiceModeRef.current && !suppressVoiceRestartRef.current) window.setTimeout(() => void startVoice(true, getAiSettings().voiceLanguage), 250);
@@ -1312,8 +1323,12 @@ const ChatPage = () => {
         toast({ title: "এই অনুরোধটি আগে গ্রহণ করা হয়েছে", description: "একই অনুরোধ দ্বিতীয়বার পাঠানো হয়নি।", variant: "destructive" });
         return;
       }
-      if (response.status === 429) throw new Error("rate_limited");
-      if (!response.ok || !response.body) throw new Error("ai_unavailable");
+      if (!response.ok) {
+        const failure: unknown = await response.json().catch(() => null);
+        const code = typeof failure === "object" && failure !== null && "error" in failure ? failure.error : "ai_unavailable";
+        throw new Error(classifyAiFailure(code));
+      }
+      if (!response.body) throw new Error("ai_unavailable");
 
       setPendingTextAttachment(null);
       const reader = response.body.getReader();
@@ -1393,7 +1408,7 @@ const ChatPage = () => {
       if (reason === "rate_limited") toast({ title: "অনুরোধের সীমা পূর্ণ", description: "কিছুক্ষণ পর নিজে আবার চেষ্টা করো।", variant: "destructive" });
       else if (reason === "workspace_credits_exhausted" || reason === "ai_payment_required") toast({ title: "AI পরিষেবার ক্রেডিট শেষ", description: "এটি SSC Master AI-এর দৈনিক ১০ মেসেজ ক্রেডিট নয়।", variant: "destructive" });
       else toast({ title: "AI উত্তর সম্পূর্ণ হয়নি", description: assistantRaw ? "আংশিক উত্তর রাখা হয়েছে; স্বয়ংক্রিয়ভাবে আবার পাঠানো হয়নি।" : "ক্রেডিটের অবস্থা দেখে পরে নিজে আবার চেষ্টা করো।", variant: "destructive" });
-      if (!assistantRaw) setMessages((previous) => [...previous, { role: "assistant", content: "দুঃখিত, এখন উত্তর তৈরি করা যায়নি।" }]);
+      if (!assistantRaw) setMessages((previous) => [...previous, { role: "assistant", content: aiFailureMessage(classifyAiFailure(reason)) }]);
     } finally {
       setIsLoading(false);
       submittingRef.current = false;

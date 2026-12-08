@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  Archive, ArrowRight, AudioLines, Bell, Bot, Brain, CalendarDays, Camera, Check, ChevronDown, CircleHelp, Code2, Box,
+  Archive, ArrowRight, Bell, Bot, Brain, CalendarDays, Camera, Check, ChevronDown, CircleHelp, Code2, Box,
   FileText, FileUp, FlaskConical, FolderOpen, GitCompare, Globe2, Headphones, History, Image, Languages,
   LockKeyhole, Menu, MessageSquare, Mic2, Moon, Palette, Pin, Search, Settings,
   Share2, Sparkles, Sun, User, Wand2, Wrench, X, Zap,
@@ -9,10 +9,11 @@ import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import CloudVoiceOrb from "@/components/CloudVoiceOrb";
+import VoicePersonaPreview from "@/components/VoicePersonaPreview";
 import ChatCreditBox from "@/components/ChatCreditBox";
 import type { ChatCreditStatus } from "@/lib/chatCredits";
 import type { ColorMode } from "@/lib/colorMode";
-import { VOICE_PERSONA_CARDS, getVoicePersonaGreeting, type VoicePersonaId } from "@/data/voicePersonas";
+import { VOICE_PERSONA_CARDS, type VoicePersonaId } from "@/data/voicePersonas";
 
 export type ChatCommandAction =
   | { type: "new-chat" }
@@ -236,13 +237,10 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
                     variant="ghost"
                     aria-label={`${persona.name} ${persona.gender === "female" ? "নারী" : "পুরুষ"} কণ্ঠ বেছে নাও`}
                     aria-pressed={selected}
-                    onClick={() => {
-                      setExpandedVoicePersonaId(persona.id);
-                      onTestVoicePersona(persona.id);
-                    }}
+                    onClick={() => setExpandedVoicePersonaId(persona.id)}
                     className={`voice-persona-card relative h-[82px] w-[calc((100%-1rem)/3)] min-w-[calc((100%-1rem)/3)] shrink-0 snap-start flex-col gap-1 rounded-lg border px-1 py-1.5 ${expandedVoicePersona ? "voice-persona-card--compact" : ""} ${selected ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-foreground"}`}
                   >
-                    <span className="voice-persona-avatar h-11 w-11 rounded-full border border-border/60 bg-muted">
+                    <span className="voice-persona-avatar h-11 w-11 rounded-full">
                       <CloudVoiceOrb personaId={persona.id} still />
                     </span>
                     <span className="max-w-full truncate text-[10px] font-semibold">{persona.name}</span>
@@ -250,23 +248,6 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
                   </Button>
                 );
               })}
-            </div>
-            <div className={`grid transition-[grid-template-rows] duration-200 motion-reduce:transition-none ${expandedVoicePersona ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-              <div className="overflow-hidden">
-                {expandedVoicePersona && (
-                  <section className="voice-persona-detail py-4 text-center" aria-label={`${expandedVoicePersona.name} পরিচিতি`}>
-                    <div className="mx-auto mb-3 h-32 w-32"><CloudVoiceOrb personaId={expandedVoicePersona.id} /></div>
-                    <h2 className="text-lg font-bold text-foreground">{expandedVoicePersona.name}</h2>
-                    <p className="mx-auto mt-2 max-w-72 text-sm leading-relaxed text-foreground">“{getVoicePersonaGreeting(expandedVoicePersona.id, voiceLanguage)}”</p>
-                    <p className="mx-auto mt-1 max-w-64 text-[11px] text-muted-foreground">{expandedVoicePersona.description}</p>
-                    <div className="mt-3 flex justify-center gap-2">
-                      <Button type="button" onClick={() => { onSelectVoicePersona(expandedVoicePersona.id); setExpandedVoicePersonaId(null); }} className="voice-persona-select h-10 px-8">Select</Button>
-                      <Button type="button" variant="outline" size="icon" title="কণ্ঠ পরীক্ষা করো" aria-label={`${expandedVoicePersona.name} কণ্ঠ পরীক্ষা করো`} onClick={() => onTestVoicePersona(expandedVoicePersona.id)}><AudioLines className="h-4 w-4" /></Button>
-                      <Button type="button" variant="outline" size="icon" title="ভয়েস সহকারী চালু করো" aria-label={`${expandedVoicePersona.name} voice assistant চালু করো`} onClick={() => { onSelectVoicePersona(expandedVoicePersona.id); runAction({ type: "toggle", key: "voice-panel" }); }}><Headphones className="h-4 w-4" /></Button>
-                    </div>
-                  </section>
-                )}
-              </div>
             </div>
           </section>
         </div>
@@ -352,6 +333,17 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
             </div>
           </div>
         </ScrollArea>
+        <VoicePersonaPreview
+          personaId={open ? expandedVoicePersonaId : null}
+          language={voiceLanguage}
+          onClose={() => setExpandedVoicePersonaId(null)}
+          onTestVoice={onTestVoicePersona}
+          onSelect={(id) => {
+            onSelectVoicePersona(id);
+            setExpandedVoicePersonaId(null);
+            runAction({ type: "toggle", key: "voice-panel" });
+          }}
+        />
       </SheetContent>
     </Sheet>
   );

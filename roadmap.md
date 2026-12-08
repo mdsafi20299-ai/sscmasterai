@@ -419,3 +419,12 @@
 - [ ] Close Super Admin self-promotion by requiring verified email; waiting for approval to disable automatic email confirmation, which changes signup.
 - [ ] Restrict Reels profile and avatar access consistently with social visibility; waiting for the owner's choice because two of four profiles have no published posts or active stories.
 - [x] Leave the four active findings outside this requested selection untouched.
+
+## Chat response and voice presentation — prompt-61
+- [x] Verify the reported mobile-hook error: current file imports named React hooks; mobile regression test and preview build pass, so the quoted UMD error is not reproducible.
+- [x] Diagnose the original chat failure: a signed-in real question returned payment_required from workspace AI. Expose safe, accurate provider failures and preserve partial answers.
+- [x] Connect both learner chat routes to the approved 15-key OpenAI pool, switching only on explicit credential/quota exhaustion. Verified the owner's model listing includes GPT-4.1 mini, GPT-4.1, o3 and GPT-5.2; retain credit/Premium checks and disclose that live web search is not connected on this own-key route.
+- [ ] Receive a real completed answer — blocked by OpenAI rate_limited on all three collaborators in the signed-in check. Do not bypass rate limits with key rotation or automatically replay inference; retry only after provider limits recover.
+- [x] Cleanly crop voice artwork and open character selection above the chat menu with theme-aware backgrounds, an enlarged orb and glowing Select button. Preserve no-unsolicited-speech; explicit voice testing remains available.
+- [x] Pass 40 focused tests and signed-in mobile dark/light plus desktop light selection checks; no automatic TTS or voice-session charge. Verify payment-error presentation with a stub and own-provider rate-limit presentation through the real chat.
+- [ ] Verify physical microphone/speaker audio — requires a real device; sandbox verification covers rendering and controls only.

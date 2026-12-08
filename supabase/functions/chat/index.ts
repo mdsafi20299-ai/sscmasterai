@@ -1,17 +1,7 @@
-import {
-  GatewayError,
-  PaymentRequiredError,
-  PermissionDeniedError,
-  RateLimitError,
-  RequestRejectedError,
-  streamChatCompletion,
-  type ChatRequest,
-} from "npm:@lovable.dev/ai-gateway";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
-import type {} from "../_shared/ai-gateway/models.d.ts";
-import { canAccessModel, DEFAULT_SINGLE_MODEL_POLICY, getModelPolicy } from "../_shared/ai-model-policy.ts";
+import { canAccessModel, DEFAULT_SINGLE_MODEL_POLICY, getModelPolicy, hasSuccessfulModelFinish } from "../_shared/ai-model-policy.ts";
 import { isSimpleGreeting } from "../_shared/chat-prompt.ts";
 import { addProfileMemoryToRequest, buildUserRecognitionContext, getEnabledProfileMemory } from "../_shared/profile-personalization.ts";
 import { buildConversationHistoryContext, isChatHistoryEnabled, isHistoryRecallRequest } from "../_shared/history-retrieval.ts";
@@ -20,6 +10,7 @@ import { CREATOR_PROFILE_PROMPT } from "../_shared/creator-profile.ts";
 import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, isVoicePersonaId } from "../_shared/voice-personas.ts";
 import { buildStudentLearningContext, shouldBlockBoardQuestions } from "../_shared/student-learning.ts";
 import { untrustedHistory } from "../_shared/untrusted-history.ts";
+import { openOwnChatStream, ownChatEvents, ownChatDelta, OwnOpenAIError } from "../_shared/own-openai-chat.ts";
 
 const CREATOR_CORE = `তুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের জন্য সহায়ক AI tutor।\n${CREATOR_PROFILE_PROMPT}\nPassword, password hash বা অন্যের ব্যক্তিগত account data কখনো প্রকাশ কোরো না।`;
 
@@ -69,27 +60,12 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const jsonResponse = (body: Record<string, unknown>, status = 200, extraHeaders: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json", ...extraHeaders } });
 
-const safeGatewayError = (error: unknown) => {
-  if (error instanceof PaymentRequiredError) return { status: 402, code: "workspace_credits_exhausted" };
-  if (error instanceof RateLimitError) return { status: 429, code: "rate_limited" };
-  if (error instanceof PermissionDeniedError) return { status: 403, code: "ai_access_denied" };
-  if (error instanceof RequestRejectedError) return { status: 400, code: "invalid_ai_request" };
-  if (error instanceof GatewayError) return { status: 502, code: "ai_unavailable" };
-  return { status: 500, code: "ai_unavailable" };
-};
+const safeProviderError = (error: unknown) => error instanceof OwnOpenAIError
+  ? { status: error.status, code: error.code }
+  : { status: 502, code: "ai_unavailable" };
 
-const logGatewayError = (error: unknown) => {
-  if (error instanceof GatewayError) {
-    console.error("Chat gateway failure", {
-      code: error.code,
-      httpStatus: error.httpStatus,
-      outcome: error.outcome,
-      recovery: error.recovery,
-      ids: error.ids,
-    });
-  } else {
-    console.error("Chat request failed");
-  }
+const logProviderError = (error: unknown) => {
+  console.error("Own-provider chat failure", { code: error instanceof OwnOpenAIError ? error.code : "ai_unavailable" });
 };
 
 const creditHeaders = (creditStatus: Record<string, unknown>) => ({
@@ -305,7 +281,7 @@ Deno.serve(async (req) => {
     const voicePersonaPrompt = getVoicePersona(body.assistantPersonaId ?? DEFAULT_VOICE_PERSONA_ID)?.responseStyle ?? "";
     const personaLine = simpleGreeting ? "" : selectedModel.persona;
     const modeGuidance = [
-      modeFlags.webSearch ? "Use Google Search for current facts when helpful; only include real, relevant links, and never invent URLs." : "",
+      modeFlags.webSearch ? "Live web search is not connected on this own-key chat route. State that limitation for current facts; never claim you browsed or invent citations." : "",
       modeFlags.codeMode ? "For code requests, provide runnable code blocks and a concise explanation." : "",
       modeFlags.thinkingMode ? "Reason carefully and explain the useful conclusions; do not reveal hidden chain-of-thought." : "",
     ].filter(Boolean).join("\n");
@@ -324,41 +300,19 @@ Deno.serve(async (req) => {
       { role: "user" as const, content: currentContent },
     ];
     const gatewayMessages = [{ role: "system" as const, content: systemContent }, ...modelMessages];
-    const requestBase = (() => {
-      switch (selectedModel.engineId) {
-        case "google/gemini-3.8-flash":
-          return {
-            model: "google/gemini-3.8-flash",
-            messages: gatewayMessages,
-            ...(modeFlags.webSearch ? { tools: [{ type: "google_search" as const }] } : {}),
-          } satisfies ChatRequest;
-        case "google/gemini-3.1-pro-preview":
-          return {
-            model: "google/gemini-3.1-pro-preview",
-            messages: gatewayMessages,
-            ...(modeFlags.webSearch ? { tools: [{ type: "google_search" as const }] } : {}),
-          } satisfies ChatRequest;
-        case "openai/gpt-6-astra":
-          return { model: "openai/gpt-6-astra", messages: gatewayMessages } satisfies ChatRequest;
-        case "openai/gpt-6.2-astra":
-          return { model: "openai/gpt-6.2-astra", messages: gatewayMessages } satisfies ChatRequest;
-      }
-    })();
-    if (!requestBase) return jsonResponse({ error: "invalid_ai_model" }, 400);
+    const upstreamResponse = await openOwnChatStream(selectedModel.engineId, gatewayMessages, (name) => Deno.env.get(name), req.signal);
 
     if (body.jsonResponse) {
-      const completion = await streamChatCompletion(requestBase, { runId: body.requestId });
-      let resultText = '';
-      for await (const event of completion) {
-        const content = event.choices?.[0]?.delta?.content;
-        if (typeof content === 'string') resultText += content;
+      let resultText = "";
+      let finished = false;
+      for await (const event of ownChatEvents(upstreamResponse)) {
+        resultText += ownChatDelta(event);
+        if (hasSuccessfulModelFinish(event)) finished = true;
       }
+      if (!finished || !resultText.trim()) throw new OwnOpenAIError("incomplete_model_response", 502);
       return jsonResponse({ content: resultText }, 200, creditHeaders(creditStatusRecord));
     }
 
-    const abortController = new AbortController();
-    const stream = await streamChatCompletion(requestBase, { signal: abortController.signal, runId: body.requestId });
-    const upstreamResponse = stream.toResponse();
     return new Response(upstreamResponse.body, {
       status: upstreamResponse.status,
       headers: {
@@ -370,8 +324,8 @@ Deno.serve(async (req) => {
       },
     });
   } catch (error) {
-    logGatewayError(error);
-    const failure = safeGatewayError(error);
+    logProviderError(error);
+    const failure = safeProviderError(error);
     return new Response(JSON.stringify({ error: failure.code }), {
       status: failure.status,
       headers: {
