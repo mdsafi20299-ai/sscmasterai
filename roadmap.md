@@ -1,5 +1,15 @@
 # Roadmap
 
+## Current request — prompt-67 master security, AI and voice plan
+- [x] Read the uploaded 520-line prompt and inspect the current security scan, AI chat path, voice/audio path, and related learning features.
+- [x] Confirm the scan reports exactly two warning findings and identify their database functions and affected screens.
+- [x] Verify `src/lib/utils.ts` has four lines; the reported line-8 TypeScript error is not present in the current source.
+- [x] Confirm existing OpenAI key-pool behavior, Chat Copy/Share controls, shader orb, microphone analyser, TTS output analyser, and current voice limitations.
+- [x] Prepare the Bengali Master Plan as the sole deliverable; no app code, data, auth, secrets, or settings changed before approval.
+- [ ] Before security edits, resolve the conflict between the findings and the previously approved price/certificate rules.
+- [ ] After approval, implement and verify approved security, chat, voice, and learning-content phases in order.
+- [ ] Real provider capacity, an owner-accessible verified inbox, source-backed exam materials, and physical microphone/speaker checks remain external verification dependencies.
+
 ## Current request — prompt-66 system recovery and upgrade
 - [x] Recheck `src/lib/utils.ts`: it has six lines, so the reported line 8/type mismatch is absent; the latest preview build is OK.
 - [x] Send one real table-format question through AI Chat; the provider returned `rate_limited`, so no live AI table or prompt card could be rendered; local UI rendering was verified separately.
