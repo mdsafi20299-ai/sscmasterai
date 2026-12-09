@@ -6,7 +6,7 @@ import rehypeKatex from "rehype-katex";
 import rehypeHighlight from "rehype-highlight";
 import "katex/dist/katex.min.css";
 import { Button } from "@/components/ui/button";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, Share2 } from "lucide-react";
 import { safeMarkdownUrl } from "@/lib/safeMarkdownUrl";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +14,9 @@ const CodeBlock = ({ children, ...props }: { children?: ReactNode; [key: string]
   const [copied, setCopied] = useState(false);
   const codeElement = Children.toArray(children).find((child) => isValidElement(child));
   let codeText = "";
-  if (isValidElement<{ children?: ReactNode }>(codeElement)) {
+  let isPrompt = false;
+  if (isValidElement<{ children?: ReactNode; className?: string }>(codeElement)) {
+    isPrompt = /language-prompt/.test(codeElement.props.className ?? "");
     codeText = Children.toArray(codeElement.props.children)
       .map((child) => typeof child === "string" ? child : "")
       .join("");
@@ -29,6 +31,35 @@ const CodeBlock = ({ children, ...props }: { children?: ReactNode; [key: string]
       setCopied(false);
     }
   };
+
+  if (isPrompt) {
+    const lines = codeText.replace(/\n$/, "").split("\n");
+    const title = /^#\s+/.test(lines[0] ?? "") ? lines[0].replace(/^#\s+/, "").trim() : "AI Prompt";
+    const sharePrompt = async () => {
+      if (navigator.share) {
+        try { await navigator.share({ title, text: codeText }); } catch { /* cancelled */ }
+      } else {
+        await copyCode();
+      }
+    };
+    return (
+      <div className="my-3 overflow-hidden rounded-xl border border-primary/30 bg-card shadow-sm" data-testid="prompt-card">
+        <div className="flex items-center justify-between gap-2 border-b border-border bg-primary/10 px-3 py-2">
+          <span className="min-w-0 truncate text-sm font-semibold text-foreground">{title}</span>
+          <div className="flex shrink-0 gap-1">
+            <Button type="button" variant="ghost" size="sm" onClick={() => void copyCode()} className="h-7 gap-1 px-2 text-[11px]">
+              {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              {copied ? "Copied" : "Copy"}
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={() => void sharePrompt()} className="h-7 gap-1 px-2 text-[11px]">
+              <Share2 className="h-3.5 w-3.5" />Share
+            </Button>
+          </div>
+        </div>
+        <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words px-3 py-3 text-xs leading-relaxed">{codeText}</pre>
+      </div>
+    );
+  }
 
   return (
     <div className="my-3 overflow-hidden rounded-lg border border-border bg-muted/40">

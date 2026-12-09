@@ -431,6 +431,6 @@
 
 ## Current request — prompt-62 full upgrade (owner chose full upgrade)
 - [x] Finish the three pending security findings (email verification, Reels profiles, social media files).
-- [ ] AI answers: auto choose table / prompt box (topic header, copy + share) / plain text.
+- [x] AI answers: auto choose table / prompt box (topic header, copy + share) / plain text.
 - [ ] Word Meaning: 1–2k common words (Useful) and 5k (Advanced) with Bangla meaning and a voice button.
 - [ ] Grammar: "Grammar Words" (verb forms with voice) and "Grammar & Rules" (With Clues, Substitution Table, Right Form…).
