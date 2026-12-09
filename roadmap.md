@@ -428,3 +428,9 @@
 - [x] Cleanly crop voice artwork and open character selection above the chat menu with theme-aware backgrounds, an enlarged orb and glowing Select button. Preserve no-unsolicited-speech; explicit voice testing remains available.
 - [x] Pass 40 focused tests and signed-in mobile dark/light plus desktop light selection checks; no automatic TTS or voice-session charge. Verify payment-error presentation with a stub and own-provider rate-limit presentation through the real chat.
 - [ ] Verify physical microphone/speaker audio — requires a real device; sandbox verification covers rendering and controls only.
+
+## Current request — prompt-62 full upgrade (owner chose full upgrade)
+- [ ] Finish the three pending security findings (email verification, Reels profiles, social media files).
+- [ ] AI answers: auto choose table / prompt box (topic header, copy + share) / plain text.
+- [ ] Word Meaning: 1–2k common words (Useful) and 5k (Advanced) with Bangla meaning and a voice button.
+- [ ] Grammar: "Grammar Words" (verb forms with voice) and "Grammar & Rules" (With Clues, Substitution Table, Right Form…).
