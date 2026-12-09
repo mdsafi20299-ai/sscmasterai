@@ -1,0 +1,20 @@
+SSC Master AI vocabulary data (a separate, editable JSON data work)
+
+English–Bengali meanings: Ankur English–Bengali Dictionary, as distributed by
+Rafi Kamal in Ridmik Dictionary (December 2012), GPL version 2.
+Original: https://github.com/rafi-kamal/Bangla-Dictionary
+JSON conversion: Copyright (c) 2026 Md Zakaria Hossen, MIT.
+https://github.com/zakariahossen/English-Bangla-Dictionary
+Underlying data remains under its original GPL-2.0 terms, not relicensed by the conversion.
+
+Modifications: filtered to English headwords with Bengali meanings, selected 2000
+Useful and 5000 Advanced entries, frequency ordering, correction of common function
+words, rank and category fields. The JSON files are complete preferred editable source.
+The reproducible conversion script is scripts/build_vocabulary.py in the app repository.
+
+Frequency measurements: wordfreq 3.1.1 by Robyn Speer and contributors.
+https://github.com/rspeer/wordfreq
+wordfreq code: Apache 2.0; frequency data: CC BY-SA 4.0.
+Frequency values retained here are attributed and shared under CC BY-SA 4.0:
+https://creativecommons.org/licenses/by-sa/4.0/
+No original frequency corpus is bundled. This data is provided without warranty.

@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "counts": {
+    "useful": 2000,
+    "advanced": 5000
+  },
+  "license": "GPL-2.0",
+  "sources": [
+    {
+      "name": "Ankur English–Bengali Dictionary via Ridmik Dictionary",
+      "url": "https://github.com/rafi-kamal/Bangla-Dictionary",
+      "license": "GPL-2.0"
+    },
+    {
+      "name": "Md Zakaria Hossen JSON conversion",
+      "url": "https://github.com/zakariahossen/English-Bangla-Dictionary",
+      "license": "MIT (conversion; underlying dictionary retained under GPL-2.0)"
+    },
+    {
+      "name": "wordfreq 3.1.1",
+      "url": "https://github.com/rspeer/wordfreq",
+      "license": "Apache-2.0 code / CC-BY-SA-4.0 frequency data"
+    }
+  ],
+  "inputSha256": "3a7450242f934e2e88161e708e20f92f23761b81f9f9c2d1b4e8b4ef241ca797",
+  "review": "Source-derived meanings; common function words corrected. Structural validation and translation spot checks only, not a full editorial review of all 7000 entries. Advanced is frequency-ranked, not certified IELTS level. JSON files are the complete preferred editable source for this separate data work."
+}

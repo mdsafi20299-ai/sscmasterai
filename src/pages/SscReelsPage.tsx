@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { useSocialMediaUrls } from "@/hooks/useSocialMediaUrls";
 import {
   extractReelsHashtags,
   createReelsPostShareUrl,
@@ -29,7 +30,6 @@ import {
 const MEDIA_BUCKET = "ssc-social-media";
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_MESSAGE_ATTACHMENT_BYTES = 25 * 1024 * 1024;
-const SIGNED_URL_SECONDS = 5 * 60;
 const STORY_REACTIONS = ["❤️", "🔥", "👏", "😂"] as const;
 
 type ProfileRow = Database["public"]["Tables"]["reels_profiles"]["Row"];
@@ -48,12 +48,6 @@ type SearchProfile = ProfileRow & { avatarUrl: string | null; followed: boolean 
 const validTabs: TabKey[] = ["reels", "friends", "inbox", "profile"];
 
 const extensionFor = (file: File, fallback: string) => mediaFileExtension(file.name, fallback);
-
-const signedUrlFor = async (path: string | null): Promise<string | null> => {
-  if (!path) return null;
-  const { data, error } = await supabase.storage.from(MEDIA_BUCKET).createSignedUrl(path, SIGNED_URL_SECONDS);
-  return error ? null : data?.signedUrl ?? null;
-};
 
 const Avatar = ({ src, name, size = "md" }: { src: string | null | undefined; name: string; size?: "sm" | "md" | "lg" }) => {
   const dimensions = size === "lg" ? "h-16 w-16" : size === "sm" ? "h-9 w-9" : "h-11 w-11";
@@ -103,6 +97,7 @@ const FeedImage = ({ src, label, onFirstView }: { src: string; label: string; on
 };
 
 const SscReelsPage = () => {
+  const signedUrlFor = useSocialMediaUrls();
   const { user, isGuest } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();

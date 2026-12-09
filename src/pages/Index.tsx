@@ -17,6 +17,7 @@ import { fetchNotifications, unreadCount } from "@/lib/notifications";
 import songLogo from "@/assets/song-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
 import DesktopHome from "@/components/DesktopHome";
+import { GRAMMAR_RULES_PATH } from "@/data/grammarCurriculum";
 
 const SSC_EXAM_DATE = new Date("2026-02-15");
 
@@ -59,6 +60,7 @@ const OPTIONS: HomeOption[] = [
   { n: 27, label: "AI Question Solver", icon: HOME_ICONS.questionBank, route: "/solve-question", category: "Education", description: "লিখে বা ছবিতে প্রশ্ন দিয়ে ধাপে ধাপে সমাধান নাও" },
   { n: 28, label: "SSC Reels", icon: HOME_ICONS.imageCreate, route: "/ssc-reels", category: "Other", description: "Reels, Stories, Inbox ও Creator Profile" },
   { n: 29, label: "Word Mining", icon: HOME_ICONS.questionBank, route: "/word-mining", category: "Education", description: "Basic, Pro ও Grammar শব্দ শেখো" },
+  { n: 36, label: "Grammar Rules", icon: HOME_ICONS.allBooks, route: GRAMMAR_RULES_PATH, category: "Education", description: "With Clues, Substitution Table ও Right Form of Verbs" },
   { n: 30, label: "3D Learning Lab", icon: HOME_ICONS.allBooks, route: "/learning-lab/curriculum", category: "Education", description: "সব বিষয়ের পাঠ ও 3D মডেল দেখো" },
   { n: 31, label: "Theme Studio", icon: HOME_ICONS.imageCreate, route: "/theme-studio", category: "Other", description: "নিজের পছন্দে অ্যাপের রং সাজাও" },
   { n: 32, label: "Song 🤫", icon: songLogo.url, route: "/music", category: "Other", description: "Sad Fonk ও A-Z World All Song" },

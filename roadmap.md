@@ -1,13 +1,18 @@
 # Roadmap
 
 ## Current request — prompt-64/65 Bengali master plan
-- [x] Read both uploads and inspect the reported mobile-hook error; the injected sentence is absent from the current file.
-- [ ] Present the complete Bengali master plan for approval; do not promise waived platform/provider costs or bypass rate limits.
-- [ ] After approval, verify security fixes and authenticated viewer/owner/block behavior; manage findings only with evidence.
-- [ ] Complete verified Useful 2,000 / Advanced 5,000 vocabulary and bilingual audio.
-- [ ] Complete shared Grammar Words / Rules content and Home Education navigation.
-- [ ] Repair voice-cloud animation and provide explicit consent for selection introductions; retain silent selection.
-- [ ] Verify existing AI formatting and 18 Skill workspaces; live AI/device tests remain subject to quota/device availability.
+- [x] Read both uploads, present the complete Bengali master plan and receive approval; no promise of waived costs or provider-limit bypass.
+- [x] Verify the reported hook issue: current source has named imports, the mobile regression test passes, and current preview build is OK.
+- [x] Add exactly 2,000 Useful and 5,000 Advanced real source-derived English–Bengali entries, independent editable licensed JSON, frequency order, bilingual search, alphabet/category filters and incremental display. Full editorial review of every translation is not claimed.
+- [x] Add device-first sequential English/Bengali audio controls with loading/playing/error/stop states and authenticated fallback; queue/cancellation tests pass. Physical audio remains unverified.
+- [x] Add shared Grammar Words and 34 rule lessons with practice, clues, substitution and Right Form; Home Education and desktop navigation use the same Rules destination. Verified correct Go forms and real practice grading on mobile/desktop.
+- [x] Reproduce and fix the voice-preview crash caused by injected DOM tags reaching Three objects. Confirm nonblank canvas and time-separated pixel changes; selection introductions require explicit checkbox consent, silent selection remains available.
+- [x] Replace viewer-signed social links with authenticated per-request bytes; enforce blocks on post/story rows. Two test identities verified public/follower/block/hidden access, owner-only edits, direct-link denial and actual image readback through the UI; test records/files cleaned.
+- [x] Mark only the two new actually repaired findings fixed (crafted-link freeze and reusable follower media links). Previously selected three findings are absent from current results.
+- [x] Run 63 focused learning/voice/chat/Skill tests plus 26 focused mobile/Admin/social regression tests; latest preview build is OK.
+- [ ] Admin own-price and own-certificate warnings remain active — waiting for the owner's two policy decisions; no self-dealing policy silently changed or ignored.
+- [ ] Live completed AI response and physical microphone/speaker checks — waiting for provider capacity and real device. AI nonresponse repair is explicitly outside this approved scope.
+- [ ] Fresh email signup confirmation delivery, actual Super Admin readback and full 18-workspace end-to-end audit — need email receipt/Super Admin session; registry/workspace tests passed but not all real-user paths were exercised.
 
 ## Selected security findings — 2026-12-07
 - [x] Validate certificate exam topics against the shared catalog and keep them out of server instructions; deploy and test the function.
@@ -436,5 +441,5 @@
 ## Current request — prompt-62 full upgrade (owner chose full upgrade)
 - [x] Finish the three pending security findings (email verification, Reels profiles, social media files).
 - [x] AI answers: auto choose table / prompt box (topic header, copy + share) / plain text.
-- [ ] Word Meaning: 1–2k common words (Useful) and 5k (Advanced) with Bangla meaning and a voice button.
-- [ ] Grammar: "Grammar Words" (verb forms with voice) and "Grammar & Rules" (With Clues, Substitution Table, Right Form…).
+- [x] Word Meaning: exactly 2k Useful and 5k Advanced source-derived words, Bangla meanings and bilingual audio controls; complete editorial/audio review remains unverified.
+- [x] Grammar: verb forms with audio, shared Rules curriculum, With Clues, Substitution and Right Form; mobile/desktop practice and Home navigation verified.

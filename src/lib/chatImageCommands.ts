@@ -15,7 +15,9 @@ export const CHAT_IMAGE_COMMANDS: ChatImageCommand[] = [
   { command: "/thumbnail", label: "Thumbnail — YouTube Thumbnail", style: "16:9 youtube thumbnail, bold readable composition" },
 ];
 
-const IMAGE_INTENT = /(ছবি|চবি|ইমেজ|image|picture|photo|drawing)\s*.*(বানাও|বানিয়ে|তৈরি কর|আঁকো|একে দাও|create|generate|make|draw)|^(create|generate|make|draw)\s+(an?\s+)?(image|picture|photo)/iu;
+const IMAGE_NOUN = /ছবি|চবি|ইমেজ|image|picture|photo|drawing/iu;
+const IMAGE_ACTION = /বানাও|বানিয়ে|তৈরি কর|আঁকো|একে দাও|create|generate|make|draw/iu;
+const LEADING_IMAGE_REQUEST = /^(create|generate|make|draw)\s+(an?\s+)?(image|picture|photo)/iu;
 
 /** Returns the image prompt when the text asks for a new image, otherwise null. */
 export const resolveChatImageRequest = (value: string): string | null => {
@@ -30,5 +32,7 @@ export const resolveChatImageRequest = (value: string): string | null => {
     return command.style ? `${details}. Style: ${command.style}` : details;
   }
   if (trimmed.startsWith("/")) return null;
-  return IMAGE_INTENT.test(trimmed) ? trimmed : null;
+  const noun = IMAGE_NOUN.exec(trimmed);
+  const intent = (noun !== null && IMAGE_ACTION.test(trimmed.slice(noun.index + noun[0].length))) || LEADING_IMAGE_REQUEST.test(trimmed);
+  return intent ? trimmed : null;
 };

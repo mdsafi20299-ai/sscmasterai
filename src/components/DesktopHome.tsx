@@ -10,6 +10,7 @@ import HomeAdCarousel from "@/components/HomeAdCarousel";
 import appLogo from "@/assets/app-logo.png";
 import banner from "@/assets/study-banner.png.asset.json";
 import { HomeFeatureIcon } from "@/components/HomeFeatureIcon";
+import { GRAMMAR_RULES_PATH } from "@/data/grammarCurriculum";
 
 type Feature = { n: number; label: string; route: string; icon: string; category: string; description: string };
 const STUDY_NAV = [
@@ -17,6 +18,7 @@ const STUDY_NAV = [
   { label: "প্রশ্ন ব্যাংক", path: "/questions", icon: ListChecks }, { label: "মডেল টেস্ট", path: "/exam", icon: ListChecks },
   { label: "ডেইলি কুইজ", path: "/exam?mode=daily", icon: ListChecks }, { label: "পরীক্ষার ইতিহাস", path: "/profile/exams", icon: History },
   { label: "Certificate", path: "/certificates", icon: Award },
+  { label: "Grammar Rules", path: GRAMMAR_RULES_PATH, icon: BookOpen },
 ];
 const AI_NAV = [
   { label: "Ask AI", path: "/chat?mode=ask", icon: MessageSquare }, { label: "Voice Chat", path: "/chat?mode=ask&action=voice", icon: Mic },
@@ -29,7 +31,7 @@ const AI_NAV = [
   { label: "Affiliate Marketing", path: "/skills/affiliate-marketing-professional-mastery", icon: LinkIcon },
   { label: "Online Marketing", path: "/skills/complete-online-marketing-mastery", icon: Megaphone },
 ];
-const MAIN_ORDER = [0, 1, 2, 3, 4, 5, 6, 6.1, 6.2, 8, 9, 7];
+const MAIN_ORDER = [0, 1, 2, 3, 4, 5, 6, 6.1, 6.2, 8, 9, 7, 36];
 const AI_ORDER = [10, 11, 12, 13, 14, 15];
 const CERTIFICATE_ORDER = [34, 35];
 export default function DesktopHome({ options }: { options: Feature[] }) {

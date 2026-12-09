@@ -1,0 +1,3 @@
+ALTER POLICY "Owners and authorized viewers read social media" ON storage.objects USING (bucket_id='ssc-social-media' AND (storage.foldername(name))[1]=(SELECT auth.uid())::text);
+ALTER POLICY "Owners and authorized viewers read Reels thumbnails" ON storage.objects USING (bucket_id='ssc-social-media' AND (storage.foldername(name))[1]=(SELECT auth.uid())::text);
+ALTER POLICY "Super Admins read all reported content previews" ON storage.objects USING (bucket_id='ssc-social-media' AND (storage.foldername(name))[1]=(SELECT auth.uid())::text);

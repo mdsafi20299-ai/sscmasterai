@@ -1,5 +1,8 @@
 # Feature rules
 
+- Social media reads use authenticated per-request permission checks and transient object URLs, never reusable viewer-signed links, so blocks apply to subsequent reads.
+- Three primitives use createElement without DOM source-tag attributes, because hyphenated preview tags are interpreted as nested Three properties.
+
 - Keep generated-image downloads in the shared helper and private collection access in the image store module; Android Gallery writes use the native MediaStore plugin, while browsers report only download initiation.
 - Persist generated images only with owner-bound server-signed receipts and stable request IDs; this separates save retries from billed inference and preserves privacy modes.
 - Keep banner wraparound and explicit single/all-model routing in pure helpers so the user-selected sequence and execution choice are testable.- Keep orb/voice motion and restart rules in pure, testable helpers.

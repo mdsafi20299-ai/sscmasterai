@@ -708,11 +708,14 @@ const ChatPage = () => {
   const selectVoicePersona = (id: VoicePersonaId) => {
     const persona = getVoicePersona(id);
     if (!persona) return;
+    stopAiSpeaking();
+    setIsSpeaking(false);
+    setOutputLevel(0);
     setSelectedVoicePersonaId(id);
     saveSelectedVoicePersonaId(user?.id ?? null, id);
   };
 
-  const playVoicePersonaGreeting = (id: VoicePersonaId) => {
+  const playVoicePersonaGreeting = (id: VoicePersonaId, introduction = false) => {
     const persona = getVoicePersona(id);
     if (!persona) return;
     const voiceSettings = {
@@ -721,8 +724,9 @@ const ChatPage = () => {
       voiceGender: persona.gender,
       voicePitch: persona.pitch,
       voicePersonaId: persona.id,
+      ...(introduction ? { voiceLanguage: "bn-BD" } : {}),
     };
-    speak(getVoicePersonaGreeting(id, voiceSettings.voiceLanguage), undefined, voiceSettings);
+    speak(introduction ? `হ্যালো! আমি ${persona.name}। আমি কীভাবে তোমাকে সাহায্য করতে পারি?` : getVoicePersonaGreeting(id, voiceSettings.voiceLanguage), undefined, voiceSettings);
   };
 
   useEffect(() => {

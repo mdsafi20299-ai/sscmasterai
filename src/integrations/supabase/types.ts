@@ -3095,6 +3095,7 @@ export type Database = {
         Args: { _user_id: string }
         Returns: boolean
       }
+      can_read_social_media: { Args: { _path: string }; Returns: boolean }
       claim_daily_coin_reward: {
         Args: Record<PropertyKey, never>
         Returns: boolean

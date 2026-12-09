@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { isOfficialYoutubeTrack } from "@/data/tanveerEvanTracks";
+import { useSocialMediaUrls } from "@/hooks/useSocialMediaUrls";
 
 type Report = Database["public"]["Tables"]["reels_reports"]["Row"];
 type Video = Database["public"]["Tables"]["reels_videos"]["Row"] & { creatorName: string; signedUrl: string | null };
@@ -18,6 +19,7 @@ type Album = Database["public"]["Tables"]["music_albums"]["Row"];
 type AdminView = "reports" | "videos" | "music";
 
 const AdminReelsPage = () => {
+  const mediaUrlFor = useSocialMediaUrls();
   const [view, setView] = useState<AdminView>("reports");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -57,8 +59,8 @@ const AdminReelsPage = () => {
     const profiles = await supabase.from("reels_profiles").select("user_id, full_name").in("user_id", [...new Set((videoResult.data ?? []).map((video) => video.user_id))]);
     const nameMap = new Map((profiles.data ?? []).map((creator) => [creator.user_id, creator.full_name]));
     const enrichedVideos = await Promise.all((videoResult.data ?? []).map(async (video) => {
-      const { data: signed } = await supabase.storage.from("ssc-social-media").createSignedUrl(video.storage_path, 5 * 60);
-      return { ...video, creatorName: nameMap.get(video.user_id) ?? "SSC Creator", signedUrl: signed?.signedUrl ?? null };
+      const signedUrl = await mediaUrlFor(video.storage_path);
+      return { ...video, creatorName: nameMap.get(video.user_id) ?? "SSC Creator", signedUrl };
     }));
     setReports(reportResult.data ?? []);
     setVideos(enrichedVideos);

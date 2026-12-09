@@ -170,7 +170,7 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
   selectedVoicePersonaId: VoicePersonaId;
   voiceLanguage: string;
   onSelectVoicePersona: (id: VoicePersonaId) => void;
-  onTestVoicePersona: (id: VoicePersonaId) => void;
+  onTestVoicePersona: (id: VoicePersonaId, introduction?: boolean) => void;
   activeTools: { webSearch: boolean; thinkingMode: boolean; codeMode: boolean; parallelMode: boolean; isRecording: boolean; rgbLight: boolean; motion3d: boolean };
 }) {
   const [expanded, setExpanded] = useState<string | null>("New Chat");
@@ -338,8 +338,9 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
           language={voiceLanguage}
           onClose={() => setExpandedVoicePersonaId(null)}
           onTestVoice={onTestVoicePersona}
-          onSelect={(id) => {
+          onSelect={(id, hearIntroduction) => {
             onSelectVoicePersona(id);
+            if (hearIntroduction) onTestVoicePersona(id, true);
             setExpandedVoicePersonaId(null);
             runAction({ type: "toggle", key: "voice-panel" });
           }}

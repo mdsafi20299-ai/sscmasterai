@@ -17,4 +17,8 @@ describe("chat image requests", () => {
     expect(resolveChatImageRequest("সালোকসংশ্লেষণ কী?")).toBeNull();
     expect(resolveChatImageRequest("/math 2+2")).toBeNull();
   });
+  it("handles the crafted image link's long whitespace without a false image request", () => {
+    expect(resolveChatImageRequest(`image${" ".repeat(80000)}unrelated`)).toBeNull();
+    expect(resolveChatImageRequest(`image${" ".repeat(80000)}draw a tree`)).not.toBeNull();
+  }, 1000);
 });

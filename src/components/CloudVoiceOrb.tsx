@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useReducedMotion } from "framer-motion";
-import { Color, Mesh, ShaderMaterial, Texture, TextureLoader } from "three";
+import { Color, Mesh, PlaneGeometry, ShaderMaterial, Texture, TextureLoader } from "three";
 import { getVoicePersonaCard, type VoicePersonaId } from "@/data/voicePersonas";
 import { cloudOrbMotion, type CloudOrbState } from "@/lib/cloudOrbMotion";
 
@@ -47,7 +47,6 @@ function CloudSurface({ texture, state, inputLevel, outputLevel, reduced }: {
   texture: Texture; state: CloudOrbState; inputLevel: number; outputLevel: number; reduced: boolean;
 }) {
   const viewport = useThree((value) => value.viewport);
-  const meshRef = useRef<Mesh>(null);
   const material = useMemo(() => {
     const css = getComputedStyle(document.documentElement);
     const token = css.getPropertyValue("--orb-cloud-highlight").trim();
@@ -58,6 +57,8 @@ function CloudSurface({ texture, state, inputLevel, outputLevel, reduced }: {
       fragmentShader,
     });
   }, [texture]);
+  const surface = useMemo(() => new Mesh(new PlaneGeometry(2, 2), material), [material]);
+  useEffect(() => () => surface.geometry.dispose(), [surface]);
   useEffect(() => () => material.dispose(), [material]);
   useFrame((_, delta) => {
     const motion = cloudOrbMotion(state, inputLevel, outputLevel);
@@ -66,9 +67,12 @@ function CloudSurface({ texture, state, inputLevel, outputLevel, reduced }: {
     const elapsed = material.uniforms.time.value;
     material.uniforms.swirl.value += ((reduced ? 0 : motion.swirl * Math.sin(elapsed * 1.7)) - material.uniforms.swirl.value) * 0.08;
     material.uniforms.pulse.value += ((reduced ? 0 : motion.pulse) - material.uniforms.pulse.value) * 0.2;
-    if (meshRef.current) meshRef.current.position.y = reduced ? 0 : Math.sin(elapsed * 6) * motion.float * viewport.height;
+    surface.position.y = reduced ? 0 : Math.sin(elapsed * 6) * motion.float * viewport.height;
+    surface.scale.setScalar(Math.min(viewport.width, viewport.height) / 2);
   });
-  return <mesh ref={meshRef} material={material} scale={Math.min(viewport.width, viewport.height) / 2}><planeGeometry args={[2, 2]} /></mesh>;
+  // Preview source tags contain hyphens, which R3F treats as nested Three properties.
+  // createElement avoids injecting DOM-only attributes into a Three object.
+  return createElement("primitive", { object: surface });
 }
 
 export default function CloudVoiceOrb({ personaId, state = "idle", inputLevel = 0, outputLevel = 0, className = "", still = false }: {
@@ -116,7 +120,7 @@ function AnimatedCloudVoiceOrb({ personaId, state, inputLevel, outputLevel, clas
   return <span ref={container} className={`cloud-voice-orb ${className}`} role="img" aria-label={`${persona?.name ?? "AI"} animated cloud orb`}>
     <img src={persona?.imageUrl} alt="" className="cloud-voice-orb-fallback" />
     {texture && <Canvas orthographic camera={{ position: [0, 0, 2], zoom: 1 }} dpr={[1, 1.5]} frameloop={visible && !reduced ? "always" : "demand"} gl={{ alpha: true, antialias: true }} resize={{ debounce: 100 }}>
-      <group scale={1}><CloudSurface texture={texture} state={state} inputLevel={inputLevel} outputLevel={outputLevel} reduced={reduced} /></group>
+      <CloudSurface texture={texture} state={state} inputLevel={inputLevel} outputLevel={outputLevel} reduced={reduced} />
     </Canvas>}
   </span>;
 }
