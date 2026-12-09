@@ -10,7 +10,8 @@
 - [x] Replace viewer-signed social links with authenticated per-request bytes; enforce blocks on post/story rows. Two test identities verified public/follower/block/hidden access, owner-only edits, direct-link denial and actual image readback through the UI; test records/files cleaned.
 - [x] Mark only the two new actually repaired findings fixed (crafted-link freeze and reusable follower media links). Previously selected three findings are absent from current results.
 - [x] Run 63 focused learning/voice/chat/Skill tests plus 26 focused mobile/Admin/social regression tests; latest preview build is OK.
-- [ ] Admin own-price and own-certificate warnings remain active — waiting for the owner's two policy decisions; no self-dealing policy silently changed or ignored.
+- [x] Owner approved the same shared credit-purchase price for Super Admin's own purchases, including their price changes; existing server behavior already matches. Price warning remains visible, not falsely marked fixed or ignored.
+- [ ] Admin own-certificate warning remains active — waiting for the owner's certificate policy decision; no certificate permission silently changed or ignored.
 - [ ] Live completed AI response and physical microphone/speaker checks — waiting for provider capacity and real device. AI nonresponse repair is explicitly outside this approved scope.
 - [ ] Fresh email signup confirmation delivery, actual Super Admin readback and full 18-workspace end-to-end audit — need email receipt/Super Admin session; registry/workspace tests passed but not all real-user paths were exercised.
 
