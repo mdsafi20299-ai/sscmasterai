@@ -162,6 +162,20 @@
       "when": 1796802868710,
       "tag": "0022_refund_failed_ai_message_credit",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796804048649,
+      "tag": "0023_create_question_generation_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796804128510,
+      "tag": "0024_tighten_question_history_privileges",
+      "breakpoints": true
     }
   ]
 }

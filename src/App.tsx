@@ -28,6 +28,7 @@ import FreelancingPage from "./pages/FreelancingPage";
 import AllBooksPage from "./pages/AllBooksPage";
 import GroupSelectPage from "./pages/GroupSelectPage";
 import BookOptionsPage from "./pages/BookOptionsPage";
+import TestPaperPage from "./pages/TestPaperPage";
 import SkillTopicsPage from "./pages/SkillTopicsPage";
 import TrackerPage from "./pages/TrackerPage";
 import NotesPage from "./pages/NotesPage";
@@ -217,6 +218,7 @@ const AppRoutes = () => {
         <Route path="/admin-chat" element={<AdminChatPage />} />
         <Route path="/freelancing" element={<FreelancingPage />} />
         <Route path="/all-books" element={<AllBooksPage />} />
+        <Route path="/test-paper" element={<TestPaperPage />} />
         <Route path="/group-select" element={<GroupSelectPage />} />
         <Route path="/book-options" element={<BookOptionsPage />} />
         <Route path="/skill" element={<SkillTopicsPage />} />

@@ -115,7 +115,7 @@ const SkillsHubPage = () => {
           <div className="min-w-0">
             <p className="text-[10px] font-semibold text-primary-foreground/75">SSC MASTER AI · SKILL CENTER</p>
             <h1 className="mt-0.5 text-xl font-bold text-primary-foreground">Master Skills</h1>
-            <p className="mt-1 text-[11px] text-primary-foreground/85">১৮টি নির্বাচিত দক্ষতা · ৪টি বিভাগ</p>
+            <p className="mt-1 text-[11px] text-primary-foreground/85">{masterSkills.length}টি নির্বাচিত দক্ষতা · {categories.length}টি বিভাগ</p>
           </div>
         </div>
       </header>

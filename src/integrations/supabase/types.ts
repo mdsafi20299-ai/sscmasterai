@@ -1671,6 +1671,52 @@ export type Database = {
         }
         Relationships: []
       }
+      question_generation_history: {
+        Row: {
+          chapter: string | null
+          created_at: string
+          difficulty: string
+          fingerprint: string
+          generation_id: string
+          id: string
+          question_text: string
+          question_type: string
+          source_method: string
+          subject: string
+          topic: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chapter?: string | null
+          created_at?: string
+          difficulty: string
+          fingerprint: string
+          generation_id: string
+          id?: string
+          question_text: string
+          question_type: string
+          source_method?: string
+          subject: string
+          topic?: string | null
+          user_id: string
+        }
+        Update: {
+          chapter?: string | null
+          created_at?: string
+          difficulty?: string
+          fingerprint?: string
+          generation_id?: string
+          id?: string
+          question_text?: string
+          question_type?: string
+          source_method?: string
+          subject?: string
+          topic?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       reels_blocks: {
         Row: {
           blocked_id: string

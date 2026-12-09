@@ -8,8 +8,16 @@
 - [x] Prevent duplicate automatic Prompt Generator requests across remounts; one simulated 429 request was observed after the fix.
 - [x] Verify table, Prompt Card, Copy, and Share fallback visually in main Chat and Prompt Generator with local-only test responses; these are UI checks, not live model answers.
 - [x] Restore one chat charge idempotently when a provider failure returns no user-visible answer; preserve successful chat/voice-session billing and refresh the displayed balance. A post-deploy live Prompt Generator 429 produced one request, and the database marked that request refunded.
-- [ ] Verify a successful real table/prompt response and its Copy/Share controls after provider capacity recovers.
-- [ ] Review the remaining prompt-66 upgrade phases against existing features and deliver them in approved, source-verified stages; retain owner-scoped memory, verified content, current billing, protected Admin access, and no fabricated provider/question/certificate data.
+- [x] Show Admin model health from actual execution records only; three focused tests pass. Authorized Super Admin visual readback remains unverified.
+- [x] Paginate Reels in 50-item batches and restart the real feed only after available pages are exhausted; no duplicate rows are created.
+- [x] Replace the former 18-card view with the exact 22 approved Skill categories, distinct shared courses and certificate subjects; 22 cards verified on mobile.
+- [x] Add immutable owner-scoped question history with fingerprints, RLS and least-privilege access; a signed-in test saved and read records back, then the test records were removed.
+- [x] Add MCQ/CQ/SQ generation controls, topic/difficulty/pattern selection, output validation and per-user near-duplicate filtering; five focused tests pass.
+- [x] Add a subject-first Test Paper viewer and AI summary flow that accepts only published, verified source records. The live database has no published question-bank papers, so the empty state was verified and no paper was invented.
+- [ ] Choose which verified activities count toward the separate 100 Education and 100 Skills achievements; owner answer is pending, so achievement issuance remains unchanged.
+- [ ] Verify published-paper viewing and summarization after Admin content exists; the current question bank is empty.
+- [ ] Verify a successful live AI response/summary after provider capacity returns; the last live request returned 429 and no retry/key rotation was used.
+- [ ] Verify Admin model-health readback with an authorized Super Admin and physical microphone/speaker behavior on a real device.
 
 ## Current request — prompt-64/65 Bengali master plan
 - [x] Read both uploads, present the complete Bengali master plan and receive approval; no promise of waived costs or provider-limit bypass.

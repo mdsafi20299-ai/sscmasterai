@@ -11,6 +11,9 @@
 - Keep one-time Premium trials in an owner-readable, client-write-protected record and grant them only through an authenticated server procedure; this prevents device resets and direct client grants.
 - Read optional profile memory only from the authenticated owner's profile, filter secrets, and apply only owner-approved allowlisted personal settings; require Super Admin review and a manual release for application-wide update requests to prevent cross-account leakage and arbitrary code changes.
 - Build historical question-bank views only from published Admin content and label AI outputs as practice; this prevents fabricated board-year claims.
+- Keep generated-question history owner-scoped and immutable with per-user fingerprints; AI practice must never be represented as verified historical content.
+- Recycle Reels only after the available set is exhausted, reusing real records without creating duplicate feed rows.
+- Derive AI model health only from server-recorded outcomes; configured model names alone must never indicate a healthy connection.
 - Gate every `/admin` route and sensitive action with server-verified Super Admin checks; append account/security changes to the audit history, and never trust client-only state or return passwords or password hashes.
 - Bootstrap Super Admin access through a private server-only email allowlist and confirmed account; keep face liveness local and non-authoritative because server-verified roles alone grant Admin privileges.
 - Keep the shared Skill registry as the learner-facing contract, resolve published courses from the database with registry fallbacks, suppress unpublished IDs from those fallbacks, and expose learner progress only through owner-scoped queries or Super Admin-verified read-only RPCs; this preserves stable IDs and student privacy.

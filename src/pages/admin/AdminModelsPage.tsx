@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { deriveAiModelHealth, formatAiModelTimestamp, safeAiModelErrorLabel } from "@/lib/aiModelHealth";
 
 type ModelSlot = Database["public"]["Tables"]["ai_model_slots"]["Row"];
 type ModelExecution = Database["public"]["Tables"]["ai_model_execution_logs"]["Row"];
@@ -183,7 +184,18 @@ const AdminModelsPage = () => {
               const failed = modelRuns.filter((execution) => execution.status === "failed");
               const latencies = successful.map((execution) => execution.latency_ms).filter((latency): latency is number => typeof latency === "number");
               const average = latencies.length ? Math.round(latencies.reduce((sum, latency) => sum + latency, 0) / latencies.length) : null;
-              return <p className="text-[10px] text-muted-foreground">গত ৩০ দিনে: {successful.length} সফল · {failed.length} ব্যর্থ · গড় {average === null ? "—" : `${(average / 1000).toFixed(1)}s`}</p>;
+              const health = deriveAiModelHealth(modelRuns);
+              const lastSuccessLatency = health.lastSuccess?.latency_ms;
+              return (
+                <div className="space-y-1 text-[10px] text-muted-foreground" aria-label={`${slot.display_name} request health`}>
+                  <p className={health.latestStatus === "healthy" ? "font-semibold text-primary" : health.latestStatus === "failed" ? "font-semibold text-destructive" : "font-semibold text-muted-foreground"}>
+                    {health.latestStatus === "healthy" ? "সর্বশেষ বাস্তব request সফল" : health.latestStatus === "failed" ? "সর্বশেষ বাস্তব request ব্যর্থ" : "গত ৩০ দিনে বাস্তব পরীক্ষা নেই"}
+                  </p>
+                  <p>শেষ সফল: {formatAiModelTimestamp(health.lastSuccess?.created_at ?? null)}{lastSuccessLatency === null || lastSuccessLatency === undefined ? "" : ` · ${(lastSuccessLatency / 1000).toFixed(1)}s`}</p>
+                  <p>শেষ ব্যর্থতা: {health.lastFailure ? `${formatAiModelTimestamp(health.lastFailure.created_at)} · ${safeAiModelErrorLabel(health.lastFailure.error_code)}` : "এখনও নেই"}</p>
+                  <p>গত ৩০ দিনে: {successful.length} সফল · {failed.length} ব্যর্থ · গড় {average === null ? "—" : `${(average / 1000).toFixed(1)}s`}</p>
+                </div>
+              );
             })()}
           </article>
         ))}

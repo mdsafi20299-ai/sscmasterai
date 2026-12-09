@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
@@ -21,6 +21,8 @@ const GroupSelectPage = () => {
   const [sp] = useSearchParams();
   const next = sp.get("next") || "default";
   const meta = TITLES[next] || TITLES.default;
+
+  if (next === "test-paper") return <Navigate to="/test-paper" replace />;
 
   const go = (g: string) => navigate(`/all-books?group=${g}&flow=${next}`);
 

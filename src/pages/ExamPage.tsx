@@ -2,21 +2,21 @@ import { useState, useEffect, useRef } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Clock, CheckCircle2, XCircle, Trophy, RotateCcw, ArrowLeft, Loader2, Download } from "lucide-react";
-import { subjects, chapters } from "@/data/sscData";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AppLayout from "@/components/AppLayout";
 import { saveExamRecord, type ExamRecord } from "@/lib/examHistory";
 import { generateExamReportPDF } from "@/lib/pdfReport";
+import { createQuestionFingerprint, filterFreshQuestions, parseGeneratedQuestions, type DescriptiveQuestion, type GeneratedQuestion, type MultipleChoiceQuestion, type QuestionType } from "@/lib/questionGeneration";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
 
-type Question = {
-  question: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-};
+type Question = MultipleChoiceQuestion;
+type Difficulty = "easy" | "medium" | "hard";
+type QuestionPattern = "syllabus" | "board-style";
 
 const ExamPage = () => {
   const [searchParams] = useSearchParams();
@@ -24,33 +24,65 @@ const ExamPage = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const isDaily = searchParams.get("mode") === "daily";
+  const requestedSubject = searchParams.get("subject");
   const { books, studentClass } = useSchoolLibrary();
   const [bookChapters, setBookChapters] = useState<string[]>([]);
 
-  const [stage, setStage] = useState<"setup" | "loading" | "exam" | "result">("setup");
+  const [stage, setStage] = useState<"setup" | "loading" | "exam" | "practice" | "repeatReview" | "result">("setup");
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [savedRecord, setSavedRecord] = useState<ExamRecord | null>(null);
   const [selectedSubject, setSelectedSubject] = useState("");
   const [selectedChapter, setSelectedChapter] = useState("");
+  const [selectedTopic, setSelectedTopic] = useState("");
+  const [questionType, setQuestionType] = useState<QuestionType>("mcq");
+  const [difficulty, setDifficulty] = useState<Difficulty>("medium");
+  const [questionPattern, setQuestionPattern] = useState<QuestionPattern>("syllabus");
   const [count, setCount] = useState(isDaily ? 10 : 25);
   const [duration, setDuration] = useState(isDaily ? 10 : 25); // minutes
 
+  const [bookSections, setBookSections] = useState<Array<{ title: string; lesson_text: string | null }>>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
+  const [practiceQuestions, setPracticeQuestions] = useState<DescriptiveQuestion[]>([]);
+  const [repeatReviewQuestions, setRepeatReviewQuestions] = useState<GeneratedQuestion[]>([]);
+  const [showPracticeAnswers, setShowPracticeAnswers] = useState(false);
+  const [generationError, setGenerationError] = useState("");
+  const [historyNotice, setHistoryNotice] = useState("");
+  const [historyWarning, setHistoryWarning] = useState("");
   const [answers, setAnswers] = useState<number[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [timeLeft, setTimeLeft] = useState(0);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const availableChapters = bookChapters;
+  const availableChapters = bookSections.map((section) => section.title);
   useEffect(() => { setSelectedSubject(""); setSelectedChapter(""); }, [studentClass]);
   useEffect(() => {
+    if (requestedSubject && books.some((book) => book.title === requestedSubject)) setSelectedSubject(requestedSubject);
+  }, [books, requestedSubject]);
+  useEffect(() => {
     let active = true;
-    setBookChapters([]);
+    setBookSections([]);
     const book = books.find((item) => item.title === selectedSubject);
     if (!book) return;
-    void supabase.from("school_book_sections").select("title").eq("book_id", book.id).eq("section_type", "chapter").eq("verified", true).eq("published", true).order("sort_order").then(({ data }) => { if (active) setBookChapters((data ?? []).map((item) => item.title)); });
+    void supabase.from("school_book_sections").select("title,lesson_text").eq("book_id", book.id).eq("section_type", "chapter").eq("verified", true).eq("published", true).order("sort_order").then(({ data }) => { if (active) setBookSections(data ?? []); });
     return () => { active = false; };
   }, [books, selectedSubject]);
+
+  const loadQuestionHistory = async (ownerId: string, subject: string) => {
+    const history: Array<{ question_text: string }> = [];
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await supabase.from("question_generation_history")
+        .select("question_text")
+        .eq("user_id", ownerId)
+        .eq("subject", subject)
+        .order("created_at", { ascending: false })
+        .range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      const page = data ?? [];
+      history.push(...page);
+      if (page.length < pageSize) return history;
+    }
+  };
 
   useEffect(() => {
     if (stage === "exam" && timeLeft > 0) {
@@ -67,23 +99,29 @@ const ExamPage = () => {
       toast({ title: "Login দরকার", description: "AI-generated পরীক্ষা তৈরি করতে আগে লগইন করো।", variant: "destructive" });
       return;
     }
+    setGenerationError("");
+    setHistoryNotice("");
+    setHistoryWarning("");
     setStage("loading");
-
-    const prompt = `তুমি Class ${studentClass}-এর উপযোগী AI অনুশীলন MCQ পরীক্ষার প্রশ্ন তৈরি করবে। বিষয়: ${selectedSubject}${selectedChapter ? `, অধ্যায়: ${selectedChapter}` : ""}। মোট ${count}টা MCQ দাও।
-
-⚠️ গুরুত্বপূর্ণ: শুধুমাত্র valid JSON array ফেরত দাও, কোনো extra text/markdown ছাড়া। Format:
-[
-  {
-    "question": "প্রশ্নের টেক্সট",
-    "options": ["অপশন ১", "অপশন ২", "অপশন ৩", "অপশন ৪"],
-    "correctIndex": 0,
-    "explanation": "Made Easy স্টাইলে বিস্তারিত ব্যাখ্যা"
-  }
-]
-
-correctIndex 0-3 এর মধ্যে। প্রতিটা প্রশ্ন Class ${studentClass}-এর উপযোগী, ভিন্ন ভিন্ন কঠিনতার; আসল বই বা বোর্ড প্রশ্ন বলে দাবি করবে না।`;
-
     try {
+      const history = await loadQuestionHistory(user.id, selectedSubject);
+      const recentHistory = history.slice(0, 80).map((row, index) => `${index + 1}. ${row.question_text}`).join("\n");
+      const chapterText = bookSections.find((section) => section.title === selectedChapter)?.lesson_text?.slice(0, 12_000) ?? "";
+      const typeLabel = questionType === "mcq" ? "MCQ" : questionType === "cq" ? "CQ" : "SQ";
+      const answerFormat = questionType === "mcq"
+        ? `প্রতিটি প্রশ্নে চারটি options, 0-3 এর correctIndex এবং সংক্ষিপ্ত explanation দাও।`
+        : `প্রতিটি প্রশ্নে একটি modelAnswer ও সংক্ষিপ্ত explanation দাও; options বা correctIndex দিও না।`;
+      const prompt = `তুমি Class ${studentClass}-এর উপযোগী AI অনুশীলন প্রশ্ন তৈরি করবে। বিষয়: ${selectedSubject}${selectedChapter ? `, অধ্যায়: ${selectedChapter}` : ""}${selectedTopic.trim() ? `, নির্দিষ্ট topic: ${selectedTopic.trim()}` : ""}। Question type: ${typeLabel}। Difficulty: ${difficulty}। Pattern: ${questionPattern === "board-style" ? "বোর্ড-ধাঁচের অনুশীলন; কোনো আসল বোর্ড প্রশ্ন নয়" : "সিলেবাসভিত্তিক অনুশীলন"}। মোট ${count}টি প্রশ্ন দাও.
+
+${chapterText ? `নিচের প্রকাশিত ও যাচাইকৃত অধ্যায়-সামগ্রীকে ভিত্তি করো; এর বাইরে নিশ্চিত নয় এমন তথ্য যোগ কোরো না:\n${chapterText}` : "অধ্যায়ের যাচাইকৃত পাঠ্য নেই; বিষয়, ক্লাস ও নির্বাচিত অধ্যায়ের মধ্যে সীমাবদ্ধ থেকে অনুশীলনী তৈরি করো এবং আসল বই/বোর্ড প্রশ্ন বলে দাবি কোরো না."}
+
+আগে দেখা سوالগুলো পুনরায় তৈরি কোরো না; যথেষ্ট বিকল্প না থাকলে নতুন প্রশ্ন দাও এবং একই সেটে কোনো পুনরাবৃত্তি রেখো না.
+${recentHistory ? `আগে তৈরি হওয়া প্রশ্ন—এগুলো এড়িয়ে চলো:\n${recentHistory}` : "এখনো কোনো প্রশ্নের ইতিহাস নেই."}
+
+শুধু valid JSON array ফেরত দাও, কোনো extra text বা markdown ছাড়া। ${answerFormat}
+${questionType === "mcq" ? `Format: [{"question":"...","options":["...","...","...","..."],"correctIndex":0,"explanation":"..."}]` : `Format: [{"question":"...","modelAnswer":"...","explanation":"..."}]`}
+
+এগুলো AI অনুশীলনী; কখনোই আসল/প্রকাশিত বোর্ড প্রশ্ন বা নিশ্চিত ভবিষ্যদ্বাণী হিসেবে উপস্থাপন কোরো না.`;
       const { data, error } = await supabase.functions.invoke<unknown>("chat", {
         body: {
           mode: "ask",
@@ -95,20 +133,53 @@ correctIndex 0-3 এর মধ্যে। প্রতিটা প্রশ্
       });
       if (error) throw error;
       const fullText = typeof data === "object" && data !== null && "content" in data && typeof data.content === "string" ? data.content : "";
+      const parsed = parseGeneratedQuestions(fullText, questionType, count);
+      const freshQuestions = filterFreshQuestions(parsed, history.map((row) => row.question_text));
+      if (freshQuestions.length === 0) {
+        setRepeatReviewQuestions(parsed);
+        setHistoryNotice("এই বিষয়ের জন্য নতুন অদেখা প্রশ্ন পাওয়া যায়নি। নিচের আগের প্রশ্নগুলো শুধু রিভিশনের জন্য দেখানো হচ্ছে; নতুন পরীক্ষা শুরু হয়নি।");
+        setStage("repeatReview");
+        return;
+      }
 
-      // Extract JSON array
-      const match = fullText.match(/\[[\s\S]*\]/);
-      if (!match) throw new Error("Invalid JSON");
-      const parsed: Question[] = JSON.parse(match[0]);
+      if (freshQuestions.length < count) {
+        setHistoryNotice(`নতুন প্রশ্নের সংখ্যা ${freshQuestions.length}টি; আগের প্রশ্ন বাদ দিয়ে এই ছোট সেটটি তৈরি হয়েছে।`);
+      }
+      const generationId = crypto.randomUUID();
+      const records = await Promise.all(freshQuestions.map(async (question) => ({
+        user_id: user.id,
+        generation_id: generationId,
+        question_text: question.question,
+        subject: selectedSubject,
+        chapter: selectedChapter || null,
+        topic: selectedTopic.trim() || null,
+        difficulty,
+        question_type: questionType,
+        fingerprint: await createQuestionFingerprint({ question: question.question, subject: selectedSubject, chapter: selectedChapter, topic: selectedTopic, type: questionType }),
+        source_method: "ai_practice" as const,
+      })));
+      const { error: saveHistoryError } = await supabase.from("question_generation_history").upsert(records, { onConflict: "user_id,fingerprint", ignoreDuplicates: true });
+      if (saveHistoryError) setHistoryWarning("প্রশ্নগুলো তৈরি হয়েছে, তবে ইতিহাসে সংরক্ষণ হয়নি; পরে একই প্রশ্ন আবার আসতে পারে।");
 
-      setQuestions(parsed.slice(0, count));
-      setAnswers(new Array(parsed.length).fill(-1));
       setCurrentIdx(0);
-      setTimeLeft(duration * 60);
-      setStage("exam");
+      if (questionType === "mcq") {
+        const mcqQuestions = freshQuestions.filter((question): question is MultipleChoiceQuestion => "options" in question);
+        setQuestions(mcqQuestions);
+        setAnswers(new Array(mcqQuestions.length).fill(-1));
+        setTimeLeft(duration * 60);
+        setStage("exam");
+      } else {
+        setPracticeQuestions(freshQuestions.filter((question): question is DescriptiveQuestion => "modelAnswer" in question));
+        setShowPracticeAnswers(false);
+        setStage("practice");
+      }
     } catch (err) {
-      console.error(err);
-      alert("প্রশ্ন লোড করতে সমস্যা হয়েছে। আবার চেষ্টা করো।");
+      const code = err instanceof Error ? err.message : "";
+      setGenerationError(code === "insufficient_valid_questions"
+        ? "AI নির্ধারিত সংখ্যক সঠিক প্রশ্ন দিতে পারেনি। কম প্রশ্ন বা অন্য অধ্যায় বেছে আবার চেষ্টা করো।"
+        : code === "invalid_question_json"
+          ? "প্রশ্নের গঠন যাচাই করা যায়নি। আবার চেষ্টা করো।"
+          : "প্রশ্ন তৈরি হয়নি। AI অনুরোধের সীমা বা সংযোগের কারণে পরে আবার চেষ্টা করো।");
       setStage("setup");
     }
   };
@@ -203,6 +274,47 @@ correctIndex 0-3 এর মধ্যে। প্রতিটা প্রশ্
               </div>
             )}
 
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-muted-foreground">প্রশ্নের ধরন</label>
+                <Select value={questionType} onValueChange={(value) => setQuestionType(value as QuestionType)}>
+                  <SelectTrigger aria-label="প্রশ্নের ধরন বেছে নাও"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="mcq">MCQ · সময়সহ পরীক্ষা</SelectItem>
+                    <SelectItem value="cq">CQ · সৃজনশীল অনুশীলন</SelectItem>
+                    <SelectItem value="sq">SQ · সংক্ষিপ্ত প্রশ্ন</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-muted-foreground">কঠিনতার স্তর</label>
+                <Select value={difficulty} onValueChange={(value) => setDifficulty(value as Difficulty)}>
+                  <SelectTrigger aria-label="কঠিনতা বেছে নাও"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="easy">সহজ</SelectItem>
+                    <SelectItem value="medium">মাঝারি</SelectItem>
+                    <SelectItem value="hard">কঠিন</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-muted-foreground">প্রশ্নের ধরন</label>
+                <Select value={questionPattern} onValueChange={(value) => setQuestionPattern(value as QuestionPattern)}>
+                  <SelectTrigger aria-label="প্রশ্নের pattern বেছে নাও"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="syllabus">সিলেবাসভিত্তিক অনুশীলন</SelectItem>
+                    <SelectItem value="board-style">বোর্ড-ধাঁচের অনুশীলন · আসল প্রশ্ন নয়</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="exam-topic" className="text-xs font-semibold text-muted-foreground">নির্দিষ্ট topic (ঐচ্ছিক)</label>
+                <Input id="exam-topic" value={selectedTopic} maxLength={200} onChange={(event) => setSelectedTopic(event.target.value)} placeholder="যেমন: উদ্ভিদের খাদ্য তৈরি" />
+              </div>
+            </div>
+
+            {generationError && <p role="alert" className="border-y border-destructive/30 py-2 text-xs text-destructive">{generationError}</p>}
+
             <div>
               <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">প্রশ্ন সংখ্যা: {count}</label>
               <div className="grid grid-cols-4 gap-2">
@@ -223,8 +335,9 @@ correctIndex 0-3 এর মধ্যে। প্রতিটা প্রশ্
 
             <button onClick={startExam} disabled={!selectedSubject}
               className="w-full py-3 rounded-xl font-bold text-sm gradient-primary text-primary-foreground shadow-elevated disabled:opacity-50">
-              🚀 পরীক্ষা শুরু করো
+              🚀 {questionType === "mcq" ? "MCQ পরীক্ষা শুরু করো" : "উত্তরসহ অনুশীলন তৈরি করো"}
             </button>
+            <p className="text-[10px] leading-relaxed text-muted-foreground">AI-তৈরি অনুশীলনী; যাচাইকৃত প্রকাশিত প্রশ্ন বা আসল বোর্ড প্রশ্ন নয়।</p>
           </div>
         </div>
       </AppLayout>
@@ -262,6 +375,7 @@ correctIndex 0-3 এর মধ্যে। প্রতিটা প্রশ্
         </div>
 
         <div className="px-4 py-4">
+          {(historyNotice || historyWarning) && <div className="mb-3 space-y-1 text-xs text-muted-foreground" role="status">{historyNotice && <p>{historyNotice}</p>}{historyWarning && <p>{historyWarning}</p>}</div>}
           <div className="h-1.5 bg-secondary rounded-full overflow-hidden mb-4">
             <div className="h-full gradient-primary transition-all"
               style={{ width: `${((currentIdx + 1) / questions.length) * 100}%` }} />
@@ -310,6 +424,41 @@ correctIndex 0-3 এর মধ্যে। প্রতিটা প্রশ্
         </div>
       </AppLayout>
     );
+  }
+
+  if (stage === "practice") {
+    return <AppLayout>
+      <header className="gradient-hero px-5 py-6">
+        <h1 className="text-lg font-bold text-primary-foreground">{questionType === "cq" ? "সৃজনশীল অনুশীলন" : "সংক্ষিপ্ত প্রশ্ন অনুশীলন"}</h1>
+        <p className="mt-1 text-xs text-primary-foreground/85">{selectedSubject}{selectedChapter ? ` · ${selectedChapter}` : ""}{selectedTopic.trim() ? ` · ${selectedTopic.trim()}` : ""} · AI অনুশীলনী</p>
+      </header>
+      <main className="mx-auto max-w-3xl space-y-3 px-4 py-5 pb-24">
+        {(historyNotice || historyWarning) && <div role="status" className="space-y-1 border-y border-border py-2 text-xs text-muted-foreground">{historyNotice && <p>{historyNotice}</p>}{historyWarning && <p>{historyWarning}</p>}</div>}
+        <div className="flex justify-end"><Button type="button" size="sm" variant="outline" onClick={() => setShowPracticeAnswers((visible) => !visible)}>{showPracticeAnswers ? "উত্তর লুকাও" : "সব উত্তর দেখাও"}</Button></div>
+        {practiceQuestions.map((question, index) => <article key={`${index}-${question.question}`} className="space-y-3 border-b border-border py-4">
+          <h2 className="text-sm font-semibold text-foreground">{index + 1}. {question.question}</h2>
+          {showPracticeAnswers && <div className="space-y-2 border-l-2 border-primary pl-3 text-xs leading-relaxed"><p><strong>নমুনা উত্তর:</strong> {question.modelAnswer}</p><p className="text-muted-foreground">{question.explanation}</p></div>}
+        </article>)}
+        <Button type="button" variant="outline" onClick={() => setStage("setup")}><ArrowLeft className="h-4 w-4" /> নতুন অনুশীলন</Button>
+      </main>
+    </AppLayout>;
+  }
+
+  if (stage === "repeatReview") {
+    return <AppLayout>
+      <header className="gradient-hero px-5 py-6">
+        <h1 className="text-lg font-bold text-primary-foreground">নতুন প্রশ্ন পাওয়া যায়নি</h1>
+        <p className="mt-1 text-xs text-primary-foreground/85">{selectedSubject}{selectedChapter ? ` · ${selectedChapter}` : ""} · শুধু রিভিশন</p>
+      </header>
+      <main className="mx-auto max-w-3xl space-y-4 px-4 py-5 pb-24">
+        <p role="status" className="border-y border-border py-3 text-xs text-muted-foreground">{historyNotice}</p>
+        {repeatReviewQuestions.map((question, index) => <article key={`${index}-${question.question}`} className="space-y-2 border-b border-border py-3">
+          <h2 className="text-sm font-semibold">{index + 1}. {question.question}</h2>
+          {"options" in question ? <><div className="space-y-1 text-xs text-muted-foreground">{question.options.map((option, optionIndex) => <p key={optionIndex} className={optionIndex === question.correctIndex ? "font-semibold text-primary" : ""}>{optionIndex + 1}. {option}</p>)}</div><p className="text-xs">{question.explanation}</p></> : <><p className="text-xs"><strong>নমুনা উত্তর:</strong> {question.modelAnswer}</p><p className="text-xs text-muted-foreground">{question.explanation}</p></>}
+        </article>)}
+        <Button type="button" variant="outline" onClick={() => setStage("setup")}><ArrowLeft className="h-4 w-4" /> অন্য বিষয় বা অধ্যায় বেছে নাও</Button>
+      </main>
+    </AppLayout>;
   }
 
   // ===== RESULT =====

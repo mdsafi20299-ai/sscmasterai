@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { createReelsHandle, createReelsPostShareUrl, createReelsProfileShareUrl, extractReelsHashtags, getStoryExpiry, normalizeReelsUsername } from "@/lib/reelsRules";
+import { createReelsHandle, createReelsPostShareUrl, createReelsProfileShareUrl, extractReelsHashtags, getReelsFeedEndAction, getStoryExpiry, isReelsFeedAtEnd, normalizeReelsUsername } from "@/lib/reelsRules";
 
 describe("SSC Reels profile and story rules", () => {
+  it("restarts a scrollable feed only when the viewer reaches the end", () => {
+    expect(isReelsFeedAtEnd(550, 400, 1000)).toBe(false);
+    expect(isReelsFeedAtEnd(580, 400, 1000)).toBe(true);
+    expect(isReelsFeedAtEnd(0, 400, 400)).toBe(false);
+  });
+
+  it("loads another page before restarting and does not advance while loading", () => {
+    expect(getReelsFeedEndAction(true, true, false, 50)).toBe("load-more");
+    expect(getReelsFeedEndAction(true, false, false, 50)).toBe("restart");
+    expect(getReelsFeedEndAction(true, true, true, 50)).toBe("none");
+    expect(getReelsFeedEndAction(true, false, false, 1)).toBe("none");
+  });
+
   it("sets a story expiry exactly 24 hours after publishing", () => {
     const publishedAt = new Date("2026-12-02T12:00:00.000Z");
     expect(getStoryExpiry(publishedAt)).toBe("2026-12-03T12:00:00.000Z");

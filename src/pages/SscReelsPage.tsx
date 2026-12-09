@@ -20,7 +20,9 @@ import {
   extractReelsHashtags,
   createReelsPostShareUrl,
   createReelsProfileShareUrl,
+  getReelsFeedEndAction,
   getStoryExpiry,
+  isReelsFeedAtEnd,
   mediaFileExtension,
   mediaKindForFile,
   normalizeReelsUsername,
@@ -112,6 +114,8 @@ const SscReelsPage = () => {
   const [creatorProfiles, setCreatorProfiles] = useState<Record<string, ProfileRow>>({});
   const [avatarUrls, setAvatarUrls] = useState<Record<string, string | null>>({});
   const [videos, setVideos] = useState<VideoItem[]>([]);
+  const [hasMoreVideos, setHasMoreVideos] = useState(false);
+  const [loadingMoreVideos, setLoadingMoreVideos] = useState(false);
   const [musicOptions, setMusicOptions] = useState<MusicOption[]>([]);
   const [stories, setStories] = useState<StoryItem[]>([]);
   const [conversations, setConversations] = useState<ConversationRow[]>([]);
@@ -179,6 +183,9 @@ const SscReelsPage = () => {
   const storyInputRef = useRef<HTMLInputElement>(null);
   const messageInputRef = useRef<HTMLInputElement>(null);
   const viewedThisSessionRef = useRef(new Set<string>());
+  const reelsFeedRef = useRef<HTMLDivElement>(null);
+  const reelsCycleTransitionRef = useRef(false);
+  const videoOffsetRef = useRef(0);
 
   useEffect(() => {
     if (!avatarFile) {
@@ -231,6 +238,9 @@ const SscReelsPage = () => {
   }, [storyFile]);
 
   const loadWorkspace = useCallback(async () => {
+    videoOffsetRef.current = 0;
+    setHasMoreVideos(false);
+    setLoadingMoreVideos(false);
     if (!user?.id) {
       setProfile(null);
       setSharedProfile(null);
@@ -262,6 +272,7 @@ const SscReelsPage = () => {
 
     if (!myProfile && !shared) {
       setVideos([]);
+      setHasMoreVideos(false);
       setMusicOptions([]);
       setStories([]);
       setConversations([]);
@@ -286,6 +297,8 @@ const SscReelsPage = () => {
         : Promise.resolve({ data: null, error: null }),
     ]);
     const videoRows = [...(videoResult.data ?? [])];
+    videoOffsetRef.current = videoRows.length;
+    setHasMoreVideos(!videoResult.error && videoRows.length === 50);
     if (requestedVideoResult.data && !videoRows.some((row) => row.id === requestedVideoResult.data?.id)) {
       videoRows.unshift(requestedVideoResult.data);
     }
@@ -371,6 +384,95 @@ const SscReelsPage = () => {
     if (requestedIndex <= 0) return filtered;
     return [filtered[requestedIndex], ...filtered.slice(0, requestedIndex), ...filtered.slice(requestedIndex + 1)];
   }, [requestedVideoId, search, videos]);
+
+  const restartFeedFromBeginning = useCallback(() => {
+    const feed = reelsFeedRef.current;
+    if (!feed || reelsCycleTransitionRef.current) return;
+    reelsCycleTransitionRef.current = true;
+    feed.scrollTo({ top: 0, behavior: "smooth" });
+    window.setTimeout(() => { reelsCycleTransitionRef.current = false; }, 900);
+  }, []);
+
+  const loadMoreVideos = useCallback(async () => {
+    if (!user?.id || !hasMoreVideos || loadingMoreVideos) return;
+    setLoadingMoreVideos(true);
+    try {
+      const offset = videoOffsetRef.current;
+      const { data, error } = await supabase.from("reels_videos").select("*")
+        .order("created_at", { ascending: false }).range(offset, offset + 49);
+      if (error) throw error;
+      const rows = data ?? [];
+      videoOffsetRef.current = offset + rows.length;
+      setHasMoreVideos(rows.length === 50);
+      const knownIds = new Set(videos.map((video) => video.id));
+      const newRows = rows.filter((row) => !knownIds.has(row.id));
+      if (rows.length === 0) {
+        setHasMoreVideos(false);
+        if (displayedVideos.length > 1) restartFeedFromBeginning();
+        return;
+      }
+      if (!newRows.length) return;
+
+      const videoIds = newRows.map((row) => row.id);
+      const profileIds = [...new Set([user.id, ...newRows.map((row) => row.user_id)])];
+      const [likeResult, commentResult, savedResult, creatorResult] = await Promise.all([
+        supabase.from("reels_likes").select("video_id,user_id").in("video_id", videoIds),
+        supabase.from("reels_comments").select("video_id").in("video_id", videoIds),
+        supabase.from("reels_saved_videos").select("video_id").eq("user_id", user.id).in("video_id", videoIds),
+        supabase.from("reels_profiles").select("*").in("user_id", profileIds),
+      ]);
+      const creators = creatorResult.data ?? [];
+      const creatorsById = Object.fromEntries(creators.map((creator) => [creator.user_id, creator]));
+      const [videoUrls, thumbnailUrls, avatarEntries] = await Promise.all([
+        Promise.all(newRows.map((row) => signedUrlFor(row.storage_path))),
+        Promise.all(newRows.map((row) => signedUrlFor(row.thumbnail_path))),
+        Promise.all(creators.map(async (creator) => [creator.user_id, await signedUrlFor(creator.avatar_path)] as const)),
+      ]);
+      const likes = (likeResult.data ?? []) as Array<{ video_id: string; user_id: string }>;
+      const comments = (commentResult.data ?? []) as Array<{ video_id: string }>;
+      const savedIds = (savedResult.data ?? []).map((row) => row.video_id);
+      const avatarMap = Object.fromEntries(avatarEntries);
+      const musicById = new Map(musicOptions.map((track) => [track.id, track]));
+      setLikesUnavailable(Boolean(likeResult.error));
+      setCommentsCountUnavailable(Boolean(commentResult.error));
+      setCreatorProfiles((current) => ({ ...current, ...creatorsById }));
+      setAvatarUrls((current) => ({ ...current, ...avatarMap }));
+      const newVideos = newRows.map((row, index) => ({
+        ...row,
+        signedUrl: videoUrls[index] ?? null,
+        thumbnailUrl: thumbnailUrls[index] ?? null,
+        creator: creatorsById[row.user_id] ?? null,
+        avatarUrl: avatarMap[row.user_id] ?? null,
+        musicTrack: row.music_song_id ? musicById.get(row.music_song_id) ?? null : null,
+        likeCount: likes.filter((like) => like.video_id === row.id).length,
+        commentCount: comments.filter((comment) => comment.video_id === row.id).length,
+        liked: likes.some((like) => like.video_id === row.id && like.user_id === user.id),
+        saved: savedIds.includes(row.id),
+        following: followingIds.includes(row.user_id),
+      }));
+      setVideos((current) => {
+        const currentIds = new Set(current.map((video) => video.id));
+        return [...current, ...newVideos.filter((video) => !currentIds.has(video.id))];
+      });
+    } catch {
+      toast.error("আরও Reel আনা যায়নি; আবার চেষ্টা করো।");
+    } finally {
+      setLoadingMoreVideos(false);
+    }
+  }, [displayedVideos.length, followingIds, hasMoreVideos, loadingMoreVideos, musicOptions, restartFeedFromBeginning, signedUrlFor, user?.id, videos]);
+
+  const handleReelsFeedScroll = () => {
+    const feed = reelsFeedRef.current;
+    if (!feed || reelsCycleTransitionRef.current) return;
+    const action = getReelsFeedEndAction(
+      isReelsFeedAtEnd(feed.scrollTop, feed.clientHeight, feed.scrollHeight),
+      hasMoreVideos,
+      loadingMoreVideos,
+      displayedVideos.length,
+    );
+    if (action === "load-more") void loadMoreVideos();
+    if (action === "restart") restartFeedFromBeginning();
+  };
 
   const trendingTags = useMemo(() => {
     const counts = new Map<string, number>();
@@ -1051,7 +1153,7 @@ const SscReelsPage = () => {
               {loading ? <LoadingLine /> : feedLoadError ? (
                 <EmptyState icon={<FileVideo2 className="h-8 w-8" />} title="Reels আনা যায়নি" description="সংযোগ ঠিক করে আবার চেষ্টা করো।" action={<Button type="button" variant="outline" onClick={() => void loadWorkspace()} className="gap-2"><RefreshCw className="h-4 w-4" />আবার চেষ্টা</Button>} />
               ) : displayedVideos.length ? (
-                <div className="mx-auto h-[calc(100dvh-9rem)] max-w-md snap-y snap-mandatory overflow-y-auto rounded-2xl bg-foreground/95 scrollbar-hide" data-testid="reels-feed">
+                <div ref={reelsFeedRef} onScroll={handleReelsFeedScroll} className="mx-auto h-[calc(100dvh-9rem)] max-w-md snap-y snap-mandatory overflow-y-auto rounded-2xl bg-foreground/95 scrollbar-hide" data-testid="reels-feed">
                   {displayedVideos.map((video) => (
                     <article key={video.id} className="relative h-full snap-start snap-always" aria-label={`Reel by ${video.creator?.full_name ?? "SSC creator"}`}>
                       {video.signedUrl ? video.media_type === "image" ? <FeedImage src={video.signedUrl} onFirstView={() => void registerVideoView(video.id)} label={`Photo by ${video.creator?.full_name ?? "SSC creator"}`} /> : <FeedVideo src={video.signedUrl} poster={video.thumbnailUrl ?? undefined} onFirstPlay={() => void registerVideoView(video.id)} label={`Video by ${video.creator?.full_name ?? "SSC creator"}`} /> : <div className="grid h-full place-items-center text-center text-sm text-background/70"><FileVideo2 className="mb-2 h-8 w-8" /><span>এই post-টি এখন দেখা যাচ্ছে না</span></div>}
@@ -1070,9 +1172,12 @@ const SscReelsPage = () => {
                       </div>
                     </article>
                   ))}
+                  {(hasMoreVideos || loadingMoreVideos) && <div className="grid min-h-20 place-items-center border-t border-background/15 p-3">
+                    {loadingMoreVideos ? <p role="status" className="flex items-center gap-2 text-xs text-background"><Loader2 className="h-4 w-4 animate-spin" />আরও Reel আসছে…</p> : <Button type="button" variant="secondary" size="sm" onClick={() => void loadMoreVideos()}>আরও Reel দেখো</Button>}
+                  </div>}
                 </div>
               ) : (
-                <EmptyState icon={<Clapperboard className="h-8 w-8" />} title="এখনো কোনো Reel নেই" description="নিজের শেখা, গল্প বা সৃজনশীল ভিডিও দিয়ে শুরু করো।" action={<Button type="button" onClick={() => setVideoDialogOpen(true)} className="gap-2"><Upload className="h-4 w-4" />প্রথম Reel প্রকাশ করো</Button>} />
+                hasMoreVideos ? <EmptyState icon={<Clapperboard className="h-8 w-8" />} title="আরও Reel আছে" description="আরও প্রকাশিত Reel দেখতে চালিয়ে যাও।" action={<Button type="button" disabled={loadingMoreVideos} onClick={() => void loadMoreVideos()} className="gap-2">{loadingMoreVideos ? <Loader2 className="h-4 w-4 animate-spin" /> : <ChevronRight className="h-4 w-4" />}আরও Reel দেখো</Button>} /> : <EmptyState icon={<Clapperboard className="h-8 w-8" />} title="এখনো কোনো Reel নেই" description="নিজের শেখা, গল্প বা সৃজনশীল ভিডিও দিয়ে শুরু করো।" action={<Button type="button" onClick={() => setVideoDialogOpen(true)} className="gap-2"><Upload className="h-4 w-4" />প্রথম Reel প্রকাশ করো</Button>} />
               )}
               <Button type="button" size="icon" aria-label="Create a Reel" onClick={() => setVideoDialogOpen(true)} className="absolute left-3 top-3 h-10 w-10 rounded-full shadow-elevated"><Plus className="h-5 w-5" /></Button>
             </section>
