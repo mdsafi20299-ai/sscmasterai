@@ -1,9 +1,13 @@
 # Roadmap
 
-## Current request — selected security plan
-- [ ] Create and show the Bengali approval plan; security changes must use zero AI credits.
-- [ ] After plan approval, fix only the selected email-verification, Reels-profile and social-media-file findings.
-- [ ] Test approved-user access and owner controls, then mark only those three findings fixed.
+## Current request — prompt-64/65 Bengali master plan
+- [x] Read both uploads and inspect the reported mobile-hook error; the injected sentence is absent from the current file.
+- [ ] Present the complete Bengali master plan for approval; do not promise waived platform/provider costs or bypass rate limits.
+- [ ] After approval, verify security fixes and authenticated viewer/owner/block behavior; manage findings only with evidence.
+- [ ] Complete verified Useful 2,000 / Advanced 5,000 vocabulary and bilingual audio.
+- [ ] Complete shared Grammar Words / Rules content and Home Education navigation.
+- [ ] Repair voice-cloud animation and provide explicit consent for selection introductions; retain silent selection.
+- [ ] Verify existing AI formatting and 18 Skill workspaces; live AI/device tests remain subject to quota/device availability.
 
 ## Selected security findings — 2026-12-07
 - [x] Validate certificate exam topics against the shared catalog and keep them out of server instructions; deploy and test the function.
