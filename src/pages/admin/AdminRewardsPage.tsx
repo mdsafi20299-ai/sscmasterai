@@ -19,7 +19,7 @@ type AdminProfile = Database["public"]["Functions"]["admin_search_user_profiles"
 const isJsonRecord = (value: Json | undefined): value is { [key: string]: Json | undefined } =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const ClaimEvidenceDetails = ({ value, onOpenFile }: { value: Json | undefined; onOpenFile: (path: string) => Promise<void> }) => {
+const ClaimEvidenceDetails = ({ claimId, value, onOpenFile }: { claimId: string; value: Json | undefined; onOpenFile: (claimId: string, path: string) => Promise<void> }) => {
   if (!isJsonRecord(value)) return null;
   const attachments = Array.isArray(value.attachments) ? value.attachments.flatMap((attachment, index) => {
     if (!isJsonRecord(attachment) || typeof attachment.path !== "string") return [];
@@ -32,7 +32,7 @@ const ClaimEvidenceDetails = ({ value, onOpenFile }: { value: Json | undefined; 
       {typeof value.submission_text === "string" && <p className="whitespace-pre-wrap"><span className="font-semibold text-foreground">Submission:</span> {value.submission_text}</p>}
       {typeof value.completion_recorded === "boolean" && <p>Lesson completion record · {value.completion_recorded ? "আছে" : "পাওয়া যায়নি"}</p>}
       {typeof value.notice === "string" && <p>{value.notice}</p>}
-      {attachments.map((file) => <Button key={file.path} type="button" size="sm" variant="ghost" onClick={() => void onOpenFile(file.path)} className="h-7 px-0 text-[10px]">Open private evidence · {file.name}</Button>)}
+      {attachments.map((file) => <Button key={file.path} type="button" size="sm" variant="ghost" onClick={() => void onOpenFile(claimId, file.path)} className="h-7 px-0 text-[10px]">Open private evidence · {file.name}</Button>)}
     </div>
   );
 };
@@ -137,10 +137,22 @@ const AdminRewardsPage = () => {
     setEvidenceLoading("");
   };
 
-  const openEvidenceFile = async (path: string) => {
-    const { data, error } = await supabase.storage.from("skill-practice-files").createSignedUrl(path, 300);
-    if (error) { toast({ title: "Private file খুলতে পারিনি", variant: "destructive" }); return; }
-    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+  const openEvidenceFile = async (claimId: string, path: string) => {
+    const preview = window.open("about:blank", "_blank");
+    if (!preview) { toast({ title: "Private file খুলতে popup অনুমতি দাও", variant: "destructive" }); return; }
+    preview.opener = null;
+    let objectUrl = "";
+    try {
+      const { data, error } = await supabase.functions.invoke<Blob>("admin-practice-evidence", { body: { claimId, path } });
+      if (error || !(data instanceof Blob)) throw new Error("evidence_unavailable");
+      objectUrl = URL.createObjectURL(data);
+      preview.location.replace(objectUrl);
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
+    } catch {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      preview.close();
+      toast({ title: "Private file খুলতে পারিনি", description: "অনুমতি বা file যাচাই করা যায়নি।", variant: "destructive" });
+    }
   };
 
   const saveCatalogItem = async () => {
@@ -218,7 +230,7 @@ const AdminRewardsPage = () => {
           {claims.filter((claim) => claim.status === "pending").map((claim) => <article key={claim.id} className="space-y-2 border-y border-border py-3">
             <p className="text-xs font-semibold text-foreground">{claim.activity_key} · {claim.coin_amount_snapshot} Coins · {claim.xp_amount_snapshot} XP</p><p className="break-all text-[9px] text-muted-foreground">Student {claim.user_id} · Reference {claim.reference_id}</p>
             <Button type="button" size="sm" variant="outline" disabled={evidenceLoading === claim.id} onClick={() => void loadClaimEvidence(claim)} className="gap-1.5"><Eye className="h-3.5 w-3.5" />{evidenceLoading === claim.id ? "Evidence খুঁজছি…" : "Evidence দেখো"}</Button>
-            <ClaimEvidenceDetails value={evidence[claim.id]} onOpenFile={openEvidenceFile} />
+            <ClaimEvidenceDetails claimId={claim.id} value={evidence[claim.id]} onOpenFile={openEvidenceFile} />
             <Input value={reasons[claim.id] ?? ""} onChange={(event) => setReasons((current) => ({ ...current, [claim.id]: event.target.value }))} placeholder="যাচাই ও সিদ্ধান্তের কারণ" aria-label="Reward claim সিদ্ধান্তের কারণ" maxLength={200} />
             <div className="flex gap-2"><Button type="button" size="sm" onClick={() => void reviewClaim(claim, "approve")} disabled={savingKey === claim.id} className="gap-1"><Check className="h-3.5 w-3.5" />Approve</Button><Button type="button" size="sm" variant="outline" onClick={() => void reviewClaim(claim, "reject")} disabled={savingKey === claim.id} className="gap-1"><X className="h-3.5 w-3.5" />Reject</Button></div>
           </article>)}

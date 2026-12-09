@@ -55,3 +55,5 @@
 - Certificate exams are generated, graded and issued only in `certificate-exam`; answer keys stay service-only so clients cannot see keys or set scores.
 - Profile balance cards read server balances only (coin summary RPC; chat credit-status free+purchased); no client-side balance copy.
 - Count certificate totals from owner-scoped server-issued records and current valid status; XP and client-editable progress alone never qualify.
+- Serve Super Admin practice evidence through per-request role and claim validation, never reusable bearer links.
+- Recheck certificate status server-side before each export and block revoked files to prevent stale client access.

@@ -1,5 +1,13 @@
 # Roadmap
 
+## Current request — selected security fixes
+- [x] Verify the reported `src/lib/utils.ts` issue is not present; the file has no line 8 or number-to-string assignment.
+- [x] Replace admin practice-evidence bearer links with a no-store response that rechecks Super Admin access and verifies the file belongs to the current claim.
+- [x] Disable revoked-certificate PNG/PDF downloads and file sharing, and recheck current server status before each valid export.
+- [x] Run 2 Edge Function tests and 4 client tests; deploy the evidence reader and confirm invalid authorization receives 401.
+- [x] Mark only the two selected findings fixed; latest findings results show no active findings.
+- [ ] Full Super Admin readback and a real revoked-certificate export attempt remain unavailable because there are no Super Admin roles.
+
 ## Current request — prompt-67 master security, AI and voice plan
 - [x] Read the uploaded prompt, inspect security/chat/voice/learning paths, and present the Bengali Master Plan; the owner approved implementation.
 - [x] Confirm the reported `utils.ts` line-8 type error is absent from the source.
