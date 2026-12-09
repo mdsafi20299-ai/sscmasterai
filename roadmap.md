@@ -11,7 +11,7 @@
 - [x] Mark only the two new actually repaired findings fixed (crafted-link freeze and reusable follower media links). Previously selected three findings are absent from current results.
 - [x] Run 63 focused learning/voice/chat/Skill tests plus 26 focused mobile/Admin/social regression tests; latest preview build is OK.
 - [x] Owner approved the same shared credit-purchase price for Super Admin's own purchases, including their price changes; existing server behavior already matches. Price warning remains visible, not falsely marked fixed or ignored.
-- [ ] Admin own-certificate warning remains active — waiting for the owner's certificate policy decision; no certificate permission silently changed or ignored.
+- [x] Owner approved that a Super Admin may restore their own certificate without second-Admin approval; existing server behavior already matches. Certificate warning remains visible, not falsely marked fixed or ignored.
 - [ ] Live completed AI response and physical microphone/speaker checks — waiting for provider capacity and real device. AI nonresponse repair is explicitly outside this approved scope.
 - [ ] Fresh email signup confirmation delivery, actual Super Admin readback and full 18-workspace end-to-end audit — need email receipt/Super Admin session; registry/workspace tests passed but not all real-user paths were exercised.
 
