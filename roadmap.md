@@ -10,9 +10,9 @@
 - [x] Use fixed approved speech-language guidance instead of caller-supplied locale text; deploy and test the function.
 - [x] Recheck Home banner schedule on each media request so withdrawn media stops loading immediately; deploy and test the function. No active banner exists for a full media-playback check.
 - [x] Return payment evidence only through a fresh Super Admin check, without reusable storage links; deploy and test the function. A Super Admin session was unavailable for image readback.
-- [ ] Require confirmed email before allowlisted Super Admin bootstrap; owner approved email verification.
-- [ ] Keep Reels profile cards visible to all signed-in users and editable only by their owner.
-- [ ] Keep public social media files visible to signed-in users while protecting private stories, drafts and inbox files.
+- [x] Require confirmed email before allowlisted Super Admin bootstrap; owner approved email verification.
+- [x] Keep Reels profile cards visible to all signed-in users and editable only by their owner.
+- [x] Keep public social media files visible to signed-in users while protecting private stories, drafts and inbox files.
 
 ## Approved request — 18 Master Skills & Desktop Experience
 - [x] Reconcile the approved Master Plan with the existing registry, shared four-action Skill flow, project persistence, and dedicated Graphics/Video studios.
@@ -430,7 +430,7 @@
 - [ ] Verify physical microphone/speaker audio — requires a real device; sandbox verification covers rendering and controls only.
 
 ## Current request — prompt-62 full upgrade (owner chose full upgrade)
-- [ ] Finish the three pending security findings (email verification, Reels profiles, social media files).
+- [x] Finish the three pending security findings (email verification, Reels profiles, social media files).
 - [ ] AI answers: auto choose table / prompt box (topic header, copy + share) / plain text.
 - [ ] Word Meaning: 1–2k common words (Useful) and 5k (Advanced) with Bangla meaning and a voice button.
 - [ ] Grammar: "Grammar Words" (verb forms with voice) and "Grammar & Rules" (With Clues, Substitution Table, Right Form…).
