@@ -1,5 +1,16 @@
 # Roadmap
 
+## Current request — prompt-66 system recovery and upgrade
+- [x] Recheck `src/lib/utils.ts`: it has six lines, so the reported line 8/type mismatch is absent; the latest preview build is OK.
+- [x] Send one real table-format question through AI Chat; the provider returned `rate_limited`, so no live AI table or prompt card could be rendered; local UI rendering was verified separately.
+- [x] Send one real request through Prompt Generator; the provider returned HTTP 429 and the page showed only a generic failure.
+- [x] Make Prompt Generator distinguish provider rate limits, keep failures out of successful result actions, and add status-classification tests; do not retry or rotate keys to evade provider limits.
+- [x] Prevent duplicate automatic Prompt Generator requests across remounts; one simulated 429 request was observed after the fix.
+- [x] Verify table, Prompt Card, Copy, and Share fallback visually in main Chat and Prompt Generator with local-only test responses; these are UI checks, not live model answers.
+- [x] Restore one chat charge idempotently when a provider failure returns no user-visible answer; preserve successful chat/voice-session billing and refresh the displayed balance. A post-deploy live Prompt Generator 429 produced one request, and the database marked that request refunded.
+- [ ] Verify a successful real table/prompt response and its Copy/Share controls after provider capacity recovers.
+- [ ] Review the remaining prompt-66 upgrade phases against existing features and deliver them in approved, source-verified stages; retain owner-scoped memory, verified content, current billing, protected Admin access, and no fabricated provider/question/certificate data.
+
 ## Current request — prompt-64/65 Bengali master plan
 - [x] Read both uploads, present the complete Bengali master plan and receive approval; no promise of waived costs or provider-limit bypass.
 - [x] Verify the reported hook issue: current source has named imports, the mobile regression test passes, and current preview build is OK.

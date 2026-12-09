@@ -1,0 +1,1 @@
+export const shouldRefundChatMessageCharge = (hasUserVisibleAnswer: boolean): boolean => !hasUserVisibleAnswer;

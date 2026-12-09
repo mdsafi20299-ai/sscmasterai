@@ -11,6 +11,7 @@ import { buildStudentLearningContext, shouldBlockBoardQuestions } from "../_shar
 import { untrustedHistory } from "../_shared/untrusted-history.ts";
 import { openOwnChatStream, ownChatEvents, OwnOpenAIError } from "../_shared/own-openai-chat.ts";
 import { aiFailureMessage, classifyAiFailure } from "../_shared/ai-failure.ts";
+import { shouldRefundChatMessageCharge } from "../_shared/chat-credit-refund.ts";
 
 const MessageContentSchema = z.union([
   z.string().max(200_000),
@@ -96,6 +97,9 @@ const extractTextDelta = (value: unknown): string => {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return jsonResponse({ error: "method_not_allowed" }, 405);
+  let creditStatusRecord: Record<string, unknown> | null = null;
+  let finalResponseCompleted = false;
+  let refundFailedChatCharge: (() => Promise<Record<string, unknown> | null>) | null = null;
 
   const authorization = req.headers.get("Authorization");
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -181,9 +185,29 @@ Deno.serve(async (req) => {
       _voice_session_id: validation.data.voiceSessionId ?? null,
     });
     if (creditError || !isRecord(creditData)) return jsonResponse({ error: "credit_check_unavailable" }, 500);
+    creditStatusRecord = creditData;
     if (creditData.error === "duplicate_request") return jsonResponse(creditData, 409, creditHeaders(creditData));
     if (creditData.error === "insufficient_credits") return jsonResponse(creditData, 402, creditHeaders(creditData));
     if (creditData.allowed !== true) return jsonResponse({ error: "credit_check_unavailable" }, 500);
+    refundFailedChatCharge = async () => {
+      if (!shouldRefundChatMessageCharge(finalResponseCompleted)) return null;
+      try {
+        const { data: refundData, error: refundError } = await serviceClient.rpc("refund_failed_ai_message_credit", {
+          _user_id: authData.user.id,
+          _request_id: requestId,
+        });
+        if (refundError || !isRecord(refundData)) {
+          console.error("Parallel chat credit refund failed", { code: refundError?.code ?? "invalid_response" });
+          return null;
+        }
+        const status = isRecord(refundData.credit_status) ? refundData.credit_status : null;
+        if (status) creditStatusRecord = status;
+        return status;
+      } catch {
+        console.error("Parallel chat credit refund failed", { code: "unexpected_error" });
+        return null;
+      }
+    };
 
     const isPremium = creditData.premium === true;
     const collaborators = getChatCollaborators(isPremium);
@@ -219,6 +243,11 @@ Deno.serve(async (req) => {
       start(controller) {
         const emit = (event: Record<string, unknown>) => {
           try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`)); } catch { /* Client closed the stream. */ }
+        };
+        const refundUnansweredRequest = async () => {
+          if (!shouldRefundChatMessageCharge(finalResponseCompleted) || !refundFailedChatCharge) return;
+          const status = await refundFailedChatCharge();
+          if (status) emit({ type: "credit-refunded", creditStatus: status });
         };
         const activityModels = [
           ...collaborators.map((model) => ({ id: model.id, name: model.name })),
@@ -257,6 +286,7 @@ Deno.serve(async (req) => {
           const completedResults = workerResults.filter((result) => result.status === "completed");
           const premiumReviewAvailable = !isPremium || completedResults.some((result) => result.id === "super-vision");
           if (completedResults.length === 0 || !premiumReviewAvailable) {
+            await refundUnansweredRequest();
             emit({ type: "model-failed", id: coordinator.id, message: "চূড়ান্ত যাচাইয়ের জন্য সফল মডেল উত্তর পাওয়া যায়নি।" });
             const failureCode = workerResults.find((result) => result.status === "failed" && result.failureCode === "workspace_credits_exhausted")?.failureCode
               ?? workerResults.find((result) => result.status === "failed")?.failureCode ?? "ai_unavailable";
@@ -295,20 +325,23 @@ Deno.serve(async (req) => {
             if (!coordinatorFinished || !finalAnswer.trim()) throw new Error("incomplete_coordinator_response");
             await recordExecution(coordinator.id, coordinator.engineId, "completed", Date.now() - coordinatorStart, null);
             emit({ type: "model-complete", id: coordinator.id, latencyMs: Date.now() - coordinatorStart });
+            finalResponseCompleted = true;
             emit({ type: "final-complete" });
           } catch (error) {
             const errorCode = error instanceof OwnOpenAIError ? error.code : "coordinator_error";
             console.error("AI coordinator failed", { modelId: coordinator.engineId, code: errorCode });
             await recordExecution(coordinator.id, coordinator.engineId, "failed", Date.now() - coordinatorStart, errorCode);
             emit({ type: "model-failed", id: coordinator.id, message: "চূড়ান্ত যাচাই সম্পন্ন হয়নি।" });
+            await refundUnansweredRequest();
             const failureCode = classifyAiFailure(errorCode);
             emit({ type: "final-error", code: failureCode, message: finalAnswer ? "চূড়ান্ত যাচাই অসম্পূর্ণ হয়েছে; এই উত্তরটি সম্পূর্ণ নয়।" : aiFailureMessage(failureCode) });
           }
         };
 
-        void runPipeline().catch((error) => {
+        void runPipeline().catch(async (error) => {
           const code = error instanceof OwnOpenAIError ? error.code : "pipeline_error";
           console.error("Parallel AI pipeline failed", { code });
+          await refundUnansweredRequest();
           emit({ type: "final-error", message: "দুঃখিত, মডেল সমন্বয় শেষ করা যায়নি। পরে নিজে আবার চেষ্টা করো।" });
         }).finally(() => {
           emit({ type: "all-complete" });
@@ -322,6 +355,10 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error("Parallel AI request failed", { code: error instanceof Error ? error.message : "unknown_error" });
-    return jsonResponse({ error: "ai_unavailable" }, 502);
+    if (refundFailedChatCharge) {
+      const status = await refundFailedChatCharge();
+      if (status) creditStatusRecord = status;
+    }
+    return jsonResponse({ error: "ai_unavailable" }, 502, creditStatusRecord ? creditHeaders(creditStatusRecord) : {});
   }
 });

@@ -83,6 +83,7 @@ export type Database = {
           funding_source: string
           id: string
           premium_at_send: boolean
+          refunded_at: string | null
           request_id: string
           transaction_type: string
           usage_date: string
@@ -96,6 +97,7 @@ export type Database = {
           funding_source?: string
           id?: string
           premium_at_send?: boolean
+          refunded_at?: string | null
           request_id: string
           transaction_type: string
           usage_date: string
@@ -108,6 +110,7 @@ export type Database = {
           funding_source?: string
           id?: string
           premium_at_send?: boolean
+          refunded_at?: string | null
           request_id?: string
           transaction_type?: string
           usage_date?: string
@@ -3220,6 +3223,10 @@ export type Database = {
       }
       redeem_master_coin_reward: {
         Args: { _item_id: string; _request_id: string }
+        Returns: Json
+      }
+      refund_failed_ai_message_credit: {
+        Args: { _request_id: string; _user_id: string }
         Returns: Json
       }
       request_credit_payment: {

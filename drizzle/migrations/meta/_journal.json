@@ -155,6 +155,13 @@
       "when": 1796800997265,
       "tag": "0021_stop_viewer_signed_social_links",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796802868710,
+      "tag": "0022_refund_failed_ai_message_credit",
+      "breakpoints": true
     }
   ]
 }

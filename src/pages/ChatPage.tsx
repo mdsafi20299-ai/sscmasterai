@@ -1012,6 +1012,10 @@ const ChatPage = () => {
       const eventRecord = typeof event === "object" && event !== null && !Array.isArray(event)
         ? event as Record<string, unknown>
         : {};
+      if (eventRecord.type === "credit-refunded") {
+        const refundedStatus = parseChatCreditStatus(eventRecord.creditStatus);
+        if (refundedStatus) setCreditStatus(refundedStatus);
+      }
       if (eventRecord.type === "final-delta" && typeof eventRecord.content === "string") parallelAssistantRaw += eventRecord.content;
       if (eventRecord.type === "final-complete") parallelCompleted = true;
       if (eventRecord.type === "final-error") parallelFailed = true;

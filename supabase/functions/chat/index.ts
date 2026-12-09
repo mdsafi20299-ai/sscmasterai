@@ -11,6 +11,7 @@ import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, isVoicePersonaId } from "../
 import { buildStudentLearningContext, shouldBlockBoardQuestions } from "../_shared/student-learning.ts";
 import { untrustedHistory } from "../_shared/untrusted-history.ts";
 import { openOwnChatStream, ownChatEvents, ownChatDelta, OwnOpenAIError } from "../_shared/own-openai-chat.ts";
+import { shouldRefundChatMessageCharge } from "../_shared/chat-credit-refund.ts";
 
 const CREATOR_CORE = `তুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের জন্য সহায়ক AI tutor।\n${CREATOR_PROFILE_PROMPT}\nPassword, password hash বা অন্যের ব্যক্তিগত account data কখনো প্রকাশ কোরো না।`;
 
@@ -86,6 +87,7 @@ Deno.serve(async (req) => {
   }
 
   let creditStatusRecord: Record<string, unknown> | null = null;
+  let refundFailedChatCharge: (() => Promise<void>) | null = null;
 
   try {
     const authClient = createClient(supabaseUrl, supabaseAnonKey, {
@@ -185,6 +187,22 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "insufficient_credits", ...creditData }, 402);
     }
     if (creditData.allowed !== true) return jsonResponse({ error: "credit_check_unavailable" }, 500);
+    refundFailedChatCharge = async () => {
+      if (!shouldRefundChatMessageCharge(false)) return;
+      try {
+        const { data: refundData, error: refundError } = await serviceClient.rpc("refund_failed_ai_message_credit", {
+          _user_id: authData.user.id,
+          _request_id: body.requestId,
+        });
+        if (refundError || !isRecord(refundData)) {
+          console.error("Chat credit refund failed", { code: refundError?.code ?? "invalid_response" });
+          return;
+        }
+        if (isRecord(refundData.credit_status)) creditStatusRecord = refundData.credit_status;
+      } catch {
+        console.error("Chat credit refund failed", { code: "unexpected_error" });
+      }
+    };
 
     const { messages, mode } = body;
     const modeFlags = body.modes ?? { webSearch: false, codeMode: false, thinkingMode: false };
@@ -324,6 +342,7 @@ Deno.serve(async (req) => {
       },
     });
   } catch (error) {
+    if (refundFailedChatCharge) await refundFailedChatCharge();
     logProviderError(error);
     const failure = safeProviderError(error);
     return new Response(JSON.stringify({ error: failure.code }), {

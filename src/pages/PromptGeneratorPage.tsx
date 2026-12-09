@@ -8,6 +8,28 @@ import AppLayout from "@/components/AppLayout";
 
 const FN = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 
+export const classifyPromptGeneratorFailure = (status: number) => {
+  if (status === 401) return "login_required";
+  if (status === 402) return "insufficient_credits";
+  if (status === 429) return "rate_limited";
+  return "unavailable";
+};
+
+const automaticPromptRequests = new Map<string, Promise<string>>();
+
+export const getOrStartAutomaticPrompt = (key: string, request: () => Promise<string>) => {
+  const existing = automaticPromptRequests.get(key);
+  if (existing) return existing;
+
+  const pending = request();
+  automaticPromptRequests.set(key, pending);
+  const clear = () => setTimeout(() => {
+    if (automaticPromptRequests.get(key) === pending) automaticPromptRequests.delete(key);
+  }, 5000);
+  void pending.then(clear, clear);
+  return pending;
+};
+
 /** Home options open here: a ready answer/prompt is generated in place, never sent to the Ask page. */
 const PromptGeneratorPage = () => {
   const navigate = useNavigate();
@@ -18,50 +40,68 @@ const PromptGeneratorPage = () => {
   const isSearch = params.get("search") === "1";
   const [result, setResult] = useState("");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [desc, setDesc] = useState("");
   const [vote, setVote] = useState<"up" | "down" | null>(null);
   const started = useRef(false);
 
-  const run = async (extra = "") => {
+  const run = async (extra = "", deduplicateInitial = false) => {
     setLoading(true);
     setResult("");
+    setError("");
     const ask = isSearch
       ? `"${topic}" — এই বিষয়ে Google সার্চের মতো সব গুরুত্বপূর্ণ তথ্য সংক্ষেপে গুছিয়ে বলো।`
       : `"${topic}" অপশনের জন্য একটি সম্পূর্ণ, ব্যবহার উপযোগী কনটেন্ট/প্রম্পট তৈরি করো।`;
     const content = extra ? `${ask}\n\nআগের ফলাফল:\n${result}\n\nএভাবে উন্নত করো: ${extra}` : ask;
     try {
       if (!user || !session?.access_token) throw new Error("login_required");
-      const res = await fetch(FN, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ mode, messages: [{ role: "user", content }], message: content, requestId: crypto.randomUUID() }),
-      });
-      if (!res.ok || !res.body) throw new Error(String(res.status));
-      const reader = res.body.getReader();
-      const dec = new TextDecoder();
-      let buf = "", full = "";
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        let i;
-        while ((i = buf.indexOf("\n")) !== -1) {
-          const line = buf.slice(0, i).trim();
-          buf = buf.slice(i + 1);
-          if (!line.startsWith("data:")) continue;
-          const d = line.slice(5).trim();
-          if (d === "[DONE]") continue;
-          try { const t = JSON.parse(d)?.choices?.[0]?.delta?.content; if (t) { full += t; setResult(full); } } catch {}
+      const request = async () => {
+        const res = await fetch(FN, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ mode, messages: [{ role: "user", content }], message: content, requestId: crypto.randomUUID() }),
+        });
+        if (!res.ok) throw new Error(classifyPromptGeneratorFailure(res.status));
+        if (!res.body) throw new Error("unavailable");
+        const reader = res.body.getReader();
+        const dec = new TextDecoder();
+        let buf = "", full = "";
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let i;
+          while ((i = buf.indexOf("\n")) !== -1) {
+            const line = buf.slice(0, i).trim();
+            buf = buf.slice(i + 1);
+            if (!line.startsWith("data:")) continue;
+            const d = line.slice(5).trim();
+            if (d === "[DONE]") continue;
+            try { const t = JSON.parse(d)?.choices?.[0]?.delta?.content; if (t) { full += t; setResult(full); } } catch {}
+          }
         }
-      }
+        return full;
+      };
+      const autoKey = deduplicateInitial && user
+        ? JSON.stringify([user.id, mode, topic, isSearch])
+        : null;
+      const full = autoKey ? await getOrStartAutomaticPrompt(autoKey, request) : await request();
+      if (!full.trim()) throw new Error("unavailable");
+      setResult(full);
     } catch (e) {
-      setResult(e instanceof Error && e.message === "login_required" ? "এই AI উত্তর তৈরি করতে আগে Login করো।" : e instanceof Error && e.message === "402" ? "AI ক্রেডিট শেষ। পরে চেষ্টা করো।" : "ফলাফল তৈরি করা যায়নি। আবার চেষ্টা করো।");
+      const failure = e instanceof Error ? e.message : "unavailable";
+      setError(
+        failure === "login_required" ? "এই AI উত্তর তৈরি করতে আগে Login করো।"
+          : failure === "insufficient_credits" ? "AI ক্রেডিট শেষ। পরে চেষ্টা করো।"
+            : failure === "rate_limited" ? "AI পরিষেবার অনুরোধের সীমা পূর্ণ হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করো।"
+              : "ফলাফল তৈরি করা যায়নি। আবার চেষ্টা করো।",
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  useEffect(() => { if (!started.current) { started.current = true; run(); } }, []);
+  useEffect(() => { if (!started.current) { started.current = true; void run("", true); } }, []);
 
   const download = () => {
     const url = URL.createObjectURL(new Blob([result], { type: "text/plain" }));
@@ -83,6 +123,8 @@ const PromptGeneratorPage = () => {
               <div className="w-10 h-10 rounded-full border-4 border-primary/20 border-t-primary animate-spin" />
               <p className="text-xs text-muted-foreground">তৈরি হচ্ছে...</p>
             </div>
+          ) : error ? (
+            <p role="alert" className="text-sm text-destructive">{error}</p>
           ) : (
             <SafeMarkdown className="prose prose-sm max-w-none dark:prose-invert text-foreground">{result}</SafeMarkdown>
           )}
