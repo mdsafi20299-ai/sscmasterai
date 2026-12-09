@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { ensureVoiceSessionRequestId, parseChatCreditHeader, parseChatCreditStatus, type ChatCreditStatus, VOICE_CREDITS_PER_SESSION } from "@/lib/chatCredits";
 import { parseAssistantStream } from "@/lib/chatResponse";
+import { canShowAssistantResponseActions, type AssistantOutcomeStatus } from "@/lib/chatMessageActions";
 import { aiFailureMessage, classifyAiFailure } from "../../supabase/functions/_shared/ai-failure";
 import ChatCommandMenu, { type ChatCommandAction } from "@/components/ChatCommandMenu";
 import { takePendingChatUpload } from "@/lib/chatUploadTransfer";
@@ -50,7 +51,7 @@ import { ServerSpeechRecognition, canRecordAudio, prefersServerTranscription } f
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 const PARALLEL_CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/parallel-chat`;
 
-type Message = { role: "user" | "assistant"; content: string; image?: string; version?: number; reviewLabel?: string; followUps?: string[]; multiResponses?: import("@/lib/parallelAi").MultiModelResponse[] };
+type Message = { role: "user" | "assistant"; content: string; image?: string; version?: number; reviewLabel?: string; followUps?: string[]; multiResponses?: import("@/lib/parallelAi").MultiModelResponse[]; outcomeStatus?: AssistantOutcomeStatus };
 
 type SpeechRecognitionResultItemLike = { transcript: string };
 type SpeechRecognitionResultLike = { isFinal: boolean; 0: SpeechRecognitionResultItemLike };
@@ -127,9 +128,24 @@ const MessageActions = ({ content, source, onReview, onCompare }: {
     downloadNote({ id: "tmp", title, content, source, createdAt: Date.now() });
     toast({ title: "⬇️ ডাউনলোড শুরু হয়েছে" });
   };
-  const handleCopy = () => { navigator.clipboard.writeText(content); toast({ title: "📋 কপি হয়েছে" }); };
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(content);
+      toast({ title: "📋 কপি হয়েছে" });
+    } catch {
+      toast({ title: "কপি করা যায়নি", description: "ব্রাউজারের clipboard permission যাচাই করো।", variant: "destructive" });
+    }
+  };
   const handleShare = async () => {
-    try { await (navigator as any).share?.({ title, text: content }); } catch {}
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title, text: content });
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+      }
+    }
+    await handleCopy();
   };
   const handleSpeak = () => {
     try {
@@ -173,14 +189,20 @@ const MessageActions = ({ content, source, onReview, onCompare }: {
         onClick={handleDownload} className="h-9 w-9 shrink-0 rounded-full p-0">
         <Download className="h-4 w-4" />
       </Button>
+      <Button type="button" size="icon-sm" variant="secondary" title="Copy answer" aria-label="AI উত্তর কপি করো"
+        onClick={() => void handleCopy()} className="h-9 w-9 shrink-0 rounded-full p-0">
+        <Copy className="h-4 w-4" />
+      </Button>
+      <Button type="button" size="icon-sm" variant="secondary" title="Share answer" aria-label="AI উত্তর শেয়ার করো"
+        onClick={() => void handleShare()} className="h-9 w-9 shrink-0 rounded-full p-0">
+        <Share2 className="h-4 w-4" />
+      </Button>
       <Button type="button" size="icon-sm" variant="secondary" title="More actions" aria-label="More actions"
         onClick={() => setMenu(v => !v)} className="h-9 w-9 shrink-0 rounded-full p-0">
         <MoreHorizontal className="h-4 w-4" />
       </Button>
       {menu && (
         <div className="absolute right-0 bottom-11 z-20 bg-card border border-border rounded-xl shadow-elevated py-1.5 min-w-[160px]">
-          <button onClick={() => { handleCopy(); setMenu(false); }} className="w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-muted"><Copy className="w-3.5 h-3.5" /> Copy Text</button>
-          <button onClick={() => { handleShare(); setMenu(false); }} className="w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-muted"><Share2 className="w-3.5 h-3.5" /> Share</button>
           <button onClick={() => { handleSpeak(); setMenu(false); }} className="w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-muted"><Volume2 className="w-3.5 h-3.5" /> Speak</button>
         </div>
       )}
@@ -1027,7 +1049,10 @@ const ChatPage = () => {
         let content = last.content;
         if (eventRecord.type === "final-delta" && typeof eventRecord.content === "string") content += eventRecord.content;
         if (eventRecord.type === "final-error" && typeof eventRecord.message === "string") content = content ? `${content}\n\n${eventRecord.message}` : eventRecord.message;
-        const updated: Message = { ...last, multiResponses, content };
+        const outcomeStatus = eventRecord.type === "final-error"
+          ? parallelAssistantRaw.trim() ? "partial" : "failed"
+          : eventRecord.type === "final-complete" ? "complete" : last.outcomeStatus;
+        const updated: Message = { ...last, multiResponses, content, outcomeStatus };
         return previous.map((message, index) => index === lastIndex ? updated : message);
       });
     };
@@ -1057,7 +1082,7 @@ const ChatPage = () => {
       const status = parseChatCreditHeader(response.headers);
       if (status) setCreditStatus(status);
       if (response.status === 403) {
-        setMessages([...messages, userMsg, { role: 'assistant', content: 'এই অনুরোধ তোমার অ্যাকাউন্টে পাওয়া যাচ্ছে না। ক্লাস ৬–৮-এর জন্য নিজের বইয়ের অনুশীলন বেছে নাও।' }]);
+        setMessages([...messages, userMsg, { role: 'assistant', content: 'এই অনুরোধ তোমার অ্যাকাউন্টে পাওয়া যাচ্ছে না। ক্লাস ৬–৮-এর জন্য নিজের বইয়ের অনুশীলন বেছে নাও।', outcomeStatus: "failed" }]);
         return;
       }
 
@@ -1112,8 +1137,10 @@ const ChatPage = () => {
     } catch {
       parallelFailed = true;
       if (!parallelAssistantRaw) setMessages(messages);
+      else setMessages((previous) => previous.map((message, index) => index === previous.length - 1 && message.role === "assistant" ? { ...message, outcomeStatus: "partial" } : message));
       setInput(text);
       setPendingImage(img || null);
+      setPendingTextAttachment(textAttachment);
       toast({ title: "Multi-Model উত্তর থেমে গেছে", description: "যে উত্তরগুলো এসেছে সেগুলো রাখা হয়েছে; আবার পাঠাতে নতুন করে চেষ্টা করো।", variant: "destructive" });
     } finally {
       setIsLoading(false);
@@ -1298,7 +1325,7 @@ const ChatPage = () => {
       const responseStatus = parseChatCreditHeader(response.headers);
       if (responseStatus) setCreditStatus(responseStatus);
       if (response.status === 403) {
-        setMessages([...newMessages, { role: 'assistant', content: 'এই অনুরোধ তোমার অ্যাকাউন্টে পাওয়া যাচ্ছে না। ক্লাস ৬–৮-এর জন্য নিজের বইয়ের অনুশীলন বেছে নাও।' }]);
+        setMessages([...newMessages, { role: 'assistant', content: 'এই অনুরোধ তোমার অ্যাকাউন্টে পাওয়া যাচ্ছে না। ক্লাস ৬–৮-এর জন্য নিজের বইয়ের অনুশীলন বেছে নাও।', outcomeStatus: "failed" }]);
         return;
       }
 
@@ -1328,6 +1355,9 @@ const ChatPage = () => {
       }
 
       if (response.status === 409) {
+        setMessages(messages);
+        setInput(text);
+        setPendingImage(img || null);
         toast({ title: "এই অনুরোধটি আগে গ্রহণ করা হয়েছে", description: "একই অনুরোধ দ্বিতীয়বার পাঠানো হয়নি।", variant: "destructive" });
         return;
       }
@@ -1402,21 +1432,26 @@ const ChatPage = () => {
         const parsedResponse = parseAssistantStream(assistantRaw);
         setMessages((previous) => previous.map((message, index) =>
           index === previous.length - 1 && message.role === "assistant"
-            ? { ...message, content: parsedResponse.content, followUps: parsedResponse.followUps }
+            ? { ...message, content: parsedResponse.content, followUps: parsedResponse.followUps, outcomeStatus: streamFailure ? "partial" : "complete" }
             : message));
       }
       if (streamFailure) {
         toast({ title: "উত্তরটি সম্পূর্ণ হয়নি", description: assistantRaw ? "আংশিক উত্তর রাখা হয়েছে; স্বয়ংক্রিয়ভাবে আবার পাঠানো হয়নি।" : "AI পরিষেবাটি এখন উত্তর দিতে পারেনি।", variant: "destructive" });
-        if (!assistantRaw) setMessages((previous) => [...previous, { role: "assistant", content: "দুঃখিত, এখন উত্তর তৈরি করা যায়নি। ক্রেডিটের অবস্থা দেখে পরে নিজে আবার চেষ্টা করো।" }]);
+        if (!assistantRaw) setMessages((previous) => [...previous, { role: "assistant", content: "দুঃখিত, এখন উত্তর তৈরি করা যায়নি। ক্রেডিটের অবস্থা দেখে পরে নিজে আবার চেষ্টা করো।", outcomeStatus: "failed" }]);
       } else if (!assistantRaw) {
-        setMessages((previous) => [...previous, { role: "assistant", content: "এবার কোনো উত্তর পাওয়া যায়নি। পরে আবার চেষ্টা করো।" }]);
+        setMessages((previous) => [...previous, { role: "assistant", content: "এবার কোনো উত্তর পাওয়া যায়নি। পরে আবার চেষ্টা করো।", outcomeStatus: "failed" }]);
       }
     } catch (error) {
       const reason = error instanceof Error ? error.message : "ai_unavailable";
+      streamFailure = "ai_unavailable";
       if (reason === "rate_limited") toast({ title: "অনুরোধের সীমা পূর্ণ", description: "কিছুক্ষণ পর নিজে আবার চেষ্টা করো।", variant: "destructive" });
       else if (reason === "workspace_credits_exhausted" || reason === "ai_payment_required") toast({ title: "AI পরিষেবার ক্রেডিট শেষ", description: "এটি SSC Master AI-এর দৈনিক ১০ মেসেজ ক্রেডিট নয়।", variant: "destructive" });
       else toast({ title: "AI উত্তর সম্পূর্ণ হয়নি", description: assistantRaw ? "আংশিক উত্তর রাখা হয়েছে; স্বয়ংক্রিয়ভাবে আবার পাঠানো হয়নি।" : "ক্রেডিটের অবস্থা দেখে পরে নিজে আবার চেষ্টা করো।", variant: "destructive" });
-      if (!assistantRaw) setMessages((previous) => [...previous, { role: "assistant", content: aiFailureMessage(classifyAiFailure(reason)) }]);
+      setInput(text);
+      setPendingImage(img || null);
+      if (textAttachment) setPendingTextAttachment(textAttachment);
+      if (assistantRaw) setMessages((previous) => previous.map((message, index) => index === previous.length - 1 && message.role === "assistant" ? { ...message, outcomeStatus: "partial" } : message));
+      else setMessages((previous) => [...previous, { role: "assistant", content: aiFailureMessage(classifyAiFailure(reason)), outcomeStatus: "failed" }]);
     } finally {
       setIsLoading(false);
       submittingRef.current = false;
@@ -1425,7 +1460,7 @@ const ChatPage = () => {
 
     const spokenAnswer = parseAssistantStream(assistantRaw).content;
     const shouldSpeak = shouldSpeakVoiceReply({ userRequested: true, voicePanel: voiceVisibleRef.current, voiceMode: voiceModeRef.current, voiceReplyEnabled: getAiSettings().voiceReply });
-    if (shouldSpeak && spokenAnswer && spokenAnswer !== lastSpokenRef.current) {
+    if (!streamFailure && shouldSpeak && spokenAnswer && spokenAnswer !== lastSpokenRef.current) {
       lastSpokenRef.current = spokenAnswer;
       speak(spokenAnswer, () => {
         if (voiceModeRef.current && !suppressVoiceRestartRef.current) window.setTimeout(() => void startVoice(true, getAiSettings().voiceLanguage), 250);
@@ -1596,7 +1631,7 @@ const ChatPage = () => {
                             {msg.content || " "}
                           </AIMessageRenderer>
                         )}
-                      {!streaming && msg.content && (
+                      {!streaming && canShowAssistantResponseActions(msg) && (
                         <MessageActions
                           content={msg.content}
                           source={subject ? `${subject}${chapter ? " · " + chapter : ""}` : "AI Chat"}
@@ -1889,7 +1924,7 @@ const ChatPage = () => {
         sessionId={sessionId}
         userId={user?.id ?? null}
         messages={messages.map(({ role, content }) => ({ role, content }))}
-        status={(isRecording ? "listening" : isSpeaking ? "speaking" : isLoading || isTranscribing ? "thinking" : micPermission === "denied" || micPermission === "unsupported" ? "blocked" : "idle") as VoiceAssistantStatus}
+        status={isRecording ? "listening" : isSpeaking ? "speaking" : isLoading || isTranscribing ? "thinking" : micPermission === "denied" || micPermission === "unsupported" ? "blocked" : voicePanel && messages[messages.length - 1]?.role === "assistant" && (messages[messages.length - 1]?.outcomeStatus === "failed" || messages[messages.length - 1]?.outcomeStatus === "partial") ? "error" : voiceMode || (voicePanel && micReady) ? "paused" : "idle"}
         transcript={transcript}
         handsFree={voiceMode}
         isRecording={isRecording}
@@ -1921,6 +1956,11 @@ const ChatPage = () => {
         onStopListening={() => { voiceModeRef.current = false; setVoiceMode(false); stopVoice(); }}
         onHandsFreeChange={(enabled) => { if (enabled !== voiceMode) toggleVoiceMode(); }}
         onStopSpeaking={stopSpeaking}
+        onRepeatResponse={() => {
+          const previousAnswer = [...messages].reverse().find((message) => message.role === "assistant" && message.outcomeStatus !== "failed" && message.outcomeStatus !== "partial" && message.content.trim());
+          if (previousAnswer) speak(previousAnswer.content);
+          else toast({ title: "আবার বলার মতো উত্তর নেই", variant: "destructive" });
+        }}
         onTestVoice={() => playVoicePersonaGreeting(selectedVoicePersonaId)}
         onNewConversation={newVoiceConversation}
         onClearConversation={clearVoiceConversation}

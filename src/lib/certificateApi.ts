@@ -8,7 +8,7 @@ export type ExamResult = {
   startedAt: string; submittedAt: string; review: Array<{ correctAnswer: number; picked: number | null }>;
 };
 export type StudentCertificate = {
-  id: string; certificate_code: string; certificate_type: CertificateType; subject: string; full_name: string;
+  id: string; certificate_code: string; user_id: string; certificate_type: CertificateType; subject: string; full_name: string;
   age: string | null; student_class: string | null; ssc_batch: string | null; student_roll: string | null;
   registration_no: string | null; school: string | null; district: string | null; extra_info: string | null;
   marks: number; total_marks: number; grade: string; exam_date: string; status: "valid" | "revoked"; issued_at: string;

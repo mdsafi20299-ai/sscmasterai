@@ -8,6 +8,7 @@ import { useSkillCatalog } from "@/hooks/useSkillCatalog";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { isSkillCoursePassed } from "@/lib/skillWorkspace";
+import { countCurrentlyValidCertificates } from "@/lib/certificateProgress";
 
 type Project = Pick<Database["public"]["Tables"]["skill_projects"]["Row"], "id" | "skill_id" | "title" | "workspace_type" | "updated_at">;
 type Progress = Pick<Database["public"]["Tables"]["skill_progress"]["Row"], "skill_id" | "completed_lesson_ids" | "quiz_scores" | "learning_seconds" | "updated_at">;
@@ -34,11 +35,13 @@ const ProfileProgressPage = ({ initialSection }: { initialSection?: string }) =>
   const [progress, setProgress] = useState<Progress[]>([]);
   const [xpEvents, setXpEvents] = useState<XpEvent[]>([]);
   const [practice, setPractice] = useState<Practice[]>([]);
+  const [verifiedCertificateCount, setVerifiedCertificateCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!user) {
       setProjects([]); setProgress([]); setXpEvents([]); setPractice([]); setLoading(false);
+      setVerifiedCertificateCount(null);
       return;
     }
     let active = true;
@@ -48,13 +51,22 @@ const ProfileProgressPage = ({ initialSection }: { initialSection?: string }) =>
       supabase.from("skill_progress").select("skill_id,completed_lesson_ids,quiz_scores,learning_seconds,updated_at").eq("user_id", user.id).order("updated_at", { ascending: false }).limit(100),
       supabase.from("student_xp_events").select("id,source_type,category,points,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(30),
       supabase.from("skill_practice_attempts").select("id,skill_id,task_text,practice_mode,ai_score,status,updated_at").eq("user_id", user.id).order("updated_at", { ascending: false }).limit(30),
+      supabase.from("student_certificates").select("status").eq("user_id", user.id),
     ]);
-    void fetches.then(([projectResult, progressResult, xpResult, practiceResult]) => {
+    void fetches.then(([projectResult, progressResult, xpResult, practiceResult, certificateResult]) => {
       if (!active) return;
       setProjects(projectResult.data ?? []);
       setProgress(progressResult.data ?? []);
       setXpEvents(xpResult.data ?? []);
       setPractice(practiceResult.data ?? []);
+      if (certificateResult.error) setVerifiedCertificateCount(null);
+      else {
+        const validRows: Array<{ status: "valid" | "revoked" }> = [];
+        for (const { status } of certificateResult.data ?? []) {
+          if (status === "valid" || status === "revoked") validRows.push({ status });
+        }
+        setVerifiedCertificateCount(countCurrentlyValidCertificates(validRows));
+      }
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [user]);
@@ -76,8 +88,8 @@ const ProfileProgressPage = ({ initialSection }: { initialSection?: string }) =>
       </header>
       <main className="space-y-4 px-4 pb-24 pt-4">
         {user && <section className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Learning dashboard">
-          {[{ label: "Skills started", value: progress.length }, { label: "Courses passed", value: completedCourses }, { label: "Active projects", value: projects.length }, { label: "AI Practice score", value: averagePractice === null ? "—" : `${averagePractice}%` }, { label: "Learning time", value: `${learningHours.toFixed(1)}h` }, { label: "Verified certificates", value: "0" }].map((metric) => <article key={metric.label} className="border border-border bg-card px-3 py-3"><p className="text-[9px] text-muted-foreground">{metric.label}</p><p className="mt-1 text-base font-bold text-foreground">{metric.value}</p></article>)}
-          <p className="col-span-full text-[9px] text-muted-foreground">Learning time is an in-app estimate; AI feedback scores are practice-only and do not affect Bangladesh ranking. No verified certificate has been issued.</p>
+          {[{ label: "Skills started", value: progress.length }, { label: "Courses passed", value: completedCourses }, { label: "Active projects", value: projects.length }, { label: "AI Practice score", value: averagePractice === null ? "—" : `${averagePractice}%` }, { label: "Learning time", value: `${learningHours.toFixed(1)}h` }, { label: "Valid certificates", value: verifiedCertificateCount ?? "—" }].map((metric) => <article key={metric.label} className="border border-border bg-card px-3 py-3"><p className="text-[9px] text-muted-foreground">{metric.label}</p><p className="mt-1 text-base font-bold text-foreground">{metric.value}</p></article>)}
+          <p className="col-span-full text-[9px] text-muted-foreground">Learning time is an in-app estimate; AI feedback scores are practice-only and do not affect Bangladesh ranking. Certificate totals use only the current server-verified status.</p>
         </section>}
         <nav className="flex gap-2 overflow-x-auto border-b border-border pb-3" aria-label="Profile sections">{PROFILE_TABS.map((tab) => <Button key={tab.key} type="button" size="sm" variant={tab.key === currentTab ? "secondary" : "outline"} className="shrink-0" onClick={() => navigate(tab.path)}>{tab.label}</Button>)}</nav>
         {!user && <p className="border-y border-border py-5 text-center text-xs text-muted-foreground">নিজের progress দেখতে sign in করো।</p>}
@@ -101,7 +113,8 @@ const ProfileProgressPage = ({ initialSection }: { initialSection?: string }) =>
           </Button>)}
         </section>}
         {user && !loading && currentTab === "achievements" && <section className="space-y-2">
-          {xpEvents.length === 0 && <p className="border-y border-border py-4 text-xs text-muted-foreground">এখনো verified XP বা achievement record নেই।</p>}
+          <p className="border-y border-border py-3 text-[10px] text-muted-foreground">XP activity একা Education বা Skills certificate achievement নয়; শুধু server-verified completion গণনা হবে।</p>
+          {xpEvents.length === 0 && <p className="border-y border-border py-4 text-xs text-muted-foreground">এখনো XP event নেই।</p>}
           {xpEvents.map((event) => <article key={event.id} className="flex items-center gap-3 border-b border-border py-3"><Trophy className="h-4 w-4 shrink-0 text-primary" /><div className="min-w-0 flex-1"><p className="text-xs font-semibold text-foreground">{event.source_type.replace(/_/g, " ")}</p><p className="text-[9px] text-muted-foreground">{event.category} · {new Date(event.created_at).toLocaleDateString("bn-BD")}</p></div><span className="text-xs font-bold text-primary">{event.points > 0 ? "+" : ""}{event.points} XP</span></article>)}
         </section>}
         {user && !loading && currentTab === "activity" && <section className="space-y-2">

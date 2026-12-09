@@ -24,6 +24,7 @@ const WordMiningPage = () => {
   const level: Level = params.get("level") === "pro" || params.get("level") === "grammar" ? (params.get("level") as Level) : "basic";
   const section: ProSection = params.get("section") === "advance" ? "advance" : "useful";
   const grammarView = params.get("view") === "rules" ? "rules" : "words";
+  const dedicatedGrammarRules = level === "grammar" && grammarView === "rules";
   const [query, setQuery] = useState("");
   const [letter, setLetter] = useState("");
   const [category, setCategory] = useState("all");
@@ -55,12 +56,15 @@ const WordMiningPage = () => {
       <div className="min-h-[100dvh] bg-background px-4 pb-24 pt-5">
         <header className="flex items-center gap-3">
           <Button type="button" size="icon" variant="ghost" aria-label="ফিরে যাও" onClick={() => navigate(-1)}><ArrowLeft className="h-5 w-5" /></Button>
-          <h1 className="text-lg font-bold text-foreground">Word Mining</h1>
+          <div className="min-w-0">
+            <h1 className="text-lg font-bold text-foreground">{dedicatedGrammarRules ? "English 2nd Paper" : "Word Mining"}</h1>
+            {dedicatedGrammarRules && <p className="text-xs text-muted-foreground">All Rules · Step by Step</p>}
+          </div>
         </header>
 
-        <div className="mt-4 grid grid-cols-3 gap-2" role="group" aria-label="Level">
+        {!dedicatedGrammarRules && <div className="mt-4 grid grid-cols-3 gap-2" role="group" aria-label="Level">
           {LEVELS.map((item) => <Button key={item.key} type="button" variant={level === item.key ? "default" : "outline"} aria-pressed={level === item.key} onClick={() => setParam("level", item.key)} className="rounded-full">{item.label}</Button>)}
-        </div>
+        </div>}
 
         {level === "pro" && (
           <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Pro section">
@@ -69,15 +73,15 @@ const WordMiningPage = () => {
           </div>
         )}
 
-        {level === "grammar" && <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Grammar view">
+        {level === "grammar" && !dedicatedGrammarRules && <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Grammar view">
           <Button variant={grammarView === "words" ? "secondary" : "outline"} aria-pressed={grammarView === "words"} onClick={() => { speech.stop(); setParam("view", "words"); }} className="h-auto min-h-11 whitespace-normal text-xs">Grammar Words</Button>
           <Button variant={grammarView === "rules" ? "secondary" : "outline"} aria-pressed={grammarView === "rules"} onClick={() => { speech.stop(); setParam("view", "rules"); }} className="h-auto min-h-11 whitespace-normal text-xs">Grammar Words & Rules</Button>
         </div>}
 
-        <div className="relative mt-4"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="খুঁজো" aria-label="Word খুঁজো" className="pl-9" /></div>
+        {!dedicatedGrammarRules && <div className="relative mt-4"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="খুঁজো" aria-label="Word খুঁজো" className="pl-9" /></div>}
 
         {speech.status === "error" && <p role="alert" className="mt-3 text-sm text-destructive">উচ্চারণ চালানো যায়নি। আবার চেষ্টা করো।</p>}
-        {level === "grammar" ? <GrammarLearning view={grammarView} query={query} speech={speech} /> : <>
+        {level === "grammar" ? <GrammarLearning view={grammarView} query={dedicatedGrammarRules ? "" : query} speech={speech} allRules={dedicatedGrammarRules} /> : <>
           <div className="mt-3 flex gap-2">
             <Select value={letter || "all"} onValueChange={(value) => setLetter(value === "all" ? "" : value)}><SelectTrigger className="w-28" aria-label="বর্ণ নির্বাচন"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">A–Z সব</SelectItem>{"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((value) => <SelectItem key={value} value={value}>{value}</SelectItem>)}</SelectContent></Select>
             {level === "pro" && <Select value={category} onValueChange={setCategory}><SelectTrigger className="min-w-0 flex-1" aria-label="বিভাগ নির্বাচন"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">সব বিভাগ</SelectItem><SelectItem value="general">General</SelectItem><SelectItem value="academic">Academic</SelectItem><SelectItem value="verbs">Verbs</SelectItem></SelectContent></Select>}

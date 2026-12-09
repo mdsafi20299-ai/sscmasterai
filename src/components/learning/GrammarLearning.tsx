@@ -20,7 +20,7 @@ function Practice({ lesson }: { lesson: GrammarLesson }) {
     {revealed && <p className="text-sm font-semibold text-primary">{lesson.answer}</p>}
   </form>;
 }
-export default function GrammarLearning({ view, query, speech }: { view: "words" | "rules"; query: string; speech: ReturnType<typeof useVocabularySpeech> }) {
+export default function GrammarLearning({ view, query, speech, allRules = false }: { view: "words" | "rules"; query: string; speech: ReturnType<typeof useVocabularySpeech>; allRules?: boolean }) {
   const [section, setSection] = useState("clues");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [limit, setLimit] = useState(20);
@@ -37,14 +37,22 @@ export default function GrammarLearning({ view, query, speech }: { view: "words"
     {verbs.length === 0 && <p className="text-sm text-muted-foreground">কিছু পাওয়া যায়নি</p>}
     {verbs.length > limit && <Button variant="outline" onClick={() => setLimit(limit + 20)} className="w-full">আরও দেখো</Button>}
   </div>;
-  return <div className="mt-4">
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Grammar topics">{GRAMMAR_SECTIONS.map((item) => <Button key={item.id} size="sm" variant={section === item.id ? "secondary" : "outline"} aria-pressed={section === item.id} onClick={() => {setSection(item.id);setExpanded(null);}} className="h-auto min-h-9 whitespace-normal text-xs">{item.title}</Button>)}</div>
-    <h2 className="mt-5 text-base font-bold text-foreground">{selected.title}</h2>
-    {section === "substitution" && <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[470px] border-collapse text-left text-sm"><thead><tr>{["Subject","Verb","Object","Extension"].map((title) => <th key={title} className="border border-border bg-muted px-3 py-2 text-foreground">{title}</th>)}</tr></thead><tbody>{SUBSTITUTION_ROWS.map((row) => <tr key={row[0]}>{row.map((cell,index) => <td key={index} className="border border-border px-3 py-2 text-foreground">{cell}</td>)}</tr>)}</tbody></table></div>}
-    <div className="mt-3 divide-y divide-border">{lessons.map((item) => <section key={item.id} className="py-2">
-      <Button variant="ghost" aria-expanded={expanded === item.id} onClick={() => setExpanded(expanded === item.id ? null : item.id)} className="h-auto min-h-12 w-full justify-between gap-3 whitespace-normal px-0 text-left"><span>{selected.lessons.indexOf(item)+1}. {item.title}</span>{expanded === item.id ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}</Button>
-      {expanded === item.id && <div className="pb-4 text-sm leading-relaxed text-foreground"><p className="mb-3 rounded-md bg-muted p-3 font-mono text-xs">{item.structure}</p><p>{item.explanation}</p><p className="mt-3 font-semibold">{item.example}</p><p className="text-muted-foreground">{item.translation}</p><p className="mt-3"><span className="font-semibold">সাধারণ ভুল: </span>{item.mistake}</p><Practice lesson={item} /></div>}
-    </section>)}</div>
-    {lessons.length === 0 && <p className="mt-4 text-sm text-muted-foreground">কিছু পাওয়া যায়নি</p>}
+  const visibleSections = allRules ? GRAMMAR_SECTIONS : [selected];
+  return <div className="mt-4 space-y-6">
+    {!allRules && <div className="flex flex-wrap gap-2" role="group" aria-label="Grammar topics">{GRAMMAR_SECTIONS.map((item) => <Button key={item.id} size="sm" variant={section === item.id ? "secondary" : "outline"} aria-pressed={section === item.id} onClick={() => {setSection(item.id);setExpanded(null);}} className="h-auto min-h-9 whitespace-normal text-xs">{item.title}</Button>)}</div>}
+    {visibleSections.map((visibleSection) => {
+      const visibleLessons = allRules
+        ? visibleSection.lessons
+        : lessons;
+      return <section key={visibleSection.id}>
+        <h2 className="text-base font-bold text-foreground">{visibleSection.title}</h2>
+        {visibleSection.id === "substitution" && <div className="mt-3 overflow-x-auto"><table className="w-full min-w-[470px] border-collapse text-left text-sm"><thead><tr>{["Subject","Verb","Object","Extension"].map((title) => <th key={title} className="border border-border bg-muted px-3 py-2 text-foreground">{title}</th>)}</tr></thead><tbody>{SUBSTITUTION_ROWS.map((row) => <tr key={row[0]}>{row.map((cell,index) => <td key={index} className="border border-border px-3 py-2 text-foreground">{cell}</td>)}</tr>)}</tbody></table></div>}
+        <div className="mt-3 divide-y divide-border">{visibleLessons.map((item) => <section key={item.id} className="py-2">
+          <Button variant="ghost" aria-expanded={expanded === item.id} onClick={() => setExpanded(expanded === item.id ? null : item.id)} className="h-auto min-h-12 w-full justify-between gap-3 whitespace-normal px-0 text-left"><span>{visibleSection.lessons.indexOf(item)+1}. {item.title}</span>{expanded === item.id ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}</Button>
+          {expanded === item.id && <div className="pb-4 text-sm leading-relaxed text-foreground"><p className="mb-3 rounded-md bg-muted p-3 font-mono text-xs">{item.structure}</p><p>{item.explanation}</p><p className="mt-3 font-semibold">{item.example}</p><p className="text-muted-foreground">{item.translation}</p><p className="mt-3"><span className="font-semibold">সাধারণ ভুল: </span>{item.mistake}</p><Practice lesson={item} /></div>}
+        </section>)}</div>
+        {!allRules && visibleLessons.length === 0 && <p className="mt-4 text-sm text-muted-foreground">কিছু পাওয়া যায়নি</p>}
+      </section>;
+    })}
   </div>;
 }

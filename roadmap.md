@@ -1,14 +1,18 @@
 # Roadmap
 
 ## Current request — prompt-67 master security, AI and voice plan
-- [x] Read the uploaded 520-line prompt and inspect the current security scan, AI chat path, voice/audio path, and related learning features.
-- [x] Confirm the scan reports exactly two warning findings and identify their database functions and affected screens.
-- [x] Verify `src/lib/utils.ts` has four lines; the reported line-8 TypeScript error is not present in the current source.
-- [x] Confirm existing OpenAI key-pool behavior, Chat Copy/Share controls, shader orb, microphone analyser, TTS output analyser, and current voice limitations.
-- [x] Prepare the Bengali Master Plan as the sole deliverable; no app code, data, auth, secrets, or settings changed before approval.
-- [ ] Before security edits, resolve the conflict between the findings and the previously approved price/certificate rules.
-- [ ] After approval, implement and verify approved security, chat, voice, and learning-content phases in order.
-- [ ] Real provider capacity, an owner-accessible verified inbox, source-backed exam materials, and physical microphone/speaker checks remain external verification dependencies.
+- [x] Read the uploaded prompt, inspect security/chat/voice/learning paths, and present the Bengali Master Plan; the owner approved implementation.
+- [x] Confirm the reported `utils.ts` line-8 type error is absent from the source.
+- [x] Require a different Super Admin to approve coin-price decreases and prevent certificate self-restoration; apply migrations and record the approved rules.
+- [x] Persist Chat response outcome, show Copy/Share only for complete replies, and restore the draft and attachment after failure.
+- [x] Add honest idle/error/pause voice-orb states, repeat/mute controls, a separate Voice ON/OFF switch, and picker artwork cropping.
+- [x] Add the dedicated step-by-step Grammar Rules screen and count only currently valid server-issued certificates; XP alone does not count as an award.
+- [x] Run 73 focused tests, verify the preview build, and check Grammar, light-mode persona artwork, Chat Command Center and Voice Panel at 384px with no horizontal overflow or runtime errors.
+- [x] Verify mocked Temporary Chat response, Copy, and Share clipboard fallback; the disposable test account remained at 100/100 credits with 0 used.
+- [x] Basic security checks found no active issues; mark only the two selected findings fixed through the security finding manager. A deep code scan was not run.
+- [ ] Implement the separate 100 Education / 100 Skills verified-achievement tracks only after source-backed assessment content and the owner's achievement criteria are available; client-editable progress and XP are not proof.
+- [ ] Live AI success, physical microphone/speaker behavior, signup-email delivery, and actual Super Admin approval/readback remain unverified; no AI retry or key rotation was used.
+- [ ] Authentic board papers and Skill exams remain blocked because the owner supplied no source files; do not fabricate them.
 
 ## Current request — prompt-66 system recovery and upgrade
 - [x] Recheck `src/lib/utils.ts`: it has six lines, so the reported line 8/type mismatch is absent; the latest preview build is OK.
@@ -39,8 +43,8 @@
 - [x] Replace viewer-signed social links with authenticated per-request bytes; enforce blocks on post/story rows. Two test identities verified public/follower/block/hidden access, owner-only edits, direct-link denial and actual image readback through the UI; test records/files cleaned.
 - [x] Mark only the two new actually repaired findings fixed (crafted-link freeze and reusable follower media links). Previously selected three findings are absent from current results.
 - [x] Run 63 focused learning/voice/chat/Skill tests plus 26 focused mobile/Admin/social regression tests; latest preview build is OK.
-- [x] Owner approved the same shared credit-purchase price for Super Admin's own purchases, including their price changes; existing server behavior already matches. Price warning remains visible, not falsely marked fixed or ignored.
-- [x] Owner approved that a Super Admin may restore their own certificate without second-Admin approval; existing server behavior already matches. Certificate warning remains visible, not falsely marked fixed or ignored.
+- [x] The earlier same-price rule remains: Super Admin purchases use the shared package price. Later approved prompt-67 security rules now require independent review for coin-price decreases.
+- [x] The earlier own-certificate-restore approval was superseded by prompt-67: a different Super Admin must review restoration.
 - [ ] Live completed AI response and physical microphone/speaker checks — waiting for provider capacity and real device. AI nonresponse repair is explicitly outside this approved scope.
 - [ ] Fresh email signup confirmation delivery, actual Super Admin readback and full 18-workspace end-to-end audit — need email receipt/Super Admin session; registry/workspace tests passed but not all real-user paths were exercised.
 

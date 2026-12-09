@@ -55,6 +55,15 @@ describe("chat history menu operations", () => {
     expect(listChats()[0]).toMatchObject({ id, messages: [{ content: "Question" }, { content: "Answer" }] });
   });
 
+  it("keeps failed reply status in local history so error text is not treated as a completed answer", () => {
+    const id = "failed-reply";
+    upsertChat(id, [
+      { role: "user", content: "প্রশ্ন" },
+      { role: "assistant", content: "AI rate limit", outcomeStatus: "failed" },
+    ]);
+    expect(getChat(id)?.messages[1]?.outcomeStatus).toBe("failed");
+  });
+
   it("permanently removes only the requested chat and preserves archived/deleted records", () => {
     const removable = seed("remove-me");
     const archived = seed("keep-archived");

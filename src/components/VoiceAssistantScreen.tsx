@@ -9,6 +9,7 @@ import {
   Mic,
   MicOff,
   Plus,
+  RotateCcw,
   Send,
   Settings2,
   Volume2,
@@ -28,7 +29,7 @@ import { recentVoiceConversations, shouldMinimizeVoice } from "@/lib/voiceAssist
 import { isVoicePersonaId, VOICE_PERSONA_CARDS, type VoicePersonaId } from "@/data/voicePersonas";
 import CloudVoiceOrb from "@/components/CloudVoiceOrb";
 
-export type VoiceAssistantStatus = "idle" | "listening" | "thinking" | "speaking" | "blocked";
+export type VoiceAssistantStatus = "idle" | "listening" | "thinking" | "speaking" | "paused" | "blocked" | "error";
 export type MicrophonePermission = "unknown" | "granted" | "denied" | "unsupported";
 
 type VoiceMessage = { role: "user" | "assistant"; content: string };
@@ -63,6 +64,7 @@ type Props = {
   onStopListening: () => void;
   onHandsFreeChange: (enabled: boolean) => void;
   onStopSpeaking: () => void;
+  onRepeatResponse: () => void;
   onTestVoice: () => void;
   onNewConversation: () => void;
   onClearConversation: () => void | Promise<void>;
@@ -78,7 +80,9 @@ const STATUS_TEXT: Record<VoiceAssistantStatus, string> = {
   listening: "শুনছি…",
   thinking: "Thinking…",
   speaking: "বলছি…",
+  paused: "বিরতি",
   blocked: "মাইক চালু হয়নি",
+  error: "উত্তর সম্পূর্ণ হয়নি",
 };
 
 const clampLevel = (value: number) => Math.min(1, Math.max(0, Number.isFinite(value) ? value : 0));
@@ -113,6 +117,7 @@ const VoiceAssistantScreen = ({
   onStopListening,
   onHandsFreeChange,
   onStopSpeaking,
+  onRepeatResponse,
   onTestVoice,
   onNewConversation,
   onClearConversation,
@@ -130,9 +135,13 @@ const VoiceAssistantScreen = ({
   const [loadingRecent, setLoadingRecent] = useState(false);
   const [draft, setDraft] = useState("");
   const [personaPickerOpen, setPersonaPickerOpen] = useState(false);
+  const lastAudibleVolume = useRef(settings.voiceVolume > 0 ? settings.voiceVolume : 1);
   const gestureStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => subscribeAiSettings(setSettings), []);
+  useEffect(() => {
+    if (settings.voiceVolume > 0) lastAudibleVolume.current = settings.voiceVolume;
+  }, [settings.voiceVolume]);
 
   useEffect(() => {
     if (!open) return;
@@ -344,7 +353,9 @@ const VoiceAssistantScreen = ({
                 const selected = persona.id === voicePersonaId;
                 return (
                   <Button key={persona.id} type="button" variant={selected ? "secondary" : "outline"} aria-pressed={selected} onClick={() => { onVoicePersonaChange(persona.id); setPersonaPickerOpen(false); }} className="relative h-auto min-h-24 flex-col gap-1.5 whitespace-normal px-2 py-2 text-center">
-                    <img src={persona.imageUrl} alt="" loading="lazy" decoding="async" className="voice-persona-picker-image" />
+                    <span className="voice-persona-picker-orb">
+                      <img src={persona.imageUrl} alt="" loading="lazy" decoding="async" className="voice-persona-picker-image" />
+                    </span>
                     <span className="text-xs font-bold">{persona.name}</span>
                     <span className="text-[10px] text-muted-foreground">{persona.gender === "female" ? "নারী কণ্ঠ" : "পুরুষ কণ্ঠ"}</span>
                     {selected && <Check className="absolute right-2 top-2 h-3.5 w-3.5 text-primary" />}
@@ -428,11 +439,17 @@ const VoiceAssistantScreen = ({
               <X className="h-5 w-5" />
             </Button>
         </form>
-        <div className="mt-2 flex items-center justify-center gap-3 text-[10px] text-muted-foreground">
-          <Button type="button" variant="ghost" aria-pressed={handsFree} onClick={() => onHandsFreeChange(!handsFree)} className="voice-control h-7 gap-1.5 px-2 text-[10px]">
-            {handsFree ? <Check className="h-3.5 w-3.5" /> : <Mic className="h-3.5 w-3.5" />}
-            {handsFree ? "Hands-free চালু" : "Hands-free"}
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+          <Button type="button" variant="ghost" size="icon" aria-label={settings.voiceVolume === 0 ? "কণ্ঠের শব্দ চালু করো" : "কণ্ঠ mute করো"} aria-pressed={settings.voiceVolume === 0} title={settings.voiceVolume === 0 ? "Unmute" : "Mute"} onClick={() => updateSettings({ voiceVolume: settings.voiceVolume === 0 ? lastAudibleVolume.current : 0 })} className="voice-control h-8 w-8 rounded-full">
+            {settings.voiceVolume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
           </Button>
+          <Button type="button" variant="ghost" size="icon" aria-label="সর্বশেষ উত্তর আবার শোনাও" title="Repeat response" disabled={!messages.some((message) => message.role === "assistant" && message.content.trim())} onClick={onRepeatResponse} className="voice-control h-8 w-8 rounded-full">
+            <RotateCcw className="h-4 w-4" />
+          </Button>
+          <label className="flex min-h-8 items-center gap-1.5">
+            <span>{handsFree ? "Voice ON" : "Voice OFF"}</span>
+            <Switch checked={handsFree} onCheckedChange={onHandsFreeChange} aria-label="Voice mode ON/OFF" />
+          </label>
           <span>{premium ? "Premium" : !voiceBillingEnabled ? "Billing off" : voiceSessionActive ? "Session active · fee paid" : `${voiceCredits} credits / session`}</span>
         </div>
       </footer>

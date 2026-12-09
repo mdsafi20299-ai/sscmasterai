@@ -6,11 +6,14 @@ import AdminLayout from "@/components/admin/AdminLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import type { StudentCertificate } from "@/lib/certificateApi";
+import { canSetCertificateStatus } from "@/lib/adminSecurityRules";
 
 /** Super Admin view of issued certificates and exam attempts; data access is enforced server-side. */
 export default function AdminCertificatesPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
@@ -62,9 +65,11 @@ export default function AdminCertificatesPage() {
           <article key={c.id} className="rounded-xl border border-border bg-card p-3">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0"><p className="truncate text-sm font-bold text-foreground">{c.full_name}</p><p className="truncate text-xs text-muted-foreground">{c.subject} · {c.grade} ({c.marks}/{c.total_marks})</p><p className="font-mono text-[10px] text-muted-foreground">{c.certificate_code}</p></div>
-              <Button size="sm" variant={c.status === "valid" ? "destructive" : "outline"} disabled={setStatus.isPending}
+              <Button size="sm" variant={c.status === "valid" ? "destructive" : "outline"} disabled={setStatus.isPending || !canSetCertificateStatus(user?.id, c.user_id, c.status === "valid" ? "revoked" : "valid")}
+                title={c.status === "revoked" && c.user_id === user?.id ? "নিজের certificate অন্য Super Admin restore করবেন" : undefined}
                 onClick={() => setStatus.mutate({ id: c.id, status: c.status === "valid" ? "revoked" : "valid" })}>{c.status === "valid" ? "Disable" : "Restore"}</Button>
             </div>
+            {c.status === "revoked" && c.user_id === user?.id && <p className="mt-2 text-[11px] text-muted-foreground">নিজের বাতিল certificate অন্য Super Admin restore করবেন।</p>}
           </article>
         ))}
         {!certs.isLoading && filtered.length === 0 && <p className="py-6 text-center text-xs text-muted-foreground">কোনো সার্টিফিকেট নেই।</p>}

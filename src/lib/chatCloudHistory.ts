@@ -61,6 +61,7 @@ export const saveChatToCloud = async (userId: string, chat: ChatSession) => {
       thread_id: chat.id,
       role: message.role,
       content: message.content,
+      outcome_status: message.outcomeStatus ?? "complete",
       attachments: path ? [{ kind: "image", path }] : [],
     };
   }));
@@ -116,7 +117,7 @@ const hydrateCloudThreads = async (userId: string, threads: CloudThread[]): Prom
   const threadIds = threads.map((thread) => thread.id);
   const { data: rows, error: messageError } = await supabase
     .from("chat_messages")
-    .select("thread_id,role,content,attachments,created_at")
+    .select("thread_id,role,content,attachments,outcome_status,created_at")
     .eq("user_id", userId)
     .in("thread_id", threadIds)
     .order("created_at", { ascending: true });
@@ -137,6 +138,7 @@ const hydrateCloudThreads = async (userId: string, threads: CloudThread[]): Prom
       return {
         role: row.role === "assistant" ? "assistant" : "user",
         content: row.content,
+        outcomeStatus: row.outcome_status === "failed" || row.outcome_status === "partial" ? row.outcome_status : "complete",
         ...(image && path ? { image, imagePath: path } : {}),
       };
     }));

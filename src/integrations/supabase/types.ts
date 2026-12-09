@@ -765,6 +765,7 @@ export type Database = {
           content: string
           created_at: string
           id: string
+          outcome_status: string
           role: string
           thread_id: string
           user_id: string
@@ -775,6 +776,7 @@ export type Database = {
           content?: string
           created_at?: string
           id?: string
+          outcome_status?: string
           role: string
           thread_id: string
           user_id: string
@@ -784,6 +786,7 @@ export type Database = {
           content?: string
           created_at?: string
           id?: string
+          outcome_status?: string
           role?: string
           thread_id?: string
           user_id?: string
@@ -938,6 +941,43 @@ export type Database = {
           credits?: number
           updated_at?: string
           updated_by?: string | null
+        }
+        Relationships: []
+      }
+      credit_coin_price_change_requests: {
+        Row: {
+          credits: number
+          id: string
+          old_coins: number
+          proposed_coins: number
+          requested_at: string
+          requested_by: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          credits: number
+          id?: string
+          old_coins: number
+          proposed_coins: number
+          requested_at?: string
+          requested_by: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+        }
+        Update: {
+          credits?: number
+          id?: string
+          old_coins?: number
+          proposed_coins?: number
+          requested_at?: string
+          requested_by?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
         }
         Relationships: []
       }
@@ -2986,6 +3026,10 @@ export type Database = {
       }
       admin_review_ai_update_request: {
         Args: { _decision: string; _request_id: string; _review_note?: string }
+        Returns: Json
+      }
+      admin_review_credit_coin_price_change: {
+        Args: { _decision: string; _request_id: string }
         Returns: Json
       }
       admin_review_credit_payment: {

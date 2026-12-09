@@ -12,5 +12,12 @@ describe("real voice orb activity", () => {
     expect(cloudOrbMotion("thinking", 1, 1).amplitude).toBe(0);
     expect(cloudOrbMotion("speaking", 0, Number.NaN).amplitude).toBe(0);
     expect(cloudOrbMotion("idle", 1, 1).amplitude).toBe(0);
+    expect(cloudOrbMotion("speaking", 0, 0).pulse).toBe(0);
+    expect(cloudOrbMotion("speaking", 0, 0).speed).toBe(cloudOrbMotion("idle", 0, 0).speed);
+  });
+  it("keeps paused and error states calm and independent of audio", () => {
+    expect(cloudOrbMotion("paused", 1, 1).amplitude).toBe(0);
+    expect(cloudOrbMotion("error", 1, 1).amplitude).toBe(0);
+    expect(cloudOrbMotion("paused", 0, 0).speed).toBeLessThan(cloudOrbMotion("idle", 0, 0).speed);
   });
 });

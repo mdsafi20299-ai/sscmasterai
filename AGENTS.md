@@ -44,6 +44,7 @@
 - Render living voice clouds in a shared texture-based WebGL orb with measured audio levels and visibility cleanup; this preserves persona artwork without simulated audio activity.
 - Keep purchased credits in an owner-readable protected wallet, redeemed atomically from coins and spent after free allowance; this prevents client grants and duplicate debits.
 - Charge coin credit packages only from `credit_coin_package_prices` (Super Admin RPC, audited); client prices are fallbacks.
+- Require a different Super Admin to approve coin-price decreases and prevent certificate self-restoration in database procedures; this blocks unilateral financial and credential changes.
 - Song catalog metadata lives in `music_catalog_entries` with external streaming links; never host copyrighted audio.
 - `requireAccess` never paywalls; credits and server-side model policy are the only limits.
 - Use browser speech when available outside Android; otherwise use `ServerSpeechRecognition` → `voice-transcribe`.
@@ -53,3 +54,4 @@
 - Scope school content and AI learning to saved Class server-side; verify sections before publishing.
 - Certificate exams are generated, graded and issued only in `certificate-exam`; answer keys stay service-only so clients cannot see keys or set scores.
 - Profile balance cards read server balances only (coin summary RPC; chat credit-status free+purchased); no client-side balance copy.
+- Count certificate totals from owner-scoped server-issued records and current valid status; XP and client-editable progress alone never qualify.

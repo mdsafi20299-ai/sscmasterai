@@ -1,5 +1,7 @@
 /** Local chat cache; account-owned threads are also stored in Lovable Cloud. */
-export type StoredMsg = { role: "user" | "assistant"; content: string; image?: string; imagePath?: string };
+import type { AssistantOutcomeStatus } from "@/lib/chatMessageActions";
+
+export type StoredMsg = { role: "user" | "assistant"; content: string; image?: string; imagePath?: string; outcomeStatus?: AssistantOutcomeStatus };
 export type ChatSession = {
   id: string;
   title: string;
