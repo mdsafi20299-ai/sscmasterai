@@ -10,6 +10,62 @@ import { Check, Copy, Share2 } from "lucide-react";
 import { safeMarkdownUrl } from "@/lib/safeMarkdownUrl";
 import { cn } from "@/lib/utils";
 
+export const PromptCard = ({ text }: { text: string }) => {
+  const [copied, setCopied] = useState(false);
+  const body = text.replace(/\n$/, "");
+  const firstLine = body.split("\n")[0] ?? "";
+  const title = /^#\s+/.test(firstLine) ? firstLine.replace(/^#\s+/, "").trim() : "AI Prompt";
+  const copyText = async () => {
+    try {
+      await navigator.clipboard.writeText(body);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1400);
+    } catch {
+      setCopied(false);
+    }
+  };
+  const sharePrompt = async () => {
+    if (typeof navigator.share === "function") {
+      try { await navigator.share({ title, text: body }); } catch { /* cancelled */ }
+    } else {
+      await copyText();
+    }
+  };
+  return (
+    <div className="my-3 overflow-hidden rounded-xl border border-primary/30 bg-card shadow-sm" data-testid="prompt-card">
+      <div className="flex items-center justify-between gap-2 border-b border-border bg-primary/10 px-3 py-2">
+        <span className="min-w-0 truncate text-sm font-semibold text-foreground">{title}</span>
+        <div className="flex shrink-0 gap-1">
+          <Button type="button" variant="ghost" size="sm" onClick={() => void copyText()} className="h-7 gap-1 px-2 text-[11px]">
+            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+            {copied ? "Copied" : "Copy"}
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => void sharePrompt()} className="h-7 gap-1 px-2 text-[11px]">
+            <Share2 className="h-3.5 w-3.5" />Share
+          </Button>
+        </div>
+      </div>
+      <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words px-3 py-3 text-xs leading-relaxed">{body}</pre>
+    </div>
+  );
+};
+
+/** Splits Markdown into plain parts and ```prompt fenced blocks (an unfinished block counts while streaming). */
+export const splitPromptBlocks = (markdown: string): { kind: "md" | "prompt"; text: string }[] => {
+  const parts: { kind: "md" | "prompt"; text: string }[] = [];
+  const re = /```prompt[^\n]*\n([\s\S]*?)(?:\n```|$)/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(markdown))) {
+    if (m.index > last) parts.push({ kind: "md", text: markdown.slice(last, m.index) });
+    parts.push({ kind: "prompt", text: m[1] });
+    last = re.lastIndex;
+    if (m[0].length === 0) break;
+  }
+  if (last < markdown.length) parts.push({ kind: "md", text: markdown.slice(last) });
+  return parts;
+};
+
 const CodeBlock = ({ children, ...props }: { children?: ReactNode; [key: string]: unknown }) => {
   const [copied, setCopied] = useState(false);
   const codeElement = Children.toArray(children).find((child) => isValidElement(child));
@@ -32,34 +88,7 @@ const CodeBlock = ({ children, ...props }: { children?: ReactNode; [key: string]
     }
   };
 
-  if (isPrompt) {
-    const lines = codeText.replace(/\n$/, "").split("\n");
-    const title = /^#\s+/.test(lines[0] ?? "") ? lines[0].replace(/^#\s+/, "").trim() : "AI Prompt";
-    const sharePrompt = async () => {
-      if (navigator.share) {
-        try { await navigator.share({ title, text: codeText }); } catch { /* cancelled */ }
-      } else {
-        await copyCode();
-      }
-    };
-    return (
-      <div className="my-3 overflow-hidden rounded-xl border border-primary/30 bg-card shadow-sm" data-testid="prompt-card">
-        <div className="flex items-center justify-between gap-2 border-b border-border bg-primary/10 px-3 py-2">
-          <span className="min-w-0 truncate text-sm font-semibold text-foreground">{title}</span>
-          <div className="flex shrink-0 gap-1">
-            <Button type="button" variant="ghost" size="sm" onClick={() => void copyCode()} className="h-7 gap-1 px-2 text-[11px]">
-              {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              {copied ? "Copied" : "Copy"}
-            </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={() => void sharePrompt()} className="h-7 gap-1 px-2 text-[11px]">
-              <Share2 className="h-3.5 w-3.5" />Share
-            </Button>
-          </div>
-        </div>
-        <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words px-3 py-3 text-xs leading-relaxed">{codeText}</pre>
-      </div>
-    );
-  }
+  if (isPrompt) return <PromptCard text={codeText} />;
 
   return (
     <div className="my-3 overflow-hidden rounded-lg border border-border bg-muted/40">

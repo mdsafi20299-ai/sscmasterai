@@ -2,6 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { MessageResponse } from "@/components/ai-elements/message";
 import { cn } from "@/lib/utils";
 import { safeMarkdownUrl } from "@/lib/safeMarkdownUrl";
+import { PromptCard, splitPromptBlocks } from "@/components/SafeMarkdown";
 
 type MarkdownComponents = NonNullable<ComponentProps<typeof MessageResponse>["components"]>;
 
@@ -28,14 +29,24 @@ type AIMessageRendererProps = Omit<ComponentProps<typeof MessageResponse>, "chil
   children: string;
 };
 
-const AIMessageRenderer = ({ className, children, components, ...props }: AIMessageRendererProps) => (
-  <MessageResponse
+const AIMessageRenderer = ({ className, children, components, ...props }: AIMessageRendererProps) => {
+  const parts = splitPromptBlocks(children);
+  if (parts.some((part) => part.kind === "prompt")) {
+    return (
+      <div className={cn("ai-answer-markdown", className)}>
+        {parts.map((part, index) => part.kind === "prompt"
+          ? <PromptCard key={index} text={part.text} />
+          : <MessageResponse key={index} {...props} components={{ ...safeComponents, ...components }}>{part.text}</MessageResponse>)}
+      </div>
+    );
+  }
+  return <MessageResponse
     {...props}
     components={{ ...safeComponents, ...components }}
     className={cn("ai-answer-markdown", className)}
   >
     {children}
-  </MessageResponse>
-);
+  </MessageResponse>;
+};
 
 export default AIMessageRenderer;
