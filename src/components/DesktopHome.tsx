@@ -63,7 +63,7 @@ export default function DesktopHome({ options }: { options: Feature[] }) {
   });
   const arranged = options.map(resolve);
   const groups = [
-    { name: "পড়াশোনা ও দক্ষতা", ids: MAIN_ORDER }, { name: "Certificate", ids: CERTIFICATE_ORDER }, { name: "AI টুলস", ids: AI_ORDER },
+    { name: "মূল বিষয়সমূহ", ids: MAIN_ORDER }, { name: "AI টুলস", ids: AI_ORDER }, { name: "Certificate", ids: CERTIFICATE_ORDER },
     { name: "আরও সুবিধা", ids: arranged.filter((item) => ![...MAIN_ORDER, ...CERTIFICATE_ORDER, ...AI_ORDER].includes(item.n)).map((item) => item.n) },
   ];
   const subjects = [...new Set(books.map((book) => book.title))].sort((a, b) => a.localeCompare(b, "bn"));
@@ -85,7 +85,7 @@ export default function DesktopHome({ options }: { options: Feature[] }) {
       </div>
     </header>
     <aside className="desktop-home-sidebar border-r border-border bg-card/75 px-3 py-6 backdrop-blur-xl" aria-label="ডেস্কটপ মেনু">
-      {[{ title: "পড়াশোনা", items: STUDY_NAV }, { title: "AI টুলস", items: AI_NAV }].map((group) => <section key={group.title} className="mb-7 space-y-1"><h2 className={`mb-3 px-3 text-xs font-bold text-muted-foreground ${collapsed ? "sr-only" : ""}`}>{group.title}</h2>{group.items.map((item) => <Button key={item.path} variant="ghost" title={item.label} onClick={() => navigate(item.path)} aria-current={isCurrent(item.path, location.pathname, location.search) ? "page" : undefined} className={`w-full justify-start gap-3 ${isCurrent(item.path, location.pathname, location.search) ? "bg-primary/15 text-primary" : "text-foreground"}`}><item.icon className="h-4 w-4 shrink-0" /><span className={collapsed ? "sr-only" : ""}>{item.label}</span></Button>)}</section>)}
+      {[{ title: "পড়াশোনা", items: STUDY_NAV }, { title: "AI টুলস", items: AI_NAV }, { title: "অতিরিক্ত সুবিধা", items: EXTRA_NAV }].map((group) => <section key={group.title} className="mb-7 space-y-1"><h2 className={`mb-3 px-3 text-xs font-bold text-muted-foreground ${collapsed ? "sr-only" : ""}`}>{group.title}</h2>{group.items.map((item) => <Button key={item.path} variant="ghost" title={item.label} onClick={() => navigate(item.path)} aria-current={isCurrent(item.path, location.pathname, location.search) ? "page" : undefined} className={`w-full justify-start gap-3 ${isCurrent(item.path, location.pathname, location.search) ? "bg-primary/15 text-primary" : "text-foreground"}`}><item.icon className="h-4 w-4 shrink-0" /><span className={collapsed ? "sr-only" : ""}>{item.label}</span></Button>)}</section>)}
       <Button variant="ghost" size="icon" aria-label="সাইডবার ভাঁজ করো" onClick={() => setCollapsed(!collapsed)}><ChevronLeft className={collapsed ? "rotate-180" : ""} /></Button>
     </aside>
     <main className="desktop-home-main min-w-0 space-y-6 px-6 py-6 pb-32">

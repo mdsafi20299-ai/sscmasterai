@@ -1028,7 +1028,7 @@
 @media (min-width: 1024px) {
   .desktop-glass-nav { bottom: 16px; left: 24px; right: 24px; margin-inline: auto; width: calc(100% - 48px); max-width: 1160px; border: 1px solid hsl(var(--border) / .7); border-radius: 8px; background: hsl(var(--card) / .72); backdrop-filter: blur(22px) saturate(1.4); box-shadow: var(--glass-nav-shadow); }
   .glass-nav-item { min-width: 120px; transition: transform 180ms ease, background 180ms ease; }
-  .glass-nav-item[aria-current="page"] { background: hsl(var(--primary) / .14); }
+  .glass-nav-item[aria-current="page"] { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
   .glass-nav-item[aria-current="page"] svg { transform: translateY(-2px); }
   .glass-nav-item:hover { transform: translateY(-2px); }
   .glass-nav-item:active { transform: scale(.96); }

@@ -30,7 +30,7 @@ const BottomNav = () => {
               aria-current={active ? "page" : undefined}
               key={item.path}
               onClick={() => safeNavigate(item.path)}
-              className={`glass-nav-item h-auto flex flex-col items-center gap-0.5 px-3 py-1.5 lg:flex-row lg:gap-2 lg:px-6 lg:py-2.5 ${active ? "lg:bg-primary lg:text-primary-foreground" : ""} rounded-xl transition-all duration-200 ${
+              className={`glass-nav-item h-auto flex flex-col items-center gap-0.5 px-3 py-1.5 lg:flex-row lg:gap-2 lg:px-6 lg:py-2.5 rounded-xl transition-all duration-200 ${
                 active
                   ? "text-primary"
                   : "text-muted-foreground hover:text-foreground"
