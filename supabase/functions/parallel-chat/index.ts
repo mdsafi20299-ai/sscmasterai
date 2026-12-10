@@ -9,7 +9,8 @@ import { CREATOR_PROFILE_PROMPT } from "../_shared/creator-profile.ts";
 import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, isVoicePersonaId } from "../_shared/voice-personas.ts";
 import { buildStudentLearningContext, shouldBlockBoardQuestions } from "../_shared/student-learning.ts";
 import { untrustedHistory } from "../_shared/untrusted-history.ts";
-import { openOwnChatStream, ownChatEvents, OwnOpenAIError } from "../_shared/own-openai-chat.ts";
+import { AiChatError, chatEvents } from "../_shared/chat-stream.ts";
+import { openGatewayChatStream, type GatewayChatModel } from "../_shared/gateway-chat.ts";
 import { aiFailureMessage, classifyAiFailure } from "../_shared/ai-failure.ts";
 import { shouldRefundChatMessageCharge } from "../_shared/chat-credit-refund.ts";
 
@@ -56,14 +57,14 @@ const creditHeaders = (creditStatus: unknown) => ({
 });
 
 const startModelStream = async (
-  modelId: string,
+  modelId: GatewayChatModel,
   messages: Message[],
   signal: AbortSignal,
-  _runId: string,
+  runId: string,
   _webSearch: boolean,
 ): Promise<AsyncIterable<unknown>> => {
-  const response = await openOwnChatStream(modelId, messages, (name) => Deno.env.get(name), signal);
-  return ownChatEvents(response);
+  const response = await openGatewayChatStream(modelId, messages, signal, runId);
+  return chatEvents(response);
 };
 
 const textFromContent = (content: MessageContent) => typeof content === "string"
@@ -214,7 +215,7 @@ Deno.serve(async (req) => {
     const coordinator = getFinalCoordinator(isPremium);
     const modeFlags = validation.data.modes ?? { webSearch: false, codeMode: false, thinkingMode: false };
     const modeGuidance = [
-      modeFlags.webSearch ? "Live web search is not connected on this own-key chat route. State that limitation for current facts; never claim you browsed or invent citations." : "",
+      modeFlags.webSearch ? "Live web search is not connected on this chat route. State that limitation for current facts; never claim you browsed or invent citations." : "",
       modeFlags.codeMode ? "For code requests, give runnable code with a concise explanation." : "",
       modeFlags.thinkingMode ? "Explain useful conclusions and steps, but never reveal hidden chain-of-thought." : "",
     ].filter(Boolean).join("\n");
@@ -274,7 +275,7 @@ Deno.serve(async (req) => {
               emit({ type: "model-complete", id: model.id, latencyMs });
               return { id: model.id, name: model.name, engineId: model.engineId, content, status: "completed" as const };
             } catch (error) {
-              const errorCode = error instanceof OwnOpenAIError ? error.code : "provider_error";
+              const errorCode = error instanceof AiChatError ? error.code : "provider_error";
               console.error("Parallel AI model failed", { modelId: model.engineId, code: errorCode });
               await recordExecution(model.id, model.engineId, "failed", Date.now() - startedAt, errorCode);
               const failureCode = classifyAiFailure(errorCode);
@@ -328,7 +329,7 @@ Deno.serve(async (req) => {
             finalResponseCompleted = true;
             emit({ type: "final-complete" });
           } catch (error) {
-            const errorCode = error instanceof OwnOpenAIError ? error.code : "coordinator_error";
+            const errorCode = error instanceof AiChatError ? error.code : "coordinator_error";
             console.error("AI coordinator failed", { modelId: coordinator.engineId, code: errorCode });
             await recordExecution(coordinator.id, coordinator.engineId, "failed", Date.now() - coordinatorStart, errorCode);
             emit({ type: "model-failed", id: coordinator.id, message: "চূড়ান্ত যাচাই সম্পন্ন হয়নি।" });
@@ -339,7 +340,7 @@ Deno.serve(async (req) => {
         };
 
         void runPipeline().catch(async (error) => {
-          const code = error instanceof OwnOpenAIError ? error.code : "pipeline_error";
+          const code = error instanceof AiChatError ? error.code : "pipeline_error";
           console.error("Parallel AI pipeline failed", { code });
           await refundUnansweredRequest();
           emit({ type: "final-error", message: "দুঃখিত, মডেল সমন্বয় শেষ করা যায়নি। পরে নিজে আবার চেষ্টা করো।" });

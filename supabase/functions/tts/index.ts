@@ -2,10 +2,9 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { getVoicePersona } from "../_shared/voice-personas.ts";
-import { VoiceRequestSchema, openAiVoice, geminiVoice, speechLanguageInstruction } from "./voice-policy.ts";
+import { VoiceRequestSchema, geminiVoice, speechLanguageInstruction } from "./voice-policy.ts";
 import { GatewayError, generateSpeech } from "npm:@lovable.dev/ai-gateway";
 import type {} from "../_shared/ai-gateway/models.d.ts";
-import { fetchOpenAIWithFallback, OPENAI_KEY_SLOTS } from "../_shared/openai-key-pool.ts";
 const audioCorsHeaders = { ...corsHeaders, "Access-Control-Expose-Headers": "X-TTS-Provider" };
 
 // ElevenLabs voices
@@ -35,10 +34,9 @@ serve(async (req) => {
     const gender = persona?.gender ?? requestedGender;
 
     const elevenKey = Deno.env.get("ELEVENLABS_API_KEY");
-    const hasOpenaiKey = OPENAI_KEY_SLOTS.some((name) => Boolean(Deno.env.get(name)));
 
     /* ---------- 1) ElevenLabs (preferred, most natural) ---------- */
-    if (elevenKey && (!persona || !hasOpenaiKey)) {
+    if (elevenKey) {
       const voiceId = gender === "male" ? EL_MALE : EL_FEMALE;
       console.log("tts:elevenlabs", { lang, gender, chars: text.length });
       const res = await fetch(
@@ -64,27 +62,6 @@ serve(async (req) => {
         });
       }
       console.error("elevenlabs error", res.status);
-      // fall through to OpenAI
-    }
-
-    /* ---------- 2) OpenAI TTS fallback (server-side key only) ---------- */
-    if (hasOpenaiKey) {
-      console.log("tts:openai", { lang, gender, chars: text.length });
-      const res = await fetchOpenAIWithFallback("/audio/speech", {
-          model: "gpt-4o-mini-tts",
-          voice: openAiVoice(gender, personaId),
-          input: text,
-          response_format: "mp3",
-          instructions: `Speak naturally, clearly and warmly. ${speechLanguageInstruction(lang)} Use a ${gender} voice. You are ${persona?.name ?? "SSC Master AI"}, a friendly tutor. ${persona?.ttsStyle ?? "Use a warm, clear, natural delivery."}`,
-        }, (name) => Deno.env.get(name), req.signal);
-      if (res?.ok) {
-        return new Response(res.body, {
-          headers: { ...audioCorsHeaders, "Content-Type": "audio/mpeg", "X-TTS-Provider": "openai" },
-        });
-      }
-      console.error("openai tts error", { status: res?.status });
-      if (res && res.status !== 401 && res.status !== 429) return new Response(JSON.stringify({ error: "tts_failed" }), { status: res.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      if (res?.status === 429 && res.body) return new Response(JSON.stringify({ error: "rate_limited" }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": res.headers.get("Retry-After") ?? "60" } });
       // fall through to Lovable AI speech
     }
 

@@ -10,7 +10,8 @@ import { CREATOR_PROFILE_PROMPT } from "../_shared/creator-profile.ts";
 import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, isVoicePersonaId } from "../_shared/voice-personas.ts";
 import { buildStudentLearningContext, shouldBlockBoardQuestions } from "../_shared/student-learning.ts";
 import { untrustedHistory } from "../_shared/untrusted-history.ts";
-import { openOwnChatStream, ownChatEvents, ownChatDelta, OwnOpenAIError } from "../_shared/own-openai-chat.ts";
+import { AiChatError, chatDelta, chatEvents } from "../_shared/chat-stream.ts";
+import { openGatewayChatStream } from "../_shared/gateway-chat.ts";
 import { shouldRefundChatMessageCharge } from "../_shared/chat-credit-refund.ts";
 
 const CREATOR_CORE = `তুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের জন্য সহায়ক AI tutor।\n${CREATOR_PROFILE_PROMPT}\nPassword, password hash বা অন্যের ব্যক্তিগত account data কখনো প্রকাশ কোরো না।`;
@@ -61,12 +62,12 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const jsonResponse = (body: Record<string, unknown>, status = 200, extraHeaders: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json", ...extraHeaders } });
 
-const safeProviderError = (error: unknown) => error instanceof OwnOpenAIError
+const safeProviderError = (error: unknown) => error instanceof AiChatError
   ? { status: error.status, code: error.code }
   : { status: 502, code: "ai_unavailable" };
 
 const logProviderError = (error: unknown) => {
-  console.error("Own-provider chat failure", { code: error instanceof OwnOpenAIError ? error.code : "ai_unavailable" });
+  console.error("AI chat failure", { code: error instanceof AiChatError ? error.code : "ai_unavailable" });
 };
 
 const creditHeaders = (creditStatus: Record<string, unknown>) => ({
@@ -318,16 +319,16 @@ Deno.serve(async (req) => {
       { role: "user" as const, content: currentContent },
     ];
     const gatewayMessages = [{ role: "system" as const, content: systemContent }, ...modelMessages];
-    const upstreamResponse = await openOwnChatStream(selectedModel.engineId, gatewayMessages, (name) => Deno.env.get(name), req.signal);
+    const upstreamResponse = await openGatewayChatStream(selectedModel.engineId, gatewayMessages, req.signal);
 
     if (body.jsonResponse) {
       let resultText = "";
       let finished = false;
-      for await (const event of ownChatEvents(upstreamResponse)) {
-        resultText += ownChatDelta(event);
+      for await (const event of chatEvents(upstreamResponse)) {
+        resultText += chatDelta(event);
         if (hasSuccessfulModelFinish(event)) finished = true;
       }
-      if (!finished || !resultText.trim()) throw new OwnOpenAIError("incomplete_model_response", 502);
+      if (!finished || !resultText.trim()) throw new AiChatError("incomplete_model_response", 502);
       return jsonResponse({ content: resultText }, 200, creditHeaders(creditStatusRecord));
     }
 

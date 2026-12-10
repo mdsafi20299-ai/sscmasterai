@@ -34,9 +34,9 @@ describe("SSC Master AI model policy", () => {
 
   it("uses real distinct model endpoints and the correct final coordinator", () => {
     expect(new Set(AI_MODELS.map((model) => model.engineId)).size).toBe(4);
-    expect(AI_MODELS.map((model) => model.engineId)).toEqual(["gpt-4.1-mini", "gpt-4.1", "o3", "gpt-5.2"]);
-    expect(getFinalCoordinator(false)).toMatchObject({ id: "central-coordinator", engineId: "o3" });
-    expect(getFinalCoordinator(true)).toMatchObject({ id: "super-vision-review", engineId: "gpt-5.2" });
+    expect(AI_MODELS.map((model) => model.engineId)).toEqual(["openai/gpt-5.6-terra", "openai/gpt-5.6-sol", "openai/gpt-5.5", "openai/gpt-6-astra"]);
+    expect(getFinalCoordinator(false)).toMatchObject({ id: "central-coordinator", engineId: "openai/gpt-5.5" });
+    expect(getFinalCoordinator(true)).toMatchObject({ id: "super-vision-review", engineId: "openai/gpt-6-astra" });
   });
 
   it("enforces Premium access to Super Vision and rejects unlisted models", () => {

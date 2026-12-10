@@ -6,7 +6,8 @@ import { SPOKEN_RESPONSE_STYLE } from "../_shared/response-style.ts";
 import { CREATOR_PROFILE_PROMPT } from "../_shared/creator-profile.ts";
 import { buildStudentLearningContext, shouldBlockBoardQuestions } from "../_shared/student-learning.ts";
 import { safeVoiceLanguage, safeVoiceScreen, untrustedHistory } from "../_shared/untrusted-history.ts";
-import { fetchOpenAIWithFallback } from "../_shared/openai-key-pool.ts";
+import { AiChatError } from "../_shared/chat-stream.ts";
+import { openGatewayChatStream } from "../_shared/gateway-chat.ts";
 
 const MessageContentSchema = z.union([
   z.string().max(20_000),
@@ -29,7 +30,7 @@ const BodySchema = z.object({
 
 /**
  * Voice Assistant brain.
- * Primary: OpenAI (server-side OPENAI_API_KEY, never exposed to the client).
+ * Uses Lovable AI Gateway on the server; no provider key reaches the client.
  * Fallback: Lovable AI Gateway.
  * The assistant always presents itself as "SSC Master AI".
  */
@@ -81,44 +82,14 @@ serve(async (req) => {
     const latest = messages[messages.length - 1]?.content;
     const latestText = typeof latest === 'string' ? latest : latest?.filter((part) => part.type === 'text').map((part) => part.text).join(' ') ?? '';
     if (shouldBlockBoardQuestions(studentProfile?.student_class, latestText)) return new Response(JSON.stringify({ error: 'board_questions_not_available' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-    const lovableKey = Deno.env.get("LOVABLE_API_KEY");
-
-    const payload = {
-      messages: [{ role: "system", content: `${persona(safeVoiceLanguage(lang), safeVoiceScreen(screen))}\n${buildStudentLearningContext(studentProfile?.student_class)}` }, ...untrustedHistory(messages.slice(-20))],
-      stream: true,
-    };
-
-    const openaiResponse = await fetchOpenAIWithFallback("/chat/completions", { ...payload, model: "gpt-4o-mini" }, (name) => Deno.env.get(name), req.signal);
-    if (openaiResponse) {
-      const res = openaiResponse;
-      if (res.ok) {
-        return new Response(res.body, {
-          headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
-        });
-      }
-      console.error("openai chat error", { status: res.status });
-      if (res.status !== 401 && res.status !== 429) return new Response(JSON.stringify({ error: "ai_failed", status: res.status }), { status: res.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-      if (res.status === 429 && res.body) return new Response(JSON.stringify({ error: "rate_limited" }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": res.headers.get("Retry-After") ?? "60" } });
+    const systemMessage = { role: "system" as const, content: `${persona(safeVoiceLanguage(lang), safeVoiceScreen(screen))}\n${buildStudentLearningContext(studentProfile?.student_class)}` };
+    try {
+      const res = await openGatewayChatStream("openai/gpt-5.6-sol", [systemMessage, ...untrustedHistory(messages.slice(-20))], req.signal);
+      return new Response(res.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
+    } catch (error) {
+      const failure = error instanceof AiChatError ? error : new AiChatError("ai_failed", 502);
+      return new Response(JSON.stringify({ error: failure.code }), { status: failure.status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
-
-    if (!lovableKey) {
-      return new Response(JSON.stringify({ error: "no_ai_configured" }), {
-        status: 501, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${lovableKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ ...payload, model: "openai/gpt-5.6-sol", reasoning_effort: "none" }),
-    });
-    if (!res.ok) {
-      console.error("gateway error", { status: res.status });
-      return new Response(JSON.stringify({ error: "ai_failed", status: res.status }), {
-        status: res.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-    return new Response(res.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
   } catch (e) {
     console.error("voice-assistant error", { code: e instanceof Error ? e.name : "unknown" });
     return new Response(JSON.stringify({ error: "ai_failed" }), {
