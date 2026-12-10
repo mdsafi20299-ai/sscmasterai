@@ -108,8 +108,8 @@ const buildGamePrompt = () => {
   return `Fun & Game AI চালু করো। তোমার ${totalGames}+ ইউনিক গেম কম্বিনেশন লাইব্রেরি থেকে আজকের জন্য নিজে একটি নতুন গেম বানাও।\nগেম টাইপ: ${pick(GAME_FAMILIES)}\nথিম: ${pick(GAME_THEMES)}\nমেকানিক: ${pick(GAME_MECHANICS)}\nনিয়ম ছোট করে বলো, স্কোরবোর্ড বানাও, তারপর প্রথম টার্ন/প্রশ্ন দাও। ইউজারের প্রতিটি উত্তরের পর নিজে স্কোর আপডেট করে পরের চাল দেবে।`;
 };
 
-const MessageActions = ({ content, source, onReview, onCompare }: {
-  content: string; source: string;
+const MessageActions = ({ content, source, question, subject, questionType, onReview, onCompare }: {
+  content: string; source: string; question?: string; subject?: string; questionType?: string;
   onReview?: (content: string, actionKey: string) => void;
   onCompare?: () => void;
 }) => {
@@ -131,7 +131,7 @@ const MessageActions = ({ content, source, onReview, onCompare }: {
     setBusy(true);
     try {
       if (liked) { await removeAnswerByContent("liked", content); setLiked(false); }
-      else { await addToAnswerCollection("liked", { title, content, source }); setLiked(true); toast({ title: "♥ Profile → AI Collection-এ Like জমা হয়েছে" }); }
+      else { await addToAnswerCollection("liked", { title, content, source, question, subject, questionType }); setLiked(true); toast({ title: "♥ Profile → AI Collection-এ Like জমা হয়েছে" }); }
     } catch (error) { collectionError(error); } finally { setBusy(false); }
   };
   const handleSave = async () => {
@@ -139,13 +139,13 @@ const MessageActions = ({ content, source, onReview, onCompare }: {
     setBusy(true);
     try {
       if (saved) { await removeAnswerByContent("saved", content); setSaved(false); }
-      else { await addToAnswerCollection("saved", { title, content, source }); setSaved(true); toast({ title: "✅ Profile → AI Collection-এ সেভ হয়েছে", description: title }); }
+      else { await addToAnswerCollection("saved", { title, content, source, question, subject, questionType }); setSaved(true); toast({ title: "✅ Profile → AI Collection-এ সেভ হয়েছে", description: title }); }
     } catch (error) { collectionError(error); } finally { setBusy(false); }
   };
   const handleDownload = () => {
     downloadNote({ id: "tmp", title, content, source, createdAt: Date.now() });
     toast({ title: "⬇️ ডাউনলোড শুরু হয়েছে", description: "Profile → AI Collection-এও রাখা হলো।" });
-    void addToAnswerCollection("downloaded", { title, content, source }).catch(collectionError);
+    void addToAnswerCollection("downloaded", { title, content, source, question, subject, questionType }).catch(collectionError);
   };
   const handleCopy = async () => {
     try {
@@ -1655,6 +1655,9 @@ const ChatPage = () => {
                         <MessageActions
                           content={msg.content}
                           source={subject ? `${subject}${chapter ? " · " + chapter : ""}` : "AI Chat"}
+                          question={[...messages.slice(0, i)].reverse().find((entry) => entry.role === "user")?.content}
+                          subject={subject || undefined}
+                          questionType={qtype || mode || undefined}
                           onReview={reviewResult}
                           onCompare={versionRef.current > 0 ? () => setCompareOpen(true) : undefined}
                         />

@@ -33,6 +33,7 @@ import SkillTopicsPage from "./pages/SkillTopicsPage";
 import TrackerPage from "./pages/TrackerPage";
 import NotesPage from "./pages/NotesPage";
 import AnswerCollectionPage from "./pages/AnswerCollectionPage";
+import AnswerCollectionLogPage from "./pages/AnswerCollectionLogPage";
 import ImageCreatePage from "./pages/ImageCreatePage";
 import ImageStorePage from "./pages/ImageStorePage";
 import TradingPage from "./pages/TradingPage";
@@ -200,6 +201,7 @@ const AppRoutes = () => {
         <Route path="/chat/incognito" element={<ChatPage key="incognito" />} />
         <Route path="/chat/memory" element={<ChatMemoryPage />} />
         <Route path="/profile/ai-collection" element={<AnswerCollectionPage />} />
+        <Route path="/profile/ai-collection/log" element={<AnswerCollectionLogPage />} />
         <Route path="/profile/ai-updates" element={<AiUpdateRequestsPage />} />
         <Route path="/chat" element={<ChatPage />} />
         <Route path="/chat/commands/category/:groupId" element={<ChatCommandCategoryPage />} />

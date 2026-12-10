@@ -140,6 +140,7 @@ export const PROFILE_CATEGORIES: Record<ProfileCategoryId, ProfileCategory> = {
           { label: "All-in-One AI", description: "সাধারণ AI assistant mode", route: "/chat?mode=omni-assistant", icon: WandSparkles },
           { label: "Voice Chat", description: "কথা বলে AI-এর সঙ্গে যোগাযোগ", route: "/chat?mode=ask&action=voice", icon: Headphones },
           { label: "AI Collection", description: "Like, Save ও Download করা AI উত্তর", route: "/profile/ai-collection", icon: Bookmark },
+          { label: "AI Collection লগ", description: "কোন উত্তর কখন ও কে জমা করেছে", route: "/profile/ai-collection/log", icon: History },
         ],
       },
       {

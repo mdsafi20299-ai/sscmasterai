@@ -51,6 +51,46 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_answer_collection_events: {
+        Row: {
+          action: string
+          actor_user_id: string | null
+          created_at: string
+          id: string
+          item_id: string | null
+          kind: string
+          question_type: string | null
+          subject: string | null
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          item_id?: string | null
+          kind: string
+          question_type?: string | null
+          subject?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          action?: string
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          item_id?: string | null
+          kind?: string
+          question_type?: string | null
+          subject?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ai_answer_collection_items: {
         Row: {
           content: string
@@ -58,7 +98,10 @@ export type Database = {
           created_at: string
           id: string
           kind: string
+          question: string | null
+          question_type: string | null
           source: string | null
+          subject: string | null
           title: string
           user_id: string
         }
@@ -69,7 +112,10 @@ export type Database = {
           created_at?: string
           id?: string
           kind: string
+          question?: string | null
+          question_type?: string | null
           source?: string | null
+          subject?: string | null
           title: string
           user_id: string
         }
@@ -79,7 +125,10 @@ export type Database = {
           created_at?: string
           id?: string
           kind?: string
+          question?: string | null
+          question_type?: string | null
           source?: string | null
+          subject?: string | null
           title?: string
           user_id?: string
         }
