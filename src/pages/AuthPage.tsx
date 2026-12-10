@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import StudentClassFields from "@/components/StudentClassFields";
 import { parseStudentClass, parseStudentRoll } from "@/lib/studentClass";
+import { oauthReturnPath } from "@/lib/oauth-return-path";
 
 const BATCHES = ["2024", "2025", "2026", "2027", "2028", "2029", "2030", "2031"];
 
@@ -102,7 +103,10 @@ const AuthPage = () => {
         email: email.trim().toLowerCase(),
         password,
         options: {
-          emailRedirectTo: window.location.origin,
+          // Keep an outside-assistant approval request through email confirmation.
+          emailRedirectTo: location.pathname === "/.lovable/oauth/consent"
+            ? new URL(oauthReturnPath(location.pathname + location.search), window.location.origin).href
+            : window.location.origin,
           data: { full_name: fullName.trim(), ssc_batch: batch, phone: phone.trim(), student_class: selectedClass, student_roll: selectedRoll },
         },
       });

@@ -1141,6 +1141,61 @@ export type Database = {
         }
         Relationships: []
       }
+      exam_attempts: {
+        Row: {
+          chapter: string | null
+          client_attempt_id: string
+          correct: number
+          created_at: string
+          duration_sec: number
+          id: string
+          percent: number
+          question_type: string
+          questions: NonNullable<Json>
+          skipped: number
+          subject: string
+          taken_at: string
+          total: number
+          user_id: string
+          wrong: number
+        }
+        ComputedFields: never
+        Insert: {
+          chapter?: string | null
+          client_attempt_id: string
+          correct?: number
+          created_at?: string
+          duration_sec?: number
+          id?: string
+          percent?: number
+          question_type?: string
+          questions?: NonNullable<Json>
+          skipped?: number
+          subject: string
+          taken_at?: string
+          total?: number
+          user_id?: string
+          wrong?: number
+        }
+        Update: {
+          chapter?: string | null
+          client_attempt_id?: string
+          correct?: number
+          created_at?: string
+          duration_sec?: number
+          id?: string
+          percent?: number
+          question_type?: string
+          questions?: NonNullable<Json>
+          skipped?: number
+          subject?: string
+          taken_at?: string
+          total?: number
+          user_id?: string
+          wrong?: number
+        }
+        Relationships: []
+      }
       free_premium_trials: {
         Row: {
           created_at: string

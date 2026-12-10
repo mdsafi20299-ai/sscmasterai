@@ -125,6 +125,8 @@ export function speak(text: string, s: AiAssistantSettings, callbacks?: VoicePla
     u.voice = match;
     currentUtterance = u;
     u.onstart = () => callbacks?.onStart?.();
+    // Device voices expose no audio stream; each spoken word boundary is the real speech timing signal.
+    u.onboundary = () => callbacks?.onAmplitude?.(0.85);
     u.onend = () => { currentUtterance = null; callbacks?.onAmplitude?.(0); callbacks?.onEnd?.(); };
     u.onerror = () => { currentUtterance = null; callbacks?.onAmplitude?.(0); callbacks?.onUnavailable?.(); };
     window.speechSynthesis.speak(u);

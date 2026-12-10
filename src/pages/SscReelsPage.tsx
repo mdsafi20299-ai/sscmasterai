@@ -1153,7 +1153,7 @@ const SscReelsPage = () => {
               {loading ? <LoadingLine /> : feedLoadError ? (
                 <EmptyState icon={<FileVideo2 className="h-8 w-8" />} title="Reels আনা যায়নি" description="সংযোগ ঠিক করে আবার চেষ্টা করো।" action={<Button type="button" variant="outline" onClick={() => void loadWorkspace()} className="gap-2"><RefreshCw className="h-4 w-4" />আবার চেষ্টা</Button>} />
               ) : displayedVideos.length ? (
-                <div ref={reelsFeedRef} onScroll={handleReelsFeedScroll} className="mx-auto h-[calc(100dvh-9rem)] max-w-md snap-y snap-mandatory overflow-y-auto rounded-2xl bg-foreground/95 scrollbar-hide" data-testid="reels-feed">
+                <div ref={reelsFeedRef} onScroll={handleReelsFeedScroll} className="-mx-3 h-[calc(100dvh-6.5rem)] snap-y snap-mandatory overflow-y-auto bg-foreground/95 scrollbar-hide sm:mx-auto sm:max-w-xl sm:rounded-2xl" data-testid="reels-feed">
                   {displayedVideos.map((video) => (
                     <article key={video.id} className="relative h-full snap-start snap-always" aria-label={`Reel by ${video.creator?.full_name ?? "SSC creator"}`}>
                       {video.signedUrl ? video.media_type === "image" ? <FeedImage src={video.signedUrl} onFirstView={() => void registerVideoView(video.id)} label={`Photo by ${video.creator?.full_name ?? "SSC creator"}`} /> : <FeedVideo src={video.signedUrl} poster={video.thumbnailUrl ?? undefined} onFirstPlay={() => void registerVideoView(video.id)} label={`Video by ${video.creator?.full_name ?? "SSC creator"}`} /> : <div className="grid h-full place-items-center text-center text-sm text-background/70"><FileVideo2 className="mb-2 h-8 w-8" /><span>এই post-টি এখন দেখা যাচ্ছে না</span></div>}

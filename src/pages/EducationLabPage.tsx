@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Line, OrbitControls, Stars } from "@react-three/drei";
+import { Line as DreiLine, OrbitControls as DreiOrbitControls, Stars as DreiStars } from "@react-three/drei";
 import type { Group } from "three";
 import { ArrowLeft, Maximize2, Minimize2, Pause, Play, RotateCcw, Sparkles } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -9,6 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { T, threeSafe } from "@/components/three/T";
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const Line = threeSafe<any>(DreiLine);
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const OrbitControls = threeSafe<any>(DreiOrbitControls);
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const Stars = threeSafe<any>(DreiStars);
 import { EDUCATION_SIMULATIONS, type SimulationTopic } from "@/data/educationSimulations";
 
 const tokenColor = (name: string) => {
@@ -36,19 +43,19 @@ const CameraTarget = ({ position }: { position: [number, number, number] }) => {
 const Moon = ({ speed, paused, color }: { speed: number; paused: boolean; color: string }) => {
   const orbit = useRef<Group>(null);
   useFrame((_state, delta) => { if (!paused && orbit.current) orbit.current.rotation.y += delta * speed * 2.4; });
-  return <group ref={orbit}><mesh position={[0.9, 0.02, 0]}><sphereGeometry args={[0.16, 24, 24]} /><meshStandardMaterial color={color} roughness={0.95} /></mesh></group>;
+  return <T.group ref={orbit}><T.mesh position={[0.9, 0.02, 0]}><T.sphereGeometry args={[0.16, 24, 24]} /><T.meshStandardMaterial color={color} roughness={0.95} /></T.mesh></T.group>;
 };
 
 const EarthOrbit = ({ radius, speed, paused, earthColor, moonColor }: { radius: number; speed: number; paused: boolean; earthColor: string; moonColor: string }) => {
   const orbit = useRef<Group>(null);
   useFrame((_state, delta) => { if (!paused && orbit.current) orbit.current.rotation.y += delta * speed; });
   return (
-    <group ref={orbit}>
-      <group position={[radius, 0, 0]}>
-        <mesh><sphereGeometry args={[0.43, 36, 36]} /><meshStandardMaterial color={earthColor} roughness={0.65} /></mesh>
+    <T.group ref={orbit}>
+      <T.group position={[radius, 0, 0]}>
+        <T.mesh><T.sphereGeometry args={[0.43, 36, 36]} /><T.meshStandardMaterial color={earthColor} roughness={0.65} /></T.mesh>
         <Moon speed={speed} paused={paused} color={moonColor} />
-      </group>
-    </group>
+      </T.group>
+    </T.group>
   );
 };
 
@@ -56,18 +63,18 @@ const ElectronOrbit = ({ radius, speed, paused, color, tilt }: { radius: number;
   const orbit = useRef<Group>(null);
   useFrame((_state, delta) => { if (!paused && orbit.current) orbit.current.rotation.y += delta * speed; });
   return (
-    <group ref={orbit} rotation={[tilt, 0, tilt * 0.45]}>
+    <T.group ref={orbit} rotation={[tilt, 0, tilt * 0.45]}>
       <Line points={ringPoints(radius)} color={color} lineWidth={1} transparent opacity={0.6} />
-      <mesh position={[radius, 0, 0]}><sphereGeometry args={[0.12, 20, 20]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.75} /></mesh>
-    </group>
+      <T.mesh position={[radius, 0, 0]}><T.sphereGeometry args={[0.12, 20, 20]} /><T.meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.75} /></T.mesh>
+    </T.group>
   );
 };
 
 const AtomScene = ({ speed, paused, nucleusColor, electronColor, lowPerformance }: { speed: number; paused: boolean; nucleusColor: string; electronColor: string; lowPerformance: boolean }) => (
   <>
-    <ambientLight intensity={0.75} />
-    <pointLight position={[0, 0, 5]} intensity={2} color={electronColor} />
-    <mesh><sphereGeometry args={[0.48, lowPerformance ? 16 : 32, lowPerformance ? 16 : 32]} /><meshStandardMaterial color={nucleusColor} emissive={nucleusColor} emissiveIntensity={0.35} /></mesh>
+    <T.ambientLight intensity={0.75} />
+    <T.pointLight position={[0, 0, 5]} intensity={2} color={electronColor} />
+    <T.mesh><T.sphereGeometry args={[0.48, lowPerformance ? 16 : 32, lowPerformance ? 16 : 32]} /><T.meshStandardMaterial color={nucleusColor} emissive={nucleusColor} emissiveIntensity={0.35} /></T.mesh>
     <ElectronOrbit radius={1.4} speed={speed} paused={paused} color={electronColor} tilt={0} />
     <ElectronOrbit radius={1.4} speed={speed * 0.82} paused={paused} color={electronColor} tilt={Math.PI / 2.6} />
     <ElectronOrbit radius={1.4} speed={speed * 0.68} paused={paused} color={electronColor} tilt={-Math.PI / 2.8} />
@@ -81,14 +88,14 @@ const SolidModel = ({ solid, paused, speed, color }: { solid: Solid; paused: boo
   useFrame((_state, delta) => { if (!paused && model.current) { model.current.rotation.y += delta * speed; model.current.rotation.x += delta * speed * 0.35; } });
   return (
     <>
-      <ambientLight intensity={0.8} />
-      <directionalLight position={[4, 5, 6]} intensity={2.2} />
-      <group ref={model}>
-        {solid === "cube" && <mesh><boxGeometry args={[2, 2, 2]} /><meshStandardMaterial color={color} roughness={0.38} /></mesh>}
-        {solid === "sphere" && <mesh><sphereGeometry args={[1.2, 32, 24]} /><meshStandardMaterial color={color} roughness={0.38} /></mesh>}
-        {solid === "cylinder" && <mesh><cylinderGeometry args={[0.9, 0.9, 1.8, 32]} /><meshStandardMaterial color={color} roughness={0.38} /></mesh>}
-        {solid === "cone" && <mesh><coneGeometry args={[1.1, 2, 32]} /><meshStandardMaterial color={color} roughness={0.38} /></mesh>}
-      </group>
+      <T.ambientLight intensity={0.8} />
+      <T.directionalLight position={[4, 5, 6]} intensity={2.2} />
+      <T.group ref={model}>
+        {solid === "cube" && <T.mesh><T.boxGeometry args={[2, 2, 2]} /><T.meshStandardMaterial color={color} roughness={0.38} /></T.mesh>}
+        {solid === "sphere" && <T.mesh><T.sphereGeometry args={[1.2, 32, 24]} /><T.meshStandardMaterial color={color} roughness={0.38} /></T.mesh>}
+        {solid === "cylinder" && <T.mesh><T.cylinderGeometry args={[0.9, 0.9, 1.8, 32]} /><T.meshStandardMaterial color={color} roughness={0.38} /></T.mesh>}
+        {solid === "cone" && <T.mesh><T.coneGeometry args={[1.1, 2, 32]} /><T.meshStandardMaterial color={color} roughness={0.38} /></T.mesh>}
+      </T.group>
       <OrbitControls enablePan enableZoom minDistance={3} maxDistance={9} enableDamping />
     </>
   );
@@ -99,14 +106,14 @@ const AnimalCellScene = ({ paused, speed, membraneColor, nucleusColor }: { pause
   useFrame((_state, delta) => { if (!paused && organelles.current) organelles.current.rotation.y += delta * speed * 0.35; });
   return (
     <>
-      <ambientLight intensity={0.75} /><directionalLight position={[3, 5, 6]} intensity={1.8} />
-      <mesh><sphereGeometry args={[1.45, 28, 22]} /><meshStandardMaterial color={membraneColor} transparent opacity={0.18} wireframe /></mesh>
-      <group ref={organelles}>
-        <mesh><sphereGeometry args={[0.5, 24, 20]} /><meshStandardMaterial color={nucleusColor} roughness={0.55} /></mesh>
-        <mesh position={[0.9, 0.3, 0.2]}><sphereGeometry args={[0.18, 16, 12]} /><meshStandardMaterial color={membraneColor} /></mesh>
-        <mesh position={[-0.8, -0.5, 0.3]}><sphereGeometry args={[0.15, 16, 12]} /><meshStandardMaterial color={membraneColor} /></mesh>
-        <mesh position={[0.2, -0.9, -0.45]}><sphereGeometry args={[0.12, 16, 12]} /><meshStandardMaterial color={nucleusColor} /></mesh>
-      </group>
+      <T.ambientLight intensity={0.75} /><T.directionalLight position={[3, 5, 6]} intensity={1.8} />
+      <T.mesh><T.sphereGeometry args={[1.45, 28, 22]} /><T.meshStandardMaterial color={membraneColor} transparent opacity={0.18} wireframe /></T.mesh>
+      <T.group ref={organelles}>
+        <T.mesh><T.sphereGeometry args={[0.5, 24, 20]} /><T.meshStandardMaterial color={nucleusColor} roughness={0.55} /></T.mesh>
+        <T.mesh position={[0.9, 0.3, 0.2]}><T.sphereGeometry args={[0.18, 16, 12]} /><T.meshStandardMaterial color={membraneColor} /></T.mesh>
+        <T.mesh position={[-0.8, -0.5, 0.3]}><T.sphereGeometry args={[0.15, 16, 12]} /><T.meshStandardMaterial color={membraneColor} /></T.mesh>
+        <T.mesh position={[0.2, -0.9, -0.45]}><T.sphereGeometry args={[0.12, 16, 12]} /><T.meshStandardMaterial color={nucleusColor} /></T.mesh>
+      </T.group>
       <OrbitControls enablePan enableZoom minDistance={3} maxDistance={8} enableDamping />
     </>
   );
@@ -117,14 +124,14 @@ const EarthRotationScene = ({ paused, speed, globeColor, landColor, axisColor }:
   useFrame((_state, delta) => { if (!paused && globe.current) globe.current.rotation.y += delta * speed * 0.55; });
   return (
     <>
-      <ambientLight intensity={0.8} /><directionalLight position={[4, 5, 6]} intensity={2} />
-      <group ref={globe}>
-        <mesh><sphereGeometry args={[1.28, 32, 24]} /><meshStandardMaterial color={globeColor} roughness={0.72} /></mesh>
-        <mesh position={[-0.28, 0.45, 1.08]} scale={[0.62, 0.34, 0.1]}><sphereGeometry args={[1, 24, 16]} /><meshStandardMaterial color={landColor} roughness={0.88} /></mesh>
-        <mesh position={[0.42, -0.42, 1]} scale={[0.34, 0.52, 0.1]}><sphereGeometry args={[1, 24, 16]} /><meshStandardMaterial color={landColor} roughness={0.88} /></mesh>
-        <mesh position={[-0.95, 0.08, 0.75]} scale={[0.25, 0.32, 0.08]}><sphereGeometry args={[1, 20, 14]} /><meshStandardMaterial color={landColor} roughness={0.88} /></mesh>
-        <mesh position={[1.2, 0.22, 0.2]}><sphereGeometry args={[0.08, 14, 12]} /><meshStandardMaterial color={axisColor} emissive={axisColor} emissiveIntensity={0.6} /></mesh>
-      </group>
+      <T.ambientLight intensity={0.8} /><T.directionalLight position={[4, 5, 6]} intensity={2} />
+      <T.group ref={globe}>
+        <T.mesh><T.sphereGeometry args={[1.28, 32, 24]} /><T.meshStandardMaterial color={globeColor} roughness={0.72} /></T.mesh>
+        <T.mesh position={[-0.28, 0.45, 1.08]} scale={[0.62, 0.34, 0.1]}><T.sphereGeometry args={[1, 24, 16]} /><T.meshStandardMaterial color={landColor} roughness={0.88} /></T.mesh>
+        <T.mesh position={[0.42, -0.42, 1]} scale={[0.34, 0.52, 0.1]}><T.sphereGeometry args={[1, 24, 16]} /><T.meshStandardMaterial color={landColor} roughness={0.88} /></T.mesh>
+        <T.mesh position={[-0.95, 0.08, 0.75]} scale={[0.25, 0.32, 0.08]}><T.sphereGeometry args={[1, 20, 14]} /><T.meshStandardMaterial color={landColor} roughness={0.88} /></T.mesh>
+        <T.mesh position={[1.2, 0.22, 0.2]}><T.sphereGeometry args={[0.08, 14, 12]} /><T.meshStandardMaterial color={axisColor} emissive={axisColor} emissiveIntensity={0.6} /></T.mesh>
+      </T.group>
       <Line points={[[0, -1.7, 0], [0, 1.7, 0]]} color={axisColor} lineWidth={2} />
       <OrbitControls enablePan enableZoom minDistance={3} maxDistance={8} enableDamping />
     </>
@@ -136,14 +143,14 @@ const WaterMoleculeScene = ({ paused, speed, oxygenColor, hydrogenColor, lowPerf
   useFrame((_state, delta) => { if (!paused && molecule.current) molecule.current.rotation.y += delta * speed * 0.4; });
   return (
     <>
-      <ambientLight intensity={0.75} /><directionalLight position={[4, 5, 6]} intensity={2} />
-      <group ref={molecule}>
+      <T.ambientLight intensity={0.75} /><T.directionalLight position={[4, 5, 6]} intensity={2} />
+      <T.group ref={molecule}>
         <Line points={[[0, 0, 0], [-0.78, 0.64, 0]]} color={hydrogenColor} lineWidth={3} />
         <Line points={[[0, 0, 0], [0.78, 0.64, 0]]} color={hydrogenColor} lineWidth={3} />
-        <mesh><sphereGeometry args={[0.52, lowPerformance ? 16 : 28, lowPerformance ? 16 : 28]} /><meshStandardMaterial color={oxygenColor} roughness={0.55} /></mesh>
-        <mesh position={[-0.78, 0.64, 0]}><sphereGeometry args={[0.31, lowPerformance ? 14 : 22, lowPerformance ? 14 : 22]} /><meshStandardMaterial color={hydrogenColor} roughness={0.55} /></mesh>
-        <mesh position={[0.78, 0.64, 0]}><sphereGeometry args={[0.31, lowPerformance ? 14 : 22, lowPerformance ? 14 : 22]} /><meshStandardMaterial color={hydrogenColor} roughness={0.55} /></mesh>
-      </group>
+        <T.mesh><T.sphereGeometry args={[0.52, lowPerformance ? 16 : 28, lowPerformance ? 16 : 28]} /><T.meshStandardMaterial color={oxygenColor} roughness={0.55} /></T.mesh>
+        <T.mesh position={[-0.78, 0.64, 0]}><T.sphereGeometry args={[0.31, lowPerformance ? 14 : 22, lowPerformance ? 14 : 22]} /><T.meshStandardMaterial color={hydrogenColor} roughness={0.55} /></T.mesh>
+        <T.mesh position={[0.78, 0.64, 0]}><T.sphereGeometry args={[0.31, lowPerformance ? 14 : 22, lowPerformance ? 14 : 22]} /><T.meshStandardMaterial color={hydrogenColor} roughness={0.55} /></T.mesh>
+      </T.group>
       <OrbitControls enablePan enableZoom minDistance={3} maxDistance={8} enableDamping />
     </>
   );
@@ -155,14 +162,14 @@ const PlantCellScene = ({ paused, speed, wallColor, nucleusColor, lowPerformance
   const sphereSegments = lowPerformance ? 14 : 22;
   return (
     <>
-      <ambientLight intensity={0.8} /><directionalLight position={[4, 5, 6]} intensity={1.8} />
-      <mesh><boxGeometry args={[2.6, 1.65, 1.25]} /><meshStandardMaterial color={wallColor} wireframe transparent opacity={0.8} /></mesh>
-      <mesh><boxGeometry args={[2.35, 1.4, 1.0]} /><meshStandardMaterial color={wallColor} transparent opacity={0.12} /></mesh>
-      <group ref={organelles}>
-        <mesh position={[0.28, 0, 0]}><boxGeometry args={[0.86, 0.9, 0.7]} /><meshStandardMaterial color={wallColor} transparent opacity={0.4} /></mesh>
-        <mesh position={[-0.73, 0.32, 0.02]}><sphereGeometry args={[0.29, sphereSegments, sphereSegments]} /><meshStandardMaterial color={nucleusColor} roughness={0.55} /></mesh>
-        {([[-0.75, -0.5, 0.38], [0.8, 0.52, -0.32], [0.88, -0.52, 0.3], [-0.7, 0.62, -0.38]] as [number, number, number][]).map((position, index) => <mesh key={index} position={position}><sphereGeometry args={[0.13, sphereSegments, sphereSegments]} /><meshStandardMaterial color={wallColor} roughness={0.55} /></mesh>)}
-      </group>
+      <T.ambientLight intensity={0.8} /><T.directionalLight position={[4, 5, 6]} intensity={1.8} />
+      <T.mesh><T.boxGeometry args={[2.6, 1.65, 1.25]} /><T.meshStandardMaterial color={wallColor} wireframe transparent opacity={0.8} /></T.mesh>
+      <T.mesh><T.boxGeometry args={[2.35, 1.4, 1.0]} /><T.meshStandardMaterial color={wallColor} transparent opacity={0.12} /></T.mesh>
+      <T.group ref={organelles}>
+        <T.mesh position={[0.28, 0, 0]}><T.boxGeometry args={[0.86, 0.9, 0.7]} /><T.meshStandardMaterial color={wallColor} transparent opacity={0.4} /></T.mesh>
+        <T.mesh position={[-0.73, 0.32, 0.02]}><T.sphereGeometry args={[0.29, sphereSegments, sphereSegments]} /><T.meshStandardMaterial color={nucleusColor} roughness={0.55} /></T.mesh>
+        {([[-0.75, -0.5, 0.38], [0.8, 0.52, -0.32], [0.88, -0.52, 0.3], [-0.7, 0.62, -0.38]] as [number, number, number][]).map((position, index) => <T.mesh key={index} position={position}><T.sphereGeometry args={[0.13, sphereSegments, sphereSegments]} /><T.meshStandardMaterial color={wallColor} roughness={0.55} /></T.mesh>)}
+      </T.group>
       <OrbitControls enablePan enableZoom minDistance={3} maxDistance={8} enableDamping />
     </>
   );
@@ -178,10 +185,10 @@ const ForceScene = ({ paused, speed, objectColor, forceColor }: { paused: boolea
   });
   return (
     <>
-      <ambientLight intensity={0.8} /><directionalLight position={[4, 5, 6]} intensity={2} />
-      <group ref={object}><mesh><boxGeometry args={[1.15, 1.15, 1.15]} /><meshStandardMaterial color={objectColor} roughness={0.5} /></mesh></group>
+      <T.ambientLight intensity={0.8} /><T.directionalLight position={[4, 5, 6]} intensity={2} />
+      <T.group ref={object}><T.mesh><T.boxGeometry args={[1.15, 1.15, 1.15]} /><T.meshStandardMaterial color={objectColor} roughness={0.5} /></T.mesh></T.group>
       <Line points={[[0.45, 0, 0.62], [1.75, 0, 0.62]]} color={forceColor} lineWidth={3} />
-      <mesh position={[1.78, 0, 0.62]} rotation={[0, 0, -Math.PI / 2]}><coneGeometry args={[0.18, 0.42, 18]} /><meshStandardMaterial color={forceColor} /></mesh>
+      <T.mesh position={[1.78, 0, 0.62]} rotation={[0, 0, -Math.PI / 2]}><T.coneGeometry args={[0.18, 0.42, 18]} /><T.meshStandardMaterial color={forceColor} /></T.mesh>
       <OrbitControls enablePan enableZoom minDistance={3} maxDistance={8} enableDamping />
     </>
   );
@@ -325,7 +332,7 @@ const EducationLabPage = () => {
               <Canvas key={`${simulationId}-${cameraResetVersion}`} camera={{ position: [0, 5, simulationId === "orbit" ? 10 : 7], fov: 48 }} dpr={lowPerformance ? [1, 1.15] : [1, 2]} fallback={<p className="p-6 text-sm text-foreground">এই browser-এ 3D graphics চালু নেই। বিষয়টির ব্যাখ্যা নিচে আছে।</p>}>
                 <Suspense fallback={null}>
                   <CameraTarget position={[0, simulationId === "orbit" ? 5 : 3.2, simulationId === "orbit" ? 10 : 7]} />
-                  {simulationId === "orbit" && <><ambientLight intensity={0.48} /><pointLight position={[0, 0, 0]} intensity={3.5} color={sunColor} distance={20} />{!lowPerformance && <Stars radius={45} depth={25} count={900} factor={3} fade speed={0.2} />}<mesh><sphereGeometry args={[0.9, lowPerformance ? 24 : 48, lowPerformance ? 24 : 48]} /><meshStandardMaterial color={sunColor} emissive={sunColor} emissiveIntensity={1.4} roughness={0.8} /></mesh><Line points={points} color={orbitColor} lineWidth={1} transparent opacity={0.55} /><EarthOrbit radius={radius} speed={speed} paused={paused} earthColor={earthColor} moonColor={moonColor} /><OrbitControls enablePan enableZoom minDistance={4} maxDistance={18} enableDamping /></>}
+                  {simulationId === "orbit" && <><T.ambientLight intensity={0.48} /><T.pointLight position={[0, 0, 0]} intensity={3.5} color={sunColor} distance={20} />{!lowPerformance && <Stars radius={45} depth={25} count={900} factor={3} fade speed={0.2} />}<T.mesh><T.sphereGeometry args={[0.9, lowPerformance ? 24 : 48, lowPerformance ? 24 : 48]} /><T.meshStandardMaterial color={sunColor} emissive={sunColor} emissiveIntensity={1.4} roughness={0.8} /></T.mesh><Line points={points} color={orbitColor} lineWidth={1} transparent opacity={0.55} /><EarthOrbit radius={radius} speed={speed} paused={paused} earthColor={earthColor} moonColor={moonColor} /><OrbitControls enablePan enableZoom minDistance={4} maxDistance={18} enableDamping /></>}
                   {simulationId === "atom" && <AtomScene speed={speed} paused={paused} nucleusColor={sunColor} electronColor={earthColor} lowPerformance={lowPerformance} />}
                   {simulationId === "molecule" && <WaterMoleculeScene speed={speed} paused={paused} oxygenColor={sunColor} hydrogenColor={earthColor} lowPerformance={lowPerformance} />}
                   {simulationId === "geometry" && <SolidModel solid={solid} paused={paused} speed={speed} color={earthColor} />}

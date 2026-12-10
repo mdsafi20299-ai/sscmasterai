@@ -34,6 +34,6 @@ export const HOME_FEATURE_ICON_KEYS = {
   "23": "book-check",
   "24": "bot",
   "25": "users",
-  "34": "file-check",
-  "35": "book-open",
+  "34": "award",
+  "35": "graduation-cap",
 } as const;

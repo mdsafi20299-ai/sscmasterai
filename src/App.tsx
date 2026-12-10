@@ -105,6 +105,8 @@ const EducationLabPage = lazy(() => import("./pages/EducationLabPage"));
 const EducationCurriculumPage = lazy(() => import("./pages/EducationCurriculumPage"));
 const AdminEducationContentPage = lazy(() => import("./pages/admin/AdminEducationContentPage"));
 
+const OAuthConsentPage = lazy(() => import("./pages/OAuthConsentPage"));
+
 const queryClient = new QueryClient();
 
 const AppRoutes = () => {
@@ -160,6 +162,11 @@ const AppRoutes = () => {
 
   if (!user && !isGuest) {
     return <AuthPage />;
+  }
+
+  // Outside-assistant sign-in approval; signed-out visitors see AuthPage above at this same URL.
+  if (pathname === "/.lovable/oauth/consent") {
+    return <Suspense fallback={null}><OAuthConsentPage /></Suspense>;
   }
 
   if (user && checking) return null;

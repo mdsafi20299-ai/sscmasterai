@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Trophy } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, ClipboardList, Coins, Loader2, Trophy, UserRound } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import MyCertificatesSection from "@/components/certificates/MyCertificatesSection";
 import { fetchStudentRanking, type RankingPeriod, type RankingResult } from "@/lib/studentRanking";
+import { fetchMasterCoinSummary } from "@/lib/masterCoins";
+import { listExamAttempts, withSerials, type ExamAttempt } from "@/lib/examAttempts";
+import { supabase } from "@/integrations/supabase/client";
+
+const formatExamDate = (ms: number) => new Date(ms).toLocaleDateString("bn-BD", { day: "numeric", month: "long", year: "numeric" });
+const formatExamTime = (ms: number) => new Date(ms).toLocaleTimeString("bn-BD", { hour: "numeric", minute: "2-digit" });
+const formatDuration = (sec: number) => `${Math.floor(sec / 60).toLocaleString("bn-BD")} মি ${(sec % 60).toLocaleString("bn-BD")} সে`;
 
 const PERIODS: Array<{ key: RankingPeriod; label: string }> = [
   { key: "week", label: "সাপ্তাহিক" }, { key: "month", label: "মাসিক" }, { key: "all", label: "সর্বকাল" },
@@ -33,6 +40,26 @@ const RankingPage = () => {
     return () => { active = false; };
   }, [offset, period, user]);
 
+  const [coins, setCoins] = useState<number | null>(null);
+  const [profile, setProfile] = useState<{ name: string; avatar: string | null } | null>(null);
+  const [attempts, setAttempts] = useState<ExamAttempt[] | null>(null);
+  const [attemptsError, setAttemptsError] = useState(false);
+  useEffect(() => {
+    if (!user) { setCoins(null); setProfile(null); setAttempts(null); return; }
+    let active = true;
+    void fetchMasterCoinSummary().then((summary) => { if (active) setCoins(summary.balance); }).catch(() => { if (active) setCoins(null); });
+    void supabase.from("profiles").select("full_name,avatar_url").eq("user_id", user.id).maybeSingle().then(({ data }) => {
+      if (!active) return;
+      setProfile({
+        name: data?.full_name || user.user_metadata?.full_name || user.email?.split("@")[0] || "শিক্ষার্থী",
+        avatar: data?.avatar_url || user.user_metadata?.avatar_url || null,
+      });
+    });
+    setAttemptsError(false);
+    void listExamAttempts().then((list) => { if (active) setAttempts(list); }).catch(() => { if (active) { setAttempts([]); setAttemptsError(true); } });
+    return () => { active = false; };
+  }, [user]);
+
   const total = result?.totalCount ?? 0;
 
   return (
@@ -51,14 +78,47 @@ const RankingPage = () => {
           </div>
         ) : (
           <main className="mt-6 space-y-5">
-            {result && (
-              <section className="neo-soft flex items-center justify-between rounded-3xl p-5" aria-label="আমার rank">
-                <div><p className="text-xs text-muted-foreground">আমার rank</p><p className="mt-1 text-3xl font-black text-foreground">{result.myRank === null ? "—" : `#${result.myRank.toLocaleString("bn-BD")}`}</p></div>
-                <div className="text-right"><p className="text-xl font-bold text-primary">{result.myXp.toLocaleString("bn-BD")}</p><p className="text-xs text-muted-foreground">XP</p></div>
-              </section>
-            )}
+            <section className="neo-soft rounded-3xl p-5" aria-label="আমার nameplate">
+              <div className="flex items-center gap-3">
+                {profile?.avatar
+                  ? <img src={profile.avatar} alt="আমার Profile ছবি" className="h-14 w-14 shrink-0 rounded-full object-cover ring-2 ring-primary/40" />
+                  : <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-muted text-foreground ring-2 ring-primary/40"><UserRound className="h-6 w-6" /></span>}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-base font-bold text-foreground">{profile?.name ?? "…"}</p>
+                  <p className="text-xs text-muted-foreground">আমার rank: <span className="font-bold text-foreground">{!result || result.myRank === null ? "—" : `#${result.myRank.toLocaleString("bn-BD")}`}</span></p>
+                </div>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <div className="neo-soft-inset rounded-2xl p-3 text-center"><p className="text-lg font-black text-primary">{(result?.myXp ?? 0).toLocaleString("bn-BD")}</p><p className="text-[10px] text-muted-foreground">Point (XP)</p></div>
+                <div className="neo-soft-inset rounded-2xl p-3 text-center"><p className="flex items-center justify-center gap-1 text-lg font-black text-foreground"><Coins className="h-4 w-4 text-primary" />{coins === null ? "—" : coins.toLocaleString("bn-BD")}</p><p className="text-[10px] text-muted-foreground">Master Coin</p></div>
+              </div>
+            </section>
 
             <MyCertificatesSection />
+
+            <section className="space-y-2" aria-label="আমার পরীক্ষার তালিকা">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-foreground"><ClipboardList className="h-4 w-4 text-primary" />আমার পরীক্ষাগুলো</h2>
+              {attempts === null && <div role="status" className="flex justify-center py-4"><Loader2 className="h-4 w-4 animate-spin text-primary" /></div>}
+              {attemptsError && <p role="alert" className="text-xs text-destructive">পরীক্ষার তালিকা আনা যায়নি।</p>}
+              {attempts && attempts.length === 0 && !attemptsError && (
+                <div className="neo-soft rounded-2xl p-4 text-center text-xs text-muted-foreground">
+                  এখনো কোনো পরীক্ষা জমা নেই। <button type="button" onClick={() => navigate("/exam?mode=daily")} className="font-semibold text-primary underline">আজকের পরীক্ষা দাও</button>
+                </div>
+              )}
+              {attempts && withSerials(attempts).slice(0, 30).map((attempt) => (
+                <article key={attempt.id} className="neo-soft flex items-center gap-3 rounded-2xl px-3 py-3">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full neo-soft-inset text-xs font-bold text-primary">{attempt.serial.toLocaleString("bn-BD")}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-foreground">{attempt.subject}{attempt.chapter ? ` · ${attempt.chapter}` : ""}</p>
+                    <p className="text-[11px] text-muted-foreground">{formatExamDate(attempt.takenAt)} · {formatExamTime(attempt.takenAt)} · {formatDuration(attempt.durationSec)}</p>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className="text-sm font-bold text-foreground">{attempt.correct.toLocaleString("bn-BD")}/{attempt.total.toLocaleString("bn-BD")}</p>
+                    <p className="text-[10px] text-muted-foreground">{attempt.percent.toLocaleString("bn-BD")}%</p>
+                  </div>
+                </article>
+              ))}
+            </section>
 
             <div className="neo-soft-inset grid grid-cols-3 gap-1 rounded-full p-1" role="group" aria-label="সময়">
               {PERIODS.map((item) => (

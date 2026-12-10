@@ -1,5 +1,6 @@
 import {
   Activity,
+  Award,
   BookCheck,
   BookMarked,
   BookOpen,
@@ -14,6 +15,7 @@ import {
   Film,
   Gamepad2,
   Gauge,
+  GraduationCap,
   HelpCircle,
   ImagePlus,
   Languages,
@@ -75,6 +77,8 @@ const ICONS: Record<string, LucideIcon> = {
   "book-check": BookCheck,
   bot: Bot,
   users: UsersRound,
+  award: Award,
+  "graduation-cap": GraduationCap,
 };
 
 export const HomeFeatureIcon = ({ id }: { id: number }) => {

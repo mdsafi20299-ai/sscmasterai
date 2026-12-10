@@ -16,3 +16,14 @@ export function cloudOrbMotion(state: CloudOrbState, input: number, output: numb
     float: state === "idle" ? 0.015 : state === "paused" ? 0.006 : 0,
   };
 }
+
+/**
+ * Drag stretch for the voice ball: pulling it elongates the ball toward the
+ * pointer (up to 30% longer), never beyond, and nothing happens for tiny moves.
+ */
+export function orbStretch(dx: number, dy: number, size: number) {
+  const distance = Math.hypot(dx, dy);
+  if (!Number.isFinite(distance) || size <= 0 || distance < 4) return { angle: 0, scale: 1, shift: 0 };
+  const pull = Math.min(1, distance / (size * 1.2));
+  return { angle: Math.atan2(dy, dx), scale: 1 + pull * 0.3, shift: pull * size * 0.12 };
+}

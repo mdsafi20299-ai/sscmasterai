@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AppLayout from "@/components/AppLayout";
 import { saveExamRecord, type ExamRecord } from "@/lib/examHistory";
+import { buildRepracticeSet, listExamAttempts, saveExamAttempt } from "@/lib/examAttempts";
 import { generateExamReportPDF } from "@/lib/pdfReport";
 import { createQuestionFingerprint, filterFreshQuestions, parseGeneratedQuestions, type DescriptiveQuestion, type GeneratedQuestion, type MultipleChoiceQuestion, type QuestionType } from "@/lib/questionGeneration";
 import { useAuth } from "@/contexts/AuthContext";
@@ -184,6 +185,32 @@ ${questionType === "mcq" ? `Format: [{"question":"...","options":["...","...",".
     }
   };
 
+  const [repracticeLoading, setRepracticeLoading] = useState(false);
+  const startSavedPractice = async () => {
+    if (!user) {
+      toast({ title: "Login দরকার", description: "জমা প্রশ্ন দেখতে আগে লগইন করো।", variant: "destructive" });
+      return;
+    }
+    setRepracticeLoading(true);
+    try {
+      const set = buildRepracticeSet(await listExamAttempts(), count, selectedSubject || undefined);
+      if (set.length === 0) {
+        toast({ title: "জমা প্রশ্ন নেই", description: selectedSubject ? "এই বিষয়ে আগে একটা MCQ পরীক্ষা দাও।" : "আগে একটা MCQ পরীক্ষা দাও, তারপর আবার অনুশীলন করতে পারবে।" });
+        return;
+      }
+      if (!selectedSubject) setSelectedSubject("জমা প্রশ্ন");
+      setQuestions(set);
+      setAnswers(new Array(set.length).fill(-1));
+      setCurrentIdx(0);
+      setTimeLeft(duration * 60);
+      setStage("exam");
+    } catch {
+      toast({ title: "জমা প্রশ্ন আনা যায়নি", description: "আবার চেষ্টা করো।", variant: "destructive" });
+    } finally {
+      setRepracticeLoading(false);
+    }
+  };
+
   const selectAnswer = (optIdx: number) => {
     const newAnswers = [...answers];
     newAnswers[currentIdx] = optIdx;
@@ -216,6 +243,9 @@ ${questionType === "mcq" ? `Format: [{"question":"...","options":["...","...",".
       })),
     };
     saveExamRecord(record);
+    if (user) {
+      void saveExamAttempt(record).catch(() => toast({ title: "অ্যাকাউন্টে সংরক্ষণ হয়নি", description: "এই ফোনে রাখা আছে; ইন্টারনেট ফিরলে আবার পরীক্ষা দিয়ে দেখো।", variant: "destructive" }));
+    }
     setSavedRecord(record);
     setStage("result");
   };
@@ -337,6 +367,10 @@ ${questionType === "mcq" ? `Format: [{"question":"...","options":["...","...",".
               className="w-full py-3 rounded-xl font-bold text-sm gradient-primary text-primary-foreground shadow-elevated disabled:opacity-50">
               🚀 {questionType === "mcq" ? "MCQ পরীক্ষা শুরু করো" : "উত্তরসহ অনুশীলন তৈরি করো"}
             </button>
+            <Button type="button" variant="outline" onClick={() => void startSavedPractice()} disabled={repracticeLoading} className="w-full rounded-xl">
+              {repracticeLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
+              জমা প্রশ্ন দিয়ে আবার অনুশীলন (ভুলগুলো আগে)
+            </Button>
             <p className="text-[10px] leading-relaxed text-muted-foreground">AI-তৈরি অনুশীলনী; যাচাইকৃত প্রকাশিত প্রশ্ন বা আসল বোর্ড প্রশ্ন নয়।</p>
           </div>
         </div>

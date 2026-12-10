@@ -18,3 +18,9 @@ export function selectDeviceVoice<T extends { name: string; lang: string }>(voic
   // Unknown gender is not silently presented as the selected voice.
   return candidates.find((voice) => genderNames.test(voice.name));
 }
+/** Talking mouth: opens quickly toward the live speech level and closes a little slower. */
+export function nextMouthOpening(current: number, level: number): number {
+  const target = Number.isFinite(level) ? Math.min(1, Math.max(0, level)) : 0;
+  const rate = target > current ? 0.55 : 0.2;
+  return current + (target - current) * rate;
+}

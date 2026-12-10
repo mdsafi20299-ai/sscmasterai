@@ -55,6 +55,7 @@ const FloatingAiBubble = () => {
   const finishSpeechRef = useRef<(() => void) | null>(null);
   const historyRef = useRef<{ role: "user" | "assistant"; content: string }[]>([]);
   const requestGenerationRef = useRef(0);
+  const mouthLevelRef = useRef(0);
 
   useEffect(() => subscribeAiSettings(setS), []);
 
@@ -189,7 +190,8 @@ const FloatingAiBubble = () => {
           finishSpeechRef.current = finish;
           void speakSmart(full, { ...s, voiceLanguage: "bn-BD" }, {
             onStart: () => setSpeaking(true),
-            onEnd: finish,
+            onAmplitude: (level) => { mouthLevelRef.current = level; },
+            onEnd: () => { mouthLevelRef.current = 0; finish(); },
             onUnavailable: () => { setNotice("এই ডিভাইসে নির্বাচিত ভয়েস পাওয়া যায়নি।"); finish(); },
           }).then((via) => {
             if (via === "device") setNotice("ডিভাইসের ভয়েসে উত্তর বলা হচ্ছে।");
@@ -379,7 +381,7 @@ const FloatingAiBubble = () => {
         onPointerUp={onPointerUp}
       >
         <div className="relative h-full w-full rounded-full">
-          <AnimatedBubbleOrb className="h-full w-full" alt="SSC Master AI assistant bubble" active={listening || thinking || speaking} expression={thinking ? "thinking" : listening ? "listening" : speaking && expression === "cute" ? "speaking" : expression} blinking rgbGlow={s.rgbGlow} />
+          <AnimatedBubbleOrb className="h-full w-full" alt="SSC Master AI assistant bubble" active={listening || thinking || speaking} expression={thinking ? "thinking" : listening ? "listening" : speaking && expression === "cute" ? "speaking" : expression} blinking rgbGlow={s.rgbGlow} mouthLevelRef={speaking ? mouthLevelRef : undefined} />
             {(listening || thinking || speaking) && (
               <span className="absolute inset-0 rounded-full ring-4 ring-emerald-400 animate-pulse" />
             )}

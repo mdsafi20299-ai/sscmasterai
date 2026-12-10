@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useReducedMotion } from "framer-motion";
 import { Color, Mesh, PlaneGeometry, ShaderMaterial, Texture, TextureLoader } from "three";
 import { getVoicePersonaCard, type VoicePersonaId } from "@/data/voicePersonas";
-import { cloudOrbMotion, type CloudOrbState } from "@/lib/cloudOrbMotion";
+import { cloudOrbMotion, orbStretch, type CloudOrbState } from "@/lib/cloudOrbMotion";
 
 const fragmentShader = `
 uniform sampler2D artwork;
@@ -36,10 +36,11 @@ void main() {
   float envelope=1.0-smoothstep(0.7,1.0,r);
   vec2 drift=vec2(flow-0.5,detail-0.5)*(0.19+amplitude*0.06)*envelope;
   vec4 reference=texture2D(artwork,clamp((p-0.5)*0.88+0.5+drift,0.01,0.99));
-  float band=1.0-smoothstep(0.07,0.34,abs(p.y-0.50+(flow-0.5)*0.42));
-  float mist=smoothstep(0.34,0.68,flow+detail*0.24)*envelope*band;
-  vec3 color=mix(reference.rgb,highlight,mist*0.54);
-  color*=1.0+amplitude*0.08;
+  // Clouds move only through the artwork itself: no added smoke band or dark edge.
+  vec3 color=reference.rgb;
+  // Glow with the real voice level while listening or speaking.
+  color=mix(color,highlight,amplitude*0.18*envelope);
+  color*=1.0+amplitude*0.22;
   gl_FragColor=vec4(color,reference.a*(1.0-smoothstep(0.985,1.0,r)));
 }`;
 
@@ -97,6 +98,9 @@ function AnimatedCloudVoiceOrb({ personaId, state, inputLevel, outputLevel, clas
   const [visible, setVisible] = useState(true);
   const container = useRef<HTMLSpanElement>(null);
   const reduced = Boolean(useReducedMotion());
+  const dragStart = useRef<{ x: number; y: number; id: number } | null>(null);
+  const [stretch, setStretch] = useState({ angle: 0, scale: 1, shift: 0 });
+  const endDrag = () => { dragStart.current = null; setStretch({ angle: 0, scale: 1, shift: 0 }); };
   useEffect(() => {
     if (!persona) return;
     let disposed = false;
@@ -117,7 +121,24 @@ function AnimatedCloudVoiceOrb({ personaId, state, inputLevel, outputLevel, clas
     document.addEventListener("visibilitychange", update);
     return () => { observer.disconnect(); document.removeEventListener("visibilitychange", update); };
   }, []);
-  return <span ref={container} className={`cloud-voice-orb ${className}`} role="img" aria-label={`${persona?.name ?? "AI"} animated cloud orb`}>
+  const deg = (stretch.angle * 180) / Math.PI;
+  const transform = stretch.scale === 1 ? undefined
+    : `translate(${Math.cos(stretch.angle) * stretch.shift}px, ${Math.sin(stretch.angle) * stretch.shift}px) rotate(${deg}deg) scale(${stretch.scale}, ${2 - stretch.scale * 0.85 - 0.15}) rotate(${-deg}deg)`;
+  return <span ref={container} className={`cloud-voice-orb ${className}`} role="img" aria-label={`${persona?.name ?? "AI"} animated cloud orb`}
+    data-stretched={stretch.scale > 1 ? "true" : "false"}
+    style={{ transform, transition: dragStart.current ? "none" : "transform 420ms cubic-bezier(.34,1.56,.64,1)", touchAction: "none" }}
+    onPointerDown={(event) => {
+      if (reduced) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      dragStart.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    }}
+    onPointerMove={(event) => {
+      const start = dragStart.current;
+      if (!start || start.id !== event.pointerId) return;
+      setStretch(orbStretch(event.clientX - start.x, event.clientY - start.y, event.currentTarget.clientWidth || 200));
+    }}
+    onPointerUp={endDrag}
+    onPointerCancel={endDrag}>
     <img src={persona?.imageUrl} alt="" className="cloud-voice-orb-fallback" />
     {texture && <Canvas orthographic camera={{ position: [0, 0, 2], zoom: 1 }} dpr={[1, 1.5]} frameloop={visible && !reduced ? "always" : "demand"} gl={{ alpha: true, antialias: true }} resize={{ debounce: 100 }}>
       <CloudSurface texture={texture} state={state} inputLevel={inputLevel} outputLevel={outputLevel} reduced={reduced} />

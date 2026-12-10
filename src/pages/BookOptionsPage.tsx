@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import SafeMarkdown from "@/components/SafeMarkdown";
 import { useSchoolLibrary, type SchoolSection } from "@/hooks/useSchoolLibrary";
 import { supabase } from "@/integrations/supabase/client";
-import { schoolBookCover } from "@/data/schoolBookCovers";
+import SchoolBookLogo from "@/components/SchoolBookLogo";
 import type { AppContentRow } from "@/lib/adminContent";
 import { canAccessBoardQuestions } from '@/lib/schoolAccess';
 
@@ -41,7 +41,7 @@ export default function BookOptionsPage() {
     <header className="header-dark flex items-center gap-3 px-5 py-6"><Button variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="text-primary-foreground"><ArrowLeft /></Button><h1 className="text-lg font-bold text-primary-foreground">{book?.title ?? "পাঠ্যবই"}</h1></header>
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
       {loading ? <p role="status">বই লোড হচ্ছে…</p> : !book ? <div className="space-y-3"><p className="text-muted-foreground">{libraryError || "এই বইটি তোমার নির্বাচিত ক্লাসের তালিকায় নেই।"}</p><Button onClick={() => navigate("/all-books")}>নিজের ক্লাসের বই দেখো</Button></div> : <>
-        <section className="flex items-center gap-5 border-b border-border pb-6"><img src={schoolBookCover(book.title)} alt="" className="h-40 w-28 shrink-0 object-contain" /><div className="min-w-0 space-y-3"><h2 className="text-xl font-bold text-foreground">{book.title}</h2><p className="text-sm text-muted-foreground">Class {studentClass} · NCTB ২০২৬ · বাংলা মাধ্যম</p><div className="flex flex-wrap gap-2">
+        <section className="flex items-center gap-5 border-b border-border pb-6"><SchoolBookLogo title={book.title} studentClass={studentClass} className="h-40 w-28 shrink-0" /><div className="min-w-0 space-y-3"><h2 className="text-xl font-bold text-foreground">{book.title}</h2><p className="text-sm text-muted-foreground">Class {studentClass} · NCTB ২০২৬ · বাংলা মাধ্যম</p><div className="flex flex-wrap gap-2">
           {book.read_url && <Button asChild><a href={book.read_url} target="_blank" rel="noopener noreferrer"><BookOpen className="h-4 w-4" />বই পড়ো</a></Button>}
           <Button asChild variant="outline"><a href={book.source_url} target="_blank" rel="noopener noreferrer">অফিসিয়াল উৎস<ExternalLink className="h-4 w-4" /></a></Button>
         </div></div></section>

@@ -1,5 +1,18 @@
 # Roadmap
 
+## Current request — prompt-86 Master Plan (approved)
+- [x] AI Chat: brain icon and text removed; assistant logo in the centre flies up beside the title on first send (checked in browser).
+- [x] Bubble assistant: dark ring removed, mouth moves with the voice; voice ball: smoke removed, glows with voice, stretches when dragged.
+- [x] Microphone: a granted permission is read on open so voice starts without asking again.
+- [x] Exams saved to the account; "আবার অনুশীলন" from saved questions, missed ones first (checked in browser).
+- [x] Student Ranking nameplate (photo, XP, Master Coin) and serial exam list with date/time (checked in browser).
+- [x] Desktop side menu on AI Chat, Premium, Profile, Books and every other screen (checked at 1280px).
+- [x] Unique logo for every book (33 of 33 distinct for Class 9, checked in browser); Reels screen larger; share image set to the promo picture.
+- [x] 22 Master Skills order still matches the approved list (test passes).
+- [x] Outside AI assistants (MCP): read-only books, exam results, AI Collection with sign-in approval page — needs Publish to go live.
+- [x] Fixed crashes: bubble face and 3D Learning Lab no longer crash in the preview.
+- [ ] Real AI answers + Like → AI Collection check — wait for the workspace owner to add AI credits.
+
 ## Current request — prompt-85 finish leftover work
 - [x] Chat: pick up to 10 photos at once (gallery), remove any one, all sent with the question; checked in the browser with 12 picked → 10 kept.
 - [x] Same 10-photo limit in AI Question Solver (checked in the browser) and AI task screens that hand photos to chat.

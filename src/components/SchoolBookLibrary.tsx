@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
-import { schoolBookCover } from "@/data/schoolBookCovers";
+import SchoolBookLogo from "@/components/SchoolBookLogo";
 import { canAccessBoardQuestions } from "@/lib/schoolAccess";
 
 export default function SchoolBookLibrary({ questions = false }: { questions?: boolean }) {
@@ -53,7 +53,7 @@ export default function SchoolBookLibrary({ questions = false }: { questions?: b
         <p className="text-sm text-muted-foreground">{filtered.length}টি বই · Class {studentClass}</p>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
           {filtered.map((book) => <Button key={book.id} variant="ghost" onClick={() => navigate(`/book-options?bookId=${encodeURIComponent(book.id)}${questions ? "&view=questions" : ""}`)} className="school-book-card h-auto min-w-0 flex-col gap-2 whitespace-normal rounded-lg border border-border bg-card p-3 text-left shadow-card">
-            <img src={schoolBookCover(book.title)} alt="" className="aspect-[3/4] w-full object-contain" loading="lazy" />
+            <SchoolBookLogo title={book.title} studentClass={studentClass} className="aspect-[3/4] !h-auto !w-full" />
             <span className="w-full text-xs font-bold leading-relaxed text-foreground">{book.title}</span><span className="w-full text-[10px] text-muted-foreground">Class {studentClass} · ২০২৬</span>
           </Button>)}
         </div>

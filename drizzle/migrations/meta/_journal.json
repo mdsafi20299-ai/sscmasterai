@@ -211,6 +211,13 @@
       "when": 1796887002125,
       "tag": "0029_ai_collection_filters_and_log",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796892358971,
+      "tag": "0030_create_exam_attempts",
+      "breakpoints": true
     }
   ]
 }

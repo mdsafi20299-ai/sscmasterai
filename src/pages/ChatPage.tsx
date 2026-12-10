@@ -16,6 +16,7 @@ import { useLang } from "@/contexts/LanguageContext";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import VoiceAssistantScreen, { type MicrophonePermission, type VoiceAssistantStatus } from "@/components/VoiceAssistantScreen";
 import CloudVoiceOrb from "@/components/CloudVoiceOrb";
+import AnimatedBubbleOrb from "@/components/AnimatedBubbleOrb";
 import ChatUpdateRequestPanel from "@/components/ChatUpdateRequestPanel";
 import { REVIEW_ACTIONS } from "@/data/codePrompts";
 import { AI_MODELS, getActiveModel, setActiveModel } from "@/data/aiModels";
@@ -275,6 +276,21 @@ const ChatPage = () => {
   const [micPermission, setMicPermission] = useState<MicrophonePermission>("unknown");
   const [inputLevel, setInputLevel] = useState(0);
   const [outputLevel, setOutputLevel] = useState(0);
+  // The browser remembers a granted microphone; read that state so voice starts without asking again.
+  useEffect(() => {
+    let status: PermissionStatus | null = null;
+    const apply = () => {
+      if (!status) return;
+      if (status.state === "granted") setMicPermission("granted");
+      else if (status.state === "denied") setMicPermission("denied");
+    };
+    void navigator.permissions?.query({ name: "microphone" as PermissionName }).then((result) => {
+      status = result;
+      apply();
+      result.onchange = apply;
+    }).catch(() => undefined);
+    return () => { if (status) status.onchange = null; };
+  }, []);
   const [voiceConversation, setVoiceConversation] = useState(() => {
     const cached = sessionParam ? getChat(sessionParam) : null;
     return Boolean(cached && isVoiceConversationTitle(cached.title));
@@ -1595,9 +1611,18 @@ const ChatPage = () => {
             className="w-10 h-10 rounded-lg bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground">
             <MenuIcon className="w-5 h-5 text-primary-foreground" />
           </Button>
-          <div className="min-w-0 text-center">
-            <h1 className="text-sm font-black text-primary-foreground leading-tight truncate">{assistantName}</h1>
-            <p className="text-[9px] text-primary-foreground/65 tracking-wide truncate">SSC MASTER AI • {usesAutomaticCollaboration ? creditStatus?.premium ? "3 Prova + Super Vision" : "3 Prova models" : `${aiModel.name} · ${aiModel.power}`}</p>
+          <div className="flex min-w-0 items-center justify-center gap-2">
+            {messages.length > 0 && (
+              <motion.div layoutId="chat-assistant-logo" transition={{ type: "spring", stiffness: 170, damping: 20 }} className="relative h-9 w-9 shrink-0" data-testid="chat-header-logo">
+                <AnimatedBubbleOrb className="h-full w-full" alt={`${assistantName} logo`} blinking />
+                <motion.span aria-hidden="true" initial={{ opacity: 0, x: -2, scale: 0.6 }} animate={{ opacity: [0, 1, 1, 0], x: [-2, 10, 12, 8], scale: [0.6, 1, 1, 0.8] }} transition={{ duration: 0.9, delay: 0.35, times: [0, 0.3, 0.7, 1] }}
+                  className="pointer-events-none absolute -right-3 top-1/2 -translate-y-1/2 text-sm">🫲</motion.span>
+              </motion.div>
+            )}
+            <motion.div layout transition={{ layout: { type: "spring", stiffness: 220, damping: 18 }, x: { duration: 0.6, ease: "easeOut", delay: 0.35 } }} animate={messages.length > 0 ? { x: [0, 10, 0] } : { x: 0 }} className="min-w-0 text-center">
+              <h1 className="text-sm font-black text-primary-foreground leading-tight truncate">{assistantName}</h1>
+              <p className="text-[9px] text-primary-foreground/65 tracking-wide truncate">SSC MASTER AI • {usesAutomaticCollaboration ? creditStatus?.premium ? "3 Prova + Super Vision" : "3 Prova models" : `${aiModel.name} · ${aiModel.power}`}</p>
+            </motion.div>
           </div>
           <Button variant="ghost" size="icon" onClick={() => navigate("/profile")} aria-label="Open profile"
             className="w-10 h-10 rounded-full bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground overflow-hidden">
@@ -1642,13 +1667,9 @@ const ChatPage = () => {
         {messages.length === 0 && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
             className="flex flex-col items-center justify-center h-full text-center py-12">
-            <div className="w-16 h-16 rounded-2xl gradient-primary flex items-center justify-center mb-4">
-              <Brain className="w-8 h-8 text-primary-foreground" />
-            </div>
-            <h2 className="text-base font-bold text-foreground mb-1">{assistantName}</h2>
-            <p className="text-xs text-muted-foreground max-w-[260px]">
-              নিচের Ask bar-এ প্রশ্ন লেখো, 📷 ছবি দাও বা 🎤 ভয়েস চাপো
-            </p>
+            <motion.div layoutId="chat-assistant-logo" transition={{ type: "spring", stiffness: 170, damping: 20 }} className="h-28 w-28" data-testid="chat-center-logo">
+              <AnimatedBubbleOrb className="h-full w-full" alt={`${assistantName} logo`} blinking />
+            </motion.div>
           </motion.div>
         )}
 
@@ -1736,7 +1757,7 @@ const ChatPage = () => {
         {pendingUpdateDraft && <ChatUpdateRequestPanel initialDraft={pendingUpdateDraft} onClose={() => setPendingUpdateDraft(null)} />}
       </div>
 
-      <div className="fixed bottom-16 left-0 right-0 px-3 py-3">
+      <div className="chat-composer-fixed fixed bottom-16 left-0 right-0 px-3 py-3">
         <div className="mx-auto max-w-7xl">
           {voiceMinimized && !voicePanel && <div className="mb-2 flex justify-center">
             <Button type="button" variant="ghost" aria-label={`${getVoicePersona(selectedVoicePersonaId)?.name ?? assistantName} voice assistant আবার চালু করো`} title="Voice assistant" onClick={openVoiceAssistant} className="h-14 w-14 rounded-full p-1">

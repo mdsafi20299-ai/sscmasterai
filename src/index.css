@@ -273,14 +273,15 @@
   }
   @keyframes bubble-ai-rgb-cycle { to { transform: rotate(360deg); } }
   .bubble-ai-orb-shell { isolation: isolate; }
-  .assistant-face-scene { background: hsl(var(--bubble-face)); box-shadow: var(--shadow-card); }
+  /* Soft tinted glow instead of a dark shadow ring around the bubble face. */
+  .assistant-face-scene { background: hsl(var(--bubble-face)); box-shadow: 0 6px 18px -10px hsl(var(--primary) / 0.45); }
   .bubble-ai-rgb-ring {
     position: absolute;
     z-index: 0;
     inset: -6%;
-    border: 2px solid hsl(var(--border));
+    border: 0;
     border-radius: 9999px;
-    opacity: 0.35;
+    opacity: 0;
     pointer-events: none;
   }
   .bubble-ai-rgb-active .bubble-ai-rgb-ring {
@@ -1078,3 +1079,9 @@
   .master-coin-float, .master-coin-ring, .master-coin-body, .master-coin-shine::after, .master-coin-particle, .credit-icon, .credit-icon-pulse, .balance-card-sheen { animation: none; }
 }
 :root[data-motion-3d="off"] .master-coin-body, :root[data-motion-3d="off"] .master-coin-float, :root[data-motion-3d="off"] .credit-icon { animation: none; }
+
+/* Desktop: fixed bars sit to the right of the shared side menu. */
+@media (min-width: 1024px) {
+  .app-has-desktop-nav .chat-composer-fixed { left: 232px; }
+  .app-has-desktop-nav .desktop-glass-nav { left: 256px; right: 24px; width: auto; }
+}
