@@ -1,5 +1,12 @@
 # Roadmap
 
+## Current request — prompt-80 chat without balance, collection filters and log
+- [x] Recheck AI keys: all 15 OpenAI keys and workspace AI credits are still empty, so real answers cannot return yet.
+- [x] Chat still accepts questions with no balance: the question is shown, saved to the account, and an honest "balance finished" reply appears (checked in the browser).
+- [x] AI Collection: filter by time (today / 7 / 30 days), question type and subject; sort newest, oldest or A–Z; shows the asked question.
+- [x] Profile → AI Collection log: every add/remove with time and the account that did it.
+- [ ] Like/Save on a real AI answer waits for the owner to add AI credit.
+
 ## Current request — prompt-79 AI reply + Like/Save/Download collection
 - [x] Find why AI stopped replying: all 15 saved OpenAI keys report an empty credit balance, and workspace AI credits are also empty.
 - [x] Treat OpenAI "credit balance exhausted" as quota exhaustion so every key is tried and students see an honest message instead of "rate limit".

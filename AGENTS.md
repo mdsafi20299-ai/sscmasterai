@@ -59,3 +59,4 @@
 - Recheck certificate status server-side before each export and block revoked files to prevent stale client access.
 
 - Store liked/saved/downloaded AI answers in owner-scoped `ai_answer_collection_items` (one row per user, kind and content hash) and show them in Profile → AI Collection; never keep them only in browser storage.
+- Write AI Collection log rows only from a database trigger on collection inserts/deletes; the log is owner-readable and never client-writable.
