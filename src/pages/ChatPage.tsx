@@ -528,7 +528,7 @@ const ChatPage = () => {
       }
       if (!alreadySent) {
         const upload = action === "attach-upload" ? takePendingChatUpload() : null;
-        if (upload?.kind === "image") sendMessage(queryQ, upload.dataUrl);
+        if (upload?.kind === "image") sendMessage(queryQ, upload.dataUrl, { extraImages: upload.extraDataUrls?.slice(0, MAX_CHAT_IMAGES - 1) });
         else if (upload?.kind === "file") sendMessage(`${queryQ}\n\n[File: ${upload.name}]\n${upload.text}`);
         else sendMessage(queryQ);
       }
@@ -582,6 +582,7 @@ const ChatPage = () => {
     } else if (action === "attach-upload") {
       const upload = takePendingChatUpload();
       if (!upload) toast({ title: "Upload expired", description: "Choose the file again from the tool screen.", variant: "destructive" });
+      else if (upload.kind === "image" && upload.extraDataUrls?.length) { setPendingImage(upload.dataUrl); setPendingExtraImages(upload.extraDataUrls.slice(0, MAX_CHAT_IMAGES - 1)); }
       else if (upload.kind === "image") setCropSrc(upload.dataUrl);
       else setInput((value) => `${value}\n\n[File: ${upload.name}]\n${upload.text}`.trim());
     } else if (action === "web") {
@@ -1045,9 +1046,9 @@ const ChatPage = () => {
   };
   const bg = modeBg[mode || ""] || "linear-gradient(135deg,#0b1120 0%,#1e293b 60%,#312e81 100%)";
 
-  const sendParallelMessage = async (text: string, imageData?: string, options: { voiceRequest?: boolean } = {}) => {
+  const sendParallelMessage = async (text: string, imageData?: string, options: { voiceRequest?: boolean; extraImages?: string[] } = {}) => {
     const img = imageData ?? pendingImage;
-    const extras = imageData ? [] : pendingExtraImages;
+    const extras = imageData ? (options.extraImages ?? []) : pendingExtraImages;
     const restoreImages = () => { restoreImages(); setPendingExtraImages(extras); };
     const textAttachment = pendingTextAttachment;
     const messageText = formatChatAttachmentPrompt(text, textAttachment);
@@ -1281,7 +1282,7 @@ const ChatPage = () => {
     toast({ title: "Memory সংরক্ষণ হয়েছে", description: AI_MEMORY_CATEGORY_LABELS[entry.category] });
   };
 
-  const sendMessage = async (text: string, imageData?: string, options: { forceSingle?: boolean; displayContent?: string; voiceRequest?: boolean } = {}) => {
+  const sendMessage = async (text: string, imageData?: string, options: { forceSingle?: boolean; displayContent?: string; voiceRequest?: boolean; extraImages?: string[] } = {}) => {
     if (isReadingAttachment) return;
     const imagePrompt = !imageData && !pendingImage ? resolveChatImageRequest(text) : null;
     if (imagePrompt) {
@@ -1301,11 +1302,11 @@ const ChatPage = () => {
       setChatActivityStatus("");
     }
     if (shouldUseAllModels(usesAutomaticCollaboration || parallelMode, options.forceSingle)) {
-      await sendParallelMessage(requestText, imageData, { voiceRequest: options.voiceRequest });
+      await sendParallelMessage(requestText, imageData, { voiceRequest: options.voiceRequest, extraImages: options.extraImages });
       return;
     }
     const img = imageData ?? pendingImage;
-    const extras = imageData ? [] : pendingExtraImages;
+    const extras = imageData ? (options.extraImages ?? []) : pendingExtraImages;
     const restoreImages = () => { restoreImages(); setPendingExtraImages(extras); };
     const textAttachment = pendingTextAttachment;
     const messageText = formatChatAttachmentPrompt(requestText, textAttachment);

@@ -2,7 +2,7 @@ export const MAX_CHAT_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_CHAT_FILE_BYTES = 2 * 1024 * 1024;
 
 export type PendingChatUpload =
-  | { kind: "image"; dataUrl: string; name: string }
+  | { kind: "image"; dataUrl: string; name: string; extraDataUrls?: string[] }
   | { kind: "file"; text: string; name: string };
 
 let pendingUpload: PendingChatUpload | null = null;

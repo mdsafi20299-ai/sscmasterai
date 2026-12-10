@@ -50,3 +50,10 @@ Deno.test("rejects image formats outside JPEG, PNG, and WebP", () => {
     throw new Error("Unsupported image formats must be rejected.");
   }
 });
+Deno.test("accepts up to 10 photos and rejects an 11th", () => {
+  const photo = "data:image/png;base64,AAAA";
+  const ten = validateSolverPayload({ images: Array(10).fill(photo) });
+  if (!ten.valid || ten.payload.images.length !== 10) throw new Error("10 photos should be accepted");
+  const eleven = validateSolverPayload({ images: Array(11).fill(photo) });
+  if (eleven.valid || eleven.error !== "too_many_images") throw new Error("11 photos should be rejected");
+});

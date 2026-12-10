@@ -1,3 +1,4 @@
+import { MAX_CHAT_IMAGES, mergeChatImages, shrinkImageFile } from "@/lib/chatImages";
 import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Bot, Camera, Copy, Download, ExternalLink, FileUp, Loader2, Share2, Sparkles, X } from "lucide-react";
@@ -73,8 +74,28 @@ const ChatCommandDestinationPage = () => {
     } else openChat(request);
   };
 
+  const readImageUploads = async (files: File[]): Promise<Extract<PendingChatUpload, { kind: "image" }> | null> => {
+    const valid = files.filter((file) => validateChatUpload(file, "image").valid);
+    const { images, dropped } = mergeChatImages([], valid);
+    if (dropped > 0 || valid.length < files.length) toast({ title: `Up to ${MAX_CHAT_IMAGES} photos at once`, description: "Extra or unsupported photos were left out." });
+    if (images.length === 0) return null;
+    try {
+      const urls = await Promise.all(images.map((file) => shrinkImageFile(file)));
+      return { kind: "image", dataUrl: urls[0], name: images[0].name, extraDataUrls: urls.slice(1) };
+    } catch {
+      toast({ title: "Could not read the file", variant: "destructive" });
+      return null;
+    }
+  };
+
   const attachPromptFile = (event: ChangeEvent<HTMLInputElement>, kind: "image" | "file") => {
-    const file = event.currentTarget.files?.[0];
+    const files = Array.from(event.currentTarget.files ?? []);
+    if (kind === "image" && files.length > 1) {
+      event.currentTarget.value = "";
+      void readImageUploads(files).then((upload) => { if (upload) setImageAttachment(upload); });
+      return;
+    }
+    const file = files[0];
     if (!file) return;
     const validation = validateChatUpload(file, kind);
     if (!validation.valid) {
@@ -250,12 +271,12 @@ const ChatCommandDestinationPage = () => {
               <Textarea value={details} onChange={(event) => setDetails(event.target.value)} rows={5} placeholder="Add the question, source text, code, or context for this task." />
             </label>
             <div className="flex flex-wrap gap-2">
-              <input ref={promptImageRef} type="file" accept="image/*" aria-label="Attach an image to this AI task" className="sr-only" onChange={(event) => attachPromptFile(event, "image")} />
+              <input ref={promptImageRef} type="file" accept="image/*" multiple aria-label="Attach an image to this AI task" className="sr-only" onChange={(event) => attachPromptFile(event, "image")} />
               <input ref={promptFileRef} type="file" accept=".txt,.md,.json,.csv,.js,.ts,.py,.html,.css" aria-label="Attach a text file to this AI task" className="sr-only" onChange={(event) => attachPromptFile(event, "file")} />
               <Button variant="outline" size="sm" onClick={() => promptImageRef.current?.click()}><FileUp className="w-4 h-4 mr-2" /> Attach image</Button>
               <Button variant="outline" size="sm" onClick={() => promptFileRef.current?.click()}><FileUp className="w-4 h-4 mr-2" /> Attach text file</Button>
             </div>
-            {imageAttachment && <div className="flex items-center justify-between gap-2 border-b border-border py-2 text-xs text-muted-foreground"><span className="truncate">Image: {imageAttachment.name}</span><Button variant="ghost" size="icon" aria-label="Remove image" onClick={() => setImageAttachment(null)} className="h-8 w-8"><X className="w-4 h-4" /></Button></div>}
+            {imageAttachment && <div className="flex items-center justify-between gap-2 border-b border-border py-2 text-xs text-muted-foreground"><span className="truncate">Image: {imageAttachment.extraDataUrls?.length ? `${1 + imageAttachment.extraDataUrls.length} photos` : imageAttachment.name}</span><Button variant="ghost" size="icon" aria-label="Remove image" onClick={() => setImageAttachment(null)} className="h-8 w-8"><X className="w-4 h-4" /></Button></div>}
             <Button onClick={startPrompt} className="w-full">
               <Sparkles className="w-4 h-4 mr-2" /> Continue to AI Chat
             </Button>
@@ -282,12 +303,19 @@ const ChatCommandDestinationPage = () => {
               type="file"
               accept={action.kind === "file" ? ".txt,.md,.json,.csv,.js,.ts,.py,.html,.css" : "image/*"}
               capture={action.kind === "camera" ? "environment" : undefined}
+              multiple={action.kind !== "file" && action.kind !== "camera"}
               aria-label={action.kind === "file" ? "Choose a text file" : "Choose an image"}
               className="sr-only"
               onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
+                const files = Array.from(event.currentTarget.files ?? []);
+                const file = files[0];
                 if (!file) return;
                 const kind = action.kind === "file" ? "file" : "image";
+                if (kind === "image" && files.length > 1) {
+                  event.currentTarget.value = "";
+                  void readImageUploads(files).then((upload) => { if (upload) { setPendingChatUpload(upload); openChat({ action: "attach-upload" }); } });
+                  return;
+                }
                 const validation = validateChatUpload(file, kind);
                 if (!validation.valid) {
                   toast({ title: validation.reason === "too_large" ? "File too large" : "Unsupported file type", description: kind === "image" ? "Choose an image under 5 MB." : "Choose a supported text file under 2 MB.", variant: "destructive" });

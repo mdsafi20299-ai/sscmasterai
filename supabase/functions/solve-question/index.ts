@@ -42,14 +42,14 @@ Deno.serve(async (req) => {
     const { data: studentProfile } = await authClient.from("profiles").select("student_class").eq("user_id", authData.user.id).maybeSingle();
 
     const contentLength = Number(req.headers.get("content-length") || "0");
-    if (Number.isFinite(contentLength) && contentLength > 4_800_000) {
+    if (Number.isFinite(contentLength) && contentLength > 12_600_000) {
       return jsonResponse({ error: "image_too_large" }, 413);
     }
 
     const body: unknown = await req.json();
     const validation = validateSolverPayload(body);
     if (!validation.valid) return jsonResponse({ error: validation.error }, validation.status);
-    const { question, imageData } = validation.payload;
+    const { question, images } = validation.payload;
     if (shouldBlockBoardQuestions(studentProfile?.student_class, question)) return jsonResponse({ error: 'board_questions_not_available' }, 403);
 
     const content: Array<
@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
       type: "input_text",
       text: question || "ছবিতে থাকা SSC প্রশ্নটি পড়ে বাংলায় ধাপে ধাপে সমাধান করো।",
     }];
-    if (imageData) content.push({ type: "input_image", image_url: imageData, detail: "auto" });
+    for (const image of images) content.push({ type: "input_image", image_url: image, detail: "auto" });
 
     const request = {
       model: "openai/gpt-6-astra",

@@ -1,3 +1,4 @@
+import { MAX_CHAT_IMAGES, mergeChatImages, shrinkImageFile } from "@/lib/chatImages";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import SafeMarkdown from "@/components/SafeMarkdown";
@@ -23,34 +24,32 @@ const QuestionSolverPage = () => {
   const { user, setIsGuest } = useAuth();
   const { requireAccess } = useTrial();
   const [question, setQuestion] = useState("");
-  const [image, setImage] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [images, setImages] = useState<File[]>([]);
+  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [answer, setAnswer] = useState("");
   const [incomplete, setIncomplete] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!image) {
-      setPreviewUrl(null);
-      return;
-    }
-    const url = URL.createObjectURL(image);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [image]);
+    const urls = images.map((file) => URL.createObjectURL(file));
+    setPreviewUrls(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, [images]);
 
   const chooseImage = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selected = event.currentTarget.files?.[0] ?? null;
+    const selected = Array.from(event.currentTarget.files ?? []);
     event.currentTarget.value = "";
-    if (!selected) return;
-    const validation = validateQuestionImage(selected);
-    if (validation.valid === false) {
-      setError(validation.reason === "unsupported_type" ? "JPG, PNG বা WebP ছবি বেছে নাও।" : "ছবিটি ৩ MB-এর কম হতে হবে।");
+    if (selected.length === 0) return;
+    const invalid = selected.find((file) => validateQuestionImage(file).valid === false);
+    if (invalid) {
+      const validation = validateQuestionImage(invalid);
+      setError(validation.valid === false && validation.reason === "unsupported_type" ? "JPG, PNG বা WebP ছবি বেছে নাও।" : "প্রতিটি ছবি ৩ MB-এর কম হতে হবে।");
       return;
     }
-    setError("");
-    setImage(selected);
+    const { images: merged, dropped } = mergeChatImages(images, selected);
+    setError(dropped > 0 ? `একসাথে সর্বোচ্চ ${MAX_CHAT_IMAGES}টি ছবি; বাড়তি ছবি বাদ দেওয়া হয়েছে।` : "");
+    setImages(merged);
   };
 
   const solve = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -61,7 +60,7 @@ const QuestionSolverPage = () => {
       return;
     }
     const cleanQuestion = question.trim();
-    if (!cleanQuestion && !image) {
+    if (!cleanQuestion && images.length === 0) {
       setError("প্রশ্ন লিখো অথবা একটি ছবি যোগ করো।");
       return;
     }
@@ -72,9 +71,9 @@ const QuestionSolverPage = () => {
     setAnswer("");
     setIncomplete(false);
     try {
-      const imageData = image ? await readAsDataUrl(image) : null;
+      const imageList = await Promise.all(images.map((file) => images.length > 1 ? shrinkImageFile(file) : readAsDataUrl(file)));
       const { data, error: invokeError } = await supabase.functions.invoke<unknown>("solve-question", {
-        body: { question: cleanQuestion, imageData },
+        body: { question: cleanQuestion, images: imageList },
       });
       if (invokeError) throw invokeError;
       if (!data || typeof data !== "object" || !("answer" in data) || typeof data.answer !== "string") {
@@ -132,6 +131,7 @@ const QuestionSolverPage = () => {
                 ref={fileInput}
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
+                multiple
                 onChange={chooseImage}
                 className="sr-only"
                 aria-label="প্রশ্নের ছবি বেছে নাও"
@@ -140,16 +140,19 @@ const QuestionSolverPage = () => {
             </div>
           </div>
 
-          {previewUrl && image && (
-            <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-2.5">
-              <img src={previewUrl} alt="প্রশ্নের ছবির preview" className="h-20 w-20 shrink-0 rounded-lg object-cover" />
-              <div className="min-w-0 flex-1 pt-1">
-                <p className="truncate text-xs font-semibold text-foreground">{image.name}</p>
-                <p className="mt-1 text-[10px] text-muted-foreground">ছবিটি শুধু সমাধানের জন্য পাঠানো হবে।</p>
+          {images.length > 0 && (
+            <div className="rounded-xl border border-border bg-card p-2.5">
+              <div className="flex flex-wrap gap-2">
+                {images.map((file, index) => (
+                  <div key={`${file.name}-${index}`} className="relative">
+                    {previewUrls[index] && <img src={previewUrls[index]} alt={`প্রশ্নের ছবি ${index + 1}`} className="h-16 w-16 rounded-lg object-cover" />}
+                    <Button type="button" variant="destructive" size="icon" aria-label={`ছবি ${index + 1} সরাও`} onClick={() => setImages(images.filter((_, i) => i !== index))} className="absolute -right-1.5 -top-1.5 h-5 w-5 rounded-full">
+                      <X className="h-3 w-3" />
+                    </Button>
+                  </div>
+                ))}
               </div>
-              <Button type="button" variant="ghost" size="icon" aria-label="ছবি সরাও" onClick={() => setImage(null)} className="h-8 w-8 shrink-0">
-                <X className="h-4 w-4" />
-              </Button>
+              <p className="mt-2 text-[10px] text-muted-foreground">{images.length}/{MAX_CHAT_IMAGES} ছবি · শুধু সমাধানের জন্য পাঠানো হবে।</p>
             </div>
           )}
 

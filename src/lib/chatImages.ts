@@ -2,7 +2,7 @@
 export const MAX_CHAT_IMAGES = 10;
 
 /** Adds newly picked photos after the ones already attached, never exceeding the limit. */
-export function mergeChatImages(current: string[], picked: string[], max = MAX_CHAT_IMAGES): { images: string[]; dropped: number } {
+export function mergeChatImages<T>(current: T[], picked: T[], max = MAX_CHAT_IMAGES): { images: T[]; dropped: number } {
   const room = Math.max(0, max - current.length);
   return { images: [...current, ...picked.slice(0, room)], dropped: Math.max(0, picked.length - room) };
 }
