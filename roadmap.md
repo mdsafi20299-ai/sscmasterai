@@ -4,7 +4,9 @@
 - [x] Rotate the project's Lovable AI key.
 - [x] Move Chat, group chat, voice assistant and voice playback from the 15 own OpenAI keys to Lovable AI; remove all 15 OpenAI keys.
 - [x] Real test question through Chat and voice: Lovable AI answers "AI credits finished" (402); the student's daily credit is refunded (stays 0 used).
-- [ ] Real AI answers wait for the owner to top up workspace AI credits.
+- [ ] Real AI answers wait for a workspace owner/admin to top up AI credits (rechecked 07:55 UTC: still 402). Extra Lovable API keys would not help: one managed key per project, all billed to the same workspace credits.
+- [x] Voice typing and Admin AI now say "AI credits finished" instead of a generic error (voice typing checked live: 402 with the credits message).
+- [ ] prompt-82 A–Z plan: real-answer check of Like/Save/Download, orb animation, image generation, Grammar/Question engines, MCP/plugins, Admin, Reels/voice phases — after credits return and owner approval.
 - [ ] Phase 2 orb repair (no smoke, no black ring, honest state animations) — waits for owner approval of the audit plan.
 - [ ] Phase 3–4 Admin sign-in, dashboard, permitted chat-history monitoring with live updates — waits for approval and a real Super Admin account (none exists yet).
 - [ ] Phase 5–9 chat history/memory check, module check, security check, full tests.
