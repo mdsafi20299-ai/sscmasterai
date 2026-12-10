@@ -4,7 +4,7 @@ import { Clock3, Pause, Play, RotateCcw } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { STUDY_TIMER_MINUTES } from "@/lib/studyTimer";
+import { STUDY_GOAL_EVENT, STUDY_TIMER_MINUTES } from "@/lib/studyTimer";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 const GOAL = "ssc_study_goal_min";
@@ -43,6 +43,16 @@ const StudyTimer = ({ compact = false }: { compact?: boolean }) => {
   const stopDrag = (event: PointerEvent<HTMLButtonElement>) => {
     if (drag.current?.pointerId === event.pointerId) drag.current = null;
   };
+  useEffect(() => {
+    const choose = (event: Event) => {
+      const minutes = Number((event as CustomEvent<number>).detail);
+      if (!STUDY_TIMER_MINUTES.includes(minutes as (typeof STUDY_TIMER_MINUTES)[number])) return;
+      localStorage.setItem(GOAL, String(minutes));
+      setGoal(minutes);
+    };
+    window.addEventListener(STUDY_GOAL_EVENT, choose);
+    return () => window.removeEventListener(STUDY_GOAL_EVENT, choose);
+  }, []);
   const reset = () => {
     localStorage.removeItem(GOAL);
     setGoal(0);

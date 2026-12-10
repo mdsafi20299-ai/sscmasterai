@@ -1004,9 +1004,13 @@
 .desktop-feature-card { min-height: 150px; transition: transform 180ms ease, box-shadow 180ms ease; }
 .desktop-feature-card:hover, .school-book-card:hover { transform: translateY(-3px); }
 .desktop-feature-card:active, .school-book-card:active { transform: scale(.97); }
-.desktop-study-banner { min-height: 250px; background: hsl(var(--card)); }
-.desktop-study-banner h2, .desktop-study-banner p { color: hsl(var(--study-banner-ink)); }
-:root { --study-banner-ink: 220 30% 15%; --desktop-header-start: 215 85% 47%; --desktop-header-end: 267 62% 49%; --gradient-desktop-header: linear-gradient(110deg, hsl(var(--desktop-header-start)), hsl(var(--desktop-header-end))); --glass-nav-shadow: 0 8px 32px hsl(var(--foreground) / .12); }
+.desktop-exam-hero { min-height: 220px; background: var(--gradient-desktop-hero); color: hsl(var(--brand-foreground)); box-shadow: var(--glass-nav-shadow); }
+.desktop-exam-hero-art { opacity: .55; -webkit-mask-image: linear-gradient(to left, hsl(0 0% 0%) 40%, transparent); mask-image: linear-gradient(to left, hsl(0 0% 0%) 40%, transparent); }
+.desktop-time-chip { background: hsl(var(--brand-foreground) / .16); color: hsl(var(--brand-foreground)); border: 1px solid hsl(var(--brand-foreground) / .25); }
+.desktop-time-chip:hover { background: hsl(var(--brand-foreground) / .28); }
+.desktop-filter-pill, .desktop-feature-card { border: 2px solid transparent; background: linear-gradient(hsl(var(--card)), hsl(var(--card))) padding-box, var(--gradient-desktop-card-border) border-box; }
+.desktop-section-title { border-left: 4px solid hsl(var(--primary)); padding-left: 10px; }
+:root { --study-banner-ink: 220 30% 15%; --desktop-header-start: 215 85% 47%; --desktop-header-end: 267 62% 49%; --gradient-desktop-header: linear-gradient(110deg, hsl(var(--desktop-header-start)), hsl(var(--desktop-header-end))); --gradient-desktop-hero: linear-gradient(120deg, hsl(228 75% 22%), hsl(232 80% 38%) 55%, hsl(258 70% 45%)); --gradient-desktop-card-border: linear-gradient(135deg, hsl(330 85% 62%), hsl(45 95% 58%), hsl(150 65% 50%), hsl(200 90% 55%), hsl(270 75% 62%)); --glass-nav-shadow: 0 8px 32px hsl(var(--foreground) / .12); }
 .desktop-timer { background: hsl(var(--primary)); border-radius: 8px; }
 .school-book-card { transition: transform 180ms ease; }
 .master-skill-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: stretch; }

@@ -11,7 +11,7 @@ import QrScannerDialog from "@/components/community/QrScannerDialog";
 import { copyText, createTikTokShareCard, deliverImage } from "@/components/community/tiktokShareCard";
 import { COMMUNITY_LINKS, adminWhatsAppUrl } from "@/data/communityLinks";
 import instagramQr from "@/assets/instagram_profile_qr.png.asset.json";
-import communityShare from "@/assets/ssc-community-share.png.asset.json";
+import communityShare from "@/assets/ssc_master_ai_promo.png.asset.json";
 
 const BADGE: Record<BrandName, string> = {
   whatsapp: "bg-brand-whatsapp text-brand-foreground",
@@ -146,7 +146,7 @@ export default function CommunityPage() {
             <h2 className="text-base font-bold text-foreground">SSC Master AI</h2>
             <Button variant="outline" disabled={savingCommunityImage} onClick={() => void saveCommunityImage()}><Download className="mr-2 h-4 w-4" />Save Image</Button>
           </div>
-          <img src={communityShare.url} alt="SSC Master AI community image" loading="lazy" width={1365} height={768} className="h-auto w-full rounded-lg object-contain" />
+          <img src={communityShare.url} alt="SSC Master AI — Study, Practice, Prepare, Succeed" loading="lazy" width={1672} height={941} className="h-auto w-full rounded-lg object-contain" />
         </section>
       </div>
 

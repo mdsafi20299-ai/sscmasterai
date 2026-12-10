@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, BookOpen, CalendarDays, Clock3, Layers3, ListFilter, Search } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,9 @@ export default function SchoolBookLibrary({ questions = false }: { questions?: b
   const navigate = useNavigate();
   const { studentClass, books, loading, error, reload } = useSchoolLibrary();
   const [search, setSearch] = useState("");
-  const [subject, setSubject] = useState("all");
+  const [params, setParams] = useSearchParams();
+  const subject = params.get("subject") || "all";
+  const setSubject = (value: string) => setParams((previous) => { const next = new URLSearchParams(previous); if (value === "all") next.delete("subject"); else next.set("subject", value); return next; }, { replace: true });
   const [edition, setEdition] = useState("all");
   const subjects = useMemo(() => [...new Set(books.map((book) => book.title))].sort((a, b) => a.localeCompare(b, "bn")), [books]);
   const editions = useMemo(() => [...new Set(books.map((book) => String(book.edition)))].sort((a, b) => Number(b) - Number(a)), [books]);
