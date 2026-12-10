@@ -1,5 +1,11 @@
 # Roadmap
 
+## Current request — prompt-85 finish leftover work
+- [x] Chat: pick up to 10 photos at once (gallery), remove any one, all sent with the question; checked in the browser with 12 picked → 10 kept.
+- [x] Desktop Home checked signed in at 1280px: header with email, sidebar groups, hero, time chips, filters, cards and active Home pill.
+- [ ] Real AI answers, then Like → Profile → AI Collection check — wait for the workspace owner to add AI credits.
+- [ ] Orb "smoke/marks" removal, MCP/plugin, saved exam question bank for repeat practice — next steps.
+
 ## Current request — prompt-81 Lovable AI switch + system repair Master Plan
 - [x] Rotate the project's Lovable AI key.
 - [x] Move Chat, group chat, voice assistant and voice playback from the 15 own OpenAI keys to Lovable AI; remove all 15 OpenAI keys.

@@ -19,7 +19,7 @@ const MessageContentSchema = z.union([
   z.array(z.union([
     z.object({ type: z.literal("text"), text: z.string().max(200_000) }),
     z.object({ type: z.literal("image_url"), image_url: z.object({ url: z.string().max(7_000_000) }) }),
-  ])).max(4),
+  ])).max(11),
 ]);
 
 const UserMessageSchema = z.object({ role: z.literal("user"), content: MessageContentSchema }).strict();

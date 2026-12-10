@@ -1,3 +1,4 @@
+import { MAX_CHAT_IMAGES, mergeChatImages, messageImages, shrinkImageFile } from "@/lib/chatImages";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -52,7 +53,7 @@ import { ServerSpeechRecognition, canRecordAudio, prefersServerTranscription } f
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 const PARALLEL_CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/parallel-chat`;
 
-type Message = { role: "user" | "assistant"; content: string; image?: string; version?: number; reviewLabel?: string; followUps?: string[]; multiResponses?: import("@/lib/parallelAi").MultiModelResponse[]; outcomeStatus?: AssistantOutcomeStatus };
+type Message = { role: "user" | "assistant"; content: string; image?: string; extraImages?: string[]; version?: number; reviewLabel?: string; followUps?: string[]; multiResponses?: import("@/lib/parallelAi").MultiModelResponse[]; outcomeStatus?: AssistantOutcomeStatus };
 
 type SpeechRecognitionResultItemLike = { transcript: string };
 type SpeechRecognitionResultLike = { isFinal: boolean; 0: SpeechRecognitionResultItemLike };
@@ -259,6 +260,7 @@ const ChatPage = () => {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [pendingImage, setPendingImage] = useState<string | null>(null);
+  const [pendingExtraImages, setPendingExtraImages] = useState<string[]>([]);
   const [pendingTextAttachment, setPendingTextAttachment] = useState<ChatTextAttachment | null>(null);
   const [isReadingAttachment, setIsReadingAttachment] = useState(false);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
@@ -599,8 +601,24 @@ const ChatPage = () => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
   }, [messages]);
 
-  const onImagePick = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0];
+  const onImagePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (files.length > 1) {
+      const allowed = files.filter((file) => file.type.startsWith("image/") && file.size <= 15 * 1024 * 1024);
+      try {
+        const picked = await Promise.all(allowed.map((file) => shrinkImageFile(file)));
+        const current = [pendingImage, ...pendingExtraImages].filter((value): value is string => Boolean(value));
+        const { images, dropped } = mergeChatImages(current, picked);
+        setPendingImage(images[0] ?? null);
+        setPendingExtraImages(images.slice(1));
+        if (dropped > 0 || allowed.length < files.length) toast({ title: `একসাথে সর্বোচ্চ ${MAX_CHAT_IMAGES}টি ছবি`, description: "বাড়তি বা খুব বড় ছবি বাদ দেওয়া হয়েছে।" });
+      } catch {
+        toast({ title: "ছবি পড়া যায়নি", description: "অন্য ছবি দিয়ে চেষ্টা করো।", variant: "destructive" });
+      }
+      return;
+    }
+    const f = files[0];
     if (!f) return;
     if (f.size > 5 * 1024 * 1024) {
       toast({ title: "ফাইল বড়", description: "৫MB এর কম ছবি দাও", variant: "destructive" });
@@ -609,7 +627,6 @@ const ChatPage = () => {
     const reader = new FileReader();
     reader.onload = () => setCropSrc(reader.result as string);
     reader.readAsDataURL(f);
-    e.target.value = "";
   };
 
   const onDocPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -670,7 +687,7 @@ const ChatPage = () => {
     if ((input.trim() || pendingImage || pendingTextAttachment || messages.length) &&
       !window.confirm("নতুন চ্যাট শুরু করলে বর্তমান লেখা ও কথোপকথন মুছে যাবে। চালিয়ে যাবে?")) return;
     closeVoiceAssistant();
-    setMessages([]); setInput(""); setPendingImage(null); setPendingTextAttachment(null);
+    setMessages([]); setInput(""); setPendingImage(null); setPendingExtraImages([]); setPendingTextAttachment(null);
     setSessionId(crypto.randomUUID());
     setVoiceConversation(false);
     versionRef.current = 0;
@@ -962,6 +979,7 @@ const ChatPage = () => {
     setMessages([]);
     setInput("");
     setPendingImage(null);
+    setPendingExtraImages([]);
     setPendingTextAttachment(null);
     setTranscript("");
     setSessionId(crypto.randomUUID());
@@ -990,6 +1008,7 @@ const ChatPage = () => {
     setMessages([]);
     setInput("");
     setPendingImage(null);
+    setPendingExtraImages([]);
     setPendingTextAttachment(null);
     setSessionId(crypto.randomUUID());
     setVoiceConversation(true);
@@ -1028,6 +1047,8 @@ const ChatPage = () => {
 
   const sendParallelMessage = async (text: string, imageData?: string, options: { voiceRequest?: boolean } = {}) => {
     const img = imageData ?? pendingImage;
+    const extras = imageData ? [] : pendingExtraImages;
+    const restoreImages = () => { restoreImages(); setPendingExtraImages(extras); };
     const textAttachment = pendingTextAttachment;
     const messageText = formatChatAttachmentPrompt(text, textAttachment);
     if ((!messageText.trim() && !img) || submittingRef.current) return;
@@ -1040,11 +1061,12 @@ const ChatPage = () => {
     submittingRef.current = true;
     const requestId = crypto.randomUUID();
     const displayContent = [text.trim(), textAttachment ? `📎 ${textAttachment.name}` : ""].filter(Boolean).join("\n\n") || (img ? "📷 ছবি বিশ্লেষণ" : messageText);
-    const userMsg: Message = { role: "user", content: displayContent, image: img || undefined };
+    const userMsg: Message = { role: "user", content: displayContent, image: img || undefined, extraImages: extras.length ? extras : undefined };
     const nextMessages: Message[] = [...messages, userMsg, { role: "assistant", content: "", multiResponses: [] }];
     setMessages(nextMessages);
     setInput("");
     setPendingImage(null);
+    setPendingExtraImages([]);
     setIsLoading(true);
 
     let parallelAssistantRaw = "";
@@ -1094,7 +1116,7 @@ const ChatPage = () => {
             const isLatest = index === messages.length;
             const content = isLatest ? messageText || message.content : message.content;
             return message.image
-              ? { role: message.role, content: [{ type: "text", text: content }, { type: "image_url", image_url: { url: message.image } }] }
+              ? { role: message.role, content: [{ type: "text", text: content }, ...messageImages(message).map((url) => ({ type: "image_url", image_url: { url } }))] }
               : { role: message.role, content };
           }),
         }),
@@ -1109,7 +1131,7 @@ const ChatPage = () => {
       if (response.status === 401) {
         setMessages(messages);
         setInput(text);
-        setPendingImage(img || null);
+        restoreImages();
         toast({ title: "আবার লগইন করো", description: "তোমার সেশন যাচাই করা যায়নি।", variant: "destructive" });
         return;
       }
@@ -1119,7 +1141,7 @@ const ChatPage = () => {
         if (updated) setCreditStatus(updated);
         setMessages(messages);
         setInput(text);
-        setPendingImage(img || null);
+        restoreImages();
         const isLearnerLimit = typeof body === "object" && body !== null && "error" in body && body.error === "insufficient_credits";
         toast({ title: isLearnerLimit ? "আজকের Free credits শেষ" : "AI পরিষেবার ক্রেডিট শেষ", description: isLearnerLimit ? `বাকি: ${updated?.remaining ?? 0}/100 credits.` : "এটি তোমার দৈনিক চ্যাট ক্রেডিটের সীমা নয়।", variant: "destructive" });
         return;
@@ -1127,7 +1149,7 @@ const ChatPage = () => {
       if (!response.ok || !response.body) {
         setMessages(messages);
         setInput(text);
-        setPendingImage(img || null);
+        restoreImages();
         toast({ title: "Multi-Model উত্তর শুরু হয়নি", description: "পরে আবার চেষ্টা করো।", variant: "destructive" });
         return;
       }
@@ -1159,7 +1181,7 @@ const ChatPage = () => {
       if (!parallelAssistantRaw) setMessages(messages);
       else setMessages((previous) => previous.map((message, index) => index === previous.length - 1 && message.role === "assistant" ? { ...message, outcomeStatus: "partial" } : message));
       setInput(text);
-      setPendingImage(img || null);
+      restoreImages();
       setPendingTextAttachment(textAttachment);
       toast({ title: "Multi-Model উত্তর থেমে গেছে", description: "যে উত্তরগুলো এসেছে সেগুলো রাখা হয়েছে; আবার পাঠাতে নতুন করে চেষ্টা করো।", variant: "destructive" });
     } finally {
@@ -1283,6 +1305,8 @@ const ChatPage = () => {
       return;
     }
     const img = imageData ?? pendingImage;
+    const extras = imageData ? [] : pendingExtraImages;
+    const restoreImages = () => { restoreImages(); setPendingExtraImages(extras); };
     const textAttachment = pendingTextAttachment;
     const messageText = formatChatAttachmentPrompt(requestText, textAttachment);
     if ((!messageText && !img) || submittingRef.current) return;
@@ -1300,12 +1324,14 @@ const ChatPage = () => {
       role: "user",
       content: displayContent || (img ? "এই প্রশ্নটা সলভ করে দাও 📷" : ""),
       image: img || undefined,
+      extraImages: extras.length ? extras : undefined,
     };
     const newMessages = [...messages, userMsg];
     shouldAutoScrollRef.current = true;
     setMessages(newMessages);
     setInput("");
     setPendingImage(null);
+    setPendingExtraImages([]);
     setIsLoading(true);
 
     const payloadMessages = newMessages.map((message, index) => message.image
@@ -1313,7 +1339,7 @@ const ChatPage = () => {
         role: message.role,
         content: [
           { type: "text", text: message.content },
-          { type: "image_url", image_url: { url: message.image } },
+          ...messageImages(message).map((url) => ({ type: "image_url", image_url: { url } })),
         ],
       }
       : { role: message.role, content: index === newMessages.length - 1 && message.role === "user" ? messageText : message.content });
@@ -1352,7 +1378,7 @@ const ChatPage = () => {
       if (response.status === 401) {
         setMessages(messages);
         setInput(text);
-        setPendingImage(img || null);
+        restoreImages();
         toast({ title: "আবার লগইন করো", description: "তোমার সেশন যাচাই করা যায়নি।", variant: "destructive" });
         return;
       }
@@ -1367,7 +1393,7 @@ const ChatPage = () => {
         if (errorCode === "insufficient_credits") {
           setMessages(messages);
           setInput(text);
-          setPendingImage(img || null);
+          restoreImages();
           toast({ title: "আজকের Free credits শেষ", description: `বাকি: ${updatedStatus?.remaining ?? 0}/100 credits. Premium পরিকল্পনা দেখে নিতে পারো।`, variant: "destructive" });
           return;
         }
@@ -1377,7 +1403,7 @@ const ChatPage = () => {
       if (response.status === 409) {
         setMessages(messages);
         setInput(text);
-        setPendingImage(img || null);
+        restoreImages();
         toast({ title: "এই অনুরোধটি আগে গ্রহণ করা হয়েছে", description: "একই অনুরোধ দ্বিতীয়বার পাঠানো হয়নি।", variant: "destructive" });
         return;
       }
@@ -1469,7 +1495,7 @@ const ChatPage = () => {
       else if (reason === "workspace_credits_exhausted" || reason === "ai_payment_required") toast({ title: "AI পরিষেবার ক্রেডিট শেষ", description: "এটি SSC Master AI-এর দৈনিক ১০ মেসেজ ক্রেডিট নয়।", variant: "destructive" });
       else toast({ title: "AI উত্তর সম্পূর্ণ হয়নি", description: assistantRaw ? "আংশিক উত্তর রাখা হয়েছে; স্বয়ংক্রিয়ভাবে আবার পাঠানো হয়নি।" : "ক্রেডিটের অবস্থা দেখে পরে নিজে আবার চেষ্টা করো।", variant: "destructive" });
       setInput(text);
-      setPendingImage(img || null);
+      restoreImages();
       if (textAttachment) setPendingTextAttachment(textAttachment);
       if (assistantRaw) setMessages((previous) => previous.map((message, index) => index === previous.length - 1 && message.role === "assistant" ? { ...message, outcomeStatus: "partial" } : message));
       else setMessages((previous) => [...previous, { role: "assistant", content: aiFailureMessage(classifyAiFailure(reason)), outcomeStatus: "failed" }]);
@@ -1635,7 +1661,11 @@ const ChatPage = () => {
                 <div className={`chat-message-body max-w-[92%] text-base leading-[1.75] ${
                   msg.role === "user" ? "chat-message-user rounded-2xl px-4 py-3 gradient-primary text-primary-foreground rounded-br-md" : "chat-message-assistant w-full bg-transparent px-0 py-0 text-foreground"
                 }`}>
-                  {msg.image && (
+                  {msg.extraImages?.length ? (
+                    <div className="mb-2 grid max-w-xs grid-cols-3 gap-1.5">
+                      {messageImages(msg).map((url, index) => <img key={index} src={url} alt={`সংযুক্ত ছবি ${index + 1}`} className="aspect-square w-full rounded-md object-cover" />)}
+                    </div>
+                  ) : msg.image && (
                     <img src={msg.image} alt={msg.role === "assistant" ? "AI তৈরি ছবি" : "uploaded"} className={`mb-2 rounded-lg object-contain ${msg.role === "assistant" ? "max-h-96 w-full max-w-sm" : "max-h-48"}`} />
                   )}
                   {msg.image && msg.role === "assistant" && <p className="mb-2 text-xs text-muted-foreground" role="status">100% · ছবি তৈরি সম্পূর্ণ</p>}
@@ -1717,11 +1747,20 @@ const ChatPage = () => {
               {pendingImage && (
                 <div className="relative inline-block">
                   <img src={pendingImage} alt="সংযুক্ত ছবি" className="h-14 w-14 rounded-md border border-border object-cover" />
-                  <Button type="button" variant="destructive" size="icon" aria-label="ছবি সরাও" title="ছবি সরাও" onClick={() => setPendingImage(null)} className="absolute -right-1.5 -top-1.5 h-5 w-5 rounded-full">
+                  <Button type="button" variant="destructive" size="icon" aria-label="ছবি সরাও" title="ছবি সরাও" onClick={() => { setPendingImage(pendingExtraImages[0] ?? null); setPendingExtraImages(pendingExtraImages.slice(1)); }} className="absolute -right-1.5 -top-1.5 h-5 w-5 rounded-full">
                     <X className="h-3 w-3" />
                   </Button>
                 </div>
               )}
+              {pendingExtraImages.map((url, index) => (
+                <div key={index} className="relative inline-block">
+                  <img src={url} alt={`সংযুক্ত ছবি ${index + 2}`} className="h-14 w-14 rounded-md border border-border object-cover" />
+                  <Button type="button" variant="destructive" size="icon" aria-label={`ছবি ${index + 2} সরাও`} title="ছবি সরাও" onClick={() => setPendingExtraImages(pendingExtraImages.filter((_, i) => i !== index))} className="absolute -right-1.5 -top-1.5 h-5 w-5 rounded-full">
+                    <X className="h-3 w-3" />
+                  </Button>
+                </div>
+              ))}
+              {pendingImage && <span className="text-xs text-muted-foreground">{1 + pendingExtraImages.length}/{MAX_CHAT_IMAGES}</span>}
               {pendingTextAttachment && (
                 <div className="flex max-w-full items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5">
                   <FileText className="h-4 w-4 shrink-0 text-primary" />
@@ -1737,8 +1776,8 @@ const ChatPage = () => {
 
           <div className={`rounded-2xl ${uiCustomization.rgbLight ? "rgb-glow" : ""}`}>
             <div data-ask-bar-size={uiCustomization.askBarSize} className="chat-composer-surface relative rounded-2xl border border-border/60 bg-card p-2.5">
-              <input ref={fileRef} type="file" accept="image/*" onChange={onImagePick} className="hidden" />
-              <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={onImagePick} className="hidden" />
+              <input ref={fileRef} type="file" accept="image/*" multiple onChange={(event) => void onImagePick(event)} className="hidden" />
+              <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={(event) => void onImagePick(event)} className="hidden" />
               <input ref={docRef} type="file" accept=".txt,.md,.json,.csv,.js,.ts,.py,.html,.css,.pdf,application/pdf" onChange={(event) => void onDocPick(event)} className="hidden" />
 
               <AnimatePresence>
