@@ -52,6 +52,7 @@ Deno.serve(async (req) => {
     if (error instanceof GatewayError) {
       console.error("voice-transcribe gateway error", error.code, error.httpStatus);
       const status = error.httpStatus && error.httpStatus >= 400 ? error.httpStatus : 502;
+      if (error.name === "PaymentRequiredError") return json({ error: "workspace_credits_exhausted" }, 402);
       return json({ error: "transcription_failed", code: error.code }, status);
     }
     console.error("voice-transcribe error", error instanceof Error ? error.name : "unknown");

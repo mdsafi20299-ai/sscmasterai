@@ -1,4 +1,4 @@
-import { streamChatCompletion, type ChatRequest } from "npm:@lovable.dev/ai-gateway";
+import { PaymentRequiredError, streamChatCompletion, type ChatRequest } from "npm:@lovable.dev/ai-gateway";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
@@ -62,6 +62,7 @@ Password, API key বা অন্যের account details চাইবে ন�
     });
   } catch (error) {
     console.error("Admin AI request failed", { code: error instanceof Error ? error.name : "unknown_error" });
+    if (error instanceof PaymentRequiredError) return jsonResponse({ error: "workspace_credits_exhausted" }, 402);
     return jsonResponse({ error: "admin_ai_unavailable" }, 502);
   }
 });

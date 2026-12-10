@@ -93,6 +93,7 @@ const AdminAiChatPage = () => {
           messages: next.map((m) => ({ role: m.role, content: m.content })),
         }),
       });
+      if (resp.status === 402) throw new Error("workspace_credits_exhausted");
       if (!resp.ok || !resp.body) throw new Error(String(resp.status));
       const reader = resp.body.getReader();
       const decoder = new TextDecoder();
@@ -123,8 +124,11 @@ const AdminAiChatPage = () => {
           } catch { /* ignore partial chunk */ }
         }
       }
-    } catch {
-      setMessages((prev) => [...prev, { role: "assistant", content: "দুঃখিত, এই মুহূর্তে রেসপন্স দিতে পারছি না। একটু পরে চেষ্টা করো 🙏", ts: Date.now() }]);
+    } catch (error) {
+      const content = error instanceof Error && error.message === "workspace_credits_exhausted"
+        ? "AI পরিষেবার ক্রেডিট শেষ হওয়ায় উত্তর তৈরি হয়নি। Workspace-এ AI ক্রেডিট যোগ করলে আবার কাজ করবে।"
+        : "দুঃখিত, এই মুহূর্তে রেসপন্স দিতে পারছি না। একটু পরে চেষ্টা করো 🙏";
+      setMessages((prev) => [...prev, { role: "assistant", content, ts: Date.now() }]);
     }
     setLoading(false);
   };

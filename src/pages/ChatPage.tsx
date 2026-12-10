@@ -76,6 +76,7 @@ const voiceErrorMessage = (code: string) => {
   if (code === "not-allowed" || code === "service-not-allowed") return "মাইক্রোফোনের অনুমতি দাও, তারপর আবার চেষ্টা করো।";
   if (code === "network") return "ইন্টারনেট সংযোগ যাচাই করো।";
   if (code === "login_required") return "আবার লগইন করো।";
+  if (code === "workspace_credits_exhausted") return "AI পরিষেবার ক্রেডিট শেষ, তাই কথা লেখায় রূপান্তর হয়নি। এটি তোমার দৈনিক ক্রেডিট নয়।";
   if (code.startsWith("transcription")) return "কথা বোঝা যায়নি, আবার বলো।";
   return code || "আবার চেষ্টা করো।";
 };
