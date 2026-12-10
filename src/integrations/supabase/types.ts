@@ -51,6 +51,40 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_answer_collection_items: {
+        Row: {
+          content: string
+          content_key: string
+          created_at: string
+          id: string
+          kind: string
+          source: string | null
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          content_key: string
+          created_at?: string
+          id?: string
+          kind: string
+          source?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          content_key?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          source?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ai_credit_daily_usage: {
         Row: {
           credits_used: number

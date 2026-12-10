@@ -20,4 +20,16 @@ it("does not replay a delivered stream and preserves Bangla split across byte ch
   let text = "";
   for await (const event of ownChatEvents(response)) text += ownChatDelta(event);
   expect(text).toBe("চার");
+});it("moves to the next key when OpenAI reports an empty credit balance", async () => {
+  const send = vi.fn()
+    .mockResolvedValueOnce(new Response(JSON.stringify({ error: { type: "insufficient_quota", code: "credit_balance_exhausted" } }), { status: 429 }))
+    .mockResolvedValueOnce(new Response("data: [DONE]\n\n"));
+  const keys: Record<string, string> = { OPENAI_API_KEY: "a", OPENAI_API_KEY_2: "b" };
+  await openOwnChatStream("gpt-4.1", [], (name) => keys[name], undefined, send);
+  expect(send).toHaveBeenCalledTimes(2);
+});
+it("reports empty balances on every key as quota exhaustion, not a rate limit", async () => {
+  const send = vi.fn().mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ error: { type: "insufficient_quota", code: "credit_balance_exhausted" } }), { status: 429 })));
+  await expect(openOwnChatStream("gpt-4.1", [], (name) => name, undefined, send)).rejects.toMatchObject({ code: "provider_quota_exhausted" });
+  expect(send).toHaveBeenCalledTimes(15);
 });

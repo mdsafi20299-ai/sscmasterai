@@ -7,6 +7,7 @@ import AppLayout from "@/components/AppLayout";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { saveNote, downloadNote } from "@/lib/notes";
+import { addToAnswerCollection } from "@/lib/answerCollection";
 import { getActiveModel } from "@/data/aiModels";
 
 const KINDS = [
@@ -120,9 +121,9 @@ const ApplicationWriterPage = () => {
               <SafeMarkdown className="p-4 text-foreground">{result}</SafeMarkdown>
             </div>
             <div className="flex gap-2">
-              <button onClick={() => { saveNote({ title: "দরখাস্ত/পত্র", content: result, source: "দরখাস্ত লিখ" }); toast({ title: "সেভ হয়েছে" }); }}
+              <button onClick={() => { saveNote({ title: "দরখাস্ত/পত্র", content: result, source: "দরখাস্ত লিখ" }); void Promise.all([addToAnswerCollection("liked", { title: "দরখাস্ত/পত্র", content: result, source: "দরখাস্ত লিখ" }), addToAnswerCollection("saved", { title: "দরখাস্ত/পত্র", content: result, source: "দরখাস্ত লিখ" })]).then(() => toast({ title: "সেভ হয়েছে", description: "Profile → AI Collection-এ রাখা হলো।" }), () => toast({ title: "Notes-এ সেভ হয়েছে", description: "Profile-এ রাখতে লগইন করো।" })); }}
                 className="flex-1 bg-card border border-border rounded-xl py-2 text-[11px] font-semibold flex items-center justify-center gap-1"><Heart className="w-3.5 h-3.5 text-pink-500" /> Like/Save</button>
-              <button onClick={() => downloadNote({ id: "tmp", title: "দরখাস্ত", content: result, source: "দরখাস্ত লিখ", createdAt: Date.now() })}
+              <button onClick={() => { downloadNote({ id: "tmp", title: "দরখাস্ত", content: result, source: "দরখাস্ত লিখ", createdAt: Date.now() }); void addToAnswerCollection("downloaded", { title: "দরখাস্ত", content: result, source: "দরখাস্ত লিখ" }).catch(() => undefined); }}
                 className="flex-1 bg-card border border-border rounded-xl py-2 text-[11px] font-semibold flex items-center justify-center gap-1"><Download className="w-3.5 h-3.5 text-primary" /> Download</button>
               <button onClick={() => setRegenOpen((v) => !v)}
                 className="flex-1 bg-card border border-border rounded-xl py-2 text-[11px] font-semibold flex items-center justify-center gap-1"><RefreshCw className="w-3.5 h-3.5 text-primary" /> Regenerate</button>

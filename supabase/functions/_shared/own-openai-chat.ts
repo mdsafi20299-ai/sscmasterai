@@ -1,4 +1,4 @@
-import { fetchOpenAIWithFallback } from "./openai-key-pool.ts";
+import { fetchOpenAIWithFallback, isOpenAIQuotaError } from "./openai-key-pool.ts";
 
 export type OwnChatMessage = {
   role: "system" | "user" | "assistant";
@@ -22,7 +22,7 @@ export async function openOwnChatStream(
     if (response.status === 401) throw new OwnOpenAIError("provider_credentials_exhausted", 503);
     if (response.status === 429) {
       const body = await response.json().catch(() => null);
-      throw new OwnOpenAIError(body === null || body?.error?.code === "insufficient_quota" ? "provider_quota_exhausted" : "rate_limited", 429);
+      throw new OwnOpenAIError(body === null || isOpenAIQuotaError(body) ? "provider_quota_exhausted" : "rate_limited", 429);
     }
     throw new OwnOpenAIError(response.status === 403 ? "ai_access_denied" : "ai_unavailable", response.status === 403 ? 403 : 502);
   }

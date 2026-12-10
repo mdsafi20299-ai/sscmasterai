@@ -9,7 +9,8 @@ import TypewriterText from "@/components/TypewriterText";
 import AIMessageRenderer from "@/components/AIMessageRenderer";
 import AppLayout from "@/components/AppLayout";
 import { useToast } from "@/hooks/use-toast";
-import { saveNote, downloadNote } from "@/lib/notes";
+import { downloadNote } from "@/lib/notes";
+import { addToAnswerCollection, answerTitle, removeAnswerByContent } from "@/lib/answerCollection";
 import { useLang } from "@/contexts/LanguageContext";
 import ImageCropDialog from "@/components/ImageCropDialog";
 import VoiceAssistantScreen, { type MicrophonePermission, type VoiceAssistantStatus } from "@/components/VoiceAssistantScreen";
@@ -115,18 +116,36 @@ const MessageActions = ({ content, source, onReview, onCompare }: {
   const { toast } = useToast();
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState(false);
   const [reviewMenu, setReviewMenu] = useState(false);
 
-  const title = (content.split("\n").find(Boolean) || "AI উত্তর").replace(/[#*`>]/g, "").slice(0, 60);
-  const handleSave = () => {
-    const n = saveNote({ title, content, source });
-    setSaved(true);
-    toast({ title: "✅ Profile Notes-এ সেভ হয়েছে", description: n.title });
+  const title = answerTitle(content);
+  const collectionError = (error: unknown) => toast({
+    title: "Profile-এ জমা হয়নি",
+    description: error instanceof Error && error.message === "login_required" ? "লগইন করে আবার চেষ্টা করো।" : "পরে আবার চেষ্টা করো।",
+    variant: "destructive",
+  });
+  const handleLike = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (liked) { await removeAnswerByContent("liked", content); setLiked(false); }
+      else { await addToAnswerCollection("liked", { title, content, source }); setLiked(true); toast({ title: "♥ Profile → AI Collection-এ Like জমা হয়েছে" }); }
+    } catch (error) { collectionError(error); } finally { setBusy(false); }
+  };
+  const handleSave = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (saved) { await removeAnswerByContent("saved", content); setSaved(false); }
+      else { await addToAnswerCollection("saved", { title, content, source }); setSaved(true); toast({ title: "✅ Profile → AI Collection-এ সেভ হয়েছে", description: title }); }
+    } catch (error) { collectionError(error); } finally { setBusy(false); }
   };
   const handleDownload = () => {
     downloadNote({ id: "tmp", title, content, source, createdAt: Date.now() });
-    toast({ title: "⬇️ ডাউনলোড শুরু হয়েছে" });
+    toast({ title: "⬇️ ডাউনলোড শুরু হয়েছে", description: "Profile → AI Collection-এও রাখা হলো।" });
+    void addToAnswerCollection("downloaded", { title, content, source }).catch(collectionError);
   };
   const handleCopy = async () => {
     try {
@@ -154,21 +173,21 @@ const MessageActions = ({ content, source, onReview, onCompare }: {
     } catch {}
   };
   return (
-    <div className="mt-2 flex items-center gap-2 relative flex-nowrap">
+    <div className="mt-1.5 flex items-center gap-1.5 relative flex-nowrap">
       {onReview && (
         <Button type="button" size="icon-sm" variant="secondary" title="Review" aria-label="Review"
-          onClick={() => setReviewMenu(v => !v)} className="h-9 w-9 shrink-0 rounded-full bg-primary/10 p-0 text-primary hover:bg-primary/15">
-          <CheckCircle2 className="h-4 w-4" />
+          onClick={() => setReviewMenu(v => !v)} className="h-7 w-7 shrink-0 rounded-full bg-primary/10 p-0 text-primary hover:bg-primary/15">
+          <CheckCircle2 className="h-3.5 w-3.5" />
         </Button>
       )}
       {onCompare && (
         <Button type="button" size="icon-sm" variant="secondary" title="Compare" aria-label="Compare"
-          onClick={onCompare} className="h-9 w-9 shrink-0 rounded-full p-0">
-          <GitCompare className="h-4 w-4" />
+          onClick={onCompare} className="h-7 w-7 shrink-0 rounded-full p-0">
+          <GitCompare className="h-3.5 w-3.5" />
         </Button>
       )}
       {reviewMenu && onReview && (
-        <div className="absolute left-0 bottom-11 z-30 bg-card border border-border rounded-xl shadow-elevated py-1.5 min-w-[190px]">
+        <div className="absolute left-0 bottom-9 z-30 bg-card border border-border rounded-xl shadow-elevated py-1.5 min-w-[190px]">
           <p className="px-3 py-1 text-[10px] font-bold text-muted-foreground">কী ঠিক করতে চাও?</p>
           {REVIEW_ACTIONS.map((a) => (
             <button key={a.key} onClick={() => { setReviewMenu(false); onReview(content, a.key); }}
@@ -178,31 +197,31 @@ const MessageActions = ({ content, source, onReview, onCompare }: {
       )}
 
       <Button type="button" size="icon-sm" variant="secondary" title="Like" aria-label="Like"
-        onClick={() => setLiked(v => !v)} className={`h-9 w-9 shrink-0 rounded-full p-0 ${liked ? "bg-primary/15 text-primary hover:bg-primary/20" : ""}`}>
-        <Heart className={`h-4 w-4 ${liked ? "fill-current" : ""}`} />
+        onClick={() => void handleLike()} aria-pressed={liked} className={`h-7 w-7 shrink-0 rounded-full p-0 ${liked ? "bg-primary/15 text-primary hover:bg-primary/20" : ""}`}>
+        <Heart className={`h-3.5 w-3.5 ${liked ? "fill-current" : ""}`} />
       </Button>
       <Button type="button" size="icon-sm" variant="secondary" title="Save" aria-label="Save"
-        onClick={handleSave} className={`h-9 w-9 shrink-0 rounded-full p-0 ${saved ? "bg-primary/15 text-primary hover:bg-primary/20" : ""}`}>
-        <Bookmark className={`h-4 w-4 ${saved ? "fill-current" : ""}`} />
+        onClick={() => void handleSave()} aria-pressed={saved} className={`h-7 w-7 shrink-0 rounded-full p-0 ${saved ? "bg-primary/15 text-primary hover:bg-primary/20" : ""}`}>
+        <Bookmark className={`h-3.5 w-3.5 ${saved ? "fill-current" : ""}`} />
       </Button>
       <Button type="button" size="icon-sm" variant="secondary" title="Download" aria-label="Download"
-        onClick={handleDownload} className="h-9 w-9 shrink-0 rounded-full p-0">
-        <Download className="h-4 w-4" />
+        onClick={handleDownload} className="h-7 w-7 shrink-0 rounded-full p-0">
+        <Download className="h-3.5 w-3.5" />
       </Button>
       <Button type="button" size="icon-sm" variant="secondary" title="Copy answer" aria-label="AI উত্তর কপি করো"
-        onClick={() => void handleCopy()} className="h-9 w-9 shrink-0 rounded-full p-0">
-        <Copy className="h-4 w-4" />
+        onClick={() => void handleCopy()} className="h-7 w-7 shrink-0 rounded-full p-0">
+        <Copy className="h-3.5 w-3.5" />
       </Button>
       <Button type="button" size="icon-sm" variant="secondary" title="Share answer" aria-label="AI উত্তর শেয়ার করো"
-        onClick={() => void handleShare()} className="h-9 w-9 shrink-0 rounded-full p-0">
-        <Share2 className="h-4 w-4" />
+        onClick={() => void handleShare()} className="h-7 w-7 shrink-0 rounded-full p-0">
+        <Share2 className="h-3.5 w-3.5" />
       </Button>
       <Button type="button" size="icon-sm" variant="secondary" title="More actions" aria-label="More actions"
-        onClick={() => setMenu(v => !v)} className="h-9 w-9 shrink-0 rounded-full p-0">
-        <MoreHorizontal className="h-4 w-4" />
+        onClick={() => setMenu(v => !v)} className="h-7 w-7 shrink-0 rounded-full p-0">
+        <MoreHorizontal className="h-3.5 w-3.5" />
       </Button>
       {menu && (
-        <div className="absolute right-0 bottom-11 z-20 bg-card border border-border rounded-xl shadow-elevated py-1.5 min-w-[160px]">
+        <div className="absolute right-0 bottom-9 z-20 bg-card border border-border rounded-xl shadow-elevated py-1.5 min-w-[160px]">
           <button onClick={() => { handleSpeak(); setMenu(false); }} className="w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-muted"><Volume2 className="w-3.5 h-3.5" /> Speak</button>
         </div>
       )}
@@ -1444,7 +1463,8 @@ const ChatPage = () => {
     } catch (error) {
       const reason = error instanceof Error ? error.message : "ai_unavailable";
       streamFailure = "ai_unavailable";
-      if (reason === "rate_limited") toast({ title: "অনুরোধের সীমা পূর্ণ", description: "কিছুক্ষণ পর নিজে আবার চেষ্টা করো।", variant: "destructive" });
+      if (reason === "provider_quota_exhausted") toast({ title: "AI কী-এর ব্যালান্স শেষ", description: "অ্যাপের মালিককে OpenAI বা AI পরিষেবার ক্রেডিট যোগ করতে হবে।", variant: "destructive" });
+      else if (reason === "rate_limited") toast({ title: "অনুরোধের সীমা পূর্ণ", description: "কিছুক্ষণ পর নিজে আবার চেষ্টা করো।", variant: "destructive" });
       else if (reason === "workspace_credits_exhausted" || reason === "ai_payment_required") toast({ title: "AI পরিষেবার ক্রেডিট শেষ", description: "এটি SSC Master AI-এর দৈনিক ১০ মেসেজ ক্রেডিট নয়।", variant: "destructive" });
       else toast({ title: "AI উত্তর সম্পূর্ণ হয়নি", description: assistantRaw ? "আংশিক উত্তর রাখা হয়েছে; স্বয়ংক্রিয়ভাবে আবার পাঠানো হয়নি।" : "ক্রেডিটের অবস্থা দেখে পরে নিজে আবার চেষ্টা করো।", variant: "destructive" });
       setInput(text);

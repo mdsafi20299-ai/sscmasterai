@@ -1,5 +1,12 @@
 # Roadmap
 
+## Current request — prompt-79 AI reply + Like/Save/Download collection
+- [x] Find why AI stopped replying: all 15 saved OpenAI keys report an empty credit balance, and workspace AI credits are also empty.
+- [x] Treat OpenAI "credit balance exhausted" as quota exhaustion so every key is tried and students see an honest message instead of "rate limit".
+- [x] Make answer action buttons smaller; Like, Save and Download now store the answer in Profile → AI Collection (owner-only, no duplicates).
+- [x] Language Learning and Application Writer Save/Download also store in AI Collection.
+- [ ] AI replies resume only after the owner adds credit to an OpenAI key or tops up workspace AI credits.
+
 ## Current request — selected security fixes
 - [x] Verify the reported `src/lib/utils.ts` issue is not present; the file has no line 8 or number-to-string assignment.
 - [x] Replace admin practice-evidence bearer links with a no-store response that rechecks Super Admin access and verifies the file belongs to the current claim.
