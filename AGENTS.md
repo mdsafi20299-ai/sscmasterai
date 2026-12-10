@@ -48,7 +48,7 @@
 - Song catalog metadata lives in `music_catalog_entries` with external streaming links; never host copyrighted audio.
 - `requireAccess` never paywalls; credits and server-side model policy are the only limits.
 - Use browser speech when available outside Android; otherwise use `ServerSpeechRecognition` → `voice-transcribe`.
-- TTS: own-key providers → Lovable AI per-persona voice → device voice, so quotas never silence the assistant.
+- All AI text and voice calls use Lovable AI Gateway only (no own provider keys); TTS falls back to the device voice so a gateway failure never silences the assistant.
 - Social links live in `src/data/communityLinks.ts`; share-card QRs use them.
 
 - Scope school content and AI learning to saved Class server-side; verify sections before publishing.

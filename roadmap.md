@@ -1,5 +1,14 @@
 # Roadmap
 
+## Current request — prompt-81 Lovable AI switch + system repair Master Plan
+- [x] Rotate the project's Lovable AI key.
+- [x] Move Chat, group chat, voice assistant and voice playback from the 15 own OpenAI keys to Lovable AI; remove all 15 OpenAI keys.
+- [x] Real test question through Chat and voice: Lovable AI answers "AI credits finished" (402); the student's daily credit is refunded (stays 0 used).
+- [ ] Real AI answers wait for the owner to top up workspace AI credits.
+- [ ] Phase 2 orb repair (no smoke, no black ring, honest state animations) — waits for owner approval of the audit plan.
+- [ ] Phase 3–4 Admin sign-in, dashboard, permitted chat-history monitoring with live updates — waits for approval and a real Super Admin account (none exists yet).
+- [ ] Phase 5–9 chat history/memory check, module check, security check, full tests.
+
 ## Current request — prompt-80 chat without balance, collection filters and log
 - [x] Recheck AI keys: all 15 OpenAI keys and workspace AI credits are still empty, so real answers cannot return yet.
 - [x] Chat still accepts questions with no balance: the question is shown, saved to the account, and an honest "balance finished" reply appears (checked in the browser).

@@ -101,7 +101,7 @@ const AlwaysOnAIPage = () => {
 
   const PROVIDER_LABEL: Record<string, string> = {
     elevenlabs: "✅ ElevenLabs (premium natural voice)",
-    openai: "✅ OpenAI voice (server-side key)",
+    openai: "✅ OpenAI voice",
     device: "🔉 Device voice (fallback)",
     off: "—",
   };
