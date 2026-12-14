@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Copy, Download, RefreshCw, Send, ThumbsDown, ThumbsUp, Share2 } from "lucide-react";
+import { ArrowLeft, RefreshCw, Send, ThumbsDown, ThumbsUp } from "lucide-react";
 import SafeMarkdown from "@/components/SafeMarkdown";
+import AnswerActions from "@/components/AnswerActions";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import AppLayout from "@/components/AppLayout";
@@ -103,10 +104,6 @@ const PromptGeneratorPage = () => {
 
   useEffect(() => { if (!started.current) { started.current = true; void run("", true); } }, []);
 
-  const download = () => {
-    const url = URL.createObjectURL(new Blob([result], { type: "text/plain" }));
-    const a = document.createElement("a"); a.href = url; a.download = `${topic}.txt`; a.click();
-  };
 
   return (
     <AppLayout>
@@ -126,17 +123,17 @@ const PromptGeneratorPage = () => {
           ) : error ? (
             <p role="alert" className="text-sm text-destructive">{error}</p>
           ) : (
-            <SafeMarkdown className="prose prose-sm max-w-none dark:prose-invert text-foreground">{result}</SafeMarkdown>
+            <>
+              <SafeMarkdown className="prose prose-sm max-w-none dark:prose-invert text-foreground">{result}</SafeMarkdown>
+              {!loading && result && <AnswerActions content={result} source="Prompt Generator" question={topic} questionType={isSearch ? "Search" : "Prompt"} />}
+            </>
           )}
         </div>
         {!loading && result && (
-          <div className="grid grid-cols-6 gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5">
             {[
-              { i: Copy, f: () => { navigator.clipboard.writeText(result); toast.success("কপি হয়েছে"); } },
               { i: ThumbsUp, f: () => setVote("up"), on: vote === "up" },
               { i: ThumbsDown, f: () => setVote("down"), on: vote === "down" },
-              { i: Download, f: download },
-              { i: Share2, f: () => navigator.share?.({ text: result }).catch(() => {}) },
               { i: RefreshCw, f: () => run() },
             ].map((b, k) => (
               <button key={k} onClick={b.f} className={`h-10 rounded-xl border border-border flex items-center justify-center ${b.on ? "bg-primary text-primary-foreground" : "bg-card text-foreground"}`}>

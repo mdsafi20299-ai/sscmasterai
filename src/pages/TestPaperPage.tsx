@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ChevronLeft, ChevronRight, Download, FileSearch, Loader2, Search, Sparkles, ZoomIn, ZoomOut } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import SafeMarkdown from "@/components/SafeMarkdown";
+import AnswerActions from "@/components/AnswerActions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -210,7 +211,7 @@ export default function TestPaperPage() {
               <h3 className="text-sm font-bold">বছর বেছে AI summary তৈরি করো</h3>
               <div className="flex flex-wrap items-end gap-2"><div className="min-w-32 flex-1 space-y-1.5"><label className="text-xs text-muted-foreground">বছর</label><Select value={summaryYear} onValueChange={setSummaryYear}><SelectTrigger aria-label="Summary-এর বছর"><SelectValue placeholder="বছর বেছে নাও" /></SelectTrigger><SelectContent>{availableYears.map((year) => <SelectItem key={year} value={year}>{year}</SelectItem>)}</SelectContent></Select></div><Button type="button" disabled={summaryLoading || !summaryYear || summaryPapers.length === 0} onClick={() => void generateSummary()}>{summaryLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}Generate</Button></div>
               {summaryError && <p role="alert" className="text-xs text-destructive">{summaryError}</p>}
-              {summary && <div className="space-y-3 border-y border-border py-4"><div><p className="text-sm font-extrabold">999+ IMPORTANT — AI ANALYZED</p><p className="mt-1 text-[10px] text-muted-foreground">এটি AI-র বিশ্লেষণ, পরীক্ষায় আসার নিশ্চয়তা নয়।</p></div><SafeMarkdown>{summary}</SafeMarkdown><p className="text-[10px] text-muted-foreground">উৎস: {summaryPapers.map((row) => `${row.title} · ${sourceLabel(row)} · ${summaryYear}`).join("; ")}</p></div>}
+              {summary && <div className="space-y-3 border-y border-border py-4"><div><p className="text-sm font-extrabold">999+ IMPORTANT — AI ANALYZED</p><p className="mt-1 text-[10px] text-muted-foreground">এটি AI-র বিশ্লেষণ, পরীক্ষায় আসার নিশ্চয়তা নয়।</p></div><SafeMarkdown>{summary}</SafeMarkdown><AnswerActions content={summary} source="Test Paper AI বিশ্লেষণ" questionType="999+ Important" /><p className="text-[10px] text-muted-foreground">উৎস: {summaryPapers.map((row) => `${row.title} · ${sourceLabel(row)} · ${summaryYear}`).join("; ")}</p></div>}
             </section>}
 
             {selectedPaper && <section className="space-y-3" aria-label="প্রশ্নপত্র viewer">

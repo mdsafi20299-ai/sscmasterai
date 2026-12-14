@@ -2,6 +2,7 @@ import { MAX_CHAT_IMAGES, mergeChatImages, shrinkImageFile } from "@/lib/chatIma
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import SafeMarkdown from "@/components/SafeMarkdown";
+import AnswerActions from "@/components/AnswerActions";
 import { ArrowLeft, ImagePlus, LoaderCircle, Sparkles, X } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -172,6 +173,7 @@ const QuestionSolverPage = () => {
             </div>
             {incomplete && <p className="mb-3 text-xs text-muted-foreground">উত্তরটি আংশিক হতে পারে। প্রয়োজনে আবার চেষ্টা করো।</p>}
             <SafeMarkdown className="prose prose-sm max-w-none break-words text-foreground dark:prose-invert">{answer}</SafeMarkdown>
+            {!incomplete && <AnswerActions content={answer} source="AI প্রশ্ন সমাধান" questionType="প্রশ্ন সমাধান" chargesCredits={false} />}
           </section>
         )}
       </div>

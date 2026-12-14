@@ -3,6 +3,7 @@ import { ArrowLeft, Bookmark, Check, ChevronLeft, ChevronRight, GraduationCap, L
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import SafeMarkdown from "@/components/SafeMarkdown";
+import AnswerActions from "@/components/AnswerActions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -391,6 +392,7 @@ const EducationCurriculumPage = () => {
             <section aria-label="Lesson content">
               {generating && <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" />পাঠ তৈরি হচ্ছে…</div>}
               {!generating && lessonText ? <div className="space-y-4"><div className="max-h-[36rem] overflow-y-auto pr-1"><SafeMarkdown className="ai-answer-markdown">{lessonText}</SafeMarkdown></div>
+                {generatedLesson && <AnswerActions content={generatedLesson} source="Education Lesson" questionType="AI Lesson" />}
                 {publishedLesson?.englishStory && <div className="border-t border-border pt-3"><h4 className="text-sm font-bold text-foreground">English Story</h4><SafeMarkdown>{publishedLesson.englishStory}</SafeMarkdown></div>}
                 {publishedLesson?.bengaliMeaning && <div className="border-t border-border pt-3"><h4 className="text-sm font-bold text-foreground">বাংলা অর্থ</h4><SafeMarkdown>{publishedLesson.bengaliMeaning}</SafeMarkdown></div>}
                 {publishedLesson?.vocabulary && <div className="border-t border-border pt-3"><h4 className="text-sm font-bold text-foreground">গুরুত্বপূর্ণ শব্দ</h4><SafeMarkdown>{publishedLesson.vocabulary}</SafeMarkdown></div>}

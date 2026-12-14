@@ -3,6 +3,7 @@
 ## Current request — prompt-88 answer credits and actions
 - [x] Like, Save, Download, Copy, Share and three-dot buttons on every finished AI answer (checked in browser).
 - [x] Three-dot menu: AI Answer Credits (cost per answer, balance), Buy credits, Speak, Copy, Share, Download, open AI Collection; menu stays on screen (checked in browser).
+- [x] Same buttons and menu on AI Question Solver (marked as not using student credits), Language Learning, Application Writer, Prompt Generator, Test Paper AI analysis and AI lessons; only Chat checked in the browser (others need a real AI answer).
 - [ ] Real AI answers — AI service still reports credits finished (rechecked 06:15 UTC); the workspace owner must top up.
 
 ## Current request — prompt-87 finish remaining checks

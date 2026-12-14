@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowLeft, Copy, Download, RefreshCw, Sparkles } from "lucide-react";
+import { ArrowLeft, Copy, RefreshCw, Sparkles } from "lucide-react";
 import SafeMarkdown from "@/components/SafeMarkdown";
+import AnswerActions from "@/components/AnswerActions";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { toast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { downloadNote, saveNote } from "@/lib/notes";
-import { addToAnswerCollection } from "@/lib/answerCollection";
+import { saveNote } from "@/lib/notes";
 import { getActiveModel } from "@/data/aiModels";
 
 const LANGS = [
@@ -123,11 +123,9 @@ const LanguageLearningPage = () => {
                 className="flex items-center gap-1 text-[11px] font-semibold text-primary"><Copy className="w-3.5 h-3.5" /> Copy</button>
             </div>
             <SafeMarkdown className="p-4 text-foreground">{result}</SafeMarkdown>
+            <div className="px-3"><AnswerActions content={result} source="Languages Learning" question={topic} subject="Language" questionType={level}
+              onSaved={() => saveNote({ title: `${topic} — ${level}`, content: result, source: "Languages Learning" })} /></div>
             <div className="flex gap-2 p-3 border-t border-border">
-              <button onClick={() => { saveNote({ title: `${topic} — ${level}`, content: result, source: "Languages Learning" }); void addToAnswerCollection("saved", { title: `${topic} — ${level}`, content: result, source: "Languages Learning", subject: "Language", questionType: level }).then(() => toast({ title: "সেভ হয়েছে", description: "Profile → AI Collection-এ রাখা হলো।" }), () => toast({ title: "Notes-এ সেভ হয়েছে", description: "Profile-এ রাখতে লগইন করো।" })); }}
-                className="flex-1 bg-muted rounded-xl py-2 text-[11px] font-semibold">💾 Save</button>
-              <button onClick={() => { downloadNote({ id: "tmp", title: topic, content: result, source: "Languages Learning", createdAt: Date.now() }); void addToAnswerCollection("downloaded", { title: topic, content: result, source: "Languages Learning", subject: "Language", questionType: level }).catch(() => undefined); }}
-                className="flex-1 bg-muted rounded-xl py-2 text-[11px] font-semibold flex items-center justify-center gap-1"><Download className="w-3.5 h-3.5" /> Download</button>
               <button onClick={() => generate("আগেরটার চেয়ে ভিন্নভাবে ও আরও উদাহরণসহ লেখো")}
                 className="flex-1 bg-muted rounded-xl py-2 text-[11px] font-semibold flex items-center justify-center gap-1"><RefreshCw className="w-3.5 h-3.5" /> Regenerate</button>
             </div>
