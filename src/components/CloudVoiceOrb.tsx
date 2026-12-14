@@ -30,17 +30,22 @@ void main() {
   vec2 p=c+0.5;
   float r=length(p-0.5)*2.0;
   if(r>1.0) discard;
+  // Two cloud layers flow in different directions so the inside never looks still.
   vec2 current=vec2(time*0.65,-time*0.32);
   float flow=cloud(p*4.0+current);
   float detail=cloud(p*7.0+vec2(-time*0.6,time*0.2)+flow);
+  float counter=cloud(p*3.0+vec2(-time*0.28,time*0.45)+detail*0.6);
   float envelope=1.0-smoothstep(0.7,1.0,r);
-  vec2 drift=vec2(flow-0.5,detail-0.5)*(0.19+amplitude*0.06)*envelope;
+  vec2 drift=vec2(flow-0.5+counter*0.35-0.17,detail-0.5-counter*0.3+0.15)*(0.2+amplitude*0.12)*envelope;
   vec4 reference=texture2D(artwork,clamp((p-0.5)*0.88+0.5+drift,0.01,0.99));
   // Clouds move only through the artwork itself: no added smoke band or dark edge.
   vec3 color=reference.rgb;
-  // Glow with the real voice level while listening or speaking.
+  // Soft internal light waves; brighter with the real voice level.
+  float wave=smoothstep(0.55,1.0,sin((p.y+flow*0.35)*9.0-time*2.2)*0.5+0.5)*(0.05+amplitude*0.22);
+  float shimmer=smoothstep(0.62,0.9,counter)*(0.07+amplitude*0.2);
+  color=mix(color,highlight,(wave+shimmer)*envelope);
   color=mix(color,highlight,amplitude*0.18*envelope);
-  color*=1.0+amplitude*0.22;
+  color*=1.0+amplitude*0.25;
   gl_FragColor=vec4(color,reference.a*(1.0-smoothstep(0.985,1.0,r)));
 }`;
 

@@ -9,7 +9,6 @@ import {
   Mic,
   MicOff,
   Plus,
-  RotateCcw,
   Send,
   Settings2,
   Volume2,
@@ -136,13 +135,9 @@ const VoiceAssistantScreen = ({
   const [loadingRecent, setLoadingRecent] = useState(false);
   const [draft, setDraft] = useState("");
   const [personaPickerOpen, setPersonaPickerOpen] = useState(false);
-  const lastAudibleVolume = useRef(settings.voiceVolume > 0 ? settings.voiceVolume : 1);
   const gestureStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => subscribeAiSettings(setSettings), []);
-  useEffect(() => {
-    if (settings.voiceVolume > 0) lastAudibleVolume.current = settings.voiceVolume;
-  }, [settings.voiceVolume]);
 
   useEffect(() => {
     if (!open) return;
@@ -440,19 +435,6 @@ const VoiceAssistantScreen = ({
               <X className="h-5 w-5" />
             </Button>
         </form>
-        <div className="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
-          <Button type="button" variant="ghost" size="icon" aria-label={settings.voiceVolume === 0 ? "কণ্ঠের শব্দ চালু করো" : "কণ্ঠ mute করো"} aria-pressed={settings.voiceVolume === 0} title={settings.voiceVolume === 0 ? "Unmute" : "Mute"} onClick={() => updateSettings({ voiceVolume: settings.voiceVolume === 0 ? lastAudibleVolume.current : 0 })} className="voice-control h-8 w-8 rounded-full">
-            {settings.voiceVolume === 0 ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-          </Button>
-          <Button type="button" variant="ghost" size="icon" aria-label="সর্বশেষ উত্তর আবার শোনাও" title="Repeat response" disabled={!messages.some((message) => message.role === "assistant" && message.content.trim())} onClick={onRepeatResponse} className="voice-control h-8 w-8 rounded-full">
-            <RotateCcw className="h-4 w-4" />
-          </Button>
-          <label className="flex min-h-8 items-center gap-1.5">
-            <span>{handsFree ? "Voice ON" : "Voice OFF"}</span>
-            <Switch checked={handsFree} onCheckedChange={onHandsFreeChange} aria-label="Voice mode ON/OFF" />
-          </label>
-          <span>{premium ? "Premium" : !voiceBillingEnabled ? "Billing off" : voiceSessionActive ? "Session active · fee paid" : `${voiceCredits} credits / session`}</span>
-        </div>
       </footer>
     </div>
   );

@@ -54,6 +54,8 @@ const VoiceHeartbeat = ({ state, inputLevel, outputLevel, className }: Props) =>
     let last = performance.now();
     let phase = 0;
     let smoothLevel = 0;
+    let slowLevel = 0;
+    let flash = 0;
     let energy = RHYTHM[live.current.state].energy;
     let bpm = RHYTHM[live.current.state].bpm;
     let lastBeat = -1;
@@ -74,7 +76,11 @@ const VoiceHeartbeat = ({ state, inputLevel, outputLevel, className }: Props) =>
       const { state: current, input, output } = live.current;
       const target = RHYTHM[current];
       const audio = current === "speaking" ? Math.max(output, input * 0.4) : current === "listening" ? input : Math.max(input, output) * 0.5;
-      smoothLevel += (audio - smoothLevel) * Math.min(1, dt * 10);
+      smoothLevel += (audio - smoothLevel) * Math.min(1, dt * 14);
+      slowLevel += (smoothLevel - slowLevel) * Math.min(1, dt * 3);
+      // Each syllable (a sharp rise in the real level) blinks the core and sends a ring.
+      if (!reduced && smoothLevel - slowLevel > 0.08 && flash < 0.35) { flash = 1; rings.push({ age: 0, strength: 0.5 + smoothLevel }); }
+      flash = Math.max(0, flash - dt * 3.2);
       energy += (target.energy + smoothLevel * 0.45 - energy) * Math.min(1, dt * 2.5);
       bpm += (target.bpm + smoothLevel * 20 - bpm) * Math.min(1, dt * 1.5);
       phase = (phase + dt * (bpm / 60)) % 1;
@@ -82,13 +88,13 @@ const VoiceHeartbeat = ({ state, inputLevel, outputLevel, className }: Props) =>
       if (!reduced && beatIndex !== lastBeat && phase > 0.2 && phase < 0.3) { lastBeat = beatIndex; rings.push({ age: 0, strength: energy }); }
 
       history.copyWithin(0, 1);
-      history[history.length - 1] = reduced ? 0 : beatShape(phase) * (0.55 + energy * 0.6) + Math.sin(now / 180) * smoothLevel * 0.25;
+      history[history.length - 1] = reduced ? 0 : beatShape(phase) * (0.55 + energy * 0.6) + Math.sin(now / 180) * smoothLevel * 0.45 + flash * 0.35;
 
       context.clearRect(0, 0, width, height);
       const cx = width / 2;
       const cy = height / 2;
       const unit = Math.min(width / 6, height / 2);
-      const pulse = reduced ? 0.4 : Math.max(0, beatShape(phase));
+      const pulse = reduced ? 0.4 : Math.max(Math.max(0, beatShape(phase)), flash * 0.9);
 
       // Flowing ECG wave across the full width.
       const gradient = context.createLinearGradient(0, 0, width, 0);
@@ -136,10 +142,10 @@ const VoiceHeartbeat = ({ state, inputLevel, outputLevel, className }: Props) =>
       }
 
       // Breathing glowing core.
-      const coreRadius = unit * (0.22 + pulse * 0.1 + smoothLevel * 0.08);
+      const coreRadius = unit * (0.22 + pulse * 0.1 + smoothLevel * 0.16);
       const glow = context.createRadialGradient(cx, cy, 0, cx, cy, coreRadius * 2.6);
       glow.addColorStop(0, rgba(colors.core, dark ? 0.95 : 0.9));
-      glow.addColorStop(0.3, rgba(colors.line, 0.85));
+      glow.addColorStop(0.3, rgba(colors.line, Math.min(1, 0.6 + pulse * 0.3 + smoothLevel * 0.4)));
       glow.addColorStop(0.65, rgba(colors.glow, 0.35));
       glow.addColorStop(1, rgba(colors.accent, 0));
       context.fillStyle = glow;

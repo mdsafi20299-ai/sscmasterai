@@ -20,4 +20,9 @@ describe("real voice orb activity", () => {
     expect(cloudOrbMotion("error", 1, 1).amplitude).toBe(0);
     expect(cloudOrbMotion("paused", 0, 0).speed).toBeLessThan(cloudOrbMotion("idle", 0, 0).speed);
   });
+  it("keeps the idle clouds drifting on their own and speeds up with real voice", () => {
+    expect(cloudOrbMotion("idle", 0, 0).speed).toBeGreaterThanOrEqual(0.3);
+    expect(cloudOrbMotion("speaking", 0, 0.8).speed).toBeGreaterThan(cloudOrbMotion("speaking", 0, 0.2).speed);
+    expect(cloudOrbMotion("listening", 0.8, 0).swirl).toBeGreaterThan(cloudOrbMotion("idle", 0, 0).swirl);
+  });
 });
