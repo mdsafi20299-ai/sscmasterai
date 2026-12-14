@@ -6,6 +6,9 @@ type Props = {
   state: HeartbeatState;
   inputLevel: number;
   outputLevel: number;
+  /** Optional live level refs read every frame, for callers that meter audio without re-rendering. */
+  inputLevelRef?: { current: number };
+  outputLevelRef?: { current: number };
   className?: string;
 };
 
@@ -38,12 +41,14 @@ const rgba = (rgb: number[], alpha: number) => `rgba(${rgb[0]},${rgb[1]},${rgb[2
  * Living heartbeat under the voice orb: a breathing core, expanding rings on each beat,
  * a flowing ECG wave and a few light particles. Reacts to real microphone and voice levels.
  */
-const VoiceHeartbeat = ({ state, inputLevel, outputLevel, className }: Props) => {
+const VoiceHeartbeat = ({ state, inputLevel, outputLevel, inputLevelRef, outputLevelRef, className }: Props) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ state, input: 0, output: 0 });
+  const live = useRef({ state, input: 0, output: 0, inputRef: inputLevelRef, outputRef: outputLevelRef });
   live.current.state = state;
   live.current.input = clamp(inputLevel);
   live.current.output = clamp(outputLevel);
+  live.current.inputRef = inputLevelRef;
+  live.current.outputRef = outputLevelRef;
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -73,7 +78,9 @@ const VoiceHeartbeat = ({ state, inputLevel, outputLevel, className }: Props) =>
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
       const dark = document.documentElement.classList.contains("dark");
       const colors = palette(dark);
-      const { state: current, input, output } = live.current;
+      const { state: current, inputRef, outputRef } = live.current;
+      const input = Math.max(live.current.input, clamp(inputRef?.current ?? 0));
+      const output = Math.max(live.current.output, clamp(outputRef?.current ?? 0));
       const target = RHYTHM[current];
       const audio = current === "speaking" ? Math.max(output, input * 0.4) : current === "listening" ? input : Math.max(input, output) * 0.5;
       smoothLevel += (audio - smoothLevel) * Math.min(1, dt * 14);

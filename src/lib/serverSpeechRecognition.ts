@@ -75,6 +75,8 @@ export class ServerSpeechRecognition {
   onerror: ((event: { error: string }) => void) | null = null;
   /** Called when recording stops and the audio is being converted to text. */
   onprocessing: (() => void) | null = null;
+  /** Real microphone loudness 0..1 on every analysed frame (for visuals only). */
+  onlevel: ((level: number) => void) | null = null;
 
   private recorder: MediaRecorder | null = null;
   private context: AudioContext | null = null;
@@ -124,7 +126,9 @@ export class ServerSpeechRecognition {
         analyser.getByteTimeDomainData(samples);
         const meanSquare = samples.reduce((sum, sample) => sum + ((sample - 128) / 128) ** 2, 0) / samples.length;
         const now = performance.now();
-        const step = stepVad(vad, Math.min(1, Math.sqrt(meanSquare) * 3), now - last);
+        const level = Math.min(1, Math.sqrt(meanSquare) * 3);
+        this.onlevel?.(level);
+        const step = stepVad(vad, level, now - last);
         last = now;
         vad = step.state;
         this.heardSpeech = vad.heardSpeech;

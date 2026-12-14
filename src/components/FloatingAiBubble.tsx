@@ -57,6 +57,7 @@ const FloatingAiBubble = () => {
   const historyRef = useRef<{ role: "user" | "assistant"; content: string }[]>([]);
   const requestGenerationRef = useRef(0);
   const mouthLevelRef = useRef(0);
+  const micLevelRef = useRef(0);
 
   useEffect(() => subscribeAiSettings(setS), []);
 
@@ -282,7 +283,8 @@ const FloatingAiBubble = () => {
     if (!voiceSessionRef.current) { stream.getTracks().forEach((track) => track.stop()); return; }
     const rec = new ServerSpeechRecognition(stream);
     rec.lang = "bn-BD";
-    rec.onprocessing = () => { setListening(false); setThinking(true); };
+    rec.onlevel = (level) => { micLevelRef.current = level; };
+    rec.onprocessing = () => { micLevelRef.current = 0; setListening(false); setThinking(true); };
     rec.onresult = (event) => {
       const question = event.results[0]?.[0]?.transcript?.trim();
       setThinking(false);
@@ -296,6 +298,7 @@ const FloatingAiBubble = () => {
       if (event.error !== "no-speech") setNotice("কথা বোঝা যায়নি, আবার বলো।");
     };
     rec.onend = () => {
+      micLevelRef.current = 0;
       stream.getTracks().forEach((track) => track.stop());
       setListening(false);
       if (voiceSessionRef.current && !assistantBusyRef.current) scheduleVoiceRestart();
@@ -387,7 +390,7 @@ const FloatingAiBubble = () => {
               <span className="absolute inset-0 rounded-full ring-4 ring-emerald-400 animate-pulse" />
             )}
           {(listening || thinking || speaking) && (
-            <VoiceHeartbeat state={listening ? "listening" : thinking ? "thinking" : "speaking"} inputLevel={0} outputLevel={0} className="pointer-events-none absolute -bottom-6 left-1/2 h-5 w-20 -translate-x-1/2" />
+            <VoiceHeartbeat state={listening ? "listening" : thinking ? "thinking" : "speaking"} inputLevel={0} outputLevel={0} inputLevelRef={micLevelRef} outputLevelRef={mouthLevelRef} className="pointer-events-none absolute -bottom-6 left-1/2 h-5 w-20 -translate-x-1/2" />
           )}
         </div>
       </motion.div>
@@ -438,7 +441,7 @@ const FloatingAiBubble = () => {
 
               {voiceActive && (
                 <div className="mb-3 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30">
-                  <div className="flex items-center justify-between gap-2"><VoiceHeartbeat state={listening ? "listening" : thinking ? "thinking" : speaking ? "speaking" : "idle"} inputLevel={0} outputLevel={0} className="h-10 min-w-0 flex-1" /><span className="sr-only" role="status" aria-live="polite">{listening ? "শুনছি" : thinking ? "ভাবছি" : speaking ? "উত্তর বলছি" : "মাইক্রোফোন চালু"}</span><Button type="button" variant="ghost" size="icon" aria-label="Stop microphone" title="মাইক্রোফোন বন্ধ করো" onClick={stopVoice}><Square className="h-4 w-4" /></Button></div>
+                  <div className="flex items-center justify-between gap-2"><VoiceHeartbeat state={listening ? "listening" : thinking ? "thinking" : speaking ? "speaking" : "idle"} inputLevel={0} outputLevel={0} inputLevelRef={micLevelRef} outputLevelRef={mouthLevelRef} className="h-10 min-w-0 flex-1" /><span className="sr-only" role="status" aria-live="polite">{listening ? "শুনছি" : thinking ? "ভাবছি" : speaking ? "উত্তর বলছি" : "মাইক্রোফোন চালু"}</span><Button type="button" variant="ghost" size="icon" aria-label="Stop microphone" title="মাইক্রোফোন বন্ধ করো" onClick={stopVoice}><Square className="h-4 w-4" /></Button></div>
                   <p className="text-sm text-foreground min-h-[20px]">{transcript || "…"}</p>
                 </div>
               )}

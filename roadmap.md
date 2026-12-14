@@ -2,7 +2,7 @@
 
 ## Current request — prompt-92 living voice orb
 - [x] Clouds inside the voice ball move on their own when idle (two layers in different directions, soft light waves) and faster/brighter with real mic and voice levels (checked in browser: the ball changes on its own).
-- [x] Heartbeat line blinks and sends a ring on each spoken sound, following real audio.
+- [x] Heartbeat line blinks and sends a ring on each spoken sound, following real audio — on the voice screen and the floating bubble (bubble now gets real mic and voice levels too).
 - [x] Removed the bottom speaker, repeat, Voice ON/OFF and Premium row; +, input, mic and close kept (checked in browser).
 - [ ] Motion with real speech — needs a real phone with microphone and working AI voice (AI credits still finished).
 
