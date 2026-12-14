@@ -6,7 +6,8 @@ import bgs from "@/assets/cover-bgs.png.asset.json";
 import ethics from "@/assets/cover-ethics.png.asset.json";
 import ict from "@/assets/cover-ict.png.asset.json";
 import other from "@/assets/cover-other.png.asset.json";
-export function schoolBookCover(title: string): string {
+export function schoolBookCover(rawTitle: string): string {
+  const title = rawTitle.normalize("NFC");
   if (/English/i.test(title)) return english.url;
   if (/গণিত/.test(title)) return math.url;
   if (/প্রযুক্তি/.test(title)) return ict.url;

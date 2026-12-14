@@ -9,14 +9,14 @@
 - Derive AI Chat category, option, and shortcut destinations from the `ChatCommandMenu` catalogue so navigation cannot drift; reuse shared UI primitives while keeping each destination's behavior task-specific.
 - Enforce message and voice-session credits, request deduplication, and subscription approval through server-side database procedures; authenticated chat functions may consume credits, and model metrics store only model IDs, outcomes, and latency—not prompts or responses.
 - Keep one-time Premium trials in an owner-readable, client-write-protected record and grant them only through an authenticated server procedure; this prevents device resets and direct client grants.
-- Read optional profile memory only from the authenticated owner's profile, filter secrets, and apply only owner-approved allowlisted personal settings; require Super Admin review and a manual release for application-wide update requests to prevent cross-account leakage and arbitrary code changes.
+- Profile memory: owner-only, secrets filtered, only owner-approved allowlisted settings; app-wide update requests need Super Admin review and manual release (no cross-account leaks or arbitrary code changes).
 - Build historical question-bank views only from published Admin content and label AI outputs as practice; this prevents fabricated board-year claims.
 - Keep generated-question history owner-scoped and immutable with per-user fingerprints; AI practice must never be represented as verified historical content.
 - Recycle Reels only after the available set is exhausted, reusing real records without creating duplicate feed rows.
 - Derive AI model health only from server-recorded outcomes; configured model names alone must never indicate a healthy connection.
 - Gate every `/admin` route and sensitive action with server-verified Super Admin checks; append account/security changes to the audit history, and never trust client-only state or return passwords or password hashes.
 - Bootstrap Super Admin access through a private server-only email allowlist and confirmed account; keep face liveness local and non-authoritative because server-verified roles alone grant Admin privileges.
-- Keep the shared Skill registry as the learner-facing contract, resolve published courses from the database with registry fallbacks, suppress unpublished IDs from those fallbacks, and expose learner progress only through owner-scoped queries or Super Admin-verified read-only RPCs; this preserves stable IDs and student privacy.
+- The shared Skill registry is the learner contract: published DB courses with registry fallbacks (unpublished IDs suppressed); learner progress only via owner-scoped queries or Super Admin read-only RPCs, for stable IDs and privacy.
 - Issue stable public student IDs on the server, disclose ID/batch/avatar publicly only with explicit consent, and read a student's own ID through owner-scoped profile access; this separates self-service identity from public ranking details.
 - Keep all four Skill actions in the shared registry; keep Vibe Coding lessons in a separate curriculum module and its project workspace non-executing so all Skills stay consistent without arbitrary code execution.
 - Keep student videos in private owner-scoped storage with owner-scoped metadata; never expose Reels uploads through public URLs.
@@ -66,4 +66,4 @@
 - `AppLayout` adds `DesktopSideNav` on large screens except Home.
 - MCP tools in `src/lib/mcp/` are read-only and caller-scoped behind OAuth, to keep RLS in force.
 - Book logos are code-drawn from class + title so each is distinct.
-- Test Paper, Exam and 3D Lab pick books via shared `BookLogoGrid` then separate chapter/topic screens; chapters come from `resolveBookChapters` (published sections first, SSC syllabus guide only for Class 9–10), and book titles are compared NFC-normalised because Bengali nukta letters are stored in two forms.
+- Test Paper, Exam and 3D Lab: `BookLogoGrid` then separate chapter/topic screens via `resolveBookChapters`; NFC-compare Bengali titles (য়/ড় stored two ways).

@@ -25,6 +25,7 @@ export function bookLogoStyle(title: string, studentClass: number | string | nul
     accentHue: (hue + 40 + (hash >> 9) % 120) % 360,
     pattern: PATTERNS[(hash >> 3) % PATTERNS.length],
     tilt: ((hash >> 12) % 21) - 10,
-    symbol: SYMBOLS.find(([pattern]) => pattern.test(title))?.[1] ?? title.trim().slice(0, 1),
+    // NFC: titles store য়/ড় in two forms; the patterns above use the decomposed one.
+    symbol: SYMBOLS.find(([pattern]) => pattern.test(title.normalize("NFC")))?.[1] ?? title.trim().slice(0, 1),
   };
 }
