@@ -2,7 +2,7 @@
 
 ## Current request — prompt-94 Gemini backup + Master Plan
 Master Plan: (1) AI answers back through a Gemini backup, (2) verify Like/Save → AI Collection, (3) richer voice-ball smoke and heartbeat, (4) Admin content + Super Admin, (5) real-device tests and Publish.
-- [x] Owner's Google AI Studio key saved; when Lovable AI refuses (credits finished), AI Chat, group chat, voice assistant, question solver and Admin AI answer through Gemini.
+- [x] Owner's Google AI Studio key saved; when Lovable AI refuses (credits finished), AI Chat, group chat, voice assistant, question solver (checked live), certificate exams, voice typing and Admin AI answer through Gemini.
 - [x] Real Bengali question answered in AI Chat as a test student; Like and Save put it in Profile → AI Collection (checked in browser).
 - [ ] Richer smoke layers and heartbeat shockwave in the voice ball — next step; motion with real speech needs a real phone.
 - [ ] Test papers / question bank content and a Super Admin account — wait for the owner's real content and Admin email.

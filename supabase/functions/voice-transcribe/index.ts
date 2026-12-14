@@ -3,6 +3,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
 import { GatewayError, transcribeAudio } from "npm:@lovable.dev/ai-gateway";
 import type {} from "./ai-gateway/models.d.ts";
+import { geminiConfigured, transcribeWithGemini } from "../_shared/gemini-fallback.ts";
 
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
 const LanguageSchema = z.enum(["bn-BD", "en-US"]);
@@ -49,6 +50,15 @@ Deno.serve(async (req) => {
     const text = (typeof result === "string" ? result : result.text ?? "").trim();
     return json({ text });
   } catch (error) {
+    if (error instanceof GatewayError && error.httpStatus !== 403 && geminiConfigured()) {
+      // Lovable AI refused: transcribe with the owner's Gemini key instead.
+      try {
+        const text = await transcribeWithGemini(audio, language.data === "bn-BD" ? "bn" : "en", req.signal);
+        return json({ text });
+      } catch {
+        console.error("voice-transcribe Gemini fallback failed");
+      }
+    }
     if (error instanceof GatewayError) {
       console.error("voice-transcribe gateway error", error.code, error.httpStatus);
       const status = error.httpStatus && error.httpStatus >= 400 ? error.httpStatus : 502;

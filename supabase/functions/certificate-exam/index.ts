@@ -9,6 +9,8 @@ import { createClient } from "@supabase/supabase-js";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
 import type {} from "../../../src/generated/ai-gateway/models.d.ts";
+import { geminiConfigured, generateGeminiText } from "../_shared/gemini-fallback.ts";
+import { AiChatError } from "../_shared/chat-stream.ts";
 import { isCertificateSubjectAllowed } from "../_shared/certificate-subjects.ts";
 import {
   CERTIFICATE_DAILY_START_LIMIT,
@@ -84,10 +86,19 @@ async function generateQuestions(certificateType: "education" | "skill", subject
     text: { format: { type: "json_schema", name: "certificate_questions", schema: QUESTION_SCHEMA, strict: true } },
   } satisfies ResponsesRequest;
 
-  const stream = await streamResponse(request);
   let output = "";
-  for await (const event of stream) {
-    if (event.type === "response.output_text.delta" && typeof event.delta === "string") output += event.delta;
+  try {
+    const stream = await streamResponse(request);
+    for await (const event of stream) {
+      if (event.type === "response.output_text.delta" && typeof event.delta === "string") output += event.delta;
+    }
+  } catch (error) {
+    // Lovable AI refused before any text: write the same questions with the owner's Gemini key.
+    if (!(error instanceof GatewayError) || output || error.httpStatus === 403 || !geminiConfigured()) throw error;
+    output = await generateGeminiText([
+      { role: "system", content: request.instructions },
+      { role: "user", content: request.input[0].content[0].text },
+    ], undefined, { name: "certificate_questions", schema: QUESTION_SCHEMA });
   }
   const parsed = JSON.parse(output) as { questions?: unknown };
   return sanitizeCertificateQuestions(parsed.questions).slice(0, CERTIFICATE_QUESTION_COUNT);
@@ -193,6 +204,7 @@ Deno.serve(async (req) => {
     }
     throw new Error("certificate_code_collision");
   } catch (error) {
+    if (error instanceof AiChatError) return json({ error: error.code === "rate_limited" ? "rate_limited" : "ai_unavailable" }, error.status);
     if (error instanceof GatewayError) {
       console.error("Certificate exam Gateway failure", { code: error.code, httpStatus: error.httpStatus, outcome: error.outcome, ids: error.ids });
       if (error instanceof PaymentRequiredError) return json({ error: "ai_credits_required" }, 402);
