@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import VoiceHeartbeat from "@/components/voice/VoiceHeartbeat";
 import { useLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Mic, MessageSquare, ScanLine, Camera, Languages, FileText,
-  Lightbulb, Settings2, EyeOff, Power, X, Volume2, Loader2, Square, Send,
+  Lightbulb, Settings2, EyeOff, Power, X, Loader2, Square, Send,
 } from "lucide-react";
 import {
   getAiSettings, setAiSettings, subscribeAiSettings, speakSmart, stopSpeaking,
@@ -386,10 +387,7 @@ const FloatingAiBubble = () => {
               <span className="absolute inset-0 rounded-full ring-4 ring-emerald-400 animate-pulse" />
             )}
           {(listening || thinking || speaking) && (
-            <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 bg-emerald-500 text-white text-[9px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap flex items-center gap-1">
-              <Volume2 className="w-2.5 h-2.5" />
-              {listening ? "Listening…" : thinking ? "Thinking…" : "Speaking…"}
-            </div>
+            <VoiceHeartbeat state={listening ? "listening" : thinking ? "thinking" : "speaking"} inputLevel={0} outputLevel={0} className="pointer-events-none absolute -bottom-6 left-1/2 h-5 w-20 -translate-x-1/2" />
           )}
         </div>
       </motion.div>
@@ -440,7 +438,7 @@ const FloatingAiBubble = () => {
 
               {voiceActive && (
                 <div className="mb-3 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30">
-                  <div className="flex items-center justify-between gap-2"><p className="text-[10px] font-bold text-primary mb-1">{listening ? "🎙️ শুনছি..." : thinking ? "🎙️ মাইক্রোফোন চালু · ভাবছি…" : speaking ? "🎙️ মাইক্রোফোন চালু · উত্তর বলছি…" : "🎙️ মাইক্রোফোন চালু"}</p><Button type="button" variant="ghost" size="icon" aria-label="Stop microphone" title="মাইক্রোফোন বন্ধ করো" onClick={stopVoice}><Square className="h-4 w-4" /></Button></div>
+                  <div className="flex items-center justify-between gap-2"><VoiceHeartbeat state={listening ? "listening" : thinking ? "thinking" : speaking ? "speaking" : "idle"} inputLevel={0} outputLevel={0} className="h-10 min-w-0 flex-1" /><span className="sr-only" role="status" aria-live="polite">{listening ? "শুনছি" : thinking ? "ভাবছি" : speaking ? "উত্তর বলছি" : "মাইক্রোফোন চালু"}</span><Button type="button" variant="ghost" size="icon" aria-label="Stop microphone" title="মাইক্রোফোন বন্ধ করো" onClick={stopVoice}><Square className="h-4 w-4" /></Button></div>
                   <p className="text-sm text-foreground min-h-[20px]">{transcript || "…"}</p>
                 </div>
               )}
