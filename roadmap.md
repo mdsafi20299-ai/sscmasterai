@@ -1,5 +1,11 @@
 # Roadmap
 
+## Current request — prompt-89 book screens + AI
+- [x] Test Paper: all books as logo cards; a book opens its papers as SSC Master AI paper-style pages, AI Summarize below (checked in browser; no published papers yet, so pages show only once Admin publishes one).
+- [x] Exam: separate screens বই → অধ্যায় → টপিক → settings (checked in browser).
+- [x] 3D Learning Lab: separate screens বই → অধ্যায় → টপিক → 3D model; books without models say so (checked in browser).
+- [ ] Real AI answers — AI service still reports credits finished (rechecked 06:35 UTC); only the workspace owner can top up. A new key would not help.
+
 ## Current request — prompt-88 answer credits and actions
 - [x] Like, Save, Download, Copy, Share and three-dot buttons on every finished AI answer (checked in browser).
 - [x] Three-dot menu: AI Answer Credits (cost per answer, balance), Buy credits, Speak, Copy, Share, Download, open AI Collection; menu stays on screen (checked in browser).

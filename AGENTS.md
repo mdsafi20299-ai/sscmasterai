@@ -66,3 +66,4 @@
 - `AppLayout` adds `DesktopSideNav` on large screens except Home.
 - MCP tools in `src/lib/mcp/` are read-only and caller-scoped behind OAuth, to keep RLS in force.
 - Book logos are code-drawn from class + title so each is distinct.
+- Test Paper, Exam and 3D Lab pick books via shared `BookLogoGrid` then separate chapter/topic screens; chapters come from `resolveBookChapters` (published sections first, SSC syllabus guide only for Class 9–10), and book titles are compared NFC-normalised because Bengali nukta letters are stored in two forms.

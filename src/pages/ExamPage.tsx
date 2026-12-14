@@ -14,6 +14,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
+import { useBookChapters } from "@/hooks/useBookChapters";
+import BookLogoGrid from "@/components/BookLogoGrid";
+import ChoiceList from "@/components/ChoiceList";
+import StudyPathBar from "@/components/StudyPathBar";
 
 type Question = MultipleChoiceQuestion;
 type Difficulty = "easy" | "medium" | "hard";
@@ -27,7 +31,6 @@ const ExamPage = () => {
   const isDaily = searchParams.get("mode") === "daily";
   const requestedSubject = searchParams.get("subject");
   const { books, studentClass } = useSchoolLibrary();
-  const [bookChapters, setBookChapters] = useState<string[]>([]);
 
   const [stage, setStage] = useState<"setup" | "loading" | "exam" | "practice" | "repeatReview" | "result">("setup");
   const [downloadingPdf, setDownloadingPdf] = useState(false);
@@ -35,13 +38,14 @@ const ExamPage = () => {
   const [selectedSubject, setSelectedSubject] = useState("");
   const [selectedChapter, setSelectedChapter] = useState("");
   const [selectedTopic, setSelectedTopic] = useState("");
+  const [setupStep, setSetupStep] = useState<"book" | "chapter" | "topic" | "settings">("book");
+  const [customTopic, setCustomTopic] = useState("");
   const [questionType, setQuestionType] = useState<QuestionType>("mcq");
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
   const [questionPattern, setQuestionPattern] = useState<QuestionPattern>("syllabus");
   const [count, setCount] = useState(isDaily ? 10 : 25);
   const [duration, setDuration] = useState(isDaily ? 10 : 25); // minutes
 
-  const [bookSections, setBookSections] = useState<Array<{ title: string; lesson_text: string | null }>>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [practiceQuestions, setPracticeQuestions] = useState<DescriptiveQuestion[]>([]);
   const [repeatReviewQuestions, setRepeatReviewQuestions] = useState<GeneratedQuestion[]>([]);
@@ -54,19 +58,16 @@ const ExamPage = () => {
   const [timeLeft, setTimeLeft] = useState(0);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
-  const availableChapters = bookSections.map((section) => section.title);
-  useEffect(() => { setSelectedSubject(""); setSelectedChapter(""); }, [studentClass]);
+  const selectedBook = books.find((book) => book.title === selectedSubject) ?? null;
+  const { chapters: bookChapters, source: chapterSource, loading: chaptersLoading } = useBookChapters(selectedBook, studentClass);
+  const chapterTopics = bookChapters.find((chapter) => chapter.title === selectedChapter)?.topics ?? [];
+  useEffect(() => { setSelectedSubject(""); setSelectedChapter(""); setSelectedTopic(""); setSetupStep("book"); }, [studentClass]);
   useEffect(() => {
-    if (requestedSubject && books.some((book) => book.title === requestedSubject)) setSelectedSubject(requestedSubject);
+    if (requestedSubject && books.some((book) => book.title === requestedSubject)) { setSelectedSubject(requestedSubject); setSetupStep("chapter"); }
   }, [books, requestedSubject]);
-  useEffect(() => {
-    let active = true;
-    setBookSections([]);
-    const book = books.find((item) => item.title === selectedSubject);
-    if (!book) return;
-    void supabase.from("school_book_sections").select("title,lesson_text").eq("book_id", book.id).eq("section_type", "chapter").eq("verified", true).eq("published", true).order("sort_order").then(({ data }) => { if (active) setBookSections(data ?? []); });
-    return () => { active = false; };
-  }, [books, selectedSubject]);
+  const chooseBook = (title: string) => { setSelectedSubject(title); setSelectedChapter(""); setSelectedTopic(""); setCustomTopic(""); setSetupStep("chapter"); };
+  const chooseChapter = (title: string) => { setSelectedChapter(title); setSelectedTopic(""); setCustomTopic(""); setSetupStep(title ? "topic" : "settings"); };
+  const chooseTopic = (topic: string) => { setSelectedTopic(topic.slice(0, 200)); setSetupStep("settings"); };
 
   const loadQuestionHistory = async (ownerId: string, subject: string) => {
     const history: Array<{ question_text: string }> = [];
@@ -107,7 +108,7 @@ const ExamPage = () => {
     try {
       const history = await loadQuestionHistory(user.id, selectedSubject);
       const recentHistory = history.slice(0, 80).map((row, index) => `${index + 1}. ${row.question_text}`).join("\n");
-      const chapterText = bookSections.find((section) => section.title === selectedChapter)?.lesson_text?.slice(0, 12_000) ?? "";
+      const chapterText = bookChapters.find((chapter) => chapter.title === selectedChapter)?.lessonText?.slice(0, 12_000) ?? "";
       const typeLabel = questionType === "mcq" ? "MCQ" : questionType === "cq" ? "CQ" : "SQ";
       const answerFormat = questionType === "mcq"
         ? `প্রতিটি প্রশ্নে চারটি options, 0-3 এর correctIndex এবং সংক্ষিপ্ত explanation দাও।`
@@ -283,27 +284,32 @@ ${questionType === "mcq" ? `Format: [{"question":"...","options":["...","...",".
         </div>
 
         <div className="px-5 -mt-3 space-y-4 pb-4">
-          <div className="bg-card rounded-2xl p-5 shadow-card space-y-4 border border-border">
-            <div>
-              <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">বিষয়</label>
-              <select value={selectedSubject} onChange={(e) => { setSelectedSubject(e.target.value); setSelectedChapter(""); }}
-                className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm">
-                <option value="">বিষয় বাছাই করো...</option>
-                {books.map(book => <option key={book.id} value={book.title}>{book.title}</option>)}
-              </select>
-            </div>
+          {setupStep !== "book" && <div className="rounded-2xl border border-border bg-card px-4 py-3 shadow-card"><StudyPathBar steps={[{ label: "সব বই", onClick: () => setSetupStep("book") }, ...(selectedSubject ? [{ label: selectedSubject, onClick: setupStep === "chapter" ? undefined : () => setSetupStep("chapter") }] : []), ...(selectedChapter && setupStep !== "chapter" ? [{ label: selectedChapter, onClick: setupStep === "topic" ? undefined : () => setSetupStep("topic") }] : []), ...(setupStep === "settings" ? [{ label: selectedTopic || (selectedChapter ? "পুরো অধ্যায়" : "সব অধ্যায়") }] : [])]} /></div>}
 
-            {availableChapters.length > 0 && (
-              <div>
-                <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">অধ্যায় (ঐচ্ছিক)</label>
-                <select value={selectedChapter} onChange={(e) => setSelectedChapter(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm">
-                  <option value="">সব অধ্যায়</option>
-                  {availableChapters.map((c, i) => <option key={i} value={c}>{c}</option>)}
-                </select>
-              </div>
-            )}
+          {setupStep === "book" && <section className="space-y-3 rounded-2xl border border-border bg-card p-4 shadow-card">
+            <div><h2 className="text-sm font-bold">বই বেছে নাও</h2><p className="mt-1 text-[11px] text-muted-foreground">{studentClass ? `Class ${studentClass} · যে বইয়ের পরীক্ষা দেবে সেটাতে চাপ দাও` : "Profile-এ Class নির্বাচন করলে তোমার বই দেখাবে"}</p></div>
+            {books.length > 0 ? <BookLogoGrid books={books} studentClass={studentClass} onSelect={(book) => chooseBook(book.title)} /> : <p className="py-4 text-xs text-muted-foreground">{user ? "এই Class-এর প্রকাশিত বই পাওয়া যায়নি।" : "বই দেখতে আগে লগইন করো।"}</p>}
+            <Button type="button" variant="outline" onClick={() => void startSavedPractice()} disabled={repracticeLoading} className="w-full rounded-xl">
+              {repracticeLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />}
+              জমা প্রশ্ন দিয়ে আবার অনুশীলন (ভুলগুলো আগে)
+            </Button>
+          </section>}
 
+          {setupStep === "chapter" && <section className="space-y-3">
+            <div><h2 className="text-sm font-bold">অধ্যায় বেছে নাও</h2><p className="mt-1 text-[11px] text-muted-foreground">{chapterSource === "syllabus" ? "অধ্যায়ের তালিকা SSC সিলেবাস নির্দেশিকা থেকে" : chapterSource === "published" ? "প্রকাশিত ও যাচাইকৃত অধ্যায়" : "এই বইয়ের অধ্যায় এখনো যোগ হয়নি; পুরো বই থেকে পরীক্ষা দিতে পারো"}</p></div>
+            {chaptersLoading ? <p role="status" className="text-xs text-muted-foreground">অধ্যায় লোড হচ্ছে…</p> : <ChoiceList label="অধ্যায়" onSelect={(key) => chooseChapter(key === "__all" ? "" : key)} items={[{ key: "__all", title: "সব অধ্যায়", hint: "পুরো বই থেকে প্রশ্ন" }, ...bookChapters.map((chapter) => ({ key: chapter.title, title: chapter.title, hint: chapter.topics.length ? `${chapter.topics.length}টি টপিক` : undefined }))]} />}
+          </section>}
+
+          {setupStep === "topic" && <section className="space-y-3">
+            <div><h2 className="text-sm font-bold">টপিক বেছে নাও</h2><p className="mt-1 text-[11px] text-muted-foreground">{selectedChapter}</p></div>
+            <ChoiceList label="টপিক" onSelect={(key) => chooseTopic(key === "__whole" ? "" : key)} items={[{ key: "__whole", title: "পুরো অধ্যায়", hint: "এই অধ্যায়ের সব টপিক থেকে" }, ...chapterTopics.map((topic) => ({ key: topic, title: topic }))]} />
+            <form className="space-y-1.5 rounded-lg border border-border bg-card p-3" onSubmit={(event) => { event.preventDefault(); if (customTopic.trim()) chooseTopic(customTopic.trim()); }}>
+              <label htmlFor="exam-topic" className="text-xs font-semibold text-muted-foreground">নিজের টপিক লিখো</label>
+              <div className="flex gap-2"><Input id="exam-topic" value={customTopic} maxLength={200} onChange={(event) => setCustomTopic(event.target.value)} placeholder="যেমন: উদ্ভিদের খাদ্য তৈরি" /><Button type="submit" disabled={!customTopic.trim()}>এই টপিক</Button></div>
+            </form>
+          </section>}
+
+          {setupStep === "settings" && <div className="bg-card rounded-2xl p-5 shadow-card space-y-4 border border-border">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-muted-foreground">প্রশ্নের ধরন</label>
@@ -337,10 +343,6 @@ ${questionType === "mcq" ? `Format: [{"question":"...","options":["...","...",".
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5">
-                <label htmlFor="exam-topic" className="text-xs font-semibold text-muted-foreground">নির্দিষ্ট topic (ঐচ্ছিক)</label>
-                <Input id="exam-topic" value={selectedTopic} maxLength={200} onChange={(event) => setSelectedTopic(event.target.value)} placeholder="যেমন: উদ্ভিদের খাদ্য তৈরি" />
-              </div>
             </div>
 
             {generationError && <p role="alert" className="border-y border-destructive/30 py-2 text-xs text-destructive">{generationError}</p>}
@@ -372,7 +374,7 @@ ${questionType === "mcq" ? `Format: [{"question":"...","options":["...","...",".
               জমা প্রশ্ন দিয়ে আবার অনুশীলন (ভুলগুলো আগে)
             </Button>
             <p className="text-[10px] leading-relaxed text-muted-foreground">AI-তৈরি অনুশীলনী; যাচাইকৃত প্রকাশিত প্রশ্ন বা আসল বোর্ড প্রশ্ন নয়।</p>
-          </div>
+          </div>}
         </div>
       </AppLayout>
     );

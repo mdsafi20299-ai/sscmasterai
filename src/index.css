@@ -1041,6 +1041,7 @@
 
 /* Profile balance cards: Master Coin (gold + navy) and AI Chat Credits (blue + cyan) */
 @layer components {
+  .paper-sheet { background: hsl(var(--card)); min-height: 28rem; border-radius: 2px; }
   .balance-card { @apply relative flex items-center gap-3 overflow-hidden rounded-2xl border px-3 py-3 backdrop-blur-md; min-height: 5.5rem; }
   .balance-card-coin { border-color: hsl(var(--coin-gold) / 0.45); background: linear-gradient(135deg, hsl(var(--card) / 0.9), hsl(var(--coin-glow) / 0.1) 60%, hsl(var(--coin-gold) / 0.14)); box-shadow: 0 10px 28px -14px hsl(var(--coin-glow) / 0.45), inset 0 1px 0 hsl(var(--card) / 0.8); }
   .balance-card-credit { border-color: hsl(var(--credit-cyan) / 0.4); background: linear-gradient(135deg, hsl(var(--card) / 0.9), hsl(var(--coin-glow) / 0.1) 55%, hsl(var(--credit-cyan) / 0.16)); box-shadow: 0 10px 28px -14px hsl(var(--credit-cyan) / 0.45), inset 0 1px 0 hsl(var(--card) / 0.8); }

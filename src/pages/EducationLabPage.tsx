@@ -8,7 +8,11 @@ import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import BookLogoGrid from "@/components/BookLogoGrid";
+import ChoiceList from "@/components/ChoiceList";
+import StudyPathBar from "@/components/StudyPathBar";
+import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
+import { LAB_SUBJECT_TITLES, simulationsForBook } from "@/lib/bookChapters";
 import { T, threeSafe } from "@/components/three/T";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Line = threeSafe<any>(DreiLine);
@@ -196,8 +200,25 @@ const ForceScene = ({ paused, speed, objectColor, forceColor }: { paused: boolea
 
 const EducationLabPage = () => {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const requestedSimulation = searchParams.get("topic");
+  const bookParam = searchParams.get("book");
+  const chapterParam = searchParams.get("chapter");
+  const { books: libraryBooks, studentClass, loading: libraryLoading } = useSchoolLibrary();
+  const labBooks = useMemo(() => libraryBooks.length > 0
+    ? libraryBooks.map((book) => ({ id: book.id, title: book.title }))
+    : Object.values(LAB_SUBJECT_TITLES).map((title) => ({ id: title, title })), [libraryBooks]);
+  const requestedTopic = EDUCATION_SIMULATIONS.find((item) => item.id === requestedSimulation);
+  const view: "book" | "chapter" | "topic" | "viewer" = requestedTopic ? "viewer" : bookParam && chapterParam ? "topic" : bookParam ? "chapter" : "book";
+  const bookSimulations = bookParam ? simulationsForBook(bookParam) : [];
+  const bookChapterNames = [...new Set(bookSimulations.map((item) => item.chapter))];
+  const goTo = (next: { book?: string; chapter?: string; topic?: string }) => {
+    const params = new URLSearchParams();
+    if (next.book) params.set("book", next.book);
+    if (next.chapter) params.set("chapter", next.chapter);
+    if (next.topic) params.set("topic", next.topic);
+    setSearchParams(params);
+  };
   const { user } = useAuth();
   const notesStorageKey = `ssc-3d-study-notes-v1:${user?.id ?? "device"}`;
   const [simulationId, setSimulationId] = useState<SimulationTopic["id"]>(() => EDUCATION_SIMULATIONS.find((item) => item.id === requestedSimulation)?.id ?? "orbit");
@@ -223,9 +244,8 @@ const EducationLabPage = () => {
   const topic = EDUCATION_SIMULATIONS.find((item) => item.id === simulationId);
   const subject = topic?.subject ?? "Physics";
   const subjectTopics = EDUCATION_SIMULATIONS.filter((item) => item.subject === subject);
-  const chapterOptions = [...new Set(subjectTopics.map((item) => item.chapter))];
   const [chapter, setChapter] = useState(() => EDUCATION_SIMULATIONS.find((item) => item.id === requestedSimulation)?.chapter ?? "পৃথিবী ও মহাকাশ");
-  const chapterTopics = subjectTopics.filter((item) => item.chapter === chapter);
+  const viewerBook = bookParam ?? LAB_SUBJECT_TITLES[subject] ?? subject;
 
   useEffect(() => {
     const updateFullscreen = () => setIsFullscreen(document.fullscreenElement === viewerRef.current);
@@ -260,28 +280,6 @@ const EducationLabPage = () => {
     setPracticeDraft("");
   };
 
-  const chooseSubject = (value: string) => {
-    const first = EDUCATION_SIMULATIONS.find((item) => item.subject === value);
-    if (!first) return;
-    setSimulationId(first.id);
-    setChapter(first.chapter);
-    setPaused(false);
-  };
-
-  const chooseChapter = (value: string) => {
-    setChapter(value);
-    const first = subjectTopics.find((item) => item.chapter === value);
-    if (first) setSimulationId(first.id);
-  };
-
-  const chooseTopic = (value: string) => {
-    const selected = EDUCATION_SIMULATIONS.find((item) => item.id === value);
-    if (!selected) return;
-    setSimulationId(selected.id);
-    setChapter(selected.chapter);
-    setPaused(false);
-  };
-
   const toggleFullscreen = async () => {
     const viewer = viewerRef.current;
     if (!viewer) return;
@@ -312,12 +310,17 @@ const EducationLabPage = () => {
         <Button type="button" size="sm" variant="secondary" onClick={() => navigate("/learning-lab/curriculum")} className="shrink-0">সব বিষয়</Button>
       </header>
 
-      <main className="space-y-5 pb-6">
-        <section className="grid gap-2 border-b border-border px-4 py-4 sm:grid-cols-3" aria-label="Subject, chapter and topic selection">
-          <label className="min-w-0 text-xs font-semibold text-muted-foreground">Subject<Select value={subject} onValueChange={chooseSubject}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{[...new Set(EDUCATION_SIMULATIONS.map((item) => item.subject))].map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></label>
-          <label className="min-w-0 text-xs font-semibold text-muted-foreground">Chapter<Select value={chapter} onValueChange={chooseChapter}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{chapterOptions.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></label>
-          <label className="min-w-0 text-xs font-semibold text-muted-foreground">Topic<Select value={simulationId} onValueChange={chooseTopic}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{chapterTopics.map((item) => <SelectItem key={item.id} value={item.id}>{item.topic}</SelectItem>)}</SelectContent></Select></label>
-        </section>
+      {view !== "viewer" ? <main className="mx-auto w-full max-w-6xl space-y-4 px-4 py-5 pb-24">
+        {view !== "book" && <StudyPathBar steps={[{ label: "সব বই", onClick: () => goTo({}) }, { label: bookParam ?? "", onClick: view === "topic" ? () => goTo({ book: bookParam ?? undefined }) : undefined }, ...(view === "topic" ? [{ label: chapterParam ?? "" }] : [])]} />}
+        {view === "book" && <section className="space-y-3"><div><h2 className="text-sm font-bold text-foreground">বই বেছে নাও</h2><p className="mt-1 text-[11px] text-muted-foreground">{studentClass ? `Class ${studentClass} · ` : ""}যে বইয়ের 3D মডেল দেখবে সেটাতে চাপ দাও</p></div>{libraryLoading ? <p role="status" className="text-xs text-muted-foreground">বই লোড হচ্ছে…</p> : <BookLogoGrid books={labBooks} studentClass={studentClass} onSelect={(book) => goTo({ book: book.title })} note={(book) => { const count = simulationsForBook(book.title).length; return count ? `${count}টি 3D মডেল` : "3D মডেল আসছে"; }} />}</section>}
+        {view === "chapter" && <section className="space-y-3"><div><h2 className="text-sm font-bold text-foreground">অধ্যায় বেছে নাও</h2><p className="mt-1 text-[11px] text-muted-foreground">{bookParam}</p></div>
+          {bookChapterNames.length > 0 ? <ChoiceList label="অধ্যায়" onSelect={(key) => goTo({ book: bookParam ?? undefined, chapter: key })} items={bookChapterNames.map((name) => ({ key: name, title: name, hint: `${bookSimulations.filter((item) => item.chapter === name).length}টি 3D টপিক` }))} /> : <div className="space-y-3 rounded-lg border border-border bg-card p-4"><p className="text-sm font-semibold text-foreground">এই বইয়ের 3D মডেল এখনো তৈরি হয়নি।</p><p className="text-xs text-muted-foreground">অন্য বই বেছে নাও, অথবা AI দিয়ে এই বইয়ের বিষয় শিখো।</p><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={() => goTo({})}>অন্য বই</Button><Button type="button" onClick={() => navigate(`/chat?mode=ask&q=${encodeURIComponent(`${bookParam ?? ""} বইয়ের অধ্যায়গুলো বাংলায় সহজভাবে শেখাও।`)}`)}><Sparkles className="h-4 w-4" />AI দিয়ে শিখো</Button></div></div>}
+        </section>}
+        {view === "topic" && <section className="space-y-3"><div><h2 className="text-sm font-bold text-foreground">টপিক বেছে নাও</h2><p className="mt-1 text-[11px] text-muted-foreground">{chapterParam}</p></div>
+          <ChoiceList label="টপিক" onSelect={(key) => goTo({ book: bookParam ?? undefined, chapter: chapterParam ?? undefined, topic: key })} items={bookSimulations.filter((item) => item.chapter === chapterParam).map((item) => ({ key: item.id, title: item.topic, hint: item.explanation }))} />
+        </section>}
+      </main> : <main className="space-y-5 pb-6">
+        <section className="border-b border-border px-4 py-3"><StudyPathBar steps={[{ label: "সব বই", onClick: () => goTo({}) }, { label: viewerBook, onClick: () => goTo({ book: viewerBook }) }, { label: topic?.chapter ?? chapter, onClick: () => goTo({ book: viewerBook, chapter: topic?.chapter ?? chapter }) }, { label: topic?.topic ?? "" }]} /></section>
 
         <section className="flex flex-wrap gap-2 px-4" role="group" aria-label="Learning modes">
           <Button type="button" size="sm" variant="outline" onClick={() => startAi("learn")}><Sparkles className="h-4 w-4" />AI দিয়ে শিখো</Button>
@@ -369,7 +372,7 @@ const EducationLabPage = () => {
             <Button type="button" onClick={() => setStudyMode("workspace")}>3D Workspace-এ ফিরে যাও</Button>
           </section>
         )}
-      </main>
+      </main>}
     </AppLayout>
   );
 };
