@@ -1,4 +1,5 @@
-import { PaymentRequiredError, streamChatCompletion, type ChatRequest } from "npm:@lovable.dev/ai-gateway";
+import { GatewayError, PaymentRequiredError, streamChatCompletion, type ChatRequest } from "npm:@lovable.dev/ai-gateway";
+import { geminiConfigured, openGeminiChatStream } from "../_shared/gemini-fallback.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
@@ -54,8 +55,14 @@ Password, API key বা অন্যের account details চাইবে ন�
       messages: [{ role: "system" as const, content: systemMessage }, ...untrustedHistory(messages)],
       reasoning_effort: "low",
     } satisfies ChatRequest;
-    const stream = await streamChatCompletion(request, { signal: req.signal, runId: requestId });
-    const response = stream.toResponse();
+    let response: Response;
+    try {
+      response = (await streamChatCompletion(request, { signal: req.signal, runId: requestId })).toResponse();
+    } catch (gatewayError) {
+      // Lovable AI refused before any text: answer from the owner's Gemini key.
+      if (!(gatewayError instanceof GatewayError) || gatewayError.httpStatus === 403 || !geminiConfigured()) throw gatewayError;
+      response = await openGeminiChatStream(request.messages, req.signal);
+    }
     return new Response(response.body, {
       status: response.status,
       headers: { ...corsHeaders, "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" },

@@ -2,10 +2,11 @@ import { GatewayError, streamChatCompletion } from "npm:@lovable.dev/ai-gateway"
 import type {} from "./ai-gateway/models.d.ts";
 import type { AI_MODEL_POLICY } from "./ai-model-policy.ts";
 import { AiChatError, gatewayFailure, type ChatStreamMessage } from "./chat-stream.ts";
+import { geminiConfigured, openGeminiChatStream } from "./gemini-fallback.ts";
 
 export type GatewayChatModel = typeof AI_MODEL_POLICY[number]["engineId"];
 
-/** Start one Lovable AI Gateway chat stream; the SDK reads LOVABLE_API_KEY on the server. */
+/** Start one Lovable AI Gateway chat stream (SDK reads LOVABLE_API_KEY); falls back to Gemini when the gateway refuses. */
 export async function openGatewayChatStream(
   model: GatewayChatModel,
   messages: ChatStreamMessage[],
@@ -33,7 +34,10 @@ export async function openGatewayChatStream(
     if (error instanceof AiChatError) throw error;
     if (error instanceof GatewayError) {
       console.error("AI Gateway chat failure", { code: error.code, status: error.httpStatus, ids: error.ids });
-      throw gatewayFailure(error.constructor.name);
+      const failure = gatewayFailure(error.constructor.name);
+      // Lovable AI refused before any text was sent: answer from the owner's Gemini key instead.
+      if (failure.code !== "ai_access_denied" && geminiConfigured()) return openGeminiChatStream(messages, signal);
+      throw failure;
     }
     throw new AiChatError("ai_unavailable", 502);
   }

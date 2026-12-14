@@ -1,5 +1,13 @@
 # Roadmap
 
+## Current request — prompt-94 Gemini backup + Master Plan
+Master Plan: (1) AI answers back through a Gemini backup, (2) verify Like/Save → AI Collection, (3) richer voice-ball smoke and heartbeat, (4) Admin content + Super Admin, (5) real-device tests and Publish.
+- [x] Owner's Google AI Studio key saved; when Lovable AI refuses (credits finished), AI Chat, group chat, voice assistant, question solver and Admin AI answer through Gemini.
+- [x] Real Bengali question answered in AI Chat as a test student; Like and Save put it in Profile → AI Collection (checked in browser).
+- [ ] Richer smoke layers and heartbeat shockwave in the voice ball — next step; motion with real speech needs a real phone.
+- [ ] Test papers / question bank content and a Super Admin account — wait for the owner's real content and Admin email.
+- [ ] Outside AI assistants (MCP) live — after Publish.
+
 ## Current request — prompt-92 living voice orb
 - [x] Clouds inside the voice ball move on their own when idle (two layers in different directions, soft light waves) and faster/brighter with real mic and voice levels (checked in browser: the ball changes on its own).
 - [x] Heartbeat line blinks and sends a ring on each spoken sound, following real audio — on the voice screen and the floating bubble (bubble now gets real mic and voice levels too).

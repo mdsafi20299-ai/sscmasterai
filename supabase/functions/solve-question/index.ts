@@ -7,6 +7,8 @@ import {
 } from "@lovable.dev/ai-gateway";
 import { createClient } from "@supabase/supabase-js";
 import type {} from "../../../src/generated/ai-gateway/models.d.ts";
+import { geminiConfigured, generateGeminiText } from "../_shared/gemini-fallback.ts";
+import { AiChatError } from "../_shared/chat-stream.ts";
 import { validateSolverPayload } from "../_shared/question-solver-validation.ts";
 import { READABLE_MARKDOWN_STYLE } from "../_shared/response-style.ts";
 import { buildStudentLearningContext, shouldBlockBoardQuestions } from "../_shared/student-learning.ts";
@@ -75,7 +77,25 @@ Deno.serve(async (req) => {
       input: [{ role: "user", content }],
     } satisfies ResponsesRequest;
 
-    const result = await generateResponse(request);
+    let result: Awaited<ReturnType<typeof generateResponse>>;
+    try {
+      result = await generateResponse(request);
+    } catch (gatewayError) {
+      // Lovable AI refused (credits, limit or outage): answer from the owner's Gemini key.
+      if (!(gatewayError instanceof GatewayError) || gatewayError.httpStatus === 403 || !geminiConfigured()) throw gatewayError;
+      console.error("Question solver Gateway failure, using Gemini", { code: gatewayError.code, httpStatus: gatewayError.httpStatus });
+      const fallbackAnswer = await generateGeminiText([
+        { role: "system", content: request.instructions },
+        {
+          role: "user",
+          content: content.map((part) => part.type === "input_text"
+            ? { type: "text" as const, text: part.text }
+            : { type: "image_url" as const, image_url: { url: part.image_url } }),
+        },
+      ], req.signal);
+      if (!fallbackAnswer) return jsonResponse({ error: "empty_answer" }, 502);
+      return jsonResponse({ answer: fallbackAnswer, incomplete: false });
+    }
     const answer = result.output.flatMap((item) =>
       item.type === "message"
         ? item.content.flatMap((part) => part.type === "output_text" ? [part.text] : [])
@@ -85,6 +105,7 @@ Deno.serve(async (req) => {
     if (!answer) return jsonResponse({ error: "empty_answer" }, 502);
     return jsonResponse({ answer, incomplete: result.status === "incomplete" });
   } catch (error) {
+    if (error instanceof AiChatError) return jsonResponse({ error: error.code === "rate_limited" ? "rate_limited" : "ai_unavailable" }, error.status);
     if (error instanceof GatewayError) {
       console.error("Question solver Gateway failure", {
         code: error.code,
