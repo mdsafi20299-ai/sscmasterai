@@ -1,5 +1,10 @@
 # Roadmap
 
+## Current request — prompt-91 AI repair + voice heartbeat
+- [x] AI audit: the app's AI service still refuses every request with "Not enough credits" (rechecked 14:15 UTC Dec 14). The workspace only has daily building credits (4.45), which cannot pay for AI answers; code, key and model names are fine.
+- [ ] Real AI answers + Like → AI Collection check — wait for the workspace owner to add paid credits (top-up or plan credits).
+- [x] Voice assistant: status words under the orb replaced by a living heartbeat (core pulse, beat rings, flowing wave, particles) that follows microphone and voice levels; checked in the browser.
+
 ## Current request — prompt-89 book screens + AI
 - [x] Test Paper: all books as logo cards; a book opens its papers as SSC Master AI paper-style pages, AI Summarize below (checked in browser; no published papers yet, so pages show only once Admin publishes one).
 - [x] Exam: separate screens বই → অধ্যায় → টপিক → settings (checked in browser).

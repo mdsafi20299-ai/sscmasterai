@@ -28,6 +28,7 @@ import { listChats, type ChatSession } from "@/lib/chatHistory";
 import { recentVoiceConversations, shouldMinimizeVoice } from "@/lib/voiceAssistantChat";
 import { isVoicePersonaId, VOICE_PERSONA_CARDS, type VoicePersonaId } from "@/data/voicePersonas";
 import CloudVoiceOrb from "@/components/CloudVoiceOrb";
+import VoiceHeartbeat from "@/components/voice/VoiceHeartbeat";
 
 export type VoiceAssistantStatus = "idle" | "listening" | "thinking" | "speaking" | "paused" | "blocked" | "error";
 export type MicrophonePermission = "unknown" | "granted" | "denied" | "unsupported";
@@ -382,15 +383,15 @@ const VoiceAssistantScreen = ({
           </div>
         </div>
 
-        {status !== "idle" && <div className="voice-assistant-status mt-4 flex items-center gap-2" role="status" aria-live="polite">
-          <span className={`voice-status-dot voice-status-dot--${status}`} />
-          <span className="text-sm font-semibold">{STATUS_TEXT[status]}</span>
+        <div className="voice-assistant-status voice-heartbeat-row mt-4 flex items-center gap-2">
+          <VoiceHeartbeat state={status} inputLevel={inputLevel} outputLevel={outputLevel} className="voice-heartbeat" />
+          <span className="sr-only" role="status" aria-live="polite">{status === "idle" ? "" : STATUS_TEXT[status]}</span>
           {isSpeaking && (
-            <Button type="button" variant="ghost" size="icon" aria-label="কথা থামাও" title="Stop speaking" onClick={onStopSpeaking} className="voice-control h-8 w-8 rounded-full">
+            <Button type="button" variant="ghost" size="icon" aria-label="কথা থামাও" title="Stop speaking" onClick={onStopSpeaking} className="voice-control h-8 w-8 shrink-0 rounded-full">
               <VolumeX className="h-4 w-4" />
             </Button>
           )}
-        </div>}
+        </div>
 
         {(micPermission === "denied" || micPermission === "unsupported") && <p className="voice-assistant-hint mt-1 text-[10px] text-muted-foreground">{micPermission === "denied" ? "মাইক্রোফোনের অনুমতি বন্ধ আছে; সেটিংস থেকে আবার অনুমতি দাও।" : "এই ব্রাউজারে মাইক্রোফোনের কথাকে লেখায় রূপান্তর করা যায় না।"}</p>}
 

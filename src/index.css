@@ -1086,3 +1086,6 @@
   .app-has-desktop-nav .chat-composer-fixed { left: 232px; }
   .app-has-desktop-nav .desktop-glass-nav { left: 256px; right: 24px; width: auto; }
 }
+
+/* Voice assistant heartbeat (replaces visible status words under the orb) */
+.voice-heartbeat { display: block; width: min(15rem, 70vw); height: 3.5rem; }
