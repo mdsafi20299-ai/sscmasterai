@@ -1,5 +1,10 @@
 # Roadmap
 
+## Current request — prompt-88 answer credits and actions
+- [x] Like, Save, Download, Copy, Share and three-dot buttons on every finished AI answer (checked in browser).
+- [x] Three-dot menu: AI Answer Credits (cost per answer, balance), Buy credits, Speak, Copy, Share, Download, open AI Collection; menu stays on screen (checked in browser).
+- [ ] Real AI answers — AI service still reports credits finished (rechecked 06:15 UTC); the workspace owner must top up.
+
 ## Current request — prompt-87 finish remaining checks
 - [x] Open Home → Future Skills Hub signed in and reproduce all 22 cards; fix category grouping that changed the approved order.
 - [x] Verified all 22 cards in approved order at 384px and 1280px, search retains order, Web Development opens its real destination, no desktop horizontal overflow; 16 Skill/AI Collection/action tests pass and preview build OK. Test conversation deleted and empty account history confirmed.

@@ -22,10 +22,11 @@ import { REVIEW_ACTIONS } from "@/data/codePrompts";
 import { AI_MODELS, getActiveModel, setActiveModel } from "@/data/aiModels";
 import { Menu as MenuIcon, History as HistoryIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { ensureVoiceSessionRequestId, parseChatCreditHeader, parseChatCreditStatus, type ChatCreditStatus, VOICE_CREDITS_PER_SESSION } from "@/lib/chatCredits";
+import { ensureVoiceSessionRequestId, parseChatCreditHeader, parseChatCreditStatus, type ChatCreditStatus, VOICE_CREDITS_PER_SESSION, CREDITS_PER_MESSAGE } from "@/lib/chatCredits";
 import { parseAssistantStream } from "@/lib/chatResponse";
 import { canShowAssistantResponseActions, type AssistantOutcomeStatus } from "@/lib/chatMessageActions";
 import { aiFailureMessage, classifyAiFailure } from "../../supabase/functions/_shared/ai-failure";
@@ -111,12 +112,14 @@ const buildGamePrompt = () => {
   return `Fun & Game AI চালু করো। তোমার ${totalGames}+ ইউনিক গেম কম্বিনেশন লাইব্রেরি থেকে আজকের জন্য নিজে একটি নতুন গেম বানাও।\nগেম টাইপ: ${pick(GAME_FAMILIES)}\nথিম: ${pick(GAME_THEMES)}\nমেকানিক: ${pick(GAME_MECHANICS)}\nনিয়ম ছোট করে বলো, স্কোরবোর্ড বানাও, তারপর প্রথম টার্ন/প্রশ্ন দাও। ইউজারের প্রতিটি উত্তরের পর নিজে স্কোর আপডেট করে পরের চাল দেবে।`;
 };
 
-const MessageActions = ({ content, source, question, subject, questionType, onReview, onCompare }: {
+const MessageActions = ({ content, source, question, subject, questionType, onReview, onCompare, creditStatus }: {
   content: string; source: string; question?: string; subject?: string; questionType?: string;
   onReview?: (content: string, actionKey: string) => void;
   onCompare?: () => void;
+  creditStatus?: ChatCreditStatus | null;
 }) => {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [liked, setLiked] = useState(false);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -219,15 +222,35 @@ const MessageActions = ({ content, source, question, subject, questionType, onRe
         onClick={() => void handleShare()} className="h-7 w-7 shrink-0 rounded-full p-0">
         <Share2 className="h-3.5 w-3.5" />
       </Button>
-      <Button type="button" size="icon-sm" variant="secondary" title="More actions" aria-label="More actions"
-        onClick={() => setMenu(v => !v)} className="h-7 w-7 shrink-0 rounded-full p-0">
-        <MoreHorizontal className="h-3.5 w-3.5" />
-      </Button>
-      {menu && (
-        <div className="absolute right-0 bottom-9 z-20 bg-card border border-border rounded-xl shadow-elevated py-1.5 min-w-[160px]">
-          <button onClick={() => { handleSpeak(); setMenu(false); }} className="w-full flex items-center gap-2 px-3 py-2 text-xs hover:bg-muted"><Volume2 className="w-3.5 h-3.5" /> Speak</button>
-        </div>
-      )}
+      <DropdownMenu open={menu} onOpenChange={setMenu}>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" size="icon-sm" variant="secondary" title="More actions" aria-label="More actions" className="h-7 w-7 shrink-0 rounded-full p-0">
+            <MoreHorizontal className="h-3.5 w-3.5" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent aria-label="উত্তরের আরও অপশন" align="end" collisionPadding={12} className="min-w-[220px] rounded-xl">
+          <section aria-label="AI Answer Credits" className="mb-1 rounded-lg bg-primary/10 px-2.5 py-2">
+            <p className="text-[11px] font-bold text-foreground">AI Answer Credits</p>
+            <p className="text-[11px] text-muted-foreground">
+              {creditStatus?.premium
+                ? "Premium · উত্তরে credit লাগে না"
+                : `প্রতি উত্তর ${creditStatus?.credits_per_message ?? CREDITS_PER_MESSAGE} credit · ব্যর্থ হলে কাটা হয় না`}
+            </p>
+            {!creditStatus?.premium && (
+              <p className="text-[11px] font-semibold text-foreground">
+                বাকি: {typeof creditStatus?.remaining === "number" ? Math.max(0, creditStatus.remaining) + (creditStatus.purchased_remaining ?? 0) : "—"} credit
+              </p>
+            )}
+          </section>
+          <DropdownMenuItem className="flex items-center gap-2 text-xs" onSelect={() => navigate("/subscription?tab=ai-credits#credit-packages")}><Plus className="h-3.5 w-3.5" /> Credit কেনো</DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem className="flex items-center gap-2 text-xs" onSelect={handleSpeak}><Volume2 className="h-3.5 w-3.5" /> Speak</DropdownMenuItem>
+          <DropdownMenuItem className="flex items-center gap-2 text-xs" onSelect={() => void handleCopy()}><Copy className="h-3.5 w-3.5" /> Copy</DropdownMenuItem>
+          <DropdownMenuItem className="flex items-center gap-2 text-xs" onSelect={() => void handleShare()}><Share2 className="h-3.5 w-3.5" /> Share</DropdownMenuItem>
+          <DropdownMenuItem className="flex items-center gap-2 text-xs" onSelect={handleDownload}><Download className="h-3.5 w-3.5" /> Download</DropdownMenuItem>
+          <DropdownMenuItem className="flex items-center gap-2 text-xs" onSelect={() => navigate("/profile/ai-collection")}><Bookmark className="h-3.5 w-3.5" /> AI Collection খোলো</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
   );
 };
@@ -1713,6 +1736,7 @@ const ChatPage = () => {
                           questionType={qtype || mode || undefined}
                           onReview={reviewResult}
                           onCompare={versionRef.current > 0 ? () => setCompareOpen(true) : undefined}
+                          creditStatus={creditStatus}
                         />
                       )}
                       {!streaming && msg.followUps?.length === 3 && (

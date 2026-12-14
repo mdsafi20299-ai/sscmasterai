@@ -60,6 +60,7 @@
 
 - Store liked/saved/downloaded AI answers in owner-scoped `ai_answer_collection_items` (one row per user, kind and content hash) and show them in Profile → AI Collection; never keep them only in browser storage.
 - Write AI Collection log rows only from a database trigger on collection inserts/deletes; the log is owner-readable and never client-writable.
+- Answer menu credits use ChatPage's server creditStatus prop (no client balance).
 - Chat photo attachments: first in `image`, the rest in `extraImages`, capped by `MAX_CHAT_IMAGES` in `src/lib/chatImages.ts`; server schemas allow that many image parts, so client and server limits stay aligned.
 - Exam attempts live in owner-scoped `exam_attempts` (local history = cache) so ranking and re-practice agree.
 - `AppLayout` adds `DesktopSideNav` on large screens except Home.
