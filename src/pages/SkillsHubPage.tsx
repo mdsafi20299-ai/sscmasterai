@@ -83,16 +83,6 @@ const SkillsHubPage = () => {
     return [...groups.entries()].sort(([a], [b]) => Number(b === "prompt_programs") - Number(a === "prompt_programs"));
   }, [filteredAll]);
 
-  const groupedMaster = useMemo(() => {
-    const groups = new Map<string, typeof filteredMaster>();
-    filteredMaster.forEach((entry) => {
-      const current = groups.get(entry.category) ?? [];
-      current.push(entry);
-      groups.set(entry.category, current);
-    });
-    return [...groups.entries()];
-  }, [filteredMaster]);
-
   const open = (skillId: string, continueLearning = false) => {
     if (trialLoading || !requireAccess()) return;
     const skill = skills.find((item) => item.id === skillId);
@@ -148,11 +138,8 @@ const SkillsHubPage = () => {
 
         {catalogueMode === "master" ? (
           <div className="space-y-7">
-            {groupedMaster.map(([category, entries]) => (
-              <section key={category} className="space-y-3">
-                <h2 className="border-b border-border pb-2 text-sm font-bold text-foreground">{category}<span className="ml-2 text-xs font-normal text-muted-foreground">{entries.length}</span></h2>
                 <div className="master-skill-grid">
-                  {entries.map((entry) => {
+                  {filteredMaster.map((entry) => {
                     const saved = progressBySkill.get(entry.skill.id);
                     const metrics = getMasterSkillProgress(entry.skill.lessons.map((lesson) => lesson.id), saved?.completed_lesson_ids);
                     const canContinue = Boolean(saved?.last_lesson_id && entry.skill.lessons.some((lesson) => lesson.id === saved.last_lesson_id));
@@ -168,8 +155,6 @@ const SkillsHubPage = () => {
                     </Button>;
                   })}
                 </div>
-              </section>
-            ))}
             {!filteredMaster.length && <p className="py-10 text-center text-sm text-muted-foreground">প্রকাশিত Master Skill তালিকায় মিল পাওয়া যায়নি।</p>}
           </div>
         ) : (

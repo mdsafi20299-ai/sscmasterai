@@ -38,6 +38,15 @@ describe("SSC Master AI curated Master Skills", () => {
     expect(resolved.every((entry) => entry.skill.lessons.length > 0 && entry.skill.workspaceProfile.checklist.length > 0)).toBe(true);
   });
 
+  it("preserves the approved order when the published catalog arrives in a different order", () => {
+    const catalog = [...SKILL_REGISTRY].reverse().filter((skill) =>
+      ["ui-ux-design", "web-development", "graphic-design"].includes(skill.id),
+    );
+    expect(resolveMasterSkills(catalog).map((entry) => entry.title)).toEqual([
+      "Graphics Design", "Web Development", "UI/UX Design",
+    ]);
+  });
+
   it("maps the 18 Skills to their appropriate shared Workspace types", () => {
     expect(resolveMasterSkills(SKILL_REGISTRY).map((entry) => entry.skill.workspaceKind)).toEqual([
       "design", "media", "code", "code", "code", "prompt", "design", "research", "design", "media",

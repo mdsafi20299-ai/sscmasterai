@@ -1,5 +1,11 @@
 # Roadmap
 
+## Current request — prompt-87 finish remaining checks
+- [x] Open Home → Future Skills Hub signed in and reproduce all 22 cards; fix category grouping that changed the approved order.
+- [x] Verified all 22 cards in approved order at 384px and 1280px, search retains order, Web Development opens its real destination, no desktop horizontal overflow; 16 Skill/AI Collection/action tests pass and preview build OK. Test conversation deleted and empty account history confirmed.
+- [x] Send one real Bengali question from signed-in Chat: AI reports service credits exhausted; workspace aggregate daily credits do not establish AI runtime funding.
+- [ ] Real AI answer, Like → Profile → AI Collection, and voice-synchronized motion — blocked by the AI service credit error; physical microphone/audio also needs a real device.
+
 ## Current request — prompt-86 Master Plan (approved)
 - [x] AI Chat: brain icon and text removed; assistant logo in the centre flies up beside the title on first send (checked in browser).
 - [x] Bubble assistant: dark ring removed, mouth moves with the voice; voice ball: smoke removed, glows with voice, stretches when dragged.
@@ -18,7 +24,7 @@
 - [x] Same 10-photo limit in AI Question Solver (checked in the browser) and AI task screens that hand photos to chat.
 - [x] Desktop Home checked signed in at 1280px: header with email, sidebar groups, hero, time chips, filters, cards and active Home pill.
 - [ ] Real AI answers, then Like → Profile → AI Collection check — wait for the workspace owner to add AI credits.
-- [ ] Orb "smoke/marks" removal, MCP/plugin, saved exam question bank for repeat practice — next steps.
+- [x] Orb "smoke/marks" removal, MCP/plugin and saved exam question bank implemented under prompt-86; external MCP requires publishing.
 
 ## Current request — prompt-81 Lovable AI switch + system repair Master Plan
 - [x] Rotate the project's Lovable AI key.
