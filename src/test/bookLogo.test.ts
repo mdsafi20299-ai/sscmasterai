@@ -16,6 +16,10 @@ describe("book logos", () => {
     expect(bookLogoStyle("রসা\u09dfন", 9).symbol).toBe("⚗");
     expect(bookLogoStyle("রসা\u09af\u09bcন", 9).symbol).toBe("⚗");
   });
+  it("uses several cover layouts across one class", () => {
+    const titles = ["বাংলা সাহিত্য", "বাংলা ব্যাকরণ", "English for Today", "English Grammar", "গণিত", "বিজ্ঞান", "তথ্য ও যোগাযোগ প্রযুক্তি", "ইসলাম শিক্ষা", "কৃষি শিক্ষা", "চারু ও কারুকলা"];
+    expect(new Set(titles.map((t) => bookLogoStyle(t, 8).layout)).size).toBeGreaterThanOrEqual(4);
+  });
   it("is stable for the same book", () => {
     expect(bookLogoStyle("গণিত", 9)).toEqual(bookLogoStyle("গণিত", 9));
   });

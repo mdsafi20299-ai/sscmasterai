@@ -1,6 +1,9 @@
 /** Deterministic, per-book logo style so no two books in the library share the same logo. */
-export type BookLogoPattern = "rings" | "stripes" | "dots" | "waves" | "grid";
-const PATTERNS: BookLogoPattern[] = ["rings", "stripes", "dots", "waves", "grid"];
+export type BookLogoPattern = "rings" | "stripes" | "dots" | "waves" | "grid" | "triangles" | "chevrons";
+const PATTERNS: BookLogoPattern[] = ["rings", "stripes", "dots", "waves", "grid", "triangles", "chevrons"];
+/** Whole cover composition: each book gets its own layout, not just a recolour. */
+export type BookLogoLayout = "medallion" | "banner" | "diamond" | "split" | "hexagon" | "frame";
+export const LAYOUTS: BookLogoLayout[] = ["medallion", "banner", "diamond", "split", "hexagon", "frame"];
 
 const SYMBOLS: Array<[RegExp, string]> = [
   [/English/i, "Aa"], [/উচ্চতর গণিত|Higher/i, "∫"], [/গণিত|Math/i, "π"], [/পদার্থ|Physics/i, "⚛"],
@@ -24,6 +27,7 @@ export function bookLogoStyle(title: string, studentClass: number | string | nul
     hue,
     accentHue: (hue + 40 + (hash >> 9) % 120) % 360,
     pattern: PATTERNS[(hash >> 3) % PATTERNS.length],
+    layout: LAYOUTS[(hash >> 17) % LAYOUTS.length],
     tilt: ((hash >> 12) % 21) - 10,
     // NFC: titles store য়/ড় in two forms; the patterns above use the decomposed one.
     symbol: SYMBOLS.find(([pattern]) => pattern.test(title.normalize("NFC")))?.[1] ?? title.trim().slice(0, 1),
