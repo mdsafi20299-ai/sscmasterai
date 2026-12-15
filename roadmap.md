@@ -1,13 +1,16 @@
 # Roadmap
 
-## Current request — prompt-94 Gemini backup + Master Plan
-Master Plan: (1) AI answers back through a Gemini backup, (2) verify Like/Save → AI Collection, (3) richer voice-ball smoke and heartbeat, (4) Admin content + Super Admin, (5) real-device tests and Publish.
-- [x] Owner's Google AI Studio key saved; when Lovable AI refuses (credits finished), AI Chat, group chat, voice assistant, question solver (checked live), certificate exams, voice typing and Admin AI answer through Gemini.
-- [x] Real Bengali question answered in AI Chat as a test student; Like and Save put it in Profile → AI Collection (checked in browser).
-- [x] Class 6–10 book logos: six cover layouts plus patterns and colours, so every book looks different.
-- [ ] Richer smoke layers and heartbeat shockwave in the voice ball — next step; motion with real speech needs a real phone.
-- [ ] Test papers / question bank content and a Super Admin account — wait for the owner's real content and Admin email.
-- [ ] Outside AI assistants (MCP) live — after Publish.
+## Current request — approved Master Plan, prompts 95/98/99/100
+- [x] Six generated book-cover artworks mapped by subject through Lovable asset pointers; browser preview shows each cover retaining its localized title, class badge, and distinct layout/pattern.
+- [x] Voice Orb gained denser layered mist; mobile preview confirmed the idle orb visibly changed across 90 animation frames, with heartbeat/status layout intact.
+- [x] Softer spring timing added to the Chat assistant-logo fly-up; a live send animation was not independently confirmed this turn.
+- [x] Global shell, desktop navigation, mobile glass navigation, book cards, and Admin Login received a shared semantic-token visual treatment.
+- [x] Gemini fallback, a real Bengali Chat answer, Like/Save → Profile → AI Collection, and a live Question Solver result were verified in the earlier implementation turn.
+- [x] Checked the refreshed Admin Login at 1280×1800; the Chat fly-up's actual send transition remains unverified.
+- [ ] Authentic Test Paper / Model Test content waits for the owner's source files; no questions will be fabricated.
+- [ ] Super Admin bootstrap waits for the owner's approved private email and a confirmed adult account; no static password or underage Admin.
+- [ ] Speaking/listening response needs a real device with microphone and audio output.
+- [ ] External MCP tools need app Publish and an explicit connector connection.
 
 ## Current request — prompt-92 living voice orb
 - [x] Clouds inside the voice ball move on their own when idle (two layers in different directions, soft light waves) and faster/brighter with real mic and voice levels (checked in browser: the ball changes on its own).

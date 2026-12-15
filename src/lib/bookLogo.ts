@@ -4,6 +4,17 @@ const PATTERNS: BookLogoPattern[] = ["rings", "stripes", "dots", "waves", "grid"
 /** Whole cover composition: each book gets its own layout, not just a recolour. */
 export type BookLogoLayout = "medallion" | "banner" | "diamond" | "split" | "hexagon" | "frame";
 export const LAYOUTS: BookLogoLayout[] = ["medallion", "banner", "diamond", "split", "hexagon", "frame"];
+export type BookArtworkTheme = "science" | "mathematics" | "language" | "geography" | "technology" | "life-science";
+const ARTWORK_THEMES: BookArtworkTheme[] = ["science", "mathematics", "language", "geography", "technology", "life-science"];
+
+const ARTWORK_RULES: Array<[RegExp, BookArtworkTheme]> = [
+  [/গণিত|higher math|mathematics|math|algebra|geometry|statistics/i, "mathematics"],
+  [/ভূগোল|ইতিহাস|বিশ্বপরিচ|নাগরিক|সমাজ|geography|history|civics|social/i, "geography"],
+  [/english|বাংলা|সাহিত্য|পাঠ|ব্যাকরণ|grammar|literature/i, "language"],
+  [/তথ্য|প্রযুক্তি|ict|computer|digital/i, "technology"],
+  [/জীব|biology|কৃষি|agriculture|স্বাস্থ্য|গার্হস্থ্য/i, "life-science"],
+  [/বিজ্ঞান|physics|chemistry|রসায়ন|পদার্থ|science/i, "science"],
+];
 
 const SYMBOLS: Array<[RegExp, string]> = [
   [/English/i, "Aa"], [/উচ্চতর গণিত|Higher/i, "∫"], [/গণিত|Math/i, "π"], [/পদার্থ|Physics/i, "⚛"],
@@ -17,6 +28,13 @@ export function hashText(text: string): number {
   let hash = 2166136261;
   for (const char of text) { hash ^= char.codePointAt(0) ?? 0; hash = Math.imul(hash, 16777619); }
   return hash >>> 0;
+}
+
+/** Selects a matching generated illustration for a book while keeping the logo deterministic. */
+export function bookArtworkTheme(title: string): BookArtworkTheme {
+  const normalized = title.normalize("NFC");
+  return ARTWORK_RULES.find(([pattern]) => pattern.test(normalized))?.[1]
+    ?? ARTWORK_THEMES[hashText(normalized) % ARTWORK_THEMES.length];
 }
 
 export function bookLogoStyle(title: string, studentClass: number | string | null | undefined) {

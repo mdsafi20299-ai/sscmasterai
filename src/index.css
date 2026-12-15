@@ -385,15 +385,36 @@
   }
   /* Deep navy admin/app header (matches brand mockup) */
   .header-dark {
-    background: linear-gradient(135deg, hsl(var(--shell-header)), hsl(var(--shell-header-alt)));
+    background:
+      radial-gradient(ellipse at 86% -30%, hsl(var(--skill-cyan) / 0.22), transparent 48%),
+      linear-gradient(135deg, hsl(var(--shell-header)), hsl(var(--shell-header-alt)));
+    box-shadow: inset 0 -1px 0 hsl(var(--primary-foreground) / 0.12);
     --primary-foreground: 0 0% 100%;
   }
+  .admin-auth-screen { background-image: radial-gradient(ellipse at 12% 0%, hsl(var(--skill-cyan) / 0.12), transparent 34rem), radial-gradient(ellipse at 100% 80%, hsl(var(--primary) / 0.1), transparent 30rem); }
+  .admin-auth-brand img { box-shadow: 0 0 0 1px hsl(var(--primary) / 0.38), 0 12px 32px hsl(var(--primary) / 0.18); }
+  .admin-auth-card { border-color: hsl(var(--primary) / 0.2); border-radius: 1.15rem; background-image: linear-gradient(155deg, hsl(var(--card)), hsl(var(--background) / 0.78)); box-shadow: 0 20px 58px hsl(var(--foreground) / 0.12), inset 0 1px 0 hsl(var(--card) / 0.85); }
 
-  .app-shell { background-color: hsl(var(--shell-screen)); }
-  .dark .app-shell { background-color: hsl(var(--background)); }
-  .app-shell:has([data-reels-page]) { background-color: hsl(var(--card)); }
+  .app-shell {
+    background:
+      radial-gradient(ellipse at 8% 0%, hsl(var(--primary) / 0.055), transparent 38%),
+      linear-gradient(180deg, hsl(var(--shell-screen)), hsl(var(--background)) 48rem);
+    background-attachment: fixed;
+  }
+  .dark .app-shell {
+    background:
+      radial-gradient(ellipse at 8% -4%, hsl(var(--skill-cyan) / 0.09), transparent 38%),
+      radial-gradient(ellipse at 100% 26%, hsl(var(--accent) / 0.045), transparent 32%),
+      hsl(var(--background));
+    background-attachment: fixed;
+  }
+  .app-shell:has([data-reels-page]) { background-color: hsl(var(--card)); background-image: none; }
+  .desktop-side-nav { background: linear-gradient(180deg, hsl(var(--card) / 0.96), hsl(var(--background) / 0.9)); box-shadow: 10px 0 40px hsl(var(--foreground) / 0.035); }
   .shell-footer { background-color: hsl(var(--shell-footer)); }
   .dark .shell-footer { background-color: hsl(var(--card)); }
+  .school-book-card { border-radius: 1.15rem; background: linear-gradient(155deg, hsl(var(--card)), hsl(var(--card) / 0.82)); }
+  .book-cover-art { transform-origin: center; filter: drop-shadow(0 9px 12px hsl(var(--primary) / 0.16)); transition: transform 220ms ease, filter 220ms ease; }
+  .school-book-card:hover .book-cover-art { transform: perspective(700px) rotateY(-2deg) translateY(-2px); filter: drop-shadow(0 14px 18px hsl(var(--primary) / 0.22)); }
   .edu-scene { background-color: hsl(var(--edu-scene)); }
   .theme-shell-preview-header { background: linear-gradient(135deg, hsl(var(--shell-header)), hsl(var(--shell-header-alt))); }
   .theme-shell-preview-screen { background-color: hsl(var(--shell-screen)); }
@@ -1034,8 +1055,23 @@
   .glass-nav-item:hover { transform: translateY(-2px); }
   .glass-nav-item:active { transform: scale(.96); }
 }
+
+@media (max-width: 1023px) {
+  .desktop-glass-nav {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    left: 12px;
+    right: 12px;
+    border: 1px solid hsl(var(--border) / 0.82);
+    border-radius: 1.35rem;
+    background: hsl(var(--card) / 0.86);
+    backdrop-filter: blur(20px) saturate(1.35);
+    box-shadow: 0 12px 32px hsl(var(--foreground) / 0.12);
+  }
+  .glass-nav-item[aria-current="page"] { border-radius: 0.9rem; background: hsl(var(--primary) / 0.12); color: hsl(var(--primary)); }
+}
 @media (prefers-reduced-motion: reduce) {
   .desktop-feature-card, .school-book-card, .glass-nav-item, .glass-nav-item svg, .master-skill-card { transition: none; transform: none !important; }
+  .book-cover-art { transition: none; }
   .motion-workspace-preview span { animation: none; }
 }
 

@@ -1,4 +1,19 @@
-import { bookLogoStyle, type BookLogoLayout, type BookLogoPattern } from "@/lib/bookLogo";
+import scienceArtwork from "@/assets/books/science.webp.asset.json";
+import mathematicsArtwork from "@/assets/books/mathematics.webp.asset.json";
+import languageArtwork from "@/assets/books/language.webp.asset.json";
+import geographyArtwork from "@/assets/books/geography.webp.asset.json";
+import technologyArtwork from "@/assets/books/technology.webp.asset.json";
+import lifeScienceArtwork from "@/assets/books/life-science.webp.asset.json";
+import { bookArtworkTheme, bookLogoStyle, hashText, type BookArtworkTheme, type BookLogoLayout, type BookLogoPattern } from "@/lib/bookLogo";
+
+const ARTWORK_URLS: Record<BookArtworkTheme, string> = {
+  science: scienceArtwork.url,
+  mathematics: mathematicsArtwork.url,
+  language: languageArtwork.url,
+  geography: geographyArtwork.url,
+  technology: technologyArtwork.url,
+  "life-science": lifeScienceArtwork.url,
+};
 
 function Pattern({ kind, color }: { kind: BookLogoPattern; color: string }) {
   if (kind === "rings") return <g fill="none" stroke={color} strokeWidth="3">{[30, 52, 74].map((r) => <circle key={r} cx="150" cy="40" r={r} />)}</g>;
@@ -23,19 +38,23 @@ function Emblem({ layout, tilt, accent, deep, main, symbol }: { layout: BookLogo
 /** A unique, code-drawn cover logo for each class + book title; layout, pattern and colours all vary. */
 export default function SchoolBookLogo({ title, studentClass, className = "" }: { title: string; studentClass: number | string | null | undefined; className?: string }) {
   const style = bookLogoStyle(title, studentClass);
-  const id = `book-${style.hue}-${style.accentHue}-${style.pattern}-${style.layout}`;
+  const id = `book-${hashText(`${studentClass ?? ""}::${title.trim()}`).toString(36)}`;
+  const artworkUrl = ARTWORK_URLS[bookArtworkTheme(title)];
   const main = `hsl(${style.hue} 72% 46%)`;
   const deep = `hsl(${style.hue} 70% 24%)`;
   const accent = `hsl(${style.accentHue} 85% 62%)`;
   return (
-    <svg viewBox="0 0 160 213" role="img" aria-label={`${title} বইয়ের লোগো`} className={className} data-book-logo={id}>
+    <svg viewBox="0 0 160 213" role="img" aria-label={`${title} বইয়ের লোগো`} className={`book-cover-art ${className}`} data-book-logo={id}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={main} /><stop offset="1" stopColor={deep} /></linearGradient>
+        <linearGradient id={`${id}-shade`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={deep} stopOpacity="0.04" /><stop offset="0.58" stopColor={deep} stopOpacity="0.08" /><stop offset="1" stopColor={deep} stopOpacity="0.92" /></linearGradient>
         <clipPath id={`${id}-clip`}><rect width="160" height="213" rx="14" /></clipPath>
       </defs>
       <g clipPath={`url(#${id}-clip)`}>
-        <rect width="160" height="213" fill={`url(#${id})`} />
-        <g opacity="0.22"><Pattern kind={style.pattern} color="white" /></g>
+        <image href={artworkUrl} x="0" y="0" width="160" height="213" preserveAspectRatio="xMidYMid slice" />
+        <rect width="160" height="213" fill={`url(#${id})`} opacity="0.22" />
+        <rect width="160" height="213" fill={`url(#${id}-shade)`} />
+        <g opacity="0.14"><Pattern kind={style.pattern} color="white" /></g>
         <Emblem layout={style.layout} tilt={style.tilt} accent={accent} deep={deep} main={main} symbol={style.symbol} />
         <rect x="0" y="0" width="10" height="213" fill={deep} opacity="0.55" />
       </g>

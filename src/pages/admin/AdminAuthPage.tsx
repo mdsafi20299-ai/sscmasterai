@@ -137,9 +137,9 @@ const AdminAuthPage = () => {
   const toggleConfirmPassword = () => setShowConfirmPassword((visible) => !visible);
 
   return (
-    <main className="dark min-h-screen bg-background px-4 py-8 text-foreground sm:py-12">
+    <main className="admin-auth-screen dark min-h-screen bg-background px-4 py-8 text-foreground sm:py-12">
       <section className="mx-auto w-full max-w-md">
-        <header className="mb-6 flex items-center gap-3">
+        <header className="admin-auth-brand mb-6 flex items-center gap-3">
           <img src={appLogo} alt="SSC Master AI" className="h-12 w-12 rounded-lg object-cover" />
           <div className="min-w-0">
             <p className="text-xs font-semibold text-muted-foreground">SSC MASTER AI</p>
@@ -156,7 +156,7 @@ const AdminAuthPage = () => {
           </Button>
         </div>
 
-        <section className="space-y-5 rounded-lg border border-border bg-card p-5 shadow-card sm:p-6">
+        <section className="admin-auth-card space-y-5 rounded-lg border border-border bg-card p-5 shadow-card sm:p-6">
           <div className="flex items-start gap-3">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
             <p className="text-sm leading-relaxed text-muted-foreground">

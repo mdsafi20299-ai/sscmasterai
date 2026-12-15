@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookLogoStyle } from "@/lib/bookLogo";
+import { bookArtworkTheme, bookLogoStyle } from "@/lib/bookLogo";
 
 describe("book logos", () => {
   it("gives the same book a different logo in each class", () => {
@@ -22,5 +22,14 @@ describe("book logos", () => {
   });
   it("is stable for the same book", () => {
     expect(bookLogoStyle("গণিত", 9)).toEqual(bookLogoStyle("গণিত", 9));
+  });
+  it("selects a matching generated cover illustration for common subjects", () => {
+    expect(bookArtworkTheme("গণিত")).toBe("mathematics");
+    expect(bookArtworkTheme("English for Today")).toBe("language");
+    expect(bookArtworkTheme("তথ্য ও যোগাযোগ প্রযুক্তি")).toBe("technology");
+    expect(bookArtworkTheme("জীববিজ্ঞান")).toBe("life-science");
+    expect(bookArtworkTheme("রসায়ন")).toBe("science");
+    expect(bookArtworkTheme("বাংলাদেশ ও বিশ্বপরিচয়")).toBe("geography");
+    expect(bookArtworkTheme("বাংলাদেশ ও বিশ্বপরিচয়")).toBe(bookArtworkTheme("বাংলাদেশ ও বিশ্বপরিচয়"));
   });
 });

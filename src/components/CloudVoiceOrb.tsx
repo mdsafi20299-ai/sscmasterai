@@ -9,6 +9,7 @@ const fragmentShader = `
 uniform sampler2D artwork;
 uniform float time;
 uniform float amplitude;
+uniform float smokeDensity;
 uniform float swirl;
 uniform float pulse;
 uniform vec3 highlight;
@@ -35,11 +36,19 @@ void main() {
   float flow=cloud(p*4.0+current);
   float detail=cloud(p*7.0+vec2(-time*0.6,time*0.2)+flow);
   float counter=cloud(p*3.0+vec2(-time*0.28,time*0.45)+detail*0.6);
+  // Three translucent internal mist layers move at different speeds and directions.
+  float mistSlow=cloud(p*2.1+vec2(time*0.16,-time*0.13));
+  float mistMid=cloud(p*4.6+vec2(-time*0.31,time*0.24)+mistSlow*0.72);
+  float mistFine=cloud(p*8.2+vec2(time*0.39,-time*0.34)+mistMid*0.45);
+  float mistDensity=smoothstep(0.34,0.68,mistSlow*0.48+mistMid*0.36+mistFine*0.16);
+  float mistHollow=smoothstep(0.5,0.82,detail)*0.35;
+  float mist=clamp(mistDensity*(0.82-mistHollow)+(1.0-mistMid)*0.1,0.0,1.0);
   float envelope=1.0-smoothstep(0.7,1.0,r);
   vec2 drift=vec2(flow-0.5+counter*0.35-0.17,detail-0.5-counter*0.3+0.15)*(0.2+amplitude*0.12)*envelope;
   vec4 reference=texture2D(artwork,clamp((p-0.5)*0.88+0.5+drift,0.01,0.99));
-  // Clouds move only through the artwork itself: no added smoke band or dark edge.
+  // Mist stays inside the orb: no added horizontal smoke band or dark edge.
   vec3 color=reference.rgb;
+  color=mix(color,highlight,mist*smokeDensity*0.72*envelope);
   // Soft internal light waves; brighter with the real voice level.
   float wave=smoothstep(0.55,1.0,sin((p.y+flow*0.35)*9.0-time*2.2)*0.5+0.5)*(0.05+amplitude*0.22);
   float shimmer=smoothstep(0.62,0.9,counter)*(0.07+amplitude*0.2);
@@ -58,7 +67,7 @@ function CloudSurface({ texture, state, inputLevel, outputLevel, reduced }: {
     const token = css.getPropertyValue("--orb-cloud-highlight").trim();
     return new ShaderMaterial({
       transparent: true,
-      uniforms: { artwork: { value: texture }, time: { value: 0 }, amplitude: { value: 0 }, swirl: { value: 0 }, pulse: { value: 0 }, highlight: { value: new Color(`hsl(${token.replace(/\s+/g, ", ")})`) } },
+      uniforms: { artwork: { value: texture }, time: { value: 0 }, amplitude: { value: 0 }, smokeDensity: { value: 0.2 }, swirl: { value: 0 }, pulse: { value: 0 }, highlight: { value: new Color(`hsl(${token.replace(/\s+/g, ", ")})`) } },
       vertexShader: "varying vec2 uvPosition; void main(){ uvPosition=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
       fragmentShader,
     });
@@ -70,6 +79,7 @@ function CloudSurface({ texture, state, inputLevel, outputLevel, reduced }: {
     const motion = cloudOrbMotion(state, inputLevel, outputLevel);
     if (!reduced) material.uniforms.time.value += Math.min(delta, 0.05) * motion.speed;
     material.uniforms.amplitude.value = reduced ? 0 : motion.amplitude;
+    material.uniforms.smokeDensity.value = reduced ? 0 : motion.smokeDensity;
     const elapsed = material.uniforms.time.value;
     material.uniforms.swirl.value += ((reduced ? 0 : motion.swirl * Math.sin(elapsed * 1.7)) - material.uniforms.swirl.value) * 0.08;
     material.uniforms.pulse.value += ((reduced ? 0 : motion.pulse) - material.uniforms.pulse.value) * 0.2;

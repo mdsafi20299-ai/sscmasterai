@@ -25,4 +25,10 @@ describe("real voice orb activity", () => {
     expect(cloudOrbMotion("speaking", 0, 0.8).speed).toBeGreaterThan(cloudOrbMotion("speaking", 0, 0.2).speed);
     expect(cloudOrbMotion("listening", 0.8, 0).swirl).toBeGreaterThan(cloudOrbMotion("idle", 0, 0).swirl);
   });
+  it("adds denser internal mist as real mic and playback levels rise", () => {
+    expect(cloudOrbMotion("idle", 0, 0).smokeDensity).toBeGreaterThan(0);
+    expect(cloudOrbMotion("listening", 0.8, 0).smokeDensity).toBeGreaterThan(cloudOrbMotion("listening", 0.2, 0).smokeDensity);
+    expect(cloudOrbMotion("speaking", 0, 0.8).smokeDensity).toBeGreaterThan(cloudOrbMotion("speaking", 0, 0.2).smokeDensity);
+    expect(cloudOrbMotion("paused", 1, 1).smokeDensity).toBeLessThan(cloudOrbMotion("idle", 0, 0).smokeDensity);
+  });
 });

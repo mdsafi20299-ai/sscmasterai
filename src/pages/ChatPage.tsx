@@ -1493,7 +1493,7 @@ const ChatPage = () => {
           </Button>
           <div className="flex min-w-0 items-center justify-center gap-2">
             {messages.length > 0 && (
-              <motion.div layoutId="chat-assistant-logo" transition={{ type: "spring", stiffness: 170, damping: 20 }} className="relative h-9 w-9 shrink-0" data-testid="chat-header-logo">
+              <motion.div layoutId="chat-assistant-logo" transition={{ type: "spring", stiffness: 145, damping: 19, mass: 0.86 }} className="relative h-9 w-9 shrink-0" data-testid="chat-header-logo">
                 <AnimatedBubbleOrb className="h-full w-full" alt={`${assistantName} logo`} blinking />
                 <motion.span aria-hidden="true" initial={{ opacity: 0, x: -2, scale: 0.6 }} animate={{ opacity: [0, 1, 1, 0], x: [-2, 10, 12, 8], scale: [0.6, 1, 1, 0.8] }} transition={{ duration: 0.9, delay: 0.35, times: [0, 0.3, 0.7, 1] }}
                   className="pointer-events-none absolute -right-3 top-1/2 -translate-y-1/2 text-sm">🫲</motion.span>
@@ -1547,7 +1547,7 @@ const ChatPage = () => {
         {messages.length === 0 && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
             className="flex flex-col items-center justify-center h-full text-center py-12">
-            <motion.div layoutId="chat-assistant-logo" transition={{ type: "spring", stiffness: 170, damping: 20 }} className="h-28 w-28" data-testid="chat-center-logo">
+            <motion.div layoutId="chat-assistant-logo" transition={{ type: "spring", stiffness: 145, damping: 19, mass: 0.86 }} className="h-28 w-28" data-testid="chat-center-logo">
               <AnimatedBubbleOrb className="h-full w-full" alt={`${assistantName} logo`} blinking />
             </motion.div>
           </motion.div>
