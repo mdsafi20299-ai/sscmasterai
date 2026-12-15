@@ -1,5 +1,12 @@
 # Roadmap
 
+## Current request — prompt-101 voice blink and book artwork
+- [x] Share a tested real-audio onset signal between the voice smoke and heartbeat: sharp speech rises brighten the inner mist and flash the ECG core/ring; steady levels do not fake a new syllable.
+- [x] Signed-in 384×800 preview opened the voice assistant with both orb and heartbeat visible; heartbeat frames changed continuously, with no browser runtime or console errors. The idle orb's continuous movement was already confirmed in prompt-100.
+- [x] Check the reported `src/lib/utils.ts(8,7)` issue: the current file has six lines, and the latest preview build is OK.
+- [ ] Create separate cover images for either 10 selected books or all 33 unique books; waiting for the owner's choice before generating assets.
+- [ ] Verify speech-synchronized blinking with real microphone/audio on a physical device.
+
 ## Current request — approved Master Plan, prompts 95/98/99/100
 - [x] Six generated book-cover artworks mapped by subject through Lovable asset pointers; browser preview shows each cover retaining its localized title, class badge, and distinct layout/pattern.
 - [x] Voice Orb gained denser layered mist; mobile preview confirmed the idle orb visibly changed across 90 animation frames, with heartbeat/status layout intact.

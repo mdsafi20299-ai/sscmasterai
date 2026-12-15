@@ -3,13 +3,14 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useReducedMotion } from "framer-motion";
 import { Color, Mesh, PlaneGeometry, ShaderMaterial, Texture, TextureLoader } from "three";
 import { getVoicePersonaCard, type VoicePersonaId } from "@/data/voicePersonas";
-import { cloudOrbMotion, orbStretch, type CloudOrbState } from "@/lib/cloudOrbMotion";
+import { cloudOrbMotion, orbStretch, voiceOnsetStrength, type CloudOrbState } from "@/lib/cloudOrbMotion";
 
 const fragmentShader = `
 uniform sampler2D artwork;
 uniform float time;
 uniform float amplitude;
 uniform float smokeDensity;
+uniform float voiceBlink;
 uniform float swirl;
 uniform float pulse;
 uniform vec3 highlight;
@@ -48,13 +49,15 @@ void main() {
   vec4 reference=texture2D(artwork,clamp((p-0.5)*0.88+0.5+drift,0.01,0.99));
   // Mist stays inside the orb: no added horizontal smoke band or dark edge.
   vec3 color=reference.rgb;
-  color=mix(color,highlight,mist*smokeDensity*0.72*envelope);
+  float blink=voiceBlink*(0.24+mist*0.76)*envelope;
+  float smokeGlow=clamp(mist*smokeDensity*0.72*envelope+blink*0.8,0.0,1.0);
+  color=mix(color,highlight,smokeGlow);
   // Soft internal light waves; brighter with the real voice level.
   float wave=smoothstep(0.55,1.0,sin((p.y+flow*0.35)*9.0-time*2.2)*0.5+0.5)*(0.05+amplitude*0.22);
   float shimmer=smoothstep(0.62,0.9,counter)*(0.07+amplitude*0.2);
   color=mix(color,highlight,(wave+shimmer)*envelope);
   color=mix(color,highlight,amplitude*0.18*envelope);
-  color*=1.0+amplitude*0.25;
+  color*=1.0+amplitude*0.25+blink*0.18;
   gl_FragColor=vec4(color,reference.a*(1.0-smoothstep(0.985,1.0,r)));
 }`;
 
@@ -62,12 +65,15 @@ function CloudSurface({ texture, state, inputLevel, outputLevel, reduced }: {
   texture: Texture; state: CloudOrbState; inputLevel: number; outputLevel: number; reduced: boolean;
 }) {
   const viewport = useThree((value) => value.viewport);
+  const fastLevel = useRef(0);
+  const slowLevel = useRef(0);
+  const blinkLevel = useRef(0);
   const material = useMemo(() => {
     const css = getComputedStyle(document.documentElement);
     const token = css.getPropertyValue("--orb-cloud-highlight").trim();
     return new ShaderMaterial({
       transparent: true,
-      uniforms: { artwork: { value: texture }, time: { value: 0 }, amplitude: { value: 0 }, smokeDensity: { value: 0.2 }, swirl: { value: 0 }, pulse: { value: 0 }, highlight: { value: new Color(`hsl(${token.replace(/\s+/g, ", ")})`) } },
+      uniforms: { artwork: { value: texture }, time: { value: 0 }, amplitude: { value: 0 }, smokeDensity: { value: 0.2 }, voiceBlink: { value: 0 }, swirl: { value: 0 }, pulse: { value: 0 }, highlight: { value: new Color(`hsl(${token.replace(/\s+/g, ", ")})`) } },
       vertexShader: "varying vec2 uvPosition; void main(){ uvPosition=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
       fragmentShader,
     });
@@ -77,9 +83,15 @@ function CloudSurface({ texture, state, inputLevel, outputLevel, reduced }: {
   useEffect(() => () => material.dispose(), [material]);
   useFrame((_, delta) => {
     const motion = cloudOrbMotion(state, inputLevel, outputLevel);
+    fastLevel.current += (motion.amplitude - fastLevel.current) * Math.min(1, delta * 24);
+    slowLevel.current += (fastLevel.current - slowLevel.current) * Math.min(1, delta * 3.5);
+    const onset = voiceOnsetStrength(fastLevel.current, slowLevel.current);
+    if (!reduced && onset > 0.05) blinkLevel.current = Math.max(blinkLevel.current, onset);
+    blinkLevel.current = Math.max(0, blinkLevel.current - delta * 3.6);
     if (!reduced) material.uniforms.time.value += Math.min(delta, 0.05) * motion.speed;
     material.uniforms.amplitude.value = reduced ? 0 : motion.amplitude;
     material.uniforms.smokeDensity.value = reduced ? 0 : motion.smokeDensity;
+    material.uniforms.voiceBlink.value = reduced ? 0 : blinkLevel.current;
     const elapsed = material.uniforms.time.value;
     material.uniforms.swirl.value += ((reduced ? 0 : motion.swirl * Math.sin(elapsed * 1.7)) - material.uniforms.swirl.value) * 0.08;
     material.uniforms.pulse.value += ((reduced ? 0 : motion.pulse) - material.uniforms.pulse.value) * 0.2;

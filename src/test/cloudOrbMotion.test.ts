@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cloudOrbMotion } from "@/lib/cloudOrbMotion";
+import { cloudOrbMotion, voiceOnsetStrength } from "@/lib/cloudOrbMotion";
 
 describe("real voice orb activity", () => {
   it("reacts only to microphone data while listening", () => {
@@ -30,5 +30,10 @@ describe("real voice orb activity", () => {
     expect(cloudOrbMotion("listening", 0.8, 0).smokeDensity).toBeGreaterThan(cloudOrbMotion("listening", 0.2, 0).smokeDensity);
     expect(cloudOrbMotion("speaking", 0, 0.8).smokeDensity).toBeGreaterThan(cloudOrbMotion("speaking", 0, 0.2).smokeDensity);
     expect(cloudOrbMotion("paused", 1, 1).smokeDensity).toBeLessThan(cloudOrbMotion("idle", 0, 0).smokeDensity);
+  });
+  it("blinks the smoke and heartbeat on sharp real-audio rises, not steady background levels", () => {
+    expect(voiceOnsetStrength(0.72, 0.18)).toBeGreaterThan(0.5);
+    expect(voiceOnsetStrength(0.42, 0.42)).toBe(0);
+    expect(voiceOnsetStrength(Number.NaN, 0)).toBe(0);
   });
 });

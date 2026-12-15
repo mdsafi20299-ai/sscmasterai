@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { voiceOnsetStrength } from "@/lib/cloudOrbMotion";
 
 export type HeartbeatState = "idle" | "listening" | "thinking" | "speaking" | "paused" | "blocked" | "error";
 
@@ -86,7 +87,8 @@ const VoiceHeartbeat = ({ state, inputLevel, outputLevel, inputLevelRef, outputL
       smoothLevel += (audio - smoothLevel) * Math.min(1, dt * 14);
       slowLevel += (smoothLevel - slowLevel) * Math.min(1, dt * 3);
       // Each syllable (a sharp rise in the real level) blinks the core and sends a ring.
-      if (!reduced && smoothLevel - slowLevel > 0.08 && flash < 0.35) { flash = 1; rings.push({ age: 0, strength: 0.5 + smoothLevel }); }
+      const onset = voiceOnsetStrength(smoothLevel, slowLevel);
+      if (!reduced && onset > 0.05 && flash < 0.35) { flash = Math.max(flash, onset); rings.push({ age: 0, strength: 0.5 + smoothLevel }); }
       flash = Math.max(0, flash - dt * 3.2);
       energy += (target.energy + smoothLevel * 0.45 - energy) * Math.min(1, dt * 2.5);
       bpm += (target.bpm + smoothLevel * 20 - bpm) * Math.min(1, dt * 1.5);

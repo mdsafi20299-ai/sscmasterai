@@ -1,5 +1,12 @@
 export type CloudOrbState = "idle" | "listening" | "thinking" | "speaking" | "paused" | "blocked" | "error";
 
+/** Detects a speech-like rise above the slower audio envelope, shared by orb and heartbeat. */
+export function voiceOnsetStrength(fastLevel: number, slowLevel: number) {
+  const fast = Number.isFinite(fastLevel) ? Math.min(1, Math.max(0, fastLevel)) : 0;
+  const slow = Number.isFinite(slowLevel) ? Math.min(1, Math.max(0, slowLevel)) : 0;
+  return Math.min(1, Math.max(0, fast - slow - 0.08) * 4);
+}
+
 /**
  * Per-state motion for the cloud orb: idle floats gently, listening follows the
  * microphone level, thinking swirls slowly, speaking pulses with the voice.
