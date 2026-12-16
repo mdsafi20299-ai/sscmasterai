@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { effectiveEducationType, parseStudentClass, type EducationType, type StudentClass } from "@/lib/studentClass";
+import { effectiveEducationType, type EducationType, type StudentClass } from "@/lib/studentClass";
+import { schoolBookScope } from "@/lib/schoolAccess";
 import type { Tables } from "@/integrations/supabase/types";
 
 export type SchoolBook = Tables<"school_books">;
@@ -27,13 +28,12 @@ export function useSchoolLibrary() {
       try {
         const profile = await supabase.from("profiles").select("student_class,education_type").eq("user_id", user.id).single();
         if (profile.error) throw profile.error;
-        const selectedClass = parseStudentClass(profile.data.student_class);
+        const scope = schoolBookScope(profile.data);
         if (!active) return;
-        setStudentClass(selectedClass);
-        const selectedEducation = effectiveEducationType(profile.data.education_type);
-        setEducationType(selectedEducation);
-        if (!selectedClass) return;
-        const result = await supabase.from("school_books").select("*").eq("published", true).eq("edition", 2026).eq("medium", "bn").eq("education_type", selectedEducation).contains("classes", [selectedClass]).order("sort_order");
+        setStudentClass(scope?.studentClass ?? null);
+        setEducationType(scope?.educationType ?? effectiveEducationType(profile.data.education_type));
+        if (!scope) return;
+        const result = await supabase.from("school_books").select("*").eq("published", true).eq("edition", scope.edition).eq("medium", scope.medium).eq("education_type", scope.educationType).contains("classes", [scope.studentClass]).order("sort_order");
         if (result.error) throw result.error;
         if (active) setBooks(result.data);
       } catch { if (active) setError("বই আনা যায়নি। আবার চেষ্টা করো।"); }

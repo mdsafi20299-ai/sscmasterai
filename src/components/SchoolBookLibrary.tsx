@@ -27,7 +27,7 @@ export default function SchoolBookLibrary({ questions = false }: { questions?: b
   });
   return <AppLayout wide>
     <header className="header-dark flex items-center gap-3 px-5 py-6"><Button variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="text-primary-foreground"><ArrowLeft /></Button>
-      <div><h1 className="text-xl font-bold text-primary-foreground">{questions ? "প্রশ্ন ও বই" : "সকল বই"}</h1><p className="text-xs text-primary-foreground/80">{studentClass ? `Class ${studentClass} · ${educationType === "madrasa" ? "Madrasa" : "School · NCTB"} ২০২৬ · বাংলা মাধ্যম` : "তোমার পাঠ্যবই"}</p></div><BookOpen className="ml-auto text-primary-foreground" />
+      <div><h1 className="text-xl font-bold text-primary-foreground">{questions ? "প্রশ্ন ও বই" : "সকল বই"}</h1><p className="text-xs text-primary-foreground/80">{studentClass ? `Class ${studentClass} · ${educationType === "madrasa" ? "Madrasa · NCTB" : "School · NCTB"} ২০২৬ · বাংলা মাধ্যম` : "তোমার পাঠ্যবই"}</p></div><BookOpen className="ml-auto text-primary-foreground" />
     </header>
     <main className="mx-auto max-w-6xl space-y-5 px-4 py-6">
       {questions && <section className="space-y-2" aria-label="প্রশ্ন ও বই বাছাই">

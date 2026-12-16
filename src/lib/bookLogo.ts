@@ -19,6 +19,12 @@ const ARTWORK_BY_TITLE: Record<string, string> = {
   "শারীরিক শিক্ষা ও স্বাস্থ্য": "physical-education", "শারীরিক শিক্ষা, স্বাস্থ্যবিজ্ঞান ও খেলাধুলা": "sports-health",
   "সংগীত": "music", "সচিত্র আরবি পাঠ": "arabic-picture", "সপ্তবর্ণা": "saptabarna", "সংস্কৃত": "sanskrit",
   "সহজ আরবি পাঠ": "arabic-easy", "সাহিত্য-কণিকা": "sahitya-kanika", "হিন্দুধর্ম শিক্ষা": "hinduism", "হিসাববিজ্ঞান": "accounting",
+  "আমার বাংলা বই": "amar-bangla-boi", "প্রাথমিক গণিত": "primary-mathematics", "প্রাথমিক বিজ্ঞান": "primary-science",
+  "খ্রিষ্টধর্ম শিক্ষা": "christian-studies", "কুরআন মাজিদ ও তাজভিদ": "quran-tajweed", "আকাইদ ও ফিকহ": "akaid-fiqh",
+  "আদদুরুসুল আরাবিয়্যাহ": "ad-durusul-arabiyyah", "আদদুরুসুল আরাবিয়্যাহ ওয়াল কাওয়াইদ": "ad-durusul-qawaid",
+  "গার্হস্থ্য বিজ্ঞান": "home-science-dakhil", "আললুগাতুল আরাবিয়্যাতুল ইত্তিসালিয়্যাহ": "arabic-communication",
+  "কাওয়াইদুল লুগাতিল আরাবিয়্যাহ": "arabic-grammar-dakhil", "বাংলাদেশ ও বিশ্ব পরিচয়": "bgs-dakhil",
+  "হাদিস শরিফ": "hadith-sharif", "ইসলামের ইতিহাস": "islamic-history",
 };
 // NFC on both sides: titles store য়/ড় in two forms.
 const ARTWORK_LOOKUP = new Map(Object.entries(ARTWORK_BY_TITLE).map(([title, id]) => [title.normalize("NFC").toLowerCase(), id]));

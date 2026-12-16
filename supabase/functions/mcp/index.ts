@@ -29,25 +29,49 @@ function supabaseForUser(ctx) {
   });
 }
 
+// src/lib/studentClass.ts
+var STUDENT_CLASSES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+var parseStudentClass = (value) => {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const number = Number(value);
+  return STUDENT_CLASSES.find((item) => item === number) ?? null;
+};
+var EDUCATION_TYPES = ["school", "madrasa"];
+var parseEducationType = (value) => EDUCATION_TYPES.find((item) => item === value) ?? null;
+var effectiveEducationType = (value) => parseEducationType(value) ?? "school";
+
+// src/lib/schoolAccess.ts
+function schoolBookScope(profile) {
+  const studentClass = parseStudentClass(profile?.student_class);
+  if (!studentClass) return null;
+  return {
+    studentClass,
+    educationType: effectiveEducationType(profile?.education_type),
+    edition: 2026,
+    medium: "bn"
+  };
+}
+
 // src/lib/mcp/tools/listMyBooks.ts
 var listMyBooks_default = defineTool({
   name: "list_my_books",
   title: "List my class books",
-  description: "List the published NCTB books for the signed-in student's saved class.",
+  description: "List the published 2026 NCTB books for the signed-in student's saved class and School/Madrasa choice.",
   inputSchema: {},
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async (_input, ctx) => {
     const db = supabaseForUser(ctx);
-    const { data: profile, error: profileError } = await db.from("profiles").select("student_class").eq("user_id", ctx.getUserId()).maybeSingle();
+    const { data: profile, error: profileError } = await db.from("profiles").select("student_class,education_type").eq("user_id", ctx.getUserId()).maybeSingle();
     if (profileError) throw new ToolError("Could not read your profile.");
-    const studentClass = profile?.student_class;
-    if (!studentClass) throw new ToolError("No class is saved on your profile yet. Choose your class in the app first.");
-    const { data, error } = await db.from("school_books").select("id,title,medium,edition,read_url,source_url").eq("published", true).contains("classes", [studentClass]).order("sort_order").limit(60);
+    const scope = schoolBookScope(profile);
+    if (!scope) throw new ToolError("No class is saved on your profile yet. Choose your class in the app first.");
+    const { studentClass, educationType } = scope;
+    const { data, error } = await db.from("school_books").select("id,title,medium,edition,read_url,source_url").eq("published", true).eq("edition", scope.edition).eq("medium", scope.medium).eq("education_type", educationType).contains("classes", [studentClass]).order("sort_order").limit(60);
     if (error) throw new ToolError("Could not load books.");
     const books = (data ?? []).map((b) => ({ id: b.id, title: b.title, medium: b.medium, edition: b.edition, readUrl: b.read_url, sourceUrl: b.source_url }));
     return {
       content: [{ type: "text", text: books.length ? books.map((b) => `\u2022 ${b.title} (${b.edition})`).join("\n") : "No published books for your class yet." }],
-      structuredContent: { studentClass, books }
+      structuredContent: { studentClass, educationType, books }
     };
   }
 });

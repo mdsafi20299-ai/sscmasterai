@@ -25,9 +25,15 @@ describe("book logos", () => {
     expect(bookLogoStyle("গণিত", 9)).toEqual(bookLogoStyle("গণিত", 9));
   });
   it("gives every textbook title its own cover illustration", () => {
-    expect(BOOK_ARTWORK_TITLES.length).toBe(43);
-    expect(new Set(BOOK_ARTWORK_TITLES.map(bookArtworkId)).size).toBe(43);
+    expect(BOOK_ARTWORK_TITLES.length).toBe(57);
+    expect(new Set(BOOK_ARTWORK_TITLES.map(bookArtworkId)).size).toBe(57);
     for (const id of BOOK_ARTWORK_IDS) expect(existsSync(`src/assets/book-covers/${id}.webp.asset.json`)).toBe(true);
+  });
+  it("gives the new primary and Madrasa board books their own artwork", () => {
+    expect(bookArtworkId("আমার বাংলা বই")).toBe("amar-bangla-boi");
+    expect(bookArtworkId("কুরআন মাজিদ ও তাজভিদ")).toBe("quran-tajweed");
+    expect(bookArtworkId("আদদুরুসুল আরাবিয়্যাহ ওয়াল কাওয়াইদ")).toBe("ad-durusul-qawaid");
+    expect(bookArtworkId("ইসলামের ইতিহাস")).toBe("islamic-history");
   });
   it("finds a book's illustration however য় is stored, and falls back by subject", () => {
     expect(bookArtworkId("রসা\u09dfন")).toBe("chemistry");
