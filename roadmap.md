@@ -581,3 +581,8 @@
 
 - [x] prompt-101 answer "সব ৩৩টি বই": 43 per-title cover illustrations (all Class 6–10 titles) in `src/assets/book-covers`; verified 33 distinct covers on Class 10 `/all-books`.
 - [x] prompt-102 answer "শুধু বোর্ডের বইয়ের নাম বসাও": official NCTB 2026 lists added for School Class 1–5 and Madrasa Class 1–10; 14 new covers, shared class/board scope (including MCP), 17 focused tests, and browser checks for Class 1 School/Madrasa and Class 8 Madrasa.
+
+## Current request — prompt-103 guide selection
+- [x] Class 1–9 Test Paper entry now opens a company → subject guide picker (Made Easy, Panjeree, Lecture, Anupam); Class 10 retains the verified board Test Paper.
+- [x] Selected guide subjects open independent AI study help, not copied publisher text; Home and Profile labels follow the saved class.
+- [x] 410 tests passed; browser checks covered Class 9, Class 10 and mobile Class 1.

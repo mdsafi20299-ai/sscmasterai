@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Download, FileSearch, Loader2, Search, Sparkles, ZoomIn, ZoomOut } from "lucide-react";
 import BookLogoGrid from "@/components/BookLogoGrid";
+import GuideLibrary from "@/components/GuideLibrary";
 import SchoolBookLogo from "@/components/SchoolBookLogo";
 import StudyPathBar from "@/components/StudyPathBar";
 import AppLayout from "@/components/AppLayout";
@@ -14,6 +15,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
 import { supabase } from "@/integrations/supabase/client";
 import { isQuestionBankYear, isVerifiedOfficialQuestionSource } from "@/lib/questionBankRules";
+import { isGuideClass } from "@/lib/guideCatalog";
 import type { AppContentRow, ContentQuestion } from "@/lib/adminContent";
 
 const PAGE_SIZE = 8;
@@ -45,7 +47,8 @@ const safeQuestions = (row: AppContentRow) => questionRows(row).map((question) =
 export default function TestPaperPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { studentClass, books, loading: libraryLoading, error: libraryError } = useSchoolLibrary();
+  const { studentClass, educationType, books, loading: libraryLoading, error: libraryError } = useSchoolLibrary();
+  const guideClass = isGuideClass(studentClass);
   const [params, setParams] = useSearchParams();
   const selectedBookId = params.get("book") ?? "";
   const setSelectedBookId = (id: string) => setParams((previous) => { const next = new URLSearchParams(previous); if (id) next.set("book", id); else next.delete("book"); return next; });
@@ -92,7 +95,7 @@ export default function TestPaperPage() {
   const summaryPapers = sourcePapers.filter((row) => textValue(row.payload.year) === summaryYear);
 
   useEffect(() => {
-    if (!selectedBook) {
+    if (!selectedBook || guideClass) {
       setPaperRows([]);
       setSelectedSourceKey("");
       setSelectedYear("");
@@ -134,7 +137,7 @@ export default function TestPaperPage() {
       }
     })();
     return () => { active = false; };
-  }, [selectedBook?.id]);
+  }, [selectedBook?.id, guideClass]);
 
   const chooseSource = (value: string) => {
     const first = verifiedPapers.find((row) => sourceKey(row) === value);
@@ -182,6 +185,10 @@ export default function TestPaperPage() {
       setSummaryLoading(false);
     }
   };
+
+  if (guideClass) {
+    return <GuideLibrary studentClass={studentClass} educationType={educationType} books={books} loading={libraryLoading} error={libraryError} />;
+  }
 
   return <AppLayout wide>
     <header className="header-dark flex items-center gap-3 border-b border-border px-4 py-5 sm:px-6">

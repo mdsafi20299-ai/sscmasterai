@@ -13,6 +13,7 @@ import appLogo from "@/assets/app-logo.png";
 import banner from "@/assets/study-banner.png.asset.json";
 import { HomeFeatureIcon } from "@/components/HomeFeatureIcon";
 import { GRAMMAR_RULES_PATH } from "@/data/grammarCurriculum";
+import { isGuideClass } from "@/lib/guideCatalog";
 
 type Feature = { n: number; label: string; route: string; icon: string; category: string; description: string };
 const STUDY_NAV = [
@@ -60,6 +61,7 @@ export default function DesktopHome({ options }: { options: Feature[] }) {
     ...(option.n === 8 ? { label: "Freelancing কোর্স" } : {}),
     ...(option.n === 7 ? { label: "Graphics Design কোর্স" } : {}),
     ...(option.n === 13 ? { label: `All Books${studentClass ? ` (${books.length})` : ""}` } : {}),
+    ...(option.n === 6.2 && isGuideClass(studentClass) ? { label: "গাইড / Made Easy", description: "Panjeree, Made Easy, Lecture ও Anupam গাইড" } : {}),
   });
   const arranged = options.map(resolve);
   const groups = [
@@ -100,8 +102,8 @@ export default function DesktopHome({ options }: { options: Feature[] }) {
       <nav aria-label="প্রশ্ন ফিল্টার" className="flex flex-wrap justify-center gap-3">
         <Popover><PopoverTrigger asChild><Button variant="outline" className={pill}><Layers className="h-4 w-4" />বিষয়</Button></PopoverTrigger><PopoverContent className="max-h-80 w-64 overflow-y-auto p-2">{subjects.length ? subjects.map((title) => <Button key={title} variant="ghost" className="w-full justify-start" onClick={() => navigate(`/questions?subject=${encodeURIComponent(title)}`)}>{title}</Button>) : <p className="p-2 text-sm text-muted-foreground">প্রোফাইলে Class বেছে নিলে বিষয় দেখা যাবে।</p>}</PopoverContent></Popover>
         <Popover><PopoverTrigger asChild><Button variant="outline" className={pill}><ListTree className="h-4 w-4" />অধ্যায়</Button></PopoverTrigger><PopoverContent className="max-h-80 w-64 overflow-y-auto p-2">{books.length ? books.map((book) => <Button key={book.id} variant="ghost" className="w-full justify-start" onClick={() => navigate(`/book-options?bookId=${encodeURIComponent(book.id)}&view=questions`)}>{book.title}</Button>) : <p className="p-2 text-sm text-muted-foreground">প্রোফাইলে Class বেছে নিলে অধ্যায় দেখা যাবে।</p>}</PopoverContent></Popover>
-        <Button variant="outline" className={pill} onClick={() => navigate("/group-select?next=test-paper")}><CalendarDays className="h-4 w-4" />বছর</Button>
-        <Button variant="outline" className={pill} onClick={() => navigate("/group-select?next=test-paper")}><Landmark className="h-4 w-4" />বোর্ড</Button>
+        <Button variant="outline" className={pill} onClick={() => navigate(isGuideClass(studentClass) ? "/test-paper" : "/group-select?next=test-paper")}><CalendarDays className="h-4 w-4" />{isGuideClass(studentClass) ? "গাইড" : "বছর"}</Button>
+        <Button variant="outline" className={pill} onClick={() => navigate(isGuideClass(studentClass) ? "/test-paper" : "/group-select?next=test-paper")}><Landmark className="h-4 w-4" />{isGuideClass(studentClass) ? "কোম্পানি" : "বোর্ড"}</Button>
         <Button variant="outline" className={pill} onClick={() => navigate("/exam")}><FileQuestion className="h-4 w-4" />পরীক্ষা</Button>
         <Button variant="outline" className={pill} onClick={() => navigate("/tracker")}><RefreshCw className="h-4 w-4" />রিভিশন</Button>
       </nav>

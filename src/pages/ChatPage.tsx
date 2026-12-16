@@ -119,6 +119,7 @@ const ChatPage = () => {
   const { toast } = useToast();
   const board = searchParams.get("board");
   const subject = searchParams.get("subject");
+  const guide = searchParams.get("guide");
   const year = searchParams.get("year");
   const chapter = searchParams.get("chapter");
   const topic = searchParams.get("topic");
@@ -458,9 +459,9 @@ const ChatPage = () => {
       if (mode === "question-bank") {
         prompt = `${board || "সব"} বোর্ডের ${subject || "SSC"} বিষয়ের ${qtype || "সব প্রশ্ন"} Question Bank দাও। অধ্যায়/সাল উল্লেখ না থাকলে বোর্ডে বেশি আসা গুরুত্বপূর্ণ অধ্যায় থেকে সাজিয়ে প্রশ্ন দাও — আগে প্রশ্ন, পরে উত্তরমালা।`;
       } else if (mode === "basic" && chapter) {
-        prompt = `${subject || ""} বিষয়ের "${chapter}" অধ্যায়ের সকল মূল সূত্র, সংজ্ঞা ও ধারণা Made Easy গাইড স্টাইলে দাও।`;
+        prompt = `${subject || ""} বিষয়ের "${chapter}" অধ্যায়ের সকল মূল সূত্র, সংজ্ঞা ও ধারণা ${guide ? `${guide} গাইডের জন্য স্বাধীন AI পাঠ-সহায়তা হিসেবে` : "Made Easy গাইড স্টাইলে"} দাও।${guide ? " প্রকাশকের মূল গাইডের কপি নয়।" : ""}`;
       } else if (mode === "basic") {
-        prompt = `${subject || ""} বিষয়ের Basic ধারণা, সূত্র ও সংজ্ঞা Made Easy স্টাইলে দাও।`;
+        prompt = `${subject || ""} বিষয়ের Basic ধারণা, সূত্র ও সংজ্ঞা ${guide ? `${guide} গাইডের জন্য স্বাধীন AI পাঠ-সহায়তা হিসেবে` : "Made Easy স্টাইলে"} দাও।${guide ? " প্রকাশকের মূল গাইডের কপি নয়।" : ""}`;
       } else if (mode === "revision") {
         prompt = `${subject || ""}${chapter ? `, "${chapter}"` : ""} এর দ্রুত রিভিশন নোট — গুরুত্বপূর্ণ পয়েন্ট, সূত্র ও সম্ভাব্য প্রশ্ন।`;
       } else if (mode === "test-paper") {

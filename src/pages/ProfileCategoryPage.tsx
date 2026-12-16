@@ -3,10 +3,13 @@ import { useNavigate, useParams } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { PROFILE_CATEGORIES, PROFILE_CATEGORY_ORDER } from "@/data/profileCategories";
+import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
+import { isGuideClass } from "@/lib/guideCatalog";
 
 const ProfileCategoryPage = () => {
   const navigate = useNavigate();
   const { category: categoryId } = useParams();
+  const { studentClass } = useSchoolLibrary();
   const category = PROFILE_CATEGORY_ORDER
     .map((id) => PROFILE_CATEGORIES[id])
     .find((item) => item.id === categoryId);
@@ -76,21 +79,25 @@ const ProfileCategoryPage = () => {
               <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-3">
                 {group.items.map((item) => {
                   const Icon = item.icon;
+                  const guideItem = item.label === "Test Papers" && isGuideClass(studentClass);
+                  const label = guideItem ? "Guides" : item.label;
+                  const description = guideItem ? "Made Easy, Panjeree, Lecture ও Anupam গাইড" : item.description;
+                  const route = guideItem ? "/test-paper" : item.route;
                   return (
                     <Button
                       key={item.label}
                       type="button"
                       variant="outline"
-                      onClick={() => navigate(item.route)}
-                      aria-label={`${item.label}: ${item.description}`}
+                      onClick={() => navigate(route)}
+                      aria-label={`${label}: ${description}`}
                       className="h-auto min-h-[68px] justify-start gap-3 whitespace-normal rounded-md border-border bg-card/80 px-3 py-2.5 text-left"
                     >
                       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
                         <Icon className="h-4 w-4" aria-hidden="true" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block text-xs font-bold leading-tight text-foreground">{item.label}</span>
-                        <span className="mt-1 block text-[10px] font-normal leading-snug text-muted-foreground">{item.description}</span>
+                        <span className="block text-xs font-bold leading-tight text-foreground">{label}</span>
+                        <span className="mt-1 block text-[10px] font-normal leading-snug text-muted-foreground">{description}</span>
                       </span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                     </Button>

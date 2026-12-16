@@ -17,6 +17,8 @@ import { fetchNotifications, unreadCount } from "@/lib/notifications";
 import songLogo from "@/assets/song-logo.png.asset.json";
 import { Button } from "@/components/ui/button";
 import DesktopHome from "@/components/DesktopHome";
+import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
+import { isGuideClass } from "@/lib/guideCatalog";
 import { GRAMMAR_RULES_PATH } from "@/data/grammarCurriculum";
 
 const SSC_EXAM_DATE = new Date("2026-02-15");
@@ -81,6 +83,7 @@ const HOME_CATEGORIES: HomeCategory[] = ["Education", "Certificate", "Skill", "O
 const Index = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { studentClass } = useSchoolLibrary();
   const { requireAccess, daysLeft: trialDaysLeft, trialActive, isPremium } = useTrial();
   const { t } = useLang();
   const [search, setSearch] = useState("");
@@ -101,8 +104,11 @@ const Index = () => {
   const userName = user?.user_metadata?.full_name?.split(" ")[0] || user?.email?.split("@")[0] || "Student";
   const avatarUrl = user?.user_metadata?.avatar_url;
   const searchQuery = search.trim();
+  const homeOptions = HOME_OPTIONS.map((option) => option.n === 6.2 && isGuideClass(studentClass)
+    ? { ...option, label: "গাইড / Made Easy", description: "Panjeree, Made Easy, Lecture ও Anupam গাইড" }
+    : option);
   const matchingOptions = searchQuery
-    ? HOME_OPTIONS.filter((option) => `${option.label} ${option.category} ${option.description}`.toLocaleLowerCase().includes(searchQuery.toLocaleLowerCase())).slice(0, 5)
+    ? homeOptions.filter((option) => `${option.label} ${option.category} ${option.description}`.toLocaleLowerCase().includes(searchQuery.toLocaleLowerCase())).slice(0, 5)
     : [];
 
   // Home options never open the Ask chat; chat-style options generate in place.
@@ -119,7 +125,7 @@ const Index = () => {
     if (searchQuery && requireAccess()) navigate(`/generate?topic=${encodeURIComponent(searchQuery)}&search=1`);
   };
 
-  if (desktop) return <AppLayout><DesktopHome options={HOME_OPTIONS} /></AppLayout>;
+  if (desktop) return <AppLayout><DesktopHome options={homeOptions} /></AppLayout>;
   return (
     <AppLayout>
       {/* Header: Logo + Username + Edit */}
@@ -250,7 +256,7 @@ const Index = () => {
         <div className="space-y-5">
           <h3 className="px-1 text-sm font-bold text-foreground">⚡ মূল ফিচারসমূহ</h3>
           {HOME_CATEGORIES.map((category, sectionIndex) => {
-            const options = HOME_OPTIONS.filter((option) => option.category === category);
+            const options = homeOptions.filter((option) => option.category === category);
             return (
               <motion.section
                 key={category}

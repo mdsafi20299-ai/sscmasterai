@@ -9,3 +9,4 @@
 - Write React Three Fiber elements as `T.mesh` etc. from `@/components/three/T` (or createElement), never bare lowercase JSX tags, because the preview source tagger's data attributes crash Three.
 - Resolve school-book cover art through `bookArtworkId` (title map, then subject fallback) and the pointers in `src/assets/book-covers`, one file per title; keep localized titles in the SVG overlay so artwork never carries text.
 - Apply `schoolBookScope` to every learner book-list reader, including MCP, so saved class and School/Madrasa choice cannot drift between surfaces.
+- Class 1–9 Test Paper links resolve to `GuideLibrary`'s company → subject flow; Class 10 alone renders board papers, and guide AI help stays independent rather than copied publisher content.
