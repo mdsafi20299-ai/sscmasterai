@@ -578,3 +578,5 @@
 - [x] AI answers: auto choose table / prompt box (topic header, copy + share) / plain text.
 - [x] Word Meaning: exactly 2k Useful and 5k Advanced source-derived words, Bangla meanings and bilingual audio controls; complete editorial/audio review remains unverified.
 - [x] Grammar: verb forms with audio, shared Rules curriculum, With Clues, Substitution and Right Form; mobile/desktop practice and Home navigation verified.
+
+- [x] prompt-101 answer "সব ৩৩টি বই": 43 per-title cover illustrations (all Class 6–10 titles) in `src/assets/book-covers`; verified 33 distinct covers on Class 10 `/all-books`.

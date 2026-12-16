@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { bookArtworkTheme, bookLogoStyle } from "@/lib/bookLogo";
+import { existsSync } from "node:fs";
+import { BOOK_ARTWORK_IDS, BOOK_ARTWORK_TITLES, bookArtworkId, bookLogoStyle } from "@/lib/bookLogo";
 
 describe("book logos", () => {
   it("gives the same book a different logo in each class", () => {
@@ -23,13 +24,15 @@ describe("book logos", () => {
   it("is stable for the same book", () => {
     expect(bookLogoStyle("গণিত", 9)).toEqual(bookLogoStyle("গণিত", 9));
   });
-  it("selects a matching generated cover illustration for common subjects", () => {
-    expect(bookArtworkTheme("গণিত")).toBe("mathematics");
-    expect(bookArtworkTheme("English for Today")).toBe("language");
-    expect(bookArtworkTheme("তথ্য ও যোগাযোগ প্রযুক্তি")).toBe("technology");
-    expect(bookArtworkTheme("জীববিজ্ঞান")).toBe("life-science");
-    expect(bookArtworkTheme("রসায়ন")).toBe("science");
-    expect(bookArtworkTheme("বাংলাদেশ ও বিশ্বপরিচয়")).toBe("geography");
-    expect(bookArtworkTheme("বাংলাদেশ ও বিশ্বপরিচয়")).toBe(bookArtworkTheme("বাংলাদেশ ও বিশ্বপরিচয়"));
+  it("gives every textbook title its own cover illustration", () => {
+    expect(BOOK_ARTWORK_TITLES.length).toBe(43);
+    expect(new Set(BOOK_ARTWORK_TITLES.map(bookArtworkId)).size).toBe(43);
+    for (const id of BOOK_ARTWORK_IDS) expect(existsSync(`src/assets/book-covers/${id}.webp.asset.json`)).toBe(true);
+  });
+  it("finds a book's illustration however য় is stored, and falls back by subject", () => {
+    expect(bookArtworkId("রসা\u09dfন")).toBe("chemistry");
+    expect(bookArtworkId("রসা\u09af\u09bcন")).toBe("chemistry");
+    expect(bookArtworkId("English for Today")).toBe("english-today");
+    expect(bookArtworkId("সাধারণ গণিত অনুশীলন")).toBe("mathematics");
   });
 });

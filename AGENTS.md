@@ -65,5 +65,5 @@
 - Exam attempts live in owner-scoped `exam_attempts` (local history = cache) so ranking and re-practice agree.
 - `AppLayout` adds `DesktopSideNav` on large screens except Home.
 - MCP tools in `src/lib/mcp/` are read-only and caller-scoped behind OAuth, to keep RLS in force.
-- Book logos are code-drawn from class + title so each is distinct.
+- Book covers: one generated illustration per title plus a code-drawn class/title overlay, so each is distinct.
 - Test Paper, Exam and 3D Lab: `BookLogoGrid` then separate chapter/topic screens via `resolveBookChapters`; NFC-compare Bengali titles (য়/ড় stored two ways).

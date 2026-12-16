@@ -4,17 +4,38 @@ const PATTERNS: BookLogoPattern[] = ["rings", "stripes", "dots", "waves", "grid"
 /** Whole cover composition: each book gets its own layout, not just a recolour. */
 export type BookLogoLayout = "medallion" | "banner" | "diamond" | "split" | "hexagon" | "frame";
 export const LAYOUTS: BookLogoLayout[] = ["medallion", "banner", "diamond", "split", "hexagon", "frame"];
-export type BookArtworkTheme = "science" | "mathematics" | "language" | "geography" | "technology" | "life-science";
-const ARTWORK_THEMES: BookArtworkTheme[] = ["science", "mathematics", "language", "geography", "technology", "life-science"];
+/** One generated cover illustration per textbook title; the id is the asset file name in src/assets/book-covers. */
+const ARTWORK_BY_TITLE: Record<string, string> = {
+  "English For Today": "english-today", "English Grammar and Composition": "english-grammar",
+  "অর্থনীতি": "economics", "আনন্দপাঠ": "anandapath", "আরবি": "arabic", "ইসলাম শিক্ষা": "islam",
+  "উচ্চতর গণিত": "higher-math", "কর্ম ও জীবনমুখী শিক্ষা": "life-skills", "কৃষিশিক্ষা": "agriculture",
+  "ক্যারিয়ার শিক্ষা": "career", "ক্ষুদ্র নৃগোষ্ঠীর ভাষা ও সংস্কৃতি": "ethnic-culture", "খ্রীষ্টধর্ম শিক্ষা": "christianity",
+  "গণিত": "mathematics", "গার্হস্থ্যবিজ্ঞান": "home-science", "চারু ও কারুকলা": "arts-crafts", "চারুপাঠ": "charupath",
+  "জীববিজ্ঞান": "biology", "তথ্য ও যোগাযোগ প্রযুক্তি": "ict", "পদার্থবিজ্ঞান": "physics", "পালি": "pali",
+  "পৌরনীতি ও নাগরিকতা": "civics", "ফিন্যান্স ও ব্যাংকিং": "finance", "বাংলা ব্যাকরণ ও নির্মিতি": "bangla-grammar",
+  "বাংলা ভাষার ব্যাকরণ ও নির্মিতি": "bangla-grammar-ssc", "বাংলা সহপাঠ": "bangla-sahapath", "বাংলা সাহিত্য": "bangla-literature",
+  "বাংলাদেশ ও বিশ্বপরিচয়": "bgs", "বাংলাদেশের ইতিহাস ও বিশ্বসভ্যতা": "history", "বিজ্ঞান": "science",
+  "বৌদ্ধধর্ম শিক্ষা": "buddhism", "ব্যবসায় উদ্যোগ": "business", "ভূগোল ও পরিবেশ": "geography", "রসায়ন": "chemistry",
+  "শারীরিক শিক্ষা ও স্বাস্থ্য": "physical-education", "শারীরিক শিক্ষা, স্বাস্থ্যবিজ্ঞান ও খেলাধুলা": "sports-health",
+  "সংগীত": "music", "সচিত্র আরবি পাঠ": "arabic-picture", "সপ্তবর্ণা": "saptabarna", "সংস্কৃত": "sanskrit",
+  "সহজ আরবি পাঠ": "arabic-easy", "সাহিত্য-কণিকা": "sahitya-kanika", "হিন্দুধর্ম শিক্ষা": "hinduism", "হিসাববিজ্ঞান": "accounting",
+};
+// NFC on both sides: titles store য়/ড় in two forms.
+const ARTWORK_LOOKUP = new Map(Object.entries(ARTWORK_BY_TITLE).map(([title, id]) => [title.normalize("NFC").toLowerCase(), id]));
+export const BOOK_ARTWORK_TITLES = Object.keys(ARTWORK_BY_TITLE);
+export const BOOK_ARTWORK_IDS = [...new Set(Object.values(ARTWORK_BY_TITLE))];
 
-const ARTWORK_RULES: Array<[RegExp, BookArtworkTheme]> = [
-  [/গণিত|higher math|mathematics|math|algebra|geometry|statistics/i, "mathematics"],
-  [/ভূগোল|ইতিহাস|বিশ্বপরিচ|নাগরিক|সমাজ|geography|history|civics|social/i, "geography"],
-  [/english|বাংলা|সাহিত্য|পাঠ|ব্যাকরণ|grammar|literature/i, "language"],
-  [/তথ্য|প্রযুক্তি|ict|computer|digital/i, "technology"],
-  [/জীব|biology|কৃষি|agriculture|স্বাস্থ্য|গার্হস্থ্য/i, "life-science"],
-  [/বিজ্ঞান|physics|chemistry|রসায়ন|পদার্থ|science/i, "science"],
-];
+/** Fallback for a title added later that has no artwork of its own yet. */
+const ARTWORK_RULES: Array<[RegExp, string]> = [
+  [/উচ্চতর গণিত|higher math/i, "higher-math"],
+  [/গণিত|mathematics|math|algebra|geometry|statistics/i, "mathematics"],
+  [/ভূগোল|geography/i, "geography"], [/ইতিহাস|history/i, "history"], [/নাগরিক|civics/i, "civics"],
+  [/বিশ্বপরিচ|সমাজ|social/i, "bgs"],
+  [/grammar|ব্যাকরণ/i, "bangla-grammar"], [/english/i, "english-today"], [/বাংলা|সাহিত্য|পাঠ|literature/i, "bangla-literature"],
+  [/তথ্য|প্রযুক্তি|ict|computer|digital/i, "ict"],
+  [/জীব|biology/i, "biology"], [/কৃষি|agriculture/i, "agriculture"], [/স্বাস্থ্য|শারীরিক/i, "physical-education"], [/গার্হস্থ্য/i, "home-science"],
+  [/পদার্থ|physics/i, "physics"], [/রসায়ন|chemistry/i, "chemistry"], [/বিজ্ঞান|science/i, "science"],
+].map(([pattern, id]) => [new RegExp((pattern as RegExp).source.normalize("NFC"), "i"), id as string]);
 
 const SYMBOLS: Array<[RegExp, string]> = [
   [/English/i, "Aa"], [/উচ্চতর গণিত|Higher/i, "∫"], [/গণিত|Math/i, "π"], [/পদার্থ|Physics/i, "⚛"],
@@ -30,11 +51,12 @@ export function hashText(text: string): number {
   return hash >>> 0;
 }
 
-/** Selects a matching generated illustration for a book while keeping the logo deterministic. */
-export function bookArtworkTheme(title: string): BookArtworkTheme {
-  const normalized = title.normalize("NFC");
-  return ARTWORK_RULES.find(([pattern]) => pattern.test(normalized))?.[1]
-    ?? ARTWORK_THEMES[hashText(normalized) % ARTWORK_THEMES.length];
+/** The cover illustration for a book: its own artwork by title, else the closest subject. */
+export function bookArtworkId(title: string): string {
+  const normalized = title.normalize("NFC").trim();
+  return ARTWORK_LOOKUP.get(normalized.toLowerCase())
+    ?? ARTWORK_RULES.find(([pattern]) => pattern.test(normalized))?.[1]
+    ?? BOOK_ARTWORK_IDS[hashText(normalized) % BOOK_ARTWORK_IDS.length];
 }
 
 export function bookLogoStyle(title: string, studentClass: number | string | null | undefined) {

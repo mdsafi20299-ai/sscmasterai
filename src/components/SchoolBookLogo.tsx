@@ -1,19 +1,10 @@
-import scienceArtwork from "@/assets/books/science.webp.asset.json";
-import mathematicsArtwork from "@/assets/books/mathematics.webp.asset.json";
-import languageArtwork from "@/assets/books/language.webp.asset.json";
-import geographyArtwork from "@/assets/books/geography.webp.asset.json";
-import technologyArtwork from "@/assets/books/technology.webp.asset.json";
-import lifeScienceArtwork from "@/assets/books/life-science.webp.asset.json";
-import { bookArtworkTheme, bookLogoStyle, hashText, type BookArtworkTheme, type BookLogoLayout, type BookLogoPattern } from "@/lib/bookLogo";
+import { bookArtworkId, bookLogoStyle, hashText, type BookLogoLayout, type BookLogoPattern } from "@/lib/bookLogo";
 
-const ARTWORK_URLS: Record<BookArtworkTheme, string> = {
-  science: scienceArtwork.url,
-  mathematics: mathematicsArtwork.url,
-  language: languageArtwork.url,
-  geography: geographyArtwork.url,
-  technology: technologyArtwork.url,
-  "life-science": lifeScienceArtwork.url,
-};
+// Every pointer in book-covers is one book's illustration, keyed by its file name.
+const ARTWORK_URLS: Record<string, string> = Object.fromEntries(
+  Object.entries(import.meta.glob<{ url: string }>("@/assets/book-covers/*.webp.asset.json", { eager: true, import: "default" }))
+    .map(([path, asset]) => [path.split("/").pop()!.replace(".webp.asset.json", ""), asset.url]),
+);
 
 function Pattern({ kind, color }: { kind: BookLogoPattern; color: string }) {
   if (kind === "rings") return <g fill="none" stroke={color} strokeWidth="3">{[30, 52, 74].map((r) => <circle key={r} cx="150" cy="40" r={r} />)}</g>;
@@ -35,11 +26,11 @@ function Emblem({ layout, tilt, accent, deep, main, symbol }: { layout: BookLogo
   return <g transform={`rotate(${tilt} 80 92)`}><circle cx="80" cy="92" r="40" fill={accent} opacity="0.95" />{text(106, deep)}</g>;
 }
 
-/** A unique, code-drawn cover logo for each class + book title; layout, pattern and colours all vary. */
+/** A unique cover for each class + book title: the book's own illustration plus a code-drawn badge, class chip and title. */
 export default function SchoolBookLogo({ title, studentClass, className = "" }: { title: string; studentClass: number | string | null | undefined; className?: string }) {
   const style = bookLogoStyle(title, studentClass);
   const id = `book-${hashText(`${studentClass ?? ""}::${title.trim()}`).toString(36)}`;
-  const artworkUrl = ARTWORK_URLS[bookArtworkTheme(title)];
+  const artworkUrl = ARTWORK_URLS[bookArtworkId(title)];
   const main = `hsl(${style.hue} 72% 46%)`;
   const deep = `hsl(${style.hue} 70% 24%)`;
   const accent = `hsl(${style.accentHue} 85% 62%)`;
@@ -51,11 +42,11 @@ export default function SchoolBookLogo({ title, studentClass, className = "" }: 
         <clipPath id={`${id}-clip`}><rect width="160" height="213" rx="14" /></clipPath>
       </defs>
       <g clipPath={`url(#${id}-clip)`}>
-        <image href={artworkUrl} x="0" y="0" width="160" height="213" preserveAspectRatio="xMidYMid slice" />
-        <rect width="160" height="213" fill={`url(#${id})`} opacity="0.22" />
+        {artworkUrl && <image href={artworkUrl} x="0" y="0" width="160" height="213" preserveAspectRatio="xMidYMid slice" />}
+        <rect width="160" height="213" fill={`url(#${id})`} opacity="0.08" />
         <rect width="160" height="213" fill={`url(#${id}-shade)`} />
-        <g opacity="0.14"><Pattern kind={style.pattern} color="white" /></g>
-        <Emblem layout={style.layout} tilt={style.tilt} accent={accent} deep={deep} main={main} symbol={style.symbol} />
+        <g opacity="0.07"><Pattern kind={style.pattern} color="white" /></g>
+        <g transform="translate(-2 -10) scale(0.36)"><Emblem layout={style.layout} tilt={style.tilt} accent={accent} deep={deep} main={main} symbol={style.symbol} /></g>
         <rect x="0" y="0" width="10" height="213" fill={deep} opacity="0.55" />
       </g>
       <rect x="106" y="12" width="44" height="26" rx="13" fill="white" opacity="0.92" />
