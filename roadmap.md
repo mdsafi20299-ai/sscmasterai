@@ -599,3 +599,9 @@
 - [x] Class 1–9 Test Paper entry now opens a company → subject guide picker (Made Easy, Panjeree, Lecture, Anupam); Class 10 retains the verified board Test Paper.
 - [x] Selected guide subjects open independent AI study help, not copied publisher text; Home and Profile labels follow the saved class.
 - [x] 410 tests passed; browser checks covered Class 9, Class 10 and mobile Class 1.
+
+## Current request — prompt-105 banners, Reels, Song, Skills
+- [x] 15 new 3D-style Home banners (latest upgrades, AI Voice Assistant with persona photo first), edge-to-edge on phones, 3D flip + slow camera-push motion.
+- [x] SSC Reels feed fills the whole screen, small top buttons, bottom nav hidden; after the last Reel the same Reels return shuffled.
+- [x] Song shows only in-app playable official songs (28 verified official videos added); player is a small top card and keeps playing across screens.
+- [x] 22 Master Skills shown numbered one after another.

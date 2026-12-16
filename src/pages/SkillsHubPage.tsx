@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ChevronRight, LayoutGrid, Search, Sparkles } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { useTrial } from "@/contexts/TrialContext";
@@ -24,6 +25,7 @@ const SkillsHubPage = () => {
   const [q, setQ] = useState("");
   const [categoryKey, setCategoryKey] = useState("all");
   const [catalogueMode, setCatalogueMode] = useState<CatalogueMode>("master");
+  const reduceMotion = useReducedMotion();
   const masterSkills = useMemo(() => resolveMasterSkills(skills), [skills]);
   const masterSkillIds = useMemo(() => masterSkills.map((entry) => entry.skill.id), [masterSkills]);
   const progressQuery = useQuery({
@@ -138,13 +140,15 @@ const SkillsHubPage = () => {
 
         {catalogueMode === "master" ? (
           <div className="space-y-7">
-                <div className="master-skill-grid">
+                <ol className="master-skill-sequence" aria-label="Master Skills — ধারাবাহিক তালিকা">
                   {filteredMaster.map((entry) => {
+                    const order = masterSkills.indexOf(entry) + 1;
                     const saved = progressBySkill.get(entry.skill.id);
                     const metrics = getMasterSkillProgress(entry.skill.lessons.map((lesson) => lesson.id), saved?.completed_lesson_ids);
                     const canContinue = Boolean(saved?.last_lesson_id && entry.skill.lessons.some((lesson) => lesson.id === saved.last_lesson_id));
                     const showProgress = Boolean(user && !progressQuery.isLoading && !progressQuery.isError);
-                    return <Button key={entry.skill.id} type="button" variant="outline" disabled={trialLoading} onClick={() => open(entry.skill.id, canContinue)} aria-label={`${entry.title} — ${entry.skill.workspaceLabel}`} className="master-skill-card h-full min-h-36 min-w-0 justify-start gap-3 whitespace-normal rounded-lg border-border bg-card px-3 py-4 text-left shadow-card">
+                    return <motion.li key={entry.skill.id} className="min-w-0" initial={reduceMotion ? false : { opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: reduceMotion ? 0 : 0.35, delay: reduceMotion ? 0 : Math.min(order, 22) * 0.06 }}><Button type="button" variant="outline" disabled={trialLoading} onClick={() => open(entry.skill.id, canContinue)} aria-label={`${order}. ${entry.title} — ${entry.skill.workspaceLabel}`} className="master-skill-card h-full w-full min-w-0 justify-start gap-3 whitespace-normal rounded-lg border-border bg-card px-3 py-3 text-left shadow-card">
+                      <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-[11px] font-black tabular-nums text-primary-foreground">{order}</span>
                       <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-2xl">{entry.icon}</span>
                       <span className="min-w-0 flex-1 self-stretch">
                         <span className="block text-[11px] font-bold leading-snug text-foreground">{entry.title}</span>
@@ -152,9 +156,9 @@ const SkillsHubPage = () => {
                         <span className="mt-2 inline-flex items-center gap-1 text-[9px] font-semibold text-primary">{canContinue ? "চালিয়ে যাও" : `${metrics.total}টি পাঠ`} <ChevronRight className="h-3 w-3" /></span>
                         {showProgress && <><span className="mt-1 block text-[9px] text-muted-foreground">{metrics.completed}/{metrics.total} পাঠ · {metrics.percentage}%</span><Progress value={metrics.percentage} className="mt-1 h-1" /></>}
                       </span>
-                    </Button>;
+                    </Button></motion.li>;
                   })}
-                </div>
+                </ol>
             {!filteredMaster.length && <p className="py-10 text-center text-sm text-muted-foreground">প্রকাশিত Master Skill তালিকায় মিল পাওয়া যায়নি।</p>}
           </div>
         ) : (

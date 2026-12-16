@@ -12,7 +12,7 @@
 - Profile memory: owner-only, secrets filtered, only owner-approved allowlisted settings; app-wide update requests need Super Admin review and manual release (no cross-account leaks or arbitrary code changes).
 - Build historical question-bank views only from published Admin content and label AI outputs as practice; this prevents fabricated board-year claims.
 - Keep generated-question history owner-scoped and immutable with per-user fingerprints; AI practice must never be represented as verified historical content.
-- Recycle Reels only after the available set is exhausted, reusing real records without creating duplicate feed rows.
+- Recycle Reels only when exhausted, reusing real records in a `shuffleReelsCycle` order (no duplicate rows).
 - Derive AI model health only from server-recorded outcomes; configured model names alone must never indicate a healthy connection.
 - Gate every `/admin` route and sensitive action with server-verified Super Admin checks; append account/security changes to the audit history, and never trust client-only state or return passwords or password hashes.
 - Bootstrap Super Admin access through a private server-only email allowlist and confirmed account; keep face liveness local and non-authoritative because server-verified roles alone grant Admin privileges.
@@ -38,7 +38,7 @@
 - Appearance controls live under one UI Change destination with shared validated settings, preventing duplicate Studio controls.
 - Keep social Reels separate from learning videos; store post/story/inbox media privately (owner-prefixed) and sign short-lived links only after visibility or membership checks.
 - Playable music is limited to verified official embeds; Reels soundtracks are nullable references; never copy audio.
-- Song playback stops when leaving the Song screen unless the shared player's `keepPlaying` flag is on; keep that flag in `MusicPlayerContext` so every screen agrees on background playback.
+- Song plays from `MusicPlayerContext` across screens until stopped; the player is a small top card, never a bottom sheet.
 - Map Home destinations through the shared ID-to-image catalogue so each keeps its own artwork.
 - Keep voice personas in one pure catalog shared by chat and server so greetings, styles and TTS voices align.
 - Render living voice clouds in a shared texture-based WebGL orb with measured audio levels and visibility cleanup; this preserves persona artwork without simulated audio activity.

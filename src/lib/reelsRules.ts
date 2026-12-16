@@ -47,3 +47,25 @@ export const mediaFileExtension = (name: string, fallback: string): string => {
   const extension = name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "");
   return extension && extension.length <= 8 ? extension : fallback;
 };
+/**
+ * Order for the next pass through the Reels feed once every available Reel was seen:
+ * a fresh random order that does not start with the Reel just watched and,
+ * when possible, differs from the previous order.
+ */
+export const shuffleReelsCycle = (ids: string[], lastSeenId: string | null, random: () => number = Math.random): string[] => {
+  const unique = [...new Set(ids)];
+  if (unique.length < 2) return unique;
+  const shuffle = () => {
+    const next = [...unique];
+    for (let index = next.length - 1; index > 0; index -= 1) {
+      const swap = Math.floor(random() * (index + 1));
+      [next[index], next[swap]] = [next[swap], next[index]];
+    }
+    return next;
+  };
+  let order = shuffle();
+  for (let attempt = 0; attempt < 6 && unique.length > 2 && order.every((id, index) => id === unique[index]); attempt += 1) order = shuffle();
+  if (order.every((id, index) => id === unique[index])) order = [...order.slice(1), order[0]];
+  if (order[0] === lastSeenId) [order[0], order[1]] = [order[1], order[0]];
+  return order;
+};

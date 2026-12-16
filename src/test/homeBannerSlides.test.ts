@@ -1,24 +1,21 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { HOME_BANNER_SLIDES } from "@/data/homeBannerSlides";
 
+const appRoutes = new Set([...readFileSync("src/App.tsx", "utf8").matchAll(/path="([^"]+)"/g)].map((match) => match[1]));
+
 describe("Home feature banner collection", () => {
-  it("keeps exactly 15 image-backed slides with separate titles and real app destinations", () => {
+  it("keeps exactly 15 slides, each with its own artwork and title", () => {
     expect(HOME_BANNER_SLIDES).toHaveLength(15);
-    expect(HOME_BANNER_SLIDES.every((slide) => Boolean(slide.image && slide.title && slide.route.startsWith("/") && slide.artwork))).toBe(true);
+    expect(new Set(HOME_BANNER_SLIDES.map((slide) => slide.image)).size).toBe(15);
+    expect(new Set(HOME_BANNER_SLIDES.map((slide) => slide.title)).size).toBe(15);
   });
 
-  it("includes the five requested priority subjects in the opening slides", () => {
-    expect(HOME_BANNER_SLIDES.slice(0, 5).map((slide) => slide.title)).toEqual([
-      "AI Voice Assistant",
-      "Vibe Coding Skill",
-      "Credits & Coins",
-      "AI Features",
-      "A–Z Skill Programs",
-    ]);
+  it("opens with the AI Voice Assistant banner", () => {
+    expect(HOME_BANNER_SLIDES[0].title).toBe("AI Voice Assistant");
   });
 
-  it("routes the featured A–Z banners to their full existing curricula", () => {
-    expect(HOME_BANNER_SLIDES.find((slide) => slide.title === "Vibe Coding Skill")?.route).toBe("/skills/vibe-coding-mastery");
-    expect(HOME_BANNER_SLIDES.find((slide) => slide.title === "Online Marketing")?.route).toBe("/skills/complete-online-marketing-mastery");
+  it("sends every banner to a real screen in the app", () => {
+    for (const slide of HOME_BANNER_SLIDES) expect(appRoutes.has(slide.route.split("?")[0])).toBe(true);
   });
 });

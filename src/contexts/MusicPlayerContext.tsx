@@ -71,7 +71,7 @@ export const useMusicPlayer = () => {
 
 export const MusicPlayerProvider = ({ children }: { children: ReactNode }) => {
   const playerTargetRef = useRef<HTMLDivElement>(null);
-  const [keepPlaying, setKeepPlaying] = useState(false);
+  const [keepPlaying, setKeepPlaying] = useState(true);
   const playerRef = useRef<YouTubePlayer | null>(null);
   const playerTrackIdRef = useRef<string | null>(null);
   const playNextRef = useRef<() => void>(() => {});
@@ -125,8 +125,8 @@ export const MusicPlayerProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
     const player = new window.YT.Player(playerTargetRef.current, {
-      width: "160",
-      height: "90",
+      width: "96",
+      height: "54",
       videoId: track.videoId,
       playerVars: { autoplay: 1, controls: 1, playsinline: 1, rel: 0, origin: window.location.origin },
       events: {
@@ -248,16 +248,18 @@ export const MusicPlayerProvider = ({ children }: { children: ReactNode }) => {
     <MusicPlayerContext.Provider value={value}>
       {children}
       {track && (
-        <aside className="fixed bottom-16 left-0 right-0 z-40 border-t border-border bg-card/95 px-3 py-1.5 backdrop-blur" aria-label="Persistent music player">
-          <div className="mx-auto flex max-w-2xl items-center gap-3">
+        <aside className="fixed right-2 top-[max(0.5rem,env(safe-area-inset-top))] z-[60] w-56 rounded-2xl border border-border bg-card/95 p-1.5 shadow-elevated backdrop-blur" aria-label="Background music player" data-testid="background-music-player">
+          <div className="flex items-center gap-1.5">
             {apiFailed ? (
-              <a href={track.sourceUrl} target="_blank" rel="noopener noreferrer" className="grid h-12 w-20 shrink-0 place-items-center border border-border bg-muted text-[9px] font-semibold text-primary">YouTube</a>
+              <a href={track.sourceUrl} target="_blank" rel="noopener noreferrer" className="grid h-[54px] w-24 shrink-0 place-items-center rounded-lg border border-border bg-muted text-[9px] font-semibold text-primary">YouTube</a>
             ) : (
-              <div ref={playerTargetRef} className="h-12 w-20 shrink-0 overflow-hidden rounded" aria-label={`${track.title} YouTube video player`} />
+              <div className="h-[54px] w-24 shrink-0 overflow-hidden rounded-lg bg-muted"><div ref={playerTargetRef} aria-label={`${track.title} YouTube video player`} /></div>
             )}
-            <div className="min-w-0 flex-1"><p className="truncate text-xs font-bold text-foreground">{track.title}</p><p className="truncate text-[10px] text-muted-foreground">{track.artist}</p></div>
-            <Button type="button" variant="secondary" size="icon" aria-label={playing ? "Pause song" : "Play song"} onClick={togglePlayback} className="h-8 w-8 shrink-0 rounded-full">{playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}</Button>
-            <Button type="button" variant="ghost" size="icon" aria-label="Stop and close player" onClick={stopPlayback} className="h-8 w-8 shrink-0"><X className="h-4 w-4" /></Button>
+            <div className="min-w-0 flex-1"><p className="truncate text-[10px] font-bold text-foreground">{track.title}</p><p className="truncate text-[9px] text-muted-foreground">{track.artist}</p></div>
+          </div>
+          <div className="mt-1 flex items-center justify-end gap-1">
+            <Button type="button" variant="secondary" size="icon" aria-label={playing ? "Pause song" : "Play song"} onClick={togglePlayback} className="h-7 w-7 shrink-0 rounded-full">{playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}</Button>
+            <Button type="button" variant="ghost" size="icon" aria-label="Stop and close player" onClick={stopPlayback} className="h-7 w-7 shrink-0 rounded-full"><X className="h-3.5 w-3.5" /></Button>
           </div>
         </aside>
       )}

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowLeft, ArrowRight, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import appLogo from "@/assets/app-logo.png";
 import { HOME_BANNER_SLIDES, type HomeBannerSlide } from "@/data/homeBannerSlides";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -92,7 +91,6 @@ const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
 
   const slides = useMemo<DisplaySlide[]>(() => remoteSlides.length ? remoteSlides : HOME_BANNER_SLIDES, [remoteSlides]);
   const slide: DisplaySlide = slides[activeIndex % slides.length] ?? HOME_BANNER_SLIDES[0];
-  const fullBleedImage = Boolean(slide.remote || slide.artwork);
 
   useEffect(() => {
     const timer = window.setInterval(() => setActiveIndex((current) => nextHomeBannerIndex(current, slides.length)), HOME_BANNER_INTERVAL_MS);
@@ -142,53 +140,64 @@ const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
   const showPreviousSlide = () => setActiveIndex((current) => nextHomeBannerIndex(current, slides.length, -1));
   const showNextSlide = () => setActiveIndex((current) => nextHomeBannerIndex(current, slides.length));
 
+  const slideKey = slide.id ?? slide.title;
+
   return (
-    <section aria-label="SSC Master AI feature highlights" className="home-ad-canvas relative isolate w-full overflow-hidden rounded-lg border border-border shadow-elevated">
-      <div className="relative aspect-[2/1]">
-      {fullBleedImage && slide.image && <img src={slide.image} alt={slide.title} className="absolute inset-0 h-full w-full object-contain" loading="lazy" referrerPolicy="no-referrer" />}
-      {slide.remote && slide.video && <video src={slide.video} className="absolute inset-0 h-full w-full object-cover" autoPlay loop playsInline muted={!soundOn} aria-label={slide.title} />}
-      <div className="absolute inset-0 home-ad-shimmer" aria-hidden="true" />
-      <div className="relative z-10 flex h-full flex-col p-3 sm:p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <img src={appLogo} alt="" className="h-8 w-8 shrink-0 rounded-md" />
-            <div className="min-w-0">
-              <p className="truncate text-xs font-black bg-background/85 rounded px-1">SSC Master AI</p>
-              <p className="text-[9px] opacity-75">{String(activeIndex + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}</p>
-            </div>
+    <section aria-label="SSC Master AI feature highlights" className="home-ad-canvas relative isolate w-full overflow-hidden rounded-lg border border-border shadow-elevated max-md:left-1/2 max-md:w-[calc(100vw-12px)] max-md:-translate-x-1/2">
+      <div className="home-ad-stage relative aspect-[2/1]">
+        <AnimatePresence initial={false} mode="popLayout">
+          <motion.div
+            key={slideKey}
+            className="absolute inset-0 overflow-hidden"
+            style={{ transformStyle: "preserve-3d" }}
+            initial={prefersReducedMotion ? false : { opacity: 0, rotateY: -38, z: -140, scale: 0.92 }}
+            animate={{ opacity: 1, rotateY: 0, z: 0, scale: 1 }}
+            exit={prefersReducedMotion ? undefined : { opacity: 0, rotateY: 38, z: -140, scale: 0.92 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.85, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {slide.image && (
+              <motion.img
+                src={slide.image}
+                alt={slide.title}
+                data-testid="home-banner-image"
+                className="absolute inset-0 h-full w-full object-cover"
+                referrerPolicy="no-referrer"
+                initial={prefersReducedMotion ? false : { scale: 1.02, x: "1.5%", rotateX: 3 }}
+                animate={prefersReducedMotion ? undefined : { scale: 1.12, x: "-1.5%", rotateX: -2 }}
+                transition={{ duration: HOME_BANNER_INTERVAL_MS / 1000 + 1, ease: "linear" }}
+              />
+            )}
+            {slide.remote && slide.video && <video src={slide.video} className="absolute inset-0 h-full w-full object-cover" autoPlay loop playsInline muted={!soundOn} aria-label={slide.title} />}
+            {!prefersReducedMotion && <motion.div aria-hidden="true" className="home-ad-light-sweep absolute inset-y-0 w-1/3" initial={{ left: "-40%" }} animate={{ left: "120%" }} transition={{ duration: 1.6, delay: 0.5, ease: "easeInOut" }} />}
+          </motion.div>
+        </AnimatePresence>
+        <div className="pointer-events-none absolute inset-0 home-ad-vignette" aria-hidden="true" />
+        {slide.remote && (
+          <div className="absolute bottom-12 left-3 z-10 max-w-[60%] rounded-md bg-background/80 p-2 backdrop-blur-sm">
+            <p className="truncate text-[9px] font-bold uppercase">{slide.kicker}</p>
+            <h2 className="mt-0.5 line-clamp-2 text-sm font-black leading-tight sm:text-base">{slide.title}</h2>
           </div>
-          <Button type="button" variant="ghost" size="icon" aria-label={soundOn ? "শব্দ বন্ধ করো" : "হালকা শব্দ চালু করো"} aria-pressed={soundOn} title={soundOn ? "শব্দ বন্ধ করো" : "হালকা শব্দ চালু করো"} onClick={toggleSound} className="h-8 w-8 shrink-0 rounded-full bg-background/65">
-            {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+        )}
+        <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-2 p-2">
+          <span className="rounded-full bg-background/70 px-2 py-0.5 text-[10px] font-bold tabular-nums text-foreground backdrop-blur-sm">{String(activeIndex + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}</span>
+          <Button type="button" variant="ghost" size="icon" aria-label={soundOn ? "শব্দ বন্ধ করো" : "হালকা শব্দ চালু করো"} aria-pressed={soundOn} title={soundOn ? "শব্দ বন্ধ করো" : "হালকা শব্দ চালু করো"} onClick={toggleSound} className="h-7 w-7 shrink-0 rounded-full bg-background/65">
+            {soundOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
           </Button>
         </div>
-
-        <div className="flex min-h-0 flex-1 items-center gap-3 py-1">
-          {!fullBleedImage && slide.image && (
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.img key={slide.image} src={slide.image} alt={slide.title} initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.95 }} transition={{ duration: prefersReducedMotion ? 0 : 0.3 }} className="h-16 w-16 shrink-0 object-contain sm:h-20 sm:w-20" />
-            </AnimatePresence>
-          )}
-          {slide.remote && <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={slide.id ?? slide.title} initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }} transition={{ duration: prefersReducedMotion ? 0 : 0.25 }} className={`min-w-0 ${fullBleedImage ? "w-3/5 flex-none max-w-md rounded-md bg-background/80 p-2 backdrop-blur-sm" : "flex-1"}`}>
-              <p className="truncate text-[9px] font-bold uppercase">{slide.kicker}</p>
-              <h2 className="mt-0.5 line-clamp-2 text-sm font-black leading-tight sm:text-base">{slide.title}</h2>
-              <p className="mt-0.5 line-clamp-2 text-[10px] leading-relaxed opacity-85">{slide.description}</p>
-            </motion.div>
-          </AnimatePresence>}
-        </div>
-
-        <div className="flex items-center justify-between gap-3">
+        <div className="absolute inset-x-0 bottom-0 z-10 flex items-center justify-between gap-2 p-2">
           <div className="flex items-center gap-1">
-            <Button type="button" variant="ghost" size="icon" aria-label="আগের feature দেখো" title="আগের feature দেখো" onClick={showPreviousSlide} className="h-8 w-8 rounded-full bg-background/65"><ArrowLeft className="h-4 w-4" /></Button>
-            <Button type="button" variant="ghost" size="icon" aria-label="পরের feature দেখো" title="পরের feature দেখো" onClick={showNextSlide} className="h-8 w-8 rounded-full bg-background/65"><ArrowRight className="h-4 w-4" /></Button>
+            <Button type="button" variant="ghost" size="icon" aria-label="আগের feature দেখো" title="আগের feature দেখো" onClick={showPreviousSlide} className="h-7 w-7 rounded-full bg-background/65"><ArrowLeft className="h-3.5 w-3.5" /></Button>
+            <Button type="button" variant="ghost" size="icon" aria-label="পরের feature দেখো" title="পরের feature দেখো" onClick={showNextSlide} className="h-7 w-7 rounded-full bg-background/65"><ArrowRight className="h-3.5 w-3.5" /></Button>
+          </div>
+          <div className="flex items-center gap-1" aria-hidden="true">
+            {slides.map((item, index) => <span key={item.id ?? item.title} className={`h-1.5 rounded-full transition-all duration-300 ${index === activeIndex % slides.length ? "w-4 bg-primary" : "w-1.5 bg-background/70"}`} />)}
           </div>
           {(slide.ctaText || !slide.remote) && (
-            <Button type="button" size="sm" onClick={openSlide} className="h-8 shrink-0 rounded-md px-2.5 text-[10px]">
+            <Button type="button" size="sm" onClick={openSlide} className="h-7 shrink-0 rounded-full px-2.5 text-[10px]">
               {slide.ctaText ?? "খুলে দেখো"} <ArrowRight className="h-3 w-3" />
             </Button>
           )}
         </div>
-      </div>
       </div>
       <div className="border-t border-border bg-card px-3 py-2 text-card-foreground" aria-live="off">
         <h2 className="text-sm font-bold">{slide.title}</h2>

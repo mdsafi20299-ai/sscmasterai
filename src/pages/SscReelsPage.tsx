@@ -26,6 +26,7 @@ import {
   mediaFileExtension,
   mediaKindForFile,
   normalizeReelsUsername,
+  shuffleReelsCycle,
   MAX_REEL_VIDEO_BYTES,
 } from "@/lib/reelsRules";
 
@@ -185,6 +186,8 @@ const SscReelsPage = () => {
   const viewedThisSessionRef = useRef(new Set<string>());
   const reelsFeedRef = useRef<HTMLDivElement>(null);
   const reelsCycleTransitionRef = useRef(false);
+  const [cycleOrder, setCycleOrder] = useState<string[] | null>(null);
+  const displayedVideosRef = useRef<VideoItem[]>([]);
   const videoOffsetRef = useRef(0);
 
   useEffect(() => {
@@ -381,16 +384,24 @@ const SscReelsPage = () => {
     const term = search.trim().toLocaleLowerCase();
     const filtered = videos.filter((video) => !term || `${video.caption} ${video.creator?.full_name ?? ""} ${video.creator?.handle ?? ""} ${video.hashtags.join(" ")}`.toLocaleLowerCase().includes(term));
     const requestedIndex = requestedVideoId ? filtered.findIndex((video) => video.id === requestedVideoId) : -1;
-    if (requestedIndex <= 0) return filtered;
-    return [filtered[requestedIndex], ...filtered.slice(0, requestedIndex), ...filtered.slice(requestedIndex + 1)];
-  }, [requestedVideoId, search, videos]);
+    const ordered = requestedIndex <= 0 ? filtered : [filtered[requestedIndex], ...filtered.slice(0, requestedIndex), ...filtered.slice(requestedIndex + 1)];
+    if (!cycleOrder) return ordered;
+    const rank = new Map(cycleOrder.map((id, index) => [id, index]));
+    return [...ordered].sort((a, b) => (rank.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (rank.get(b.id) ?? Number.MAX_SAFE_INTEGER));
+  }, [cycleOrder, requestedVideoId, search, videos]);
+  displayedVideosRef.current = displayedVideos;
 
+  // After every available Reel was seen, reuse the same records in a fresh random order.
   const restartFeedFromBeginning = useCallback(() => {
     const feed = reelsFeedRef.current;
     if (!feed || reelsCycleTransitionRef.current) return;
     reelsCycleTransitionRef.current = true;
-    feed.scrollTo({ top: 0, behavior: "smooth" });
-    window.setTimeout(() => { reelsCycleTransitionRef.current = false; }, 900);
+    const current = displayedVideosRef.current;
+    setCycleOrder(shuffleReelsCycle(current.map((video) => video.id), current[current.length - 1]?.id ?? null));
+    window.requestAnimationFrame(() => {
+      reelsFeedRef.current?.scrollTo({ top: 0, behavior: "auto" });
+      window.setTimeout(() => { reelsCycleTransitionRef.current = false; }, 600);
+    });
   }, []);
 
   const loadMoreVideos = useCallback(async () => {
@@ -1125,22 +1136,23 @@ const SscReelsPage = () => {
   }
 
   return (
-    <AppLayout wide>
-      <main data-reels-page className="mx-auto w-full max-w-5xl px-3 pb-4 pt-20 sm:px-5">
-        <header className="reels-glass fixed inset-x-0 top-0 z-50 mx-auto flex w-full max-w-5xl items-center gap-1 border-b border-border px-2 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="h-10 w-10 shrink-0 rounded-full text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
-          <ArrowLeft className="h-5 w-5" />
+    <AppLayout wide hideNav={tab === "reels"}>
+      <main data-reels-page className={`mx-auto w-full max-w-5xl px-3 pb-4 sm:px-5 ${tab === "reels" ? "pt-0" : "pt-14"}`}>
+        <header className={`fixed inset-x-0 top-0 z-50 mx-auto flex w-full max-w-5xl items-center gap-1 px-2 pb-1 pt-[max(0.25rem,env(safe-area-inset-top))] ${tab === "reels" ? "bg-gradient-to-b from-foreground/70 to-transparent" : "reels-glass border-b border-border"}`}>
+        <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="h-8 w-8 shrink-0 rounded-full text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
+          <ArrowLeft className="h-4 w-4" />
         </Button>
-        <nav aria-label="SSC Reels sections" className="grid min-w-0 flex-1 grid-cols-4 gap-1">
+        <nav aria-label="SSC Reels sections" className="mx-auto flex min-w-0 items-center gap-0.5">
           {([
             ["reels", "Reels", Clapperboard], ["friends", "Friend", Users], ["inbox", "Inbox", MessageCircle], ["profile", "Profile", UserRound],
           ] as const).map(([key, label, Icon]) => (
-            <Button variant="ghost" key={key} type="button" aria-label={label} aria-current={tab === key ? "page" : undefined} onClick={() => changeTab(key)} className={`flex h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[10px] font-semibold transition-colors duration-200 hover:bg-primary-foreground/10 hover:text-primary-foreground ${tab === key ? "bg-primary-foreground/15 text-primary-foreground" : "text-primary-foreground/70"}`}>
-              <Icon className="h-5 w-5" />
+            <Button variant="ghost" key={key} type="button" aria-label={label} aria-current={tab === key ? "page" : undefined} onClick={() => changeTab(key)} className={`flex h-8 min-w-0 items-center justify-center gap-1 rounded-full px-2.5 text-[10px] font-semibold transition-colors duration-200 hover:bg-primary-foreground/10 hover:text-primary-foreground ${tab === key ? "bg-primary-foreground/20 text-primary-foreground" : "text-primary-foreground/70"}`}>
+              <Icon className="h-3.5 w-3.5" />
               <span>{label}</span>
             </Button>
           ))}
         </nav>
+        <span className="h-8 w-8 shrink-0" aria-hidden="true" />
         </header>
 
         <div className="space-y-4 pb-4">
@@ -1153,9 +1165,9 @@ const SscReelsPage = () => {
               {loading ? <LoadingLine /> : feedLoadError ? (
                 <EmptyState icon={<FileVideo2 className="h-8 w-8" />} title="Reels আনা যায়নি" description="সংযোগ ঠিক করে আবার চেষ্টা করো।" action={<Button type="button" variant="outline" onClick={() => void loadWorkspace()} className="gap-2"><RefreshCw className="h-4 w-4" />আবার চেষ্টা</Button>} />
               ) : displayedVideos.length ? (
-                <div ref={reelsFeedRef} onScroll={handleReelsFeedScroll} className="-mx-3 h-[calc(100dvh-6.5rem)] snap-y snap-mandatory overflow-y-auto bg-foreground/95 scrollbar-hide sm:mx-auto sm:max-w-xl sm:rounded-2xl" data-testid="reels-feed">
+                <div ref={reelsFeedRef} onScroll={handleReelsFeedScroll} className="fixed inset-0 z-40 h-[100dvh] w-full snap-y snap-mandatory overflow-y-auto bg-foreground scrollbar-hide" data-testid="reels-feed">
                   {displayedVideos.map((video) => (
-                    <article key={video.id} className="relative h-full snap-start snap-always" aria-label={`Reel by ${video.creator?.full_name ?? "SSC creator"}`}>
+                    <article key={video.id} className="relative mx-auto h-[100dvh] w-full snap-start snap-always sm:max-w-[calc(100dvh*0.5625)]" aria-label={`Reel by ${video.creator?.full_name ?? "SSC creator"}`}>
                       {video.signedUrl ? video.media_type === "image" ? <FeedImage src={video.signedUrl} onFirstView={() => void registerVideoView(video.id)} label={`Photo by ${video.creator?.full_name ?? "SSC creator"}`} /> : <FeedVideo src={video.signedUrl} poster={video.thumbnailUrl ?? undefined} onFirstPlay={() => void registerVideoView(video.id)} label={`Video by ${video.creator?.full_name ?? "SSC creator"}`} /> : <div className="grid h-full place-items-center text-center text-sm text-background/70"><FileVideo2 className="mb-2 h-8 w-8" /><span>এই post-টি এখন দেখা যাচ্ছে না</span></div>}
                       <div className="pointer-events-none absolute inset-x-0 bottom-0 space-y-1 bg-gradient-to-t from-foreground/80 to-transparent p-4 pr-16 text-background">
                         <p className="text-sm font-bold">@{video.creator?.handle ?? "creator"}</p>
@@ -1179,7 +1191,7 @@ const SscReelsPage = () => {
               ) : (
                 hasMoreVideos ? <EmptyState icon={<Clapperboard className="h-8 w-8" />} title="আরও Reel আছে" description="আরও প্রকাশিত Reel দেখতে চালিয়ে যাও।" action={<Button type="button" disabled={loadingMoreVideos} onClick={() => void loadMoreVideos()} className="gap-2">{loadingMoreVideos ? <Loader2 className="h-4 w-4 animate-spin" /> : <ChevronRight className="h-4 w-4" />}আরও Reel দেখো</Button>} /> : <EmptyState icon={<Clapperboard className="h-8 w-8" />} title="এখনো কোনো Reel নেই" description="নিজের শেখা, গল্প বা সৃজনশীল ভিডিও দিয়ে শুরু করো।" action={<Button type="button" onClick={() => setVideoDialogOpen(true)} className="gap-2"><Upload className="h-4 w-4" />প্রথম Reel প্রকাশ করো</Button>} />
               )}
-              <Button type="button" size="icon" aria-label="Create a Reel" onClick={() => setVideoDialogOpen(true)} className="absolute left-3 top-3 h-10 w-10 rounded-full shadow-elevated"><Plus className="h-5 w-5" /></Button>
+              <Button type="button" size="icon" aria-label="Create a Reel" onClick={() => setVideoDialogOpen(true)} className="fixed left-3 top-[calc(max(0.25rem,env(safe-area-inset-top))+2.5rem)] z-50 h-9 w-9 rounded-full shadow-elevated"><Plus className="h-5 w-5" /></Button>
             </section>
           )}
 
