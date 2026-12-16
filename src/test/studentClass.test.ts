@@ -7,7 +7,7 @@ describe("student registration rules", () => {
     for (const value of STUDENT_CLASSES) expect(parseStudentClass(String(value))).toBe(value);
     for (const value of [null, "", 0, 11, 6.5, {}, true]) expect(parseStudentClass(value)).toBeNull();
   });
-  it("saves only School or Madrasa, and shows School books until a choice is made", () => {
+  it("saves only explicit School or Madrasa choices", () => {
     expect(parseEducationType("school")).toBe("school");
     expect(parseEducationType("madrasa")).toBe("madrasa");
     for (const value of [null, "", "college", 1]) expect(parseEducationType(value)).toBeNull();

@@ -13,7 +13,7 @@ export default defineTool({
     const { data: profile, error: profileError } = await db.from("profiles").select("student_class,education_type").eq("user_id", ctx.getUserId()).maybeSingle();
     if (profileError) throw new ToolError("Could not read your profile.");
     const scope = schoolBookScope(profile);
-    if (!scope) throw new ToolError("No class is saved on your profile yet. Choose your class in the app first.");
+    if (!scope) throw new ToolError("Choose a valid Class and School/Madrasa system in the app before opening books.");
     const { studentClass, educationType } = scope;
     const { data, error } = await db.from("school_books").select("id,title,medium,edition,read_url,source_url")
       .eq("published", true).eq("edition", scope.edition).eq("medium", scope.medium).eq("education_type", educationType)

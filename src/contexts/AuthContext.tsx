@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import EducationTypeDialog from "@/components/EducationTypeDialog";
+import { needsEducationTypeSelection, type EducationType } from "@/lib/studentClass";
+import { toast } from "sonner";
 
 type AuthContextType = {
   user: User | null;
@@ -27,6 +30,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [isGuest, setIsGuest] = useState(() => localStorage.getItem("ssc_guest") === "true");
+  const [educationPrompt, setEducationPrompt] = useState<{ userId: string; studentClass: number } | null>(null);
+  const [savingEducationType, setSavingEducationType] = useState(false);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -44,6 +49,44 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    setEducationPrompt(null);
+    if (!user?.id) return () => { active = false; };
+    void supabase.from("profiles").select("student_class,education_type").eq("user_id", user.id).maybeSingle().then(({ data, error }) => {
+      if (!active || error || !data) return;
+      const studentClass = needsEducationTypeSelection(data);
+      if (studentClass) setEducationPrompt({ userId: user.id, studentClass });
+    });
+    return () => { active = false; };
+  }, [user?.id]);
+
+  const chooseEducationType = async (educationType: EducationType) => {
+    const pending = educationPrompt;
+    if (!pending || pending.userId !== user?.id || savingEducationType) return;
+    setSavingEducationType(true);
+    const { data, error } = await supabase.from("profiles")
+      .update({ education_type: educationType })
+      .eq("user_id", pending.userId)
+      .is("education_type", null)
+      .select("education_type")
+      .maybeSingle();
+    setSavingEducationType(false);
+    if (error) {
+      toast.error("পছন্দটি সংরক্ষণ হয়নি। আবার চেষ্টা করো।");
+      return;
+    }
+    if (data?.education_type === educationType) {
+      setEducationPrompt(null);
+      window.dispatchEvent(new Event("ssc-student-profile"));
+      toast.success(`${educationType === "madrasa" ? "Madrasa" : "School"} পাঠ্যক্রম সংরক্ষিত হয়েছে`);
+      return;
+    }
+    const { data: current } = await supabase.from("profiles").select("student_class,education_type").eq("user_id", pending.userId).maybeSingle();
+    if (current && !needsEducationTypeSelection(current)) setEducationPrompt(null);
+    else toast.error("পছন্দটি সংরক্ষণ হয়নি। আবার চেষ্টা করো।");
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
     setIsGuest(false);
@@ -59,6 +102,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   return (
     <AuthContext.Provider value={{ user, session, loading, isGuest, setIsGuest: handleSetGuest, signOut }}>
       {children}
+      <EducationTypeDialog
+        open={Boolean(educationPrompt)}
+        studentClass={educationPrompt?.studentClass ?? null}
+        selected={null}
+        busy={savingEducationType}
+        onSelect={(value) => void chooseEducationType(value)}
+        onOpenChange={() => {}}
+      />
     </AuthContext.Provider>
   );
 };

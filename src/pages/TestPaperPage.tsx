@@ -48,7 +48,7 @@ const safeQuestions = (row: AppContentRow) => questionRows(row).map((question) =
 export default function TestPaperPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { studentClass, educationType, books, loading: libraryLoading, error: libraryError } = useSchoolLibrary();
+  const { studentClass, educationType, educationTypeChosen, books, loading: libraryLoading, error: libraryError } = useSchoolLibrary();
   const guideClass = isGuideClass(studentClass);
   const [params, setParams] = useSearchParams();
   const selectedBookId = params.get("book") ?? "";
@@ -186,6 +186,10 @@ export default function TestPaperPage() {
       setSummaryLoading(false);
     }
   };
+
+  if (studentClass && !educationTypeChosen) {
+    return <AppLayout wide><main className="mx-auto max-w-3xl space-y-3 px-4 py-10"><h1 className="text-lg font-bold text-foreground">School/Madrasa বেছে নাও</h1><p className="text-sm text-muted-foreground">তোমার সংরক্ষিত শিক্ষাধারা অনুযায়ী Guide ও প্রশ্নপত্র দেখানো হবে।</p></main></AppLayout>;
+  }
 
   if (guideClass) {
     return <GuideLibrary studentClass={studentClass} educationType={educationType} books={books} loading={libraryLoading} error={libraryError} />;

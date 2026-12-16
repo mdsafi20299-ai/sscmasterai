@@ -18,6 +18,7 @@ import {
   issueCertificate, startCertificateExam, submitCertificateExam,
   type CertificateForm, type ExamResult, type StartedExam,
 } from "@/lib/certificateApi";
+import { canStartCertificateExam } from "../../../supabase/functions/_shared/certificate-scope";
 
 const bn = (n: number) => n.toLocaleString("bn-BD");
 const formatClock = (ms: number) => {
@@ -47,7 +48,7 @@ export default function CertificateExamPage() {
     queryKey: ["certificate-profile", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { data } = await supabase.from("profiles").select("full_name, age, student_class, ssc_batch, student_roll, district").eq("user_id", user!.id).maybeSingle();
+      const { data } = await supabase.from("profiles").select("full_name, age, student_class, education_type, ssc_batch, student_roll, district").eq("user_id", user!.id).maybeSingle();
       return data;
     },
   });
@@ -87,6 +88,7 @@ export default function CertificateExamPage() {
     const q = filter.trim().toLowerCase();
     return groups.map((g) => ({ ...g, skills: g.skills.filter((s) => !q || s.toLowerCase().includes(q)) })).filter((g) => g.skills.length);
   }, [type, filter]);
+  const canStartSelectedExam = canStartCertificateExam(type, profile.data?.student_class, profile.data?.education_type);
 
   const setParam = (key: string, value: string) => setParams((prev) => { const next = new URLSearchParams(prev); if (value) next.set(key, value); else next.delete(key); return next; }, { replace: true });
 
@@ -215,7 +217,7 @@ export default function CertificateExamPage() {
           ) : (
             <div className="mt-6 space-y-2">
               <p className="text-xs text-muted-foreground">পাস করতে ৪০-এর মধ্যে ১৫ লাগবে। আরও একটু অনুশীলন করে আবার চেষ্টা করো।</p>
-              <Button className="w-full" onClick={() => start.mutate()} disabled={start.isPending}>
+              <Button className="w-full" onClick={() => start.mutate()} disabled={start.isPending || !canStartSelectedExam}>
                 {start.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RotateCcw className="h-4 w-4" />} Retake Examination
               </Button>
               {start.isError && <p role="alert" className="text-xs text-destructive">{(start.error as Error).message}</p>}
@@ -248,7 +250,8 @@ export default function CertificateExamPage() {
         {subjects.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">কিছু পাওয়া যায়নি।</p>}
       </div>
       <div className="sticky bottom-24 mt-6">
-        <Button className="w-full shadow-lg" size="lg" disabled={!subject || start.isPending} onClick={() => start.mutate()}>
+        {type === "education" && !canStartSelectedExam && <p role="status" className="mb-2 text-center text-xs text-muted-foreground">Education certificate পরীক্ষা শুরুর আগে নিজের Class ও School/Madrasa নির্বাচন করো।</p>}
+        <Button className="w-full shadow-lg" size="lg" disabled={!subject || start.isPending || !canStartSelectedExam} onClick={() => start.mutate()}>
           {start.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> ৪০টি প্রশ্ন তৈরি হচ্ছে…</> : subject ? `Start Certificate Examination — ${subject}` : "একটি বিষয় বেছে নাও"}
         </Button>
         {start.isError && <p role="alert" className="mt-2 text-center text-xs text-destructive">{(start.error as Error).message}</p>}

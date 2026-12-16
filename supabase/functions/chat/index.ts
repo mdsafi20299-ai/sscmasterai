@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
     const validation = ChatBodySchema.safeParse(rawBody);
     if (!validation.success) return jsonResponse({ error: "invalid_request", fields: validation.error.flatten().fieldErrors }, 400);
     const body = validation.data;
-    if (shouldBlockBoardQuestions(profileSettings?.student_class, body.message, body.mode ?? '')) return jsonResponse({ error: 'board_questions_not_available', message: 'ক্লাস ১–৮-এ Board প্রশ্ন নেই; নিজের বইয়ের অনুশীলন করো।' }, 403);
+    if (shouldBlockBoardQuestions(profileSettings?.student_class, body.message, body.mode ?? '', profileSettings?.education_type)) return jsonResponse({ error: 'board_questions_not_available', message: 'তোমার Class-এ Board প্রশ্ন নেই, অথবা School/Madrasa নির্বাচন বাকি আছে।' }, 403);
     const privacyMode = body.privacyMode ?? "normal";
     const profileMemory = privacyMode === "normal" ? getEnabledProfileMemory(profilePreferences) : "";
     const userRecognitionContext = privacyMode === "normal"

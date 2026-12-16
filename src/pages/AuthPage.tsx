@@ -11,8 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import StudentClassFields from "@/components/StudentClassFields";
-import { parseStudentClass, parseStudentRoll, EDUCATION_TYPE_LABELS, type EducationType } from "@/lib/studentClass";
-import EducationTypeDialog from "@/components/EducationTypeDialog";
+import { parseStudentClass, parseStudentRoll } from "@/lib/studentClass";
 import { oauthReturnPath } from "@/lib/oauth-return-path";
 
 const BATCHES = ["2024", "2025", "2026", "2027", "2028", "2029", "2030", "2031"];
@@ -67,8 +66,6 @@ const AuthPage = () => {
   const [batch, setBatch] = useState("");
   const [studentClass, setStudentClass] = useState("");
   const [studentRoll, setStudentRoll] = useState("");
-  const [educationType, setEducationType] = useState<EducationType | null>(null);
-  const [educationDialogOpen, setEducationDialogOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -81,10 +78,10 @@ const AuthPage = () => {
 
   const handleRegistration = (e: React.FormEvent) => {
     e.preventDefault();
-    void register(educationType);
+    void register();
   };
 
-  const register = async (chosenEducation: EducationType | null) => {
+  const register = async () => {
     if (loading) return;
     const selectedClass = parseStudentClass(studentClass);
     const selectedRoll = parseStudentRoll(studentRoll);
@@ -104,11 +101,6 @@ const AuthPage = () => {
       toast({ title: "সম্মতি দাও", description: "Privacy ও Terms-এ টিক দাও", variant: "destructive" });
       return;
     }
-    // Every new student chooses School or Madrasa before the account is created.
-    if (!chosenEducation) {
-      setEducationDialogOpen(true);
-      return;
-    }
     setLoading(true);
     try {
       const { data, error } = await supabase.auth.signUp({
@@ -119,7 +111,7 @@ const AuthPage = () => {
           emailRedirectTo: location.pathname === "/.lovable/oauth/consent"
             ? new URL(oauthReturnPath(location.pathname + location.search), window.location.origin).href
             : window.location.origin,
-          data: { full_name: fullName.trim(), ssc_batch: batch, phone: phone.trim(), student_class: selectedClass, student_roll: selectedRoll, education_type: chosenEducation },
+          data: { full_name: fullName.trim(), ssc_batch: batch, phone: phone.trim(), student_class: selectedClass, student_roll: selectedRoll },
         },
       });
       if (error) throw error;
@@ -236,21 +228,7 @@ const AuthPage = () => {
 
             <BatchSelect value={batch} onChange={setBatch} />
             <StudentClassFields studentClass={studentClass} roll={studentRoll} onClassChange={setStudentClass} onRollChange={setStudentRoll} />
-            {educationType && (
-              <button type="button" onClick={() => setEducationDialogOpen(true)} className="flex w-full items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5 text-left text-xs text-foreground">
-                <span>Education System · <strong>{EDUCATION_TYPE_LABELS[educationType]}</strong></span>
-                <span className="text-primary">বদলাও</span>
-              </button>
-            )}
-            <EducationTypeDialog
-              open={educationDialogOpen}
-              studentClass={parseStudentClass(studentClass)}
-              selected={educationType}
-              busy={loading}
-              onOpenChange={setEducationDialogOpen}
-              onSelect={(value) => { setEducationType(value); setEducationDialogOpen(false); void register(value); }}
-            />
-
+            <p className="px-1 text-[10px] leading-relaxed text-muted-foreground">Account তৈরি হলে School/Madrasa বেছে নেবে; এই পছন্দ একবারই সংরক্ষণ করা যায়।</p>
             <div className="relative">
               <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input

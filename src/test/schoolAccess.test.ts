@@ -4,24 +4,27 @@ import { buildStudentLearningContext, shouldBlockBoardQuestions } from '../../su
 describe('saved class board-question policy', () => {
   it.each([6,7,8])('Class %i cannot open Board questions', (value) => {
     expect(canAccessBoardQuestions(value)).toBe(false);
-    expect(shouldBlockBoardQuestions(value, 'ঢাকা বোর্ডের প্রশ্ন দাও')).toBe(true);
-    expect(buildStudentLearningContext(value)).toContain('have no Board Questions');
+    expect(shouldBlockBoardQuestions(value, 'ঢাকা বোর্ডের প্রশ্ন দাও', '', 'school')).toBe(true);
+    expect(buildStudentLearningContext(value, 'school')).toContain('have no Board Questions');
   });
   it.each([9,10])('Class %i may use verified Board questions', (value) => {
     expect(canAccessBoardQuestions(value)).toBe(true);
-    expect(shouldBlockBoardQuestions(value, 'Board questions')).toBe(false);
+    expect(shouldBlockBoardQuestions(value, 'Board questions', '', 'school')).toBe(false);
   });
   it('keeps Class 6 textbook practice available', () => expect(shouldBlockBoardQuestions(6, 'গণিতের অনুশীলন দাও')).toBe(false));
-  it('cannot use a Board mode to bypass Class 7', () => expect(shouldBlockBoardQuestions(7, 'দাও', 'board-question')).toBe(true));
+  it('cannot use a Board mode to bypass Class 7', () => expect(shouldBlockBoardQuestions(7, 'দাও', 'board-question', 'school')).toBe(true));
 });
 
 describe('class and board book scope', () => {
   it('keeps Madrasa books separate from School books', () => {
     expect(schoolBookScope({ student_class: 8, education_type: 'madrasa' })).toEqual({ studentClass: 8, educationType: 'madrasa', edition: 2026, medium: 'bn' });
     expect(schoolBookScope({ student_class: 8, education_type: 'school' })).toEqual({ studentClass: 8, educationType: 'school', edition: 2026, medium: 'bn' });
+    expect(schoolBookScope({ student_class: 8, education_type: null })).toBeNull();
+    expect(schoolBookScope({ student_class: 8, education_type: "invalid" })).toBeNull();
   });
-  it('keeps the existing School default and rejects an unknown class', () => {
-    expect(schoolBookScope({ student_class: '10', education_type: null })?.educationType).toBe('school');
+  it('requires an explicit School/Madrasa choice and rejects an unknown class', () => {
+    expect(schoolBookScope({ student_class: '10', education_type: null })).toBeNull();
+    expect(schoolBookScope({ student_class: '10', education_type: 'school' })?.educationType).toBe('school');
     expect(schoolBookScope({ student_class: 11, education_type: 'madrasa' })).toBeNull();
   });
 });

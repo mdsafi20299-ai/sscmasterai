@@ -253,6 +253,20 @@
       "when": 1797401950436,
       "tag": "0035_lock_student_class_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797421641572,
+      "tag": "0036_allow_post_registration_education_choice",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797422003654,
+      "tag": "0037_require_education_choice_for_content_access",
+      "breakpoints": true
     }
   ]
 }

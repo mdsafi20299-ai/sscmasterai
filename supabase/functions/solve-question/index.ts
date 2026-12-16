@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
     const validation = validateSolverPayload(body);
     if (!validation.valid) return jsonResponse({ error: validation.error }, validation.status);
     const { question, images } = validation.payload;
-    if (shouldBlockBoardQuestions(studentProfile?.student_class, question)) return jsonResponse({ error: 'board_questions_not_available' }, 403);
+    if (shouldBlockBoardQuestions(studentProfile?.student_class, question, '', studentProfile?.education_type)) return jsonResponse({ error: 'board_questions_not_available' }, 403);
 
     const content: Array<
       | { type: "input_text"; text: string }

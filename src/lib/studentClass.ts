@@ -11,9 +11,15 @@ export type EducationType = typeof EDUCATION_TYPES[number];
 /** Only an explicit saved choice counts; anything else is "not chosen yet". */
 export const parseEducationType = (value: unknown): EducationType | null =>
   EDUCATION_TYPES.find((item) => item === value) ?? null;
-/** Accounts that have not chosen yet study with the School books they always had. */
+/** Display fallback only; every book/content scope requires an explicit saved choice. */
 export const effectiveEducationType = (value: unknown): EducationType => parseEducationType(value) ?? "school";
 export const EDUCATION_TYPE_LABELS: Record<EducationType, string> = { school: "School", madrasa: "Madrasa" };
+
+/** A registered student chooses their education system once, after account creation. */
+export const needsEducationTypeSelection = (profile: { student_class?: unknown; education_type?: unknown } | null | undefined): StudentClass | null => {
+  const studentClass = parseStudentClass(profile?.student_class);
+  return studentClass && !parseEducationType(profile?.education_type) ? studentClass : null;
+};
 
 export const parseStudentRoll = (value: unknown): number | null => {
   if (typeof value !== "string" && typeof value !== "number") return null;

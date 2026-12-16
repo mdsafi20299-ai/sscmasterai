@@ -22,3 +22,7 @@ export const shouldSpeakVoiceReply = (options: {
   voiceMode: boolean;
   voiceReplyEnabled: boolean;
 }) => options.userRequested && options.voiceReplyEnabled && (options.voicePanel || options.voiceMode);
+
+/** One mic press interrupts an answer and listens; otherwise it toggles hands-free listening. */
+export const voiceMicAction = (handsFree: boolean, isSpeaking: boolean): "interrupt" | "mute" | "listen" =>
+  isSpeaking ? "interrupt" : handsFree ? "mute" : "listen";

@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { GUIDE_COMPANIES } from "@/lib/guideCatalog";
+import { formatBoardPaperTitle, type BoardPaperType } from "@/lib/boardPaperTitle";
 
 const BOARDS = ["ঢাকা", "কুমিল্লা", "রাজশাহী", "চট্টগ্রাম", "বরিশাল", "সিলেট", "দিনাজপুর", "যশোর", "ময়মনসিংহ", "মাদ্রাসা"];
 const MAX_PDF_BYTES = 50 * 1024 * 1024;
@@ -17,6 +18,7 @@ export default function AdminPdfDocuments() {
   const queryClient = useQueryClient();
   const fileRef = useRef<HTMLInputElement>(null);
   const [kind, setKind] = useState<"guide_paper" | "board_paper">("guide_paper");
+  const [paperType, setPaperType] = useState<BoardPaperType>("mixed");
   const [title, setTitle] = useState("");
   const [provider, setProvider] = useState(GUIDE_COMPANIES[0]?.name ?? "Made Easy");
   const [board, setBoard] = useState(BOARDS[0]);
@@ -53,11 +55,12 @@ export default function AdminPdfDocuments() {
       if (!title.trim() || !subject || !sourceUrl.startsWith("https://")) throw new Error("Title, বিষয় ও HTTPS উৎস দাও।");
       if (!authorized) throw new Error("ফাইলটি ব্যবহারের অনুমতি আছে নিশ্চিত করতে হবে।");
       if (published && !verified) throw new Error("প্রকাশের আগে মূল প্রশ্নপত্র যাচাই করো।");
+      const savedTitle = kind === "board_paper" ? formatBoardPaperTitle(title, paperType) : title.trim();
       const path = `papers/${crypto.randomUUID()}.pdf`;
       const { error: uploadError } = await supabase.storage.from("education-pdfs").upload(path, file, { contentType: "application/pdf", upsert: false });
       if (uploadError) throw uploadError;
       const { error } = await supabase.rpc("admin_create_pdf_document", {
-        _kind: kind, _title: title.trim(), _provider: kind === "guide_paper" ? provider : null,
+        _kind: kind, _title: savedTitle, _provider: kind === "guide_paper" ? provider : null,
         _board: kind === "board_paper" ? board : null, _year: year ? Number(year) : null,
         _subject: subject, _student_class: Number(studentClass), _education_type: educationType,
         _storage_path: path, _file_name: file.name, _file_size: file.size,
@@ -97,7 +100,8 @@ export default function AdminPdfDocuments() {
     <div><h2 className="text-lg font-bold">অনুমোদিত গাইড ও বোর্ড প্রশ্নপত্র PDF</h2><p className="mt-1 text-xs leading-relaxed text-muted-foreground">আসল PDF, উৎস ও প্রকাশের অনুমতি যাচাই করে আপলোড করো। Guide Class 1–9 এবং Board Paper Class 10-এর জন্য।</p></div>
     <form onSubmit={submit} className="grid gap-3 rounded-xl border border-border bg-card p-4 md:grid-cols-2">
       <Select value={kind} onValueChange={(value: "guide_paper" | "board_paper") => { setKind(value); setStudentClass(value === "board_paper" ? "10" : "9"); setSubject(""); }}><SelectTrigger aria-label="PDF ধরন"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="guide_paper">গাইড প্রশ্নপত্র</SelectItem><SelectItem value="board_paper">বোর্ড প্রশ্নপত্র</SelectItem></SelectContent></Select>
-      <Input aria-label="PDF title" placeholder="সম্পূর্ণ প্রশ্নপত্রের title" value={title} onChange={(e) => setTitle(e.target.value)} required />
+      <Input aria-label="PDF title" placeholder="সম্পূর্ণ প্রশ্নপত্রের title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={kind === "board_paper" ? 160 : 180} required />
+      {kind === "board_paper" && <Select value={paperType} onValueChange={(value: BoardPaperType) => setPaperType(value)}><SelectTrigger aria-label="বোর্ড প্রশ্নপত্রের ধরন"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="mcq">বহুনির্বাচনী · MCQ</SelectItem><SelectItem value="cq">সৃজনশীল · CQ</SelectItem><SelectItem value="mixed">MCQ + CQ একসঙ্গে</SelectItem></SelectContent></Select>}
       {kind === "guide_paper" ? <Select value={provider} onValueChange={setProvider}><SelectTrigger aria-label="গাইড কোম্পানি"><SelectValue /></SelectTrigger><SelectContent>{GUIDE_COMPANIES.map((item) => <SelectItem key={item.id} value={item.name}>{item.name}</SelectItem>)}</SelectContent></Select> : <Select value={board} onValueChange={setBoard}><SelectTrigger aria-label="শিক্ষা বোর্ড"><SelectValue /></SelectTrigger><SelectContent>{BOARDS.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select>}
       <Input aria-label="প্রশ্নপত্রের বছর" type="number" min="1900" max="2100" placeholder="বছর (ঐচ্ছিক)" value={year} onChange={(e) => setYear(e.target.value)} />
       <Select value={studentClass} onValueChange={(value) => { setStudentClass(value); setSubject(""); }} disabled={kind === "board_paper"}><SelectTrigger aria-label="PDF Class"><SelectValue /></SelectTrigger><SelectContent>{Array.from({ length: kind === "board_paper" ? 1 : 9 }, (_, index) => kind === "board_paper" ? 10 : index + 1).map((value) => <SelectItem key={value} value={String(value)}>Class {value}</SelectItem>)}</SelectContent></Select>

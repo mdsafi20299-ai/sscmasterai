@@ -32,6 +32,8 @@ describe("Education Lab lessons", () => {
   it("creates a lesson payload with the expected domain and title", () => {
     expect(buildEducationLessonPayload({ group: "Science", subject: "Chemistry", chapter: "Matter", topic: "Atoms", title: "Atoms", lessonText: "Original lesson" }))
       .toMatchObject({ domain: "education_lab", kind: "lesson", title: "Atoms", lessonText: "Original lesson" });
+    expect(buildEducationLessonPayload({ group: "Science", subject: "Chemistry", chapter: "Matter", topic: "Atoms", title: "Atoms", lessonText: "Original lesson", simulationId: "atom" }))
+      .toMatchObject({ simulationId: "atom" });
   });
   it('accepts only a registered simulation for a published lesson', () => {
     const row = { id: 'lesson', title: 'Atom', subject: 'Chemistry', payload: { domain: 'education_lab', kind: 'lesson', simulationId: 'atom' } };

@@ -42,7 +42,7 @@ const EducationCurriculumPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
-  const { studentClass, books } = useSchoolLibrary();
+  const { studentClass, educationTypeChosen, books } = useSchoolLibrary();
   const [classCurriculum, setClassCurriculum] = useState<CurriculumTopic[]>([]);
   const [verifiedText, setVerifiedText] = useState<Record<string, string>>({});
   const classGroups = [...new Set(classCurriculum.map((item) => item.group))];
@@ -326,7 +326,7 @@ const EducationCurriculumPage = () => {
       </header>
 
       <main className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5">
-        {classCurriculum.length === 0 && <section className="space-y-3 border-b border-border pb-5"><p className="text-sm text-muted-foreground">{studentClass ? `Class ${studentClass}-এর যাচাইকৃত অধ্যায়ভিত্তিক পাঠ এখনো যুক্ত হয়নি।` : "প্রোফাইলে নিজের ক্লাস নির্বাচন করো।"}</p><Button variant="outline" onClick={() => navigate("/all-books")}>আসল পাঠ্যবই দেখো</Button></section>}
+        {classCurriculum.length === 0 && <section className="space-y-3 border-b border-border pb-5"><p className="text-sm text-muted-foreground">{!studentClass ? "প্রোফাইলে নিজের ক্লাস নির্বাচন করো।" : !educationTypeChosen ? "School/Madrasa বেছে নিলে শুধু তোমার পাঠ্যক্রমের বই ও পাঠ দেখানো হবে।" : `Class ${studentClass}-এর যাচাইকৃত অধ্যায়ভিত্তিক পাঠ এখনো যুক্ত হয়নি।`}</p><Button variant="outline" onClick={() => navigate("/all-books")}>আসল পাঠ্যবই দেখো</Button></section>}
         <section className="grid gap-3 border-b border-border pb-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="বিষয় নির্বাচন">
           <label className="text-xs font-semibold text-muted-foreground">বিষয় বিভাগ<Select value={group} onValueChange={selectGroup}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{classGroups.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></label>
           <label className="text-xs font-semibold text-muted-foreground">বিষয়<Select value={subject} onValueChange={selectSubject}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{subjects.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent></Select></label>

@@ -12,7 +12,9 @@ import BookLogoGrid from "@/components/BookLogoGrid";
 import ChoiceList from "@/components/ChoiceList";
 import StudyPathBar from "@/components/StudyPathBar";
 import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
-import { LAB_SUBJECT_TITLES, simulationsForBook } from "@/lib/bookChapters";
+import { LAB_SUBJECT_TITLES, sameTitle } from "@/lib/bookChapters";
+import { useBookChapters } from "@/hooks/useBookChapters";
+import { classScopedLabSimulations, labSubjectPath, mergeLabChapters } from "@/lib/educationLabRules";
 import { T, threeSafe } from "@/components/three/T";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Line = threeSafe<any>(DreiLine);
@@ -204,14 +206,34 @@ const EducationLabPage = () => {
   const requestedSimulation = searchParams.get("topic");
   const bookParam = searchParams.get("book");
   const chapterParam = searchParams.get("chapter");
-  const { books: libraryBooks, studentClass, loading: libraryLoading } = useSchoolLibrary();
+  const { books: libraryBooks, studentClass, educationTypeChosen, loading: libraryLoading } = useSchoolLibrary();
+  const allAllowedSimulations = useMemo(() => libraryBooks.flatMap((book) => classScopedLabSimulations(book.title, studentClass)), [libraryBooks, studentClass]);
   const labBooks = useMemo(() => libraryBooks.length > 0
     ? libraryBooks.map((book) => ({ id: book.id, title: book.title }))
     : Object.values(LAB_SUBJECT_TITLES).map((title) => ({ id: title, title })), [libraryBooks]);
-  const requestedTopic = EDUCATION_SIMULATIONS.find((item) => item.id === requestedSimulation);
-  const view: "book" | "chapter" | "topic" | "viewer" = requestedTopic ? "viewer" : bookParam && chapterParam ? "topic" : bookParam ? "chapter" : "book";
-  const bookSimulations = bookParam ? simulationsForBook(bookParam) : [];
-  const bookChapterNames = [...new Set(bookSimulations.map((item) => item.chapter))];
+  const selectedBook = libraryBooks.find((book) => sameTitle(book.title, bookParam ?? "")) ?? null;
+  const { chapters: curriculumChapters, source: chapterSource, loading: chaptersLoading } = useBookChapters(selectedBook, studentClass);
+  const subjectPath = labSubjectPath(selectedBook?.title ?? bookParam ?? "");
+  const bookSimulations = selectedBook ? classScopedLabSimulations(selectedBook.title, studentClass) : [];
+  const requestedTopic = (selectedBook ? bookSimulations : allAllowedSimulations).find((item) => item.id === requestedSimulation);
+  const requestedBookTopic = requestedSimulation?.startsWith("book-topic:") ? requestedSimulation.slice("book-topic:".length) : null;
+  const view: "book" | "chapter" | "topic" | "chapter-content" | "topic-unavailable" | "viewer" = requestedTopic
+    ? "viewer"
+    : requestedBookTopic ? "topic-unavailable"
+      : bookParam && chapterParam && subjectPath === "chapter-and-topic" ? "topic"
+        : bookParam && chapterParam ? "chapter-content"
+          : bookParam ? "chapter" : "book";
+  const chapterNames = mergeLabChapters(curriculumChapters.map((item) => item.title), bookSimulations.map((item) => item.chapter));
+  const selectedCurriculumChapter = curriculumChapters.find((item) => sameTitle(item.title, chapterParam ?? ""));
+  const chapterSimulations = bookSimulations.filter((item) => sameTitle(item.chapter, chapterParam ?? ""));
+  const topicChoices = [
+    ...(selectedCurriculumChapter?.topics ?? []).map((title) => {
+      const simulation = chapterSimulations.find((item) => sameTitle(item.topic, title));
+      return { key: simulation?.id ?? `book-topic:${title}`, title, hint: simulation ? "3D concept demo · পাঠ্যবইয়ের অধ্যায়ের বিকল্প নয়" : "যাচাইকৃত পাঠ্যবইয়ের Topic · এর 3D animation এখনো যুক্ত হয়নি" };
+    }),
+    ...chapterSimulations.filter((simulation) => !(selectedCurriculumChapter?.topics ?? []).some((title) => sameTitle(title, simulation.topic)))
+      .map((simulation) => ({ key: simulation.id, title: simulation.topic, hint: "3D concept demo · এটি অফিসিয়াল পাঠ্যবইয়ের Topic নয়" })),
+  ];
   const goTo = (next: { book?: string; chapter?: string; topic?: string }) => {
     const params = new URLSearchParams();
     if (next.book) params.set("book", next.book);
@@ -310,15 +332,27 @@ const EducationLabPage = () => {
         <Button type="button" size="sm" variant="secondary" onClick={() => navigate("/learning-lab/curriculum")} className="shrink-0">সব বিষয়</Button>
       </header>
 
-      {view !== "viewer" ? <main className="mx-auto w-full max-w-6xl space-y-4 px-4 py-5 pb-24">
-        {view !== "book" && <StudyPathBar steps={[{ label: "সব বই", onClick: () => goTo({}) }, { label: bookParam ?? "", onClick: view === "topic" ? () => goTo({ book: bookParam ?? undefined }) : undefined }, ...(view === "topic" ? [{ label: chapterParam ?? "" }] : [])]} />}
-        {view === "book" && <section className="space-y-3"><div><h2 className="text-sm font-bold text-foreground">বই বেছে নাও</h2><p className="mt-1 text-[11px] text-muted-foreground">{studentClass ? `Class ${studentClass} · ` : ""}যে বইয়ের 3D মডেল দেখবে সেটাতে চাপ দাও</p></div>{libraryLoading ? <p role="status" className="text-xs text-muted-foreground">বই লোড হচ্ছে…</p> : <BookLogoGrid books={labBooks} studentClass={studentClass} onSelect={(book) => goTo({ book: book.title })} note={(book) => { const count = simulationsForBook(book.title).length; return count ? `${count}টি 3D মডেল` : "3D মডেল আসছে"; }} />}</section>}
-        {view === "chapter" && <section className="space-y-3"><div><h2 className="text-sm font-bold text-foreground">অধ্যায় বেছে নাও</h2><p className="mt-1 text-[11px] text-muted-foreground">{bookParam}</p></div>
-          {bookChapterNames.length > 0 ? <ChoiceList label="অধ্যায়" onSelect={(key) => goTo({ book: bookParam ?? undefined, chapter: key })} items={bookChapterNames.map((name) => ({ key: name, title: name, hint: `${bookSimulations.filter((item) => item.chapter === name).length}টি 3D টপিক` }))} /> : <div className="space-y-3 rounded-lg border border-border bg-card p-4"><p className="text-sm font-semibold text-foreground">এই বইয়ের 3D মডেল এখনো তৈরি হয়নি।</p><p className="text-xs text-muted-foreground">অন্য বই বেছে নাও, অথবা AI দিয়ে এই বইয়ের বিষয় শিখো।</p><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={() => goTo({})}>অন্য বই</Button><Button type="button" onClick={() => navigate(`/chat?mode=ask&q=${encodeURIComponent(`${bookParam ?? ""} বইয়ের অধ্যায়গুলো বাংলায় সহজভাবে শেখাও।`)}`)}><Sparkles className="h-4 w-4" />AI দিয়ে শিখো</Button></div></div>}
+      {view === "topic-unavailable" ? <main className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 pb-24">
+        <StudyPathBar steps={[{ label: "সব বিষয়", onClick: () => goTo({}) }, { label: bookParam ?? "", onClick: () => goTo({ book: bookParam ?? undefined }) }, { label: chapterParam ?? "", onClick: () => goTo({ book: bookParam ?? undefined, chapter: chapterParam ?? undefined }) }, { label: requestedBookTopic ?? "" }]} />
+        <section className="space-y-3 rounded-xl border border-border bg-card p-5"><p className="text-xs font-semibold text-primary">{bookParam} · {chapterParam}</p><h2 className="text-lg font-bold text-foreground">{requestedBookTopic}</h2><p className="text-sm leading-relaxed text-muted-foreground">এই যাচাইকৃত Topic-এর জন্য এখনো কোনো 3D বা 2D animation প্রকাশিত হয়নি। ভুল বা অযাচাইকৃত দৃশ্য দেখানোর বদলে এখানে স্পষ্টভাবে জানানো হচ্ছে।</p>{selectedCurriculumChapter?.lessonText && <p className="whitespace-pre-wrap border-l-2 border-primary/40 pl-3 text-sm leading-relaxed text-foreground">{selectedCurriculumChapter.lessonText}</p>}<Button type="button" variant="outline" onClick={() => goTo({ book: bookParam ?? undefined, chapter: chapterParam ?? undefined })}>Topic তালিকায় ফিরে যাও</Button></section>
+      </main> : view !== "viewer" ? <main className="mx-auto w-full max-w-6xl space-y-4 px-4 py-5 pb-24">
+        {view !== "book" && <StudyPathBar steps={[{ label: "সব বিষয়", onClick: () => goTo({}) }, { label: bookParam ?? "", onClick: view === "topic" || view === "chapter-content" ? () => goTo({ book: bookParam ?? undefined }) : undefined }, ...((view === "topic" || view === "chapter-content") ? [{ label: chapterParam ?? "" }] : [])]} />}
+        {view === "book" && <section className="space-y-3"><div><h2 className="text-sm font-bold text-foreground">বিষয় বেছে নাও</h2><p className="mt-1 text-[11px] text-muted-foreground">{studentClass ? `Class ${studentClass} · ` : ""}তোমার সংরক্ষিত School/Madrasa পাঠ্যক্রমের বিষয়। শুধু বর্তমান Class-এর বই দেখানো হয়।</p></div>{libraryLoading ? <p role="status" className="text-xs text-muted-foreground">বিষয় লোড হচ্ছে…</p> : !educationTypeChosen ? <p className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">School/Madrasa নির্বাচন না করা পর্যন্ত কোনো বিষয় বা বই দেখানো হবে না।</p> : libraryBooks.length ? <BookLogoGrid books={labBooks} studentClass={studentClass} onSelect={(book) => goTo({ book: book.title })} note={(book) => { const count = classScopedLabSimulations(book.title, studentClass).length; return count ? `${count}টি Class-উপযুক্ত 3D demo` : "যাচাইকৃত বিষয়বস্তু যোগ হলে দেখাবে"; }} /> : <p className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">এই Class-এর প্রকাশিত বই পাওয়া যায়নি। Admin যাচাইকৃত পাঠ্যক্রম প্রকাশ করলে এখানে দেখাবে।</p>}</section>}
+        {view === "chapter" && <section className="space-y-3"><div><h2 className="text-sm font-bold text-foreground">অধ্যায় বেছে নাও</h2><p className="mt-1 text-[11px] text-muted-foreground">{bookParam} · {studentClass ? `Class ${studentClass}` : ""}</p></div>
+          {chaptersLoading ? <p role="status" className="text-xs text-muted-foreground">যাচাইকৃত অধ্যায় লোড হচ্ছে…</p> : chapterNames.length > 0 ? <ChoiceList label="অধ্যায়" onSelect={(key) => {
+            const demo = bookSimulations.find((item) => sameTitle(item.chapter, key));
+            if (subjectPath === "chapter-only" && demo) goTo({ book: bookParam ?? undefined, chapter: key, topic: demo.id });
+            else goTo({ book: bookParam ?? undefined, chapter: key });
+          }} items={chapterNames.map((name) => {
+            const curriculum = curriculumChapters.find((item) => sameTitle(item.title, name));
+            const demos = bookSimulations.filter((item) => sameTitle(item.chapter, name));
+            return { key: name, title: name, hint: curriculum ? `${curriculum.topics.length}টি যাচাইকৃত Topic${demos.length ? ` · ${demos.length}টি আলাদা 3D demo` : ""}` : "3D concept demo · অফিসিয়াল পাঠ্যবইয়ের অধ্যায় নয়" };
+          })} /> : <div className="space-y-3 rounded-lg border border-border bg-card p-4"><p className="text-sm font-semibold text-foreground">এই বিষয়ে এখনো যাচাইকৃত অধ্যায় বা উপযুক্ত 3D demo প্রকাশিত হয়নি।</p><p className="text-xs text-muted-foreground">অধ্যায় ও Topic শুধু Super Admin-এর যাচাইকৃত বইয়ের উৎস থেকে যোগ হবে।</p><Button type="button" variant="outline" onClick={() => goTo({})}>অন্য বিষয় বেছে নাও</Button></div>}
         </section>}
-        {view === "topic" && <section className="space-y-3"><div><h2 className="text-sm font-bold text-foreground">টপিক বেছে নাও</h2><p className="mt-1 text-[11px] text-muted-foreground">{chapterParam}</p></div>
-          <ChoiceList label="টপিক" onSelect={(key) => goTo({ book: bookParam ?? undefined, chapter: chapterParam ?? undefined, topic: key })} items={bookSimulations.filter((item) => item.chapter === chapterParam).map((item) => ({ key: item.id, title: item.topic, hint: item.explanation }))} />
+        {view === "topic" && <section className="space-y-3"><div><h2 className="text-sm font-bold text-foreground">টপিক বেছে নাও</h2><p className="mt-1 text-[11px] text-muted-foreground">{chapterParam} · {bookParam}</p><p className="mt-1 text-[10px] text-muted-foreground">যাচাইকৃত পাঠ্যবইয়ের Topic ও আলাদা concept demo স্পষ্টভাবে চিহ্নিত।</p></div>
+          {topicChoices.length ? <ChoiceList label="টপিক" onSelect={(key) => goTo({ book: bookParam ?? undefined, chapter: chapterParam ?? undefined, topic: key })} items={topicChoices} /> : <p className="rounded-lg border border-border bg-card p-4 text-sm text-muted-foreground">এই অধ্যায়ের যাচাইকৃত Topic বা উপযুক্ত 3D demo এখনো যোগ হয়নি।</p>}
         </section>}
+        {view === "chapter-content" && <section className="space-y-3 rounded-xl border border-border bg-card p-5"><p className="text-xs font-semibold text-primary">{bookParam} · Class {studentClass}</p><h2 className="text-lg font-bold text-foreground">{chapterParam}</h2><p className="text-sm leading-relaxed text-muted-foreground">এটি chapter-only বিষয়; আলাদা Topic ধাপ নেই।</p>{selectedCurriculumChapter?.lessonText && <p className="whitespace-pre-wrap border-l-2 border-primary/40 pl-3 text-sm leading-relaxed text-foreground">{selectedCurriculumChapter.lessonText}</p>}<p className="text-xs text-muted-foreground">{chapterSource === "published" ? "Super Admin-যাচাইকৃত অধ্যায়" : chapterSource === "syllabus" ? "বর্তমান School Class 9–10 সিলেবাস তালিকা" : "এই অধ্যায়ে পাঠ বা animation এখনো প্রকাশিত হয়নি।"}</p><Button type="button" variant="outline" onClick={() => goTo({ book: bookParam ?? undefined })}>অধ্যায় তালিকায় ফিরে যাও</Button></section>}
       </main> : <main className="space-y-5 pb-6">
         <section className="border-b border-border px-4 py-3"><StudyPathBar steps={[{ label: "সব বই", onClick: () => goTo({}) }, { label: viewerBook, onClick: () => goTo({ book: viewerBook }) }, { label: topic?.chapter ?? chapter, onClick: () => goTo({ book: viewerBook, chapter: topic?.chapter ?? chapter }) }, { label: topic?.topic ?? "" }]} /></section>
 

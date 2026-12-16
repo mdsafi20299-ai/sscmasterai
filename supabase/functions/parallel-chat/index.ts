@@ -135,7 +135,7 @@ Deno.serve(async (req) => {
     const { data: profileSettings } = await serviceClient.from("profiles")
       .select("preferences,full_name,ssc_batch,student_class,education_type").eq("user_id", authData.user.id).maybeSingle();
     const profilePreferences = profileSettings?.preferences;
-    if (shouldBlockBoardQuestions(profileSettings?.student_class, textFromContent(latestMessage.content), validation.data.mode ?? '')) return jsonResponse({ error: 'board_questions_not_available', message: 'ক্লাস ৬–৮-এ Board প্রশ্ন নেই; নিজের বইয়ের অনুশীলন করো।' }, 403);
+    if (shouldBlockBoardQuestions(profileSettings?.student_class, textFromContent(latestMessage.content), validation.data.mode ?? '', profileSettings?.education_type)) return jsonResponse({ error: 'board_questions_not_available', message: 'তোমার Class-এ Board প্রশ্ন নেই, অথবা School/Madrasa নির্বাচন বাকি আছে।' }, 403);
 
     const privacyMode = validation.data.privacyMode ?? "normal";
     const profileMemory = privacyMode === "normal" ? getEnabledProfileMemory(profilePreferences) : "";

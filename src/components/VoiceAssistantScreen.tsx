@@ -24,7 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { loadCloudChats } from "@/lib/chatCloudHistory";
 import { getAiSettings, setAiSettings, subscribeAiSettings, updateVoicePlayback, type AiAssistantSettings } from "@/lib/aiAssistant";
 import { listChats, type ChatSession } from "@/lib/chatHistory";
-import { recentVoiceConversations, shouldMinimizeVoice } from "@/lib/voiceAssistantChat";
+import { recentVoiceConversations, shouldMinimizeVoice, voiceMicAction } from "@/lib/voiceAssistantChat";
 import { isVoicePersonaId, VOICE_PERSONA_CARDS, type VoicePersonaId } from "@/data/voicePersonas";
 import CloudVoiceOrb from "@/components/CloudVoiceOrb";
 import VoiceHeartbeat from "@/components/voice/VoiceHeartbeat";
@@ -418,11 +418,11 @@ const VoiceAssistantScreen = ({
             maxLength={200_000}
             className="voice-assistant-input"
           />
-          <Button type="button" variant={handsFree ? "default" : "secondary"} size="icon" data-muted={handsFree ? "false" : "true"} aria-label={handsFree ? "মাইক্রোফোন মিউট করো" : "মাইক্রোফোন চালু করো"} title={handsFree ? "Mute microphone" : "Unmute microphone"} aria-pressed={!handsFree} disabled={micPermission === "unsupported"} onClick={() => {
-            // Mute keeps the conversation; unmute resumes listening (and stops the assistant if it is talking).
-            if (handsFree) onStopListening();
-            else void onListen(settings.voiceLanguage, isSpeaking);
-          }} className={`voice-assistant-mic h-10 w-10 shrink-0 rounded-full ${handsFree ? "" : "text-destructive"}`}>
+          <Button type="button" variant={handsFree && !isSpeaking ? "default" : "secondary"} size="icon" data-muted={handsFree && !isSpeaking ? "false" : "true"} aria-label={isSpeaking ? "কথা থামিয়ে বলো" : handsFree ? "মাইক্রোফোন মিউট করো" : "মাইক্রোফোন চালু করো"} title={isSpeaking ? "Interrupt and speak" : handsFree ? "Mute microphone" : "Unmute microphone"} aria-pressed={!handsFree || isSpeaking} disabled={micPermission === "unsupported"} onClick={() => {
+            const action = voiceMicAction(handsFree, isSpeaking);
+            if (action === "mute") onStopListening();
+            else void onListen(settings.voiceLanguage, action === "interrupt");
+          }} className={`voice-assistant-mic h-10 w-10 shrink-0 rounded-full ${handsFree && !isSpeaking ? "" : "text-destructive"}`}>
             {handsFree ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
           </Button>
           {draft.trim() ? (

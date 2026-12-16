@@ -38,15 +38,15 @@ var parseStudentClass = (value) => {
 };
 var EDUCATION_TYPES = ["school", "madrasa"];
 var parseEducationType = (value) => EDUCATION_TYPES.find((item) => item === value) ?? null;
-var effectiveEducationType = (value) => parseEducationType(value) ?? "school";
 
 // src/lib/schoolAccess.ts
 function schoolBookScope(profile) {
   const studentClass = parseStudentClass(profile?.student_class);
-  if (!studentClass) return null;
+  const educationType = parseEducationType(profile?.education_type);
+  if (!studentClass || !educationType) return null;
   return {
     studentClass,
-    educationType: effectiveEducationType(profile?.education_type),
+    educationType,
     edition: 2026,
     medium: "bn"
   };
@@ -64,7 +64,7 @@ var listMyBooks_default = defineTool({
     const { data: profile, error: profileError } = await db.from("profiles").select("student_class,education_type").eq("user_id", ctx.getUserId()).maybeSingle();
     if (profileError) throw new ToolError("Could not read your profile.");
     const scope = schoolBookScope(profile);
-    if (!scope) throw new ToolError("No class is saved on your profile yet. Choose your class in the app first.");
+    if (!scope) throw new ToolError("Choose a valid Class and School/Madrasa system in the app before opening books.");
     const { studentClass, educationType } = scope;
     const { data, error } = await db.from("school_books").select("id,title,medium,edition,read_url,source_url").eq("published", true).eq("edition", scope.edition).eq("medium", scope.medium).eq("education_type", educationType).contains("classes", [studentClass]).order("sort_order").limit(60);
     if (error) throw new ToolError("Could not load books.");

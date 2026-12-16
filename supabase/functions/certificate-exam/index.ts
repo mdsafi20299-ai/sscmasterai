@@ -24,6 +24,7 @@ import {
   type CertificateQuestion,
 } from "../_shared/certificate-grading.ts";
 import { buildStudentLearningContext } from "../_shared/student-learning.ts";
+import { canStartCertificateExam } from "../_shared/certificate-scope.ts";
 
 const json = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -134,11 +135,14 @@ Deno.serve(async (req) => {
 
   try {
     if (body.action === "start") {
+      const { data: profile } = await admin.from("profiles").select("student_class,education_type").eq("user_id", userId).maybeSingle();
+      if (!canStartCertificateExam(body.certificateType, profile?.student_class, profile?.education_type)) {
+        return json({ error: "education_scope_required" }, 403);
+      }
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
       const { count } = await admin.from("certificate_attempts").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", since);
       if ((count ?? 0) >= CERTIFICATE_DAILY_START_LIMIT) return json({ error: "daily_limit", limit: CERTIFICATE_DAILY_START_LIMIT }, 429);
 
-      const { data: profile } = await admin.from("profiles").select("student_class,education_type").eq("user_id", userId).maybeSingle();
       const questions = await generateQuestions(body.certificateType, body.subject, profile?.student_class, profile?.education_type);
       if (questions.length < CERTIFICATE_QUESTION_COUNT) return json({ error: "generation_incomplete" }, 502);
 

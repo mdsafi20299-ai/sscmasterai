@@ -21,7 +21,7 @@ export default function EducationTypeDialog({ open, studentClass, selected, busy
         <DialogHeader className="text-center sm:text-center">
           <DialogTitle className="text-lg font-bold">Choose Your Education System</DialogTitle>
           <DialogDescription className="text-xs">
-            {studentClass ? `Class ${studentClass} · ` : ""}তুমি কোথায় পড়ো? সেই অনুযায়ী তোমার বই ও বিষয় দেখানো হবে। পরে Profile থেকে বদলানো যাবে।
+            নিবন্ধন সম্পন্ন হয়েছে। {studentClass ? `Class ${studentClass} · ` : ""}তুমি কোথায় পড়ো? সেই অনুযায়ী তোমার বই ও বিষয় দেখানো হবে। একবার বেছে নিলে পরে পরিবর্তন শুধু Super Admin যাচাই করে করতে পারে।
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3">

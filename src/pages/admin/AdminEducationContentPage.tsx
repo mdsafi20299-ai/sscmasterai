@@ -9,6 +9,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { EDUCATION_CURRICULUM, makeCurriculumTopicId } from "@/data/educationCurriculum";
+import { EDUCATION_SIMULATIONS } from "@/data/educationSimulations";
 import { buildEducationLessonPayload, parseEducationLesson } from "@/lib/educationLessons";
 import { supabase } from "@/integrations/supabase/client";
 import AdminSchoolLibrary from "@/components/admin/AdminSchoolLibrary";
@@ -27,10 +28,11 @@ type LessonDraft = {
   englishStory: string;
   bengaliMeaning: string;
   vocabulary: string;
+  simulationId: string;
   published: boolean;
 };
 
-const newDraft = (): LessonDraft => ({ id: null, topicId: "", group: "", subject: "", chapter: "", topic: "", title: "", lessonText: "", englishStory: "", bengaliMeaning: "", vocabulary: "", published: false });
+const newDraft = (): LessonDraft => ({ id: null, topicId: "", group: "", subject: "", chapter: "", topic: "", title: "", lessonText: "", englishStory: "", bengaliMeaning: "", vocabulary: "", simulationId: "", published: false });
 
 const AdminEducationContentPage = () => {
   const navigate = useNavigate();
@@ -61,7 +63,7 @@ const AdminEducationContentPage = () => {
   const selectCurriculumTopic = (id: string) => {
     const topic = EDUCATION_CURRICULUM.find((item) => item.id === id);
     if (!topic) return;
-    setDraft((current) => ({ ...current, topicId: topic.id, group: topic.group, subject: topic.subject, chapter: topic.chapter, topic: topic.topic, title: topic.topic }));
+    setDraft((current) => ({ ...current, topicId: topic.id, group: topic.group, subject: topic.subject, chapter: topic.chapter, topic: topic.topic, title: topic.topic, simulationId: topic.simulationId ?? "" }));
   };
 
   const editLesson = (lesson: LessonRow) => setDraft({
@@ -76,6 +78,7 @@ const AdminEducationContentPage = () => {
     englishStory: lesson.englishStory,
     bengaliMeaning: lesson.bengaliMeaning,
     vocabulary: lesson.vocabulary,
+    simulationId: lesson.simulationId ?? "",
     published: lesson.published,
   });
 
@@ -90,7 +93,9 @@ const AdminEducationContentPage = () => {
     }
     if (draft.published && !window.confirm("এই পাঠটি শিক্ষার্থীদের জন্য প্রকাশ করবে?")) return;
     const topicId = draft.topicId || makeCurriculumTopicId(draft.group || draft.subject, draft.subject, draft.chapter, draft.topic);
-    const payload = buildEducationLessonPayload({ ...draft, topicId, title });
+    const { simulationId: rawSimulationId, ...lessonDraft } = draft;
+    const simulationId = EDUCATION_SIMULATIONS.find((item) => item.id === rawSimulationId)?.id;
+    const payload = buildEducationLessonPayload({ ...lessonDraft, topicId, title, ...(simulationId ? { simulationId } : {}) });
     setSaving(true);
     const { error } = draft.id
       ? await supabase.rpc("admin_upsert_education_lesson", {
@@ -147,6 +152,7 @@ const AdminEducationContentPage = () => {
             <div className="grid gap-3 sm:grid-cols-2"><Input value={draft.group} onChange={(event) => setDraft((current) => ({ ...current, group: event.target.value }))} placeholder="বিষয় বিভাগ" aria-label="বিষয় বিভাগ" required /><Input value={draft.subject} onChange={(event) => setDraft((current) => ({ ...current, subject: event.target.value }))} placeholder="বিষয়" aria-label="বিষয়" required /><Input value={draft.chapter} onChange={(event) => setDraft((current) => ({ ...current, chapter: event.target.value }))} placeholder="অধ্যায়" aria-label="অধ্যায়" required /><Input value={draft.topic} onChange={(event) => setDraft((current) => ({ ...current, topic: event.target.value }))} placeholder="পাঠের নাম" aria-label="পাঠের নাম" required /></div>
             <Input value={draft.title} onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} placeholder="প্রদর্শিত শিরোনাম" aria-label="প্রদর্শিত শিরোনাম" />
             <Textarea value={draft.lessonText} onChange={(event) => setDraft((current) => ({ ...current, lessonText: event.target.value }))} placeholder="মূল পাঠ্য" aria-label="মূল পাঠ্য" rows={6} required />
+            <label className="block text-xs font-semibold text-muted-foreground">ঐচ্ছিক 3D মডেল<Select value={draft.simulationId || "none"} onValueChange={(value) => setDraft((current) => ({ ...current, simulationId: value === "none" ? "" : value }))}><SelectTrigger><SelectValue placeholder="3D মডেল যুক্ত করো" /></SelectTrigger><SelectContent><SelectItem value="none">এখন কোনো মডেল নয়</SelectItem>{EDUCATION_SIMULATIONS.map((simulation) => <SelectItem key={simulation.id} value={simulation.id}>{simulation.subject} · {simulation.topic}</SelectItem>)}</SelectContent></Select><span className="mt-1 block font-normal">শুধু বিদ্যমান ইন্টারঅ্যাকটিভ মডেল যুক্ত করা যায়; নতুন মডেলের জন্য আলাদা উন্নয়ন দরকার।</span></label>
             <Textarea value={draft.englishStory} onChange={(event) => setDraft((current) => ({ ...current, englishStory: event.target.value }))} placeholder="ঐচ্ছিক English story বা poem" aria-label="English story বা poem" rows={3} />
             <Textarea value={draft.bengaliMeaning} onChange={(event) => setDraft((current) => ({ ...current, bengaliMeaning: event.target.value }))} placeholder="ঐচ্ছিক বাংলা অর্থ" aria-label="বাংলা অর্থ" rows={3} />
             <Textarea value={draft.vocabulary} onChange={(event) => setDraft((current) => ({ ...current, vocabulary: event.target.value }))} placeholder="ঐচ্ছিক শব্দার্থ" aria-label="শব্দার্থ" rows={3} />

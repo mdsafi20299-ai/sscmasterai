@@ -1,5 +1,15 @@
 # Roadmap
 
+## Current request — prompt-108 onboarding, learning and media flows
+- [x] Kept Class selection in registration and moved School/Madrasa choice to the signed-in onboarding prompt; the saved choice is one-time, and unset education scope receives no School fallback for books, PDFs, Board questions or education certificates.
+- [x] Reworked 3D Learning Lab navigation around the learner's scoped published books and verified chapters; chapter-only and chapter/topic paths stay distinct, unsupported topics show an honest empty state, and only the eight existing demos are offered.
+- [x] Added strict YouTube-link parsing for Admin song additions and MCQ/CQ format selection when Admin uploads Board PDFs; existing math rendering remains KaTeX-enabled.
+- [x] Deployed the changed chat, parallel-chat, solver, voice-assistant and certificate functions. MCP deployment is withheld until Publish.
+- [x] Signed-in preview showed the Profile account controls and School/Madrasa gate in 3D Learning Lab; published-site checks opened the banner controls, Skills summary, Song and Reels.
+- [x] 46 focused tests passed across 10 files; `oj typecheck -b --noEmit` passed. The reported `src/lib/utils.ts(8,7)` issue is absent (the file has six lines); `src/routes/__root.tsx` is also absent.
+- [ ] Publish the updated website to make its UI and MCP changes live. The current published Home carousel is showing active Admin promotion slides ahead of the local feature catalogue; decide whether that ordering should change.
+- [ ] Add verified chapter/topic and authorized PDF content when source material is available; none is currently published. Verify speech-synchronized voice activity on a physical microphone-enabled device.
+
 ## Current request — prompt-104 publishing, PDF, MCP and founder
 - [x] Added MCP & Plugins to the Chat three-line menu and Ask Bar tools; manifest extraction confirms four read-only tools: books, exams, AI Collection and certificates. OAuth server checks found no configuration issue.
 - [x] Added Super Admin-only authorized guide/board PDF upload, class-scoped private storage and student PDF open/download actions. Actual Admin upload/readback still needs an authorized Super Admin session; no PDFs are published yet.
@@ -17,7 +27,7 @@
 - [x] Share a tested real-audio onset signal between the voice smoke and heartbeat: sharp speech rises brighten the inner mist and flash the ECG core/ring; steady levels do not fake a new syllable.
 - [x] Signed-in 384×800 preview opened the voice assistant with both orb and heartbeat visible; heartbeat frames changed continuously, with no browser runtime or console errors. The idle orb's continuous movement was already confirmed in prompt-100.
 - [x] Check the reported `src/lib/utils.ts(8,7)` issue: the current file has six lines, and the latest preview build is OK.
-- [ ] Create separate cover images for either 10 selected books or all 33 unique books; waiting for the owner's choice before generating assets.
+- [x] Created distinct cover artwork for the confirmed all-books scope; each title keeps its own illustration and localized title overlay.
 - [ ] Verify speech-synchronized blinking with real microphone/audio on a physical device.
 
 ## Current request — approved Master Plan, prompts 95/98/99/100

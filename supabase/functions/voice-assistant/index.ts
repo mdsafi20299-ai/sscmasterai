@@ -82,7 +82,7 @@ serve(async (req) => {
     const { data: studentProfile } = await authClient.from("profiles").select("student_class,education_type").eq("user_id", authData.user.id).maybeSingle();
     const latest = messages[messages.length - 1]?.content;
     const latestText = typeof latest === 'string' ? latest : latest?.filter((part) => part.type === 'text').map((part) => part.text).join(' ') ?? '';
-    if (shouldBlockBoardQuestions(studentProfile?.student_class, latestText)) return new Response(JSON.stringify({ error: 'board_questions_not_available' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    if (shouldBlockBoardQuestions(studentProfile?.student_class, latestText, '', studentProfile?.education_type)) return new Response(JSON.stringify({ error: 'board_questions_not_available' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     const systemMessage = { role: "system" as const, content: `${persona(safeVoiceLanguage(lang), safeVoiceScreen(screen))}\n${buildStudentLearningContext(studentProfile?.student_class, studentProfile?.education_type)}\n${VOICE_CALL_STYLE}` };
     try {
       const res = await openGatewayChatStream("openai/gpt-5.6-terra", [systemMessage, ...untrustedHistory(messages.slice(-20))], req.signal);

@@ -77,6 +77,7 @@ export const buildEducationLessonPayload = (lesson: {
   englishStory?: string;
   bengaliMeaning?: string;
   vocabulary?: string;
+  simulationId?: SimulationTopic['id'];
 }) => ({
   domain: "education_lab",
   kind: "lesson",
@@ -90,4 +91,5 @@ export const buildEducationLessonPayload = (lesson: {
   englishStory: lesson.englishStory ?? "",
   bengaliMeaning: lesson.bengaliMeaning ?? "",
   vocabulary: lesson.vocabulary ?? "",
+  ...(lesson.simulationId ? { simulationId: lesson.simulationId } : {}),
 });

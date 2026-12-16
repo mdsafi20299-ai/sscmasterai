@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { effectiveEducationType, type EducationType, type StudentClass } from "@/lib/studentClass";
+import { effectiveEducationType, parseEducationType, parseStudentClass, type EducationType, type StudentClass } from "@/lib/studentClass";
 import { schoolBookScope } from "@/lib/schoolAccess";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -11,6 +11,7 @@ export function useSchoolLibrary() {
   const { user } = useAuth();
   const [studentClass, setStudentClass] = useState<StudentClass | null>(null);
   const [educationType, setEducationType] = useState<EducationType>("school");
+  const [educationTypeChosen, setEducationTypeChosen] = useState(false);
   const [books, setBooks] = useState<SchoolBook[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -22,7 +23,7 @@ export function useSchoolLibrary() {
   }, [reload]);
   useEffect(() => {
     let active = true;
-    setLoading(true); setBooks([]); setStudentClass(null); setError("");
+    setLoading(true); setBooks([]); setStudentClass(null); setEducationTypeChosen(false); setError("");
     if (!user) { setLoading(false); return; }
     void (async () => {
       try {
@@ -30,8 +31,10 @@ export function useSchoolLibrary() {
         if (profile.error) throw profile.error;
         const scope = schoolBookScope(profile.data);
         if (!active) return;
-        setStudentClass(scope?.studentClass ?? null);
-        setEducationType(scope?.educationType ?? effectiveEducationType(profile.data.education_type));
+        setStudentClass(parseStudentClass(profile.data.student_class));
+        const chosenEducation = parseEducationType(profile.data.education_type);
+        setEducationType(chosenEducation ?? effectiveEducationType(profile.data.education_type));
+        setEducationTypeChosen(Boolean(chosenEducation));
         if (!scope) return;
         const result = await supabase.from("school_books").select("*").eq("published", true).eq("edition", scope.edition).eq("medium", scope.medium).eq("education_type", scope.educationType).contains("classes", [scope.studentClass]).order("sort_order");
         if (result.error) throw result.error;
@@ -41,5 +44,5 @@ export function useSchoolLibrary() {
     })();
     return () => { active = false; };
   }, [user?.id, revision]);
-  return { studentClass, educationType, books, loading, error, reload };
+  return { studentClass, educationType, educationTypeChosen, books, loading, error, reload };
 }

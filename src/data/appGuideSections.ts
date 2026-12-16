@@ -61,7 +61,7 @@ export const APP_GUIDE_SECTIONS: GuideSection[] = [
     { name: "Master Coin ও Credits", detail: "Server-recorded balance; client নিজে balance দিতে বা কাটতে পারে না।" },
   ] },
   { id: "how", icon: "steps", title: "How to Use SSC Master AI", intro: "নতুন শিক্ষার্থীর জন্য ধাপে ধাপে।", items: [
-    { name: "১. Registration", detail: "Email বা Google দিয়ে অ্যাকাউন্ট খুলে School/Madrasa ও Class বেছে নাও।" },
+    { name: "১. Registration", detail: "Email দিয়ে account খোলো ও Class দাও; account তৈরির পর School/Madrasa একবার বেছে নাও।" },
     { name: "২. পড়ো", detail: "All Books, Guide বা Test Paper থেকে নিজের বিষয় নির্বাচন করো।" },
     { name: "৩. AI ব্যবহার করো", detail: "AI Chat, Voice বা Question Solver দিয়ে প্রশ্ন বুঝে নাও।" },
     { name: "৪. Skill ও পরীক্ষা", detail: "Skill Center থেকে Learn ও Practice করো; Model Test দিয়ে প্রস্তুতি যাচাই করো।" },

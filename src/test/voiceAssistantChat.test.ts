@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isVoiceConversationTitle, recentVoiceConversations, shouldSpeakVoiceReply, shouldMinimizeVoice, voiceConversationTitle } from "@/lib/voiceAssistantChat";
+import { isVoiceConversationTitle, recentVoiceConversations, shouldSpeakVoiceReply, shouldMinimizeVoice, voiceConversationTitle, voiceMicAction } from "@/lib/voiceAssistantChat";
 
 const chat = (id: string, title: string, updatedAt: number, overrides: Record<string, unknown> = {}) => ({
   id,
@@ -43,5 +43,11 @@ describe("voice conversation history", () => {
     expect(shouldSpeakVoiceReply({ userRequested: false, voicePanel: true, voiceMode: false, voiceReplyEnabled: true })).toBe(false);
     expect(shouldSpeakVoiceReply({ userRequested: true, voicePanel: true, voiceMode: false, voiceReplyEnabled: true })).toBe(true);
     expect(shouldSpeakVoiceReply({ userRequested: true, voicePanel: true, voiceMode: false, voiceReplyEnabled: false })).toBe(false);
+  });
+
+  it("lets one microphone press interrupt a speaking answer and resume listening", () => {
+    expect(voiceMicAction(true, true)).toBe("interrupt");
+    expect(voiceMicAction(true, false)).toBe("mute");
+    expect(voiceMicAction(false, false)).toBe("listen");
   });
 });

@@ -13,3 +13,4 @@
 - Normalize LaTeX through `mathMarkdown` before `SafeMarkdown` or `AIMessageRenderer`; every question, option, answer and explanation uses one of those renderers so raw delimiters do not leak.
 - A student's class and School/Madrasa are settable once; later changes go only through the audited Super Admin `admin_set_student_scope` procedure, because class gates school and Board content.
 - Education PDFs use `pdf_documents` plus private `education-pdfs` storage; Super Admin RPCs require source, authorization and verification, while student reads match saved class and education type before a 60-second signed URL is issued.
+- Drive the 3D Learning Lab from the learner's scoped published books and verified chapters; label unlinked models as concept demos and never present them as textbook content.
