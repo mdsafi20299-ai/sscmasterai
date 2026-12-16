@@ -246,6 +246,13 @@
       "when": 1797400315102,
       "tag": "0034_education_pdfs_and_founder_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797401950436,
+      "tag": "0035_lock_student_class_changes",
+      "breakpoints": true
     }
   ]
 }

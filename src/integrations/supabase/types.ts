@@ -3401,6 +3401,15 @@ export type Database = {
         Args: { _id: string; _published: boolean; _verified: boolean }
         Returns: undefined
       }
+      admin_set_student_scope: {
+        Args: {
+          _education_type: string
+          _reason: string
+          _student_class: number
+          _user_id: string
+        }
+        Returns: undefined
+      }
       admin_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_upsert_banner: {
         Args: {

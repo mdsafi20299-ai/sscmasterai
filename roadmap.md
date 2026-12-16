@@ -9,6 +9,7 @@
 - [x] Checked all 79 Class 6/7/9 books at desktop and all 79 again on mobile: no crashes; every book currently has zero published chapter/topic panels, so the honest empty state remains.
 - [x] Request starts immediately; with the five-second first-visit splash excluded, a mocked fast answer appeared in 2.12 seconds with the Thinking state and KaTeX visible. Real provider latency remains variable.
 - [x] All 107 test files / 416 tests pass; latest preview build is OK; basic security scan found no issue.
+- [x] Fixed the critical class-self-upgrade finding: students set Class and School/Madrasa once, later changes need an audited Super Admin action; a live attempt to change Class 6 → 10 was rejected.
 - [ ] Publish the app and verify the new published MCP revision; an external client connection remains a separate user action.
 - [ ] Add authentic guide/board PDFs only after the owner supplies or confirms authorized source files; do not copy publisher PDFs from the internet without permission.
 

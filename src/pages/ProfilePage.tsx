@@ -303,6 +303,8 @@ const ProfilePage = () => {
     }
   };
 
+  const studentScopeLocked = profileClass !== null || profileEducation !== null;
+
   const saveProfile = async () => {
     if (!user || profileUserId !== user.id) return;
     const selectedClass = parseStudentClass(editClass);
@@ -316,8 +318,7 @@ const ProfilePage = () => {
       const { data: savedProfile, error } = await supabase.from("profiles").update({
         full_name: editName.trim() || null,
         ssc_batch: editBatch.trim() || null,
-        student_class: selectedClass,
-        education_type: editEducation,
+        ...(studentScopeLocked ? {} : { student_class: selectedClass, education_type: editEducation }),
         student_roll: selectedRoll,
         phone: editPhone.trim() || null,
         avatar_url: editAvatar,
@@ -889,15 +890,15 @@ const ProfilePage = () => {
                   <label className="text-xs font-semibold text-muted-foreground">SSC Batch</label>
                   <Input value={editBatch} onChange={(e) => setEditBatch(e.target.value)} placeholder="যেমন 2027" />
                 </div>
-                <StudentClassFields studentClass={editClass} roll={editRoll} onClassChange={setEditClass} onRollChange={setEditRoll} />
+                <StudentClassFields studentClass={editClass} roll={editRoll} onClassChange={setEditClass} onRollChange={setEditRoll} classLocked={studentScopeLocked} />
                 <fieldset className="space-y-1.5">
                   <legend className="text-xs font-semibold text-muted-foreground">Education System</legend>
                   <div className="grid grid-cols-2 gap-2">
                     {EDUCATION_TYPES.map((type) => (
-                      <Button key={type} type="button" variant={editEducation === type ? "default" : "outline"} aria-pressed={editEducation === type} onClick={() => setEditEducation(type)} className="h-9">{EDUCATION_TYPE_LABELS[type]}</Button>
+                      <Button key={type} type="button" variant={editEducation === type ? "default" : "outline"} aria-pressed={editEducation === type} disabled={studentScopeLocked} onClick={() => setEditEducation(type)} className="h-9">{EDUCATION_TYPE_LABELS[type]}</Button>
                     ))}
                   </div>
-                  <p className="text-[10px] leading-relaxed text-muted-foreground">বদলালে তোমার বই, বিষয় ও AI-এর উত্তর নতুন ব্যবস্থার পাঠ্যক্রম অনুযায়ী দেখাবে; তোমার আগের তথ্য মুছবে না।</p>
+                  <p className="text-[10px] leading-relaxed text-muted-foreground">{studentScopeLocked ? "Class ও School/Madrasa একবার সেট হলে শুধু Admin যাচাই করে বদলাতে পারে।" : "একবার সংরক্ষণ করলে নিরাপত্তার জন্য পরে শুধু Admin বদলাতে পারবে।"}</p>
                 </fieldset>
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-muted-foreground">ফোন নম্বর</label>

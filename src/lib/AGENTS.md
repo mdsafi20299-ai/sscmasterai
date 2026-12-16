@@ -11,4 +11,5 @@
 - Apply `schoolBookScope` to every learner book-list reader, including MCP, so saved class and School/Madrasa choice cannot drift between surfaces.
 - Class 1–9 Test Paper links resolve to `GuideLibrary`'s company → subject flow; Class 10 alone renders board papers, and guide AI help stays independent rather than copied publisher content.
 - Normalize LaTeX through `mathMarkdown` before `SafeMarkdown` or `AIMessageRenderer`; every question, option, answer and explanation uses one of those renderers so raw delimiters do not leak.
+- A student's class and School/Madrasa are settable once; later changes go only through the audited Super Admin `admin_set_student_scope` procedure, because class gates school and Board content.
 - Education PDFs use `pdf_documents` plus private `education-pdfs` storage; Super Admin RPCs require source, authorization and verification, while student reads match saved class and education type before a 60-second signed URL is issued.

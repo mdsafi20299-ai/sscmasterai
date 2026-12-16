@@ -22,6 +22,9 @@ const AdminUserDetailsPage = () => {
   const [actionReason, setActionReason] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [scopeClass, setScopeClass] = useState("");
+  const [scopeType, setScopeType] = useState<"school" | "madrasa">("school");
+  const [scopeReason, setScopeReason] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -70,6 +73,26 @@ const AdminUserDetailsPage = () => {
     toast({ title: action === "send_password_reset" ? "Reset link পাঠানো হয়েছে" : action === "suspend" ? "অ্যাকাউন্ট বন্ধ করা হয়েছে" : "অ্যাকাউন্ট চালু করা হয়েছে" });
     setRefreshKey((value) => value + 1);
     setActionBusy(false);
+  };
+
+  const changeStudentScope = async () => {
+    const nextClass = Number(scopeClass);
+    if (!userId || !Number.isInteger(nextClass) || nextClass < 1 || nextClass > 10 || scopeReason.trim().length < 5) {
+      setError("Class ১–১০, School/Madrasa ও অন্তত ৫ অক্ষরের কারণ দাও।");
+      return;
+    }
+    if (!window.confirm(`এই শিক্ষার্থীর Class ${nextClass} · ${scopeType === "madrasa" ? "Madrasa" : "School"} করবে?`)) return;
+    setActionBusy(true);
+    const { error: scopeError } = await supabase.rpc("admin_set_student_scope", { _user_id: userId, _student_class: nextClass, _education_type: scopeType, _reason: scopeReason.trim() });
+    setActionBusy(false);
+    if (scopeError) {
+      setError("Class পরিবর্তন হয়নি। Super Admin অনুমতি ও তথ্য যাচাই করো।");
+      return;
+    }
+    setError("");
+    setScopeReason("");
+    toast({ title: "Class পরিবর্তন সংরক্ষিত", description: "পরিবর্তনটি Admin audit history-তে আছে।" });
+    setRefreshKey((value) => value + 1);
   };
 
   const profile = details && isRecord(details.profile) ? details.profile : {};
@@ -124,6 +147,24 @@ const AdminUserDetailsPage = () => {
                   : <Button type="button" variant="destructive" disabled={actionBusy || !actionReason.trim()} onClick={() => void performAction("suspend")} className="h-auto min-h-9 rounded-md px-2 py-2 text-[10px]">অ্যাকাউন্ট বন্ধ</Button>}
               </div>
               <p className="text-[10px] leading-relaxed text-muted-foreground">Reset link ব্যবহারকারীর email-এ যায়। Admin পুরোনো password দেখতে বা পরিবর্তে নতুন password জানতে পারে না।</p>
+            </section>
+
+            <section className="space-y-3 border-b border-border pb-4" aria-label="Student class change">
+              <h2 className="text-sm font-bold text-foreground">Class ও School/Madrasa</h2>
+              <p className="text-xs text-muted-foreground">বর্তমান: Class {typeof profile.student_class === "number" ? profile.student_class : "—"} · {profile.education_type === "madrasa" ? "Madrasa" : profile.education_type === "school" ? "School" : "—"}</p>
+              <div className="grid grid-cols-2 gap-2">
+                <select aria-label="নতুন Class" value={scopeClass} onChange={(event) => setScopeClass(event.target.value)} className="h-9 rounded-md border border-input bg-background px-2 text-xs text-foreground">
+                  <option value="">Class বেছে নাও</option>
+                  {Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <option key={value} value={value}>Class {value}</option>)}
+                </select>
+                <select aria-label="School বা Madrasa" value={scopeType} onChange={(event) => setScopeType(event.target.value === "madrasa" ? "madrasa" : "school")} className="h-9 rounded-md border border-input bg-background px-2 text-xs text-foreground">
+                  <option value="school">School</option>
+                  <option value="madrasa">Madrasa</option>
+                </select>
+              </div>
+              <Textarea value={scopeReason} onChange={(event) => setScopeReason(event.target.value)} maxLength={300} rows={2} placeholder="পরিবর্তনের কারণ ও যাচাইয়ের নোট" aria-label="Class পরিবর্তনের কারণ" />
+              <Button type="button" variant="outline" disabled={actionBusy || !scopeClass || scopeReason.trim().length < 5} onClick={() => void changeStudentScope()} className="w-full text-xs">Class পরিবর্তন সংরক্ষণ</Button>
+              <p className="text-[10px] leading-relaxed text-muted-foreground">শিক্ষার্থী নিজে প্রথমবারের পর Class বদলাতে পারে না; এই পরিবর্তন audit history-তে থাকে।</p>
             </section>
 
             <section className="space-y-2 border-b border-border pb-4" aria-label="Coins and Premium trials">
