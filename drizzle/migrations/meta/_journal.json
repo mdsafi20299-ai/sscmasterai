@@ -239,6 +239,13 @@
       "when": 1797396314754,
       "tag": "0033_restore_restrictive_school_content_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797400315102,
+      "tag": "0034_education_pdfs_and_founder_profile",
+      "breakpoints": true
     }
   ]
 }

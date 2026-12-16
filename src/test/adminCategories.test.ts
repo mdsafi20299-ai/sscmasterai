@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { ADMIN_CATEGORIES, adminCategoryOptionPath, adminStatRoute } from "@/data/adminCategories";
 
 describe("Admin Control Center categories", () => {
-  it("shows all 21 requested Admin sections with the new management centers", () => {
-    expect(ADMIN_CATEGORIES).toHaveLength(21);
+  it("shows all 22 Admin sections including the Founder management center", () => {
+    expect(ADMIN_CATEGORIES).toHaveLength(22);
+    expect(adminCategoryOptionPath("founder", 0)).toBe("/admin/founder");
     expect(adminCategoryOptionPath("certificates", 0)).toBe("/admin/certificates");
     expect(ADMIN_CATEGORIES.some((category) => category.key === "coin-operations")).toBe(true);
     expect(ADMIN_CATEGORIES.some((category) => category.key === "banner-ads")).toBe(true);

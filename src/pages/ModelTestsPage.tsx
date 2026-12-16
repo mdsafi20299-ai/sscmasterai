@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { ArrowLeft, FileText, Loader2, CheckCircle2, XCircle } from "lucide-react";
 import { fetchContent, AppContentRow, ContentQuestion } from "@/lib/adminContent";
+import SafeMarkdown from "@/components/SafeMarkdown";
 
 const ModelTestsPage = () => {
   const navigate = useNavigate();
@@ -64,7 +65,7 @@ const ModelTestsPage = () => {
             {open.description && <p className="text-xs text-muted-foreground">{open.description}</p>}
             {questions.map((q, i) => (
               <div key={i} className="rainbow-border rounded-2xl p-3.5 bg-card">
-                <p className="text-[13px] font-bold text-foreground">{i + 1}. {q.q}</p>
+                <SafeMarkdown className="text-[13px] font-bold text-foreground">{`${i + 1}. ${q.q}`}</SafeMarkdown>
                 <div className="mt-2 space-y-1.5">
                   {(q.options ?? []).map((op) => {
                     const chosen = answers[i] === op;
@@ -78,13 +79,13 @@ const ModelTestsPage = () => {
                         }`}>
                         {correct && <CheckCircle2 className="w-3.5 h-3.5 text-primary" />}
                         {wrong && <XCircle className="w-3.5 h-3.5 text-destructive" />}
-                        <span className="text-foreground">{op}</span>
+                        <SafeMarkdown className="min-w-0 flex-1 text-foreground">{op}</SafeMarkdown>
                       </button>
                     );
                   })}
                 </div>
                 {submitted && q.explanation && (
-                  <p className="mt-2 text-[11px] text-muted-foreground">💡 {q.explanation}</p>
+                  <SafeMarkdown className="mt-2 text-[11px] text-muted-foreground">{`💡 ${q.explanation}`}</SafeMarkdown>
                 )}
               </div>
             ))}

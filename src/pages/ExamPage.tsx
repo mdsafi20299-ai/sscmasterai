@@ -18,6 +18,7 @@ import { useBookChapters } from "@/hooks/useBookChapters";
 import BookLogoGrid from "@/components/BookLogoGrid";
 import ChoiceList from "@/components/ChoiceList";
 import StudyPathBar from "@/components/StudyPathBar";
+import SafeMarkdown from "@/components/SafeMarkdown";
 
 type Question = MultipleChoiceQuestion;
 type Difficulty = "easy" | "medium" | "hard";
@@ -419,7 +420,7 @@ ${questionType === "mcq" ? `Format: [{"question":"...","options":["...","...",".
 
           <motion.div key={currentIdx} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}
             className="bg-card rounded-2xl p-4 shadow-card border border-border mb-4">
-            <p className="text-sm font-semibold text-foreground leading-relaxed">{q.question}</p>
+            <SafeMarkdown className="text-sm font-semibold text-foreground leading-relaxed">{q.question}</SafeMarkdown>
           </motion.div>
 
           <div className="space-y-2.5">
@@ -434,7 +435,7 @@ ${questionType === "mcq" ? `Format: [{"question":"...","options":["...","...",".
                   <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0 ${
                     selected ? "gradient-primary text-primary-foreground" : "bg-secondary text-foreground"
                   }`}>{labels[i]}</div>
-                  <span className="text-sm text-foreground">{opt}</span>
+                  <SafeMarkdown className="min-w-0 flex-1 text-sm text-foreground">{opt}</SafeMarkdown>
                 </button>
               );
             })}
@@ -472,8 +473,8 @@ ${questionType === "mcq" ? `Format: [{"question":"...","options":["...","...",".
         {(historyNotice || historyWarning) && <div role="status" className="space-y-1 border-y border-border py-2 text-xs text-muted-foreground">{historyNotice && <p>{historyNotice}</p>}{historyWarning && <p>{historyWarning}</p>}</div>}
         <div className="flex justify-end"><Button type="button" size="sm" variant="outline" onClick={() => setShowPracticeAnswers((visible) => !visible)}>{showPracticeAnswers ? "উত্তর লুকাও" : "সব উত্তর দেখাও"}</Button></div>
         {practiceQuestions.map((question, index) => <article key={`${index}-${question.question}`} className="space-y-3 border-b border-border py-4">
-          <h2 className="text-sm font-semibold text-foreground">{index + 1}. {question.question}</h2>
-          {showPracticeAnswers && <div className="space-y-2 border-l-2 border-primary pl-3 text-xs leading-relaxed"><p><strong>নমুনা উত্তর:</strong> {question.modelAnswer}</p><p className="text-muted-foreground">{question.explanation}</p></div>}
+          <SafeMarkdown className="text-sm font-semibold text-foreground">{`${index + 1}. ${question.question}`}</SafeMarkdown>
+          {showPracticeAnswers && <div className="space-y-2 border-l-2 border-primary pl-3 text-xs leading-relaxed"><strong>নমুনা উত্তর:</strong><SafeMarkdown>{question.modelAnswer}</SafeMarkdown><SafeMarkdown className="text-muted-foreground">{question.explanation}</SafeMarkdown></div>}
         </article>)}
         <Button type="button" variant="outline" onClick={() => setStage("setup")}><ArrowLeft className="h-4 w-4" /> নতুন অনুশীলন</Button>
       </main>
@@ -489,8 +490,8 @@ ${questionType === "mcq" ? `Format: [{"question":"...","options":["...","...",".
       <main className="mx-auto max-w-3xl space-y-4 px-4 py-5 pb-24">
         <p role="status" className="border-y border-border py-3 text-xs text-muted-foreground">{historyNotice}</p>
         {repeatReviewQuestions.map((question, index) => <article key={`${index}-${question.question}`} className="space-y-2 border-b border-border py-3">
-          <h2 className="text-sm font-semibold">{index + 1}. {question.question}</h2>
-          {"options" in question ? <><div className="space-y-1 text-xs text-muted-foreground">{question.options.map((option, optionIndex) => <p key={optionIndex} className={optionIndex === question.correctIndex ? "font-semibold text-primary" : ""}>{optionIndex + 1}. {option}</p>)}</div><p className="text-xs">{question.explanation}</p></> : <><p className="text-xs"><strong>নমুনা উত্তর:</strong> {question.modelAnswer}</p><p className="text-xs text-muted-foreground">{question.explanation}</p></>}
+          <SafeMarkdown className="text-sm font-semibold">{`${index + 1}. ${question.question}`}</SafeMarkdown>
+          {"options" in question ? <><div className="space-y-1 text-xs text-muted-foreground">{question.options.map((option, optionIndex) => <SafeMarkdown key={optionIndex} className={optionIndex === question.correctIndex ? "font-semibold text-primary" : ""}>{`${optionIndex + 1}. ${option}`}</SafeMarkdown>)}</div><SafeMarkdown className="text-xs">{question.explanation}</SafeMarkdown></> : <><strong className="text-xs">নমুনা উত্তর:</strong><SafeMarkdown className="text-xs">{question.modelAnswer}</SafeMarkdown><SafeMarkdown className="text-xs text-muted-foreground">{question.explanation}</SafeMarkdown></>}
         </article>)}
         <Button type="button" variant="outline" onClick={() => setStage("setup")}><ArrowLeft className="h-4 w-4" /> অন্য বিষয় বা অধ্যায় বেছে নাও</Button>
       </main>
@@ -556,7 +557,7 @@ ${questionType === "mcq" ? `Format: [{"question":"...","options":["...","...",".
                 <span className={`text-xs font-bold px-2 py-0.5 rounded ${
                   correct ? "bg-emerald-500/20 text-emerald-700" : "bg-red-500/20 text-red-600"
                 }`}>{i + 1}</span>
-                <p className="text-xs font-semibold text-foreground flex-1">{q.question}</p>
+                <SafeMarkdown className="min-w-0 flex-1 text-xs font-semibold text-foreground">{q.question}</SafeMarkdown>
               </div>
               <div className="space-y-1 ml-1">
                 {q.options.map((opt, oi) => (
@@ -571,7 +572,7 @@ ${questionType === "mcq" ? `Format: [{"question":"...","options":["...","...",".
                 ))}
               </div>
               <div className="text-[11px] text-foreground bg-secondary rounded-lg p-2">
-                <span className="font-bold text-primary">💡 ব্যাখ্যা:</span> {q.explanation}
+                <span className="font-bold text-primary">💡 ব্যাখ্যা:</span><SafeMarkdown>{q.explanation}</SafeMarkdown>
               </div>
             </div>
           );

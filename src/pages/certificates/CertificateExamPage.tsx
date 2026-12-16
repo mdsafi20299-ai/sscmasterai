@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ChevronLeft, ChevronRight, Clock, Loader2, RotateCcw, Search, XCircle } from "lucide-react";
 import CertificateShell from "@/components/certificates/CertificateShell";
+import SafeMarkdown from "@/components/SafeMarkdown";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -105,12 +106,12 @@ export default function CertificateExamPage() {
         </div>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-all" style={{ width: `${(answered / exam.questions.length) * 100}%` }} /></div>
         <section className="neo-soft mt-4 rounded-2xl p-4" aria-label={`প্রশ্ন ${current + 1}`}>
-          <h2 className="text-sm font-bold leading-relaxed text-foreground">{current + 1}. {q.question}</h2>
+          <SafeMarkdown className="text-sm font-bold leading-relaxed text-foreground">{`${current + 1}. ${q.question}`}</SafeMarkdown>
           <div className="mt-4 grid gap-2" role="radiogroup">
             {q.options.map((option, i) => (
               <button key={i} type="button" role="radio" aria-checked={answers[current] === i} onClick={() => setAnswers((prev) => prev.map((a, idx) => (idx === current ? i : a)))}
                 className={`rounded-xl border px-3 py-3 text-left text-sm transition ${answers[current] === i ? "border-primary bg-primary/10 font-semibold text-primary" : "border-border bg-card text-foreground hover:border-primary/50"}`}>
-                <span className="mr-2 font-bold">{["ক", "খ", "গ", "ঘ"][i]}.</span>{option}
+                <span className="mr-2 font-bold">{["ক", "খ", "গ", "ঘ"][i]}.</span><SafeMarkdown className="inline-block align-top">{option}</SafeMarkdown>
               </button>
             ))}
           </div>

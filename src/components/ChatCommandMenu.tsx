@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import {
   Archive, ArrowRight, Bell, Bot, Brain, CalendarDays, Camera, Check, ChevronDown, CircleHelp, Code2, Box,
   FileText, FileUp, FlaskConical, FolderOpen, GitCompare, Globe2, Headphones, History, Image, Languages,
-  LockKeyhole, Menu, MessageSquare, Mic2, Moon, Palette, Pin, Search, Settings,
+  LockKeyhole, Menu, MessageSquare, Mic2, Moon, Palette, Pin, Plug, Search, Settings,
   Share2, Sparkles, Sun, User, Wand2, Wrench, X, Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -59,6 +59,7 @@ export const CHAT_COMMAND_GROUPS: MenuGroup[] = [
   { label: "Screen Assistant", icon: Zap, items: [t("Screen Assistance"), t("Explain Screen"), t("Read Screen"), t("Translate Screen"), t("Analyze UI"), t("Analyze Code"), t("Analyze Chart"), t("Analyze PDF"), t("Navigation Guidance")]},
   { label: "Data & Analysis", icon: Archive, items: [p("Data Analysis"), p("Spreadsheet Analysis"), p("Create Table"), p("Create Chart"), p("Analyze Chart"), p("Statistics"), p("Calculator"), p("Compare Data"), p("Generate Report")]},
   { label: "Quick AI Tools", icon: Wrench, items: [p("Calculator"), p("Converter"), p("Translator"), p("Summarizer"), p("Grammar"), p("Text Formatter"), p("JSON Formatter"), p("Code Formatter"), p("Date/Time Tools"), p("Unit Converter")]},
+  { label: "MCP & Plugins", icon: Plug, featured: true, items: [n("MCP & Plugins", "/mcp-plugins"), n("My Books Tool", "/mcp-plugins#list_my_books"), n("Exam Results Tool", "/mcp-plugins#list_my_exam_results"), n("AI Collection Tool", "/mcp-plugins#list_my_ai_collection"), n("Certificates Tool", "/mcp-plugins#list_my_certificates")]},
   { label: "AI Agents", icon: Bot, items: [p("Personal Assistant"), p("Research Agent"), p("Coding Agent"), p("Study Agent"), p("Writing Agent"), p("Data Agent"), p("Project Agent"), p("Multi-Agent Mode"), p("Custom Agent")]},
   { label: "Automation", icon: Zap, items: [p("Create Task"), p("Create Reminder"), p("Schedule Task"), p("Recurring Task"), p("Workflow"), p("Auto Research"), p("Auto Summary"), p("Follow-up Task"), p("Notification Task")]},
   { label: "Productivity", icon: CalendarDays, items: [p("Calendar"), p("Tasks"), p("Reminders"), n("Notes", "/notes?view=all"), p("Goals"), p("Daily Plan"), p("Weekly Plan"), p("Focus Mode"), p("Productivity Report")]},
@@ -267,6 +268,7 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
                 <Button type="button" variant="ghost" onClick={() => runAction({ type: "upload", kind: "camera" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><Camera className="h-4 w-4 shrink-0" />Camera</Button>
                 <Button type="button" variant="ghost" onClick={() => runAction({ type: "upload", kind: "file" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><FileUp className="h-4 w-4 shrink-0" />File or PDF</Button>
                 <Button type="button" variant="ghost" onClick={() => runAction({ type: "toggle", key: "voice-panel" })} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><Headphones className="h-4 w-4 shrink-0" />Voice Panel</Button>
+                <Button type="button" variant="ghost" onClick={() => choose("/mcp-plugins")} className="h-auto min-h-9 justify-start gap-2 whitespace-normal px-2 text-left text-[11px]"><Plug className="h-4 w-4 shrink-0" />MCP & Plugins</Button>
               </div>
             </section>
             <div className="space-y-1">

@@ -2,6 +2,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, BookOpen, ChevronRight, LibraryBig, MessageSquare, Sparkles } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import StudyPathBar from "@/components/StudyPathBar";
+import PdfDocumentLibrary from "@/components/PdfDocumentLibrary";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import type { SchoolBook } from "@/hooks/useSchoolLibrary";
@@ -110,6 +111,7 @@ export default function GuideLibrary({ studentClass, educationType, books, loadi
               <Button type="button" variant="outline" onClick={showSubjects}>অন্য বিষয়</Button>
             </div>
           </div>
+          <PdfDocumentLibrary kind="guide_paper" studentClass={studentClass} educationType={educationType} subject={selectedBook.title} provider={company.name} />
           <div className="space-y-2 border-l-2 border-primary pl-4 text-sm leading-relaxed text-muted-foreground">
             <p className="flex items-center gap-2 font-semibold text-foreground"><Sparkles className="h-4 w-4 text-primary" />স্বাধীন AI পাঠ-সহায়তা</p>
             <p>এখানে প্রকাশকের মূল গাইডের লেখা বা PDF কপি করা হয়নি। নির্বাচিত কোম্পানি ও বিষয়ের জন্য AI তোমাকে ধারণা, সূত্র ও অনুশীলনী বুঝতে সাহায্য করবে।</p>

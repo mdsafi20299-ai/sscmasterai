@@ -2,7 +2,7 @@ import { MAX_CHAT_IMAGES, mergeChatImages, messageImages, shrinkImageFile } from
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, Send, Brain, Loader2, Image as ImageIcon, Mic, X, MicOff, Heart, Bookmark, Download, MoreHorizontal, Copy, Share2, Volume2, Camera, Plus, Code2, CheckCircle2, GitCompare, Headphones, FileUp, Search, UserRound, Bot, FileText, ShieldCheck, AudioLines } from "lucide-react";
+import { ChevronDown, Send, Brain, Loader2, Image as ImageIcon, Mic, X, MicOff, Heart, Bookmark, Download, MoreHorizontal, Copy, Share2, Volume2, Camera, Plus, Code2, CheckCircle2, GitCompare, Headphones, FileUp, Search, UserRound, Bot, FileText, ShieldCheck, AudioLines, Plug } from "lucide-react";
 import { resolveChatImageRequest } from "@/lib/chatImageCommands";
 import { createAiImage, type GeneratedImageResult } from "@/lib/imageStore";
 import GeneratedImageControls from "@/components/GeneratedImageControls";
@@ -51,6 +51,7 @@ import { shouldCheckSavedHistory } from "@/lib/chatActivity";
 import type { Json } from "@/integrations/supabase/types";
 import { LiveSpeech } from "@/lib/speechSegments";
 import { ServerSpeechRecognition, canRecordAudio, prefersServerTranscription } from "@/lib/serverSpeechRecognition";
+import { MINIMUM_THINKING_MS } from "@/lib/chatThinking";
 
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
@@ -142,6 +143,19 @@ const ChatPage = () => {
     sessionParam ? ((getChat(sessionParam)?.messages as Message[]) ?? []) : []);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [minimumThinking, setMinimumThinking] = useState(false);
+  const thinkingTimerRef = useRef<number | null>(null);
+  const beginThinkingIndicator = () => {
+    if (thinkingTimerRef.current !== null) window.clearTimeout(thinkingTimerRef.current);
+    setMinimumThinking(true);
+    thinkingTimerRef.current = window.setTimeout(() => {
+      setMinimumThinking(false);
+      thinkingTimerRef.current = null;
+    }, MINIMUM_THINKING_MS);
+  };
+  useEffect(() => () => {
+    if (thinkingTimerRef.current !== null) window.clearTimeout(thinkingTimerRef.current);
+  }, []);
   const [pendingImage, setPendingImage] = useState<string | null>(null);
   const [pendingExtraImages, setPendingExtraImages] = useState<string[]>([]);
   const [pendingTextAttachment, setPendingTextAttachment] = useState<ChatTextAttachment | null>(null);
@@ -966,7 +980,7 @@ const ChatPage = () => {
   const sendParallelMessage = async (text: string, imageData?: string, options: { voiceRequest?: boolean; extraImages?: string[] } = {}) => {
     const img = imageData ?? pendingImage;
     const extras = imageData ? (options.extraImages ?? []) : pendingExtraImages;
-    const restoreImages = () => { restoreImages(); setPendingExtraImages(extras); };
+    const restoreImages = () => { setPendingImage(img ?? null); setPendingExtraImages(extras); };
     const textAttachment = pendingTextAttachment;
     const messageText = formatChatAttachmentPrompt(text, textAttachment);
     if ((!messageText.trim() && !img) || submittingRef.current) return;
@@ -986,6 +1000,7 @@ const ChatPage = () => {
     setPendingImage(null);
     setPendingExtraImages([]);
     setIsLoading(true);
+    beginThinkingIndicator();
 
     let parallelAssistantRaw = "";
     let parallelCompleted = false;
@@ -1229,7 +1244,7 @@ const ChatPage = () => {
     }
     const img = imageData ?? pendingImage;
     const extras = imageData ? (options.extraImages ?? []) : pendingExtraImages;
-    const restoreImages = () => { restoreImages(); setPendingExtraImages(extras); };
+    const restoreImages = () => { setPendingImage(img ?? null); setPendingExtraImages(extras); };
     const textAttachment = pendingTextAttachment;
     const messageText = formatChatAttachmentPrompt(requestText, textAttachment);
     if ((!messageText && !img) || submittingRef.current) return;
@@ -1256,6 +1271,7 @@ const ChatPage = () => {
     setPendingImage(null);
     setPendingExtraImages([]);
     setIsLoading(true);
+    beginThinkingIndicator();
 
     const payloadMessages = newMessages.map((message, index) => message.image
       ? {
@@ -1598,7 +1614,7 @@ const ChatPage = () => {
         <AnimatePresence>
           {messages.map((msg, i) => {
             const isLastAssistant = msg.role === "assistant" && i === messages.length - 1;
-            const streaming = isLastAssistant && isLoading;
+            const streaming = isLastAssistant && (isLoading || minimumThinking);
             return (
               <motion.div key={i} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
                 className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
@@ -1621,7 +1637,7 @@ const ChatPage = () => {
                           v{msg.version} • {msg.reviewLabel}
                         </span>
                       )}
-                        {streaming && !msg.content ? <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Thinking…</p> : (
+                        {streaming && (minimumThinking || !msg.content) ? <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Thinking…</p> : (
                           <AIMessageRenderer mode={streaming ? "streaming" : "static"} className="h-auto">
                             {msg.content || " "}
                           </AIMessageRenderer>
@@ -1788,6 +1804,7 @@ const ChatPage = () => {
                         <Button type="button" variant={codeMode ? "default" : "ghost"} aria-pressed={codeMode} onClick={() => setCodeMode((value) => !value)} className="h-9 justify-start gap-2 px-2 text-xs"><Code2 className="h-4 w-4" />কোড মোড</Button>
                         <Button type="button" variant={usesAutomaticCollaboration || parallelMode ? "default" : "ghost"} aria-pressed={usesAutomaticCollaboration || parallelMode} onClick={() => { setAllModelsSelected(!(usesAutomaticCollaboration || parallelMode)); setParallelMode(false); }} className="h-9 justify-start gap-2 px-2 text-xs"><GitCompare className="h-4 w-4" />All Model</Button>
                         <Button type="button" variant={modelOpen ? "secondary" : "ghost"} aria-expanded={modelOpen} onClick={() => setModelOpen((value) => !value)} className="h-9 justify-start gap-2 px-2 text-xs"><Bot className="h-4 w-4 text-primary" /><span className="truncate">{aiModel.name}</span></Button>
+                        <Button type="button" variant="ghost" onClick={() => { setToolsMenuOpen(false); navigate("/mcp-plugins"); }} className="h-9 justify-start gap-2 px-2 text-xs"><Plug className="h-4 w-4 text-primary" />MCP & Plugins</Button>
                       </div>
                       {modelOpen && (
                         <div className="max-h-56 overflow-y-auto rounded-md border border-border p-1">

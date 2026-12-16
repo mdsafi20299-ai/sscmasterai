@@ -101,6 +101,9 @@ import NotFound from "./pages/NotFound";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { getAdminPathState } from "@/lib/adminAccess";
 import AdminAccessDeniedPage from "./pages/admin/AdminAccessDeniedPage";
+import McpPluginsPage from "./pages/McpPluginsPage";
+import FounderPage from "./pages/FounderPage";
+import AdminFounderPage from "./pages/admin/AdminFounderPage";
 
 const EducationLabPage = lazy(() => import("./pages/EducationLabPage"));
 const EducationCurriculumPage = lazy(() => import("./pages/EducationCurriculumPage"));
@@ -154,6 +157,7 @@ const AppRoutes = () => {
         <Route path="/admin/banners" element={<AdminBannersPage />} />
         <Route path="/admin/certificates" element={<AdminCertificatesPage />} />
         <Route path="/admin/learning-content" element={<Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">লোড হচ্ছে…</div>}><AdminEducationContentPage /></Suspense>} />
+        <Route path="/admin/founder" element={<AdminFounderPage />} />
         <Route path="*" element={<AdminHomePage />} />
       </Routes>
     );
@@ -195,6 +199,7 @@ const AppRoutes = () => {
         <Route path="/admin/banners" element={<AdminBannersPage />} />
         <Route path="/admin/certificates" element={<AdminCertificatesPage />} />
         <Route path="/admin/learning-content" element={<Suspense fallback={<div className="p-6 text-center text-sm text-muted-foreground">লোড হচ্ছে…</div>}><AdminEducationContentPage /></Suspense>} />
+        <Route path="/admin/founder" element={<AdminFounderPage />} />
         <Route path="*" element={<AdminHomePage />} />
       </Routes>
     );
@@ -212,6 +217,8 @@ const AppRoutes = () => {
         <Route path="/profile/ai-collection/log" element={<AnswerCollectionLogPage />} />
         <Route path="/profile/ai-updates" element={<AiUpdateRequestsPage />} />
         <Route path="/chat" element={<ChatPage />} />
+        <Route path="/mcp-plugins" element={<McpPluginsPage />} />
+        <Route path="/founder" element={<FounderPage />} />
         <Route path="/chat/commands/category/:groupId" element={<ChatCommandCategoryPage />} />
         <Route path="/chat/commands/item/:groupId/:itemId" element={<ChatCommandDestinationPage />} />
         <Route path="/questions" element={<QuestionsPage />} />

@@ -1,5 +1,17 @@
 # Roadmap
 
+## Current request — prompt-104 publishing, PDF, MCP and founder
+- [x] Added MCP & Plugins to the Chat three-line menu and Ask Bar tools; manifest extraction confirms four read-only tools: books, exams, AI Collection and certificates. OAuth server checks found no configuration issue.
+- [x] Added Super Admin-only authorized guide/board PDF upload, class-scoped private storage and student PDF open/download actions. Actual Admin upload/readback still needs an authorized Super Admin session; no PDFs are published yet.
+- [x] Removed alphabet badges from the 14-page SSC Master AI PDF Guide, added direct icons and working-feature documentation; downloaded and visually checked every page for clipping/overflow.
+- [x] Enabled single-dollar Streamdown math, normalized LaTeX delimiters and routed Chat, Test Paper, Book Options, Exam, Model Test and Certificate Exam question content through math-aware renderers; browser shows KaTeX without raw dollar delimiters.
+- [x] Added the owner-supplied, Super Admin-editable Safi Shekh Founder Profile under About Us, with concept labels and no fake portrait or invented achievements.
+- [x] Checked all 79 Class 6/7/9 books at desktop and all 79 again on mobile: no crashes; every book currently has zero published chapter/topic panels, so the honest empty state remains.
+- [x] Request starts immediately; with the five-second first-visit splash excluded, a mocked fast answer appeared in 2.12 seconds with the Thinking state and KaTeX visible. Real provider latency remains variable.
+- [x] All 107 test files / 416 tests pass; latest preview build is OK; basic security scan found no issue.
+- [ ] Publish the app and verify the new published MCP revision; an external client connection remains a separate user action.
+- [ ] Add authentic guide/board PDFs only after the owner supplies or confirms authorized source files; do not copy publisher PDFs from the internet without permission.
+
 ## Current request — prompt-101 voice blink and book artwork
 - [x] Share a tested real-audio onset signal between the voice smoke and heartbeat: sharp speech rises brighten the inner mist and flash the ECG core/ring; steady levels do not fake a new syllable.
 - [x] Signed-in 384×800 preview opened the voice assistant with both orb and heartbeat visible; heartbeat frames changed continuously, with no browser runtime or console errors. The idle orb's continuous movement was already confirmed in prompt-100.

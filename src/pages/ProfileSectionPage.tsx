@@ -86,6 +86,7 @@ const AboutPanel = ({ view, onNavigate }: { view: string; onNavigate: (path: str
       <p className="text-sm leading-relaxed text-foreground">{content}</p>
       {(view === "credits" || !view) && <Button variant="outline" onClick={() => onNavigate("/profile/ai-models?view=information")} className="w-full">View AI model information</Button>}
       {!view && <Button onClick={() => onNavigate("/features")} className="w-full">Open Features</Button>}
+      {!view && <Button variant="outline" onClick={() => onNavigate("/founder")} className="w-full">Meet Our Founder · Safi Shekh</Button>}
     </div>
   );
 };

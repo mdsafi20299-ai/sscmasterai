@@ -169,6 +169,14 @@ export const ADMIN_CATEGORIES: AdminCategory[] = [
     items: ["Issued Certificates"],
   },
   {
+    key: "founder",
+    title: "About Us",
+    emoji: "👤",
+    subtitle: "Founder profile & projects",
+    gradient: "from-slate-600 to-cyan-700",
+    items: ["Founder Profile"],
+  },
+  {
     key: "analytics",
     title: "Analytics",
     emoji: "📈",
@@ -187,6 +195,7 @@ export const adminCategoryOptionPath = (categoryKey: string, optionIndex: number
   if (categoryKey === "skills" && selectedOption === "Skill Catalog") return "/admin/skills";
   if (categoryKey === "payment-review") return "/admin/payments";
   if (categoryKey === "admin-ai") return "/admin/chat";
+  if (categoryKey === "founder") return "/admin/founder";
   if (categoryKey === "analytics") return "/admin/c/analytics/0";
   if (categoryKey === "ai-center" && ["Multi-Model Control", "AI Configuration"].includes(selectedOption ?? "")) return "/admin/models";
   if (categoryKey === "users" && optionIndex === 0) return "/admin/users";

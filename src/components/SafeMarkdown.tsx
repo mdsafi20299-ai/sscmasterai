@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Check, Copy, Share2 } from "lucide-react";
 import { safeMarkdownUrl } from "@/lib/safeMarkdownUrl";
 import { cn } from "@/lib/utils";
+import { normalizeMathMarkdown } from "@/lib/mathMarkdown";
 
 export const PromptCard = ({ text }: { text: string }) => {
   const [copied, setCopied] = useState(false);
@@ -131,7 +132,7 @@ const SafeMarkdown = ({ children, className = "" }: { children: string; classNam
         td: ({ children: cellChildren }) => <td className="border border-border px-2 py-1 align-top">{cellChildren}</td>,
       }}
     >
-      {children}
+      {normalizeMathMarkdown(children)}
     </ReactMarkdown>
   </div>
 );

@@ -1196,6 +1196,31 @@ export type Database = {
         }
         Relationships: []
       }
+      founder_profile: {
+        Row: {
+          content: NonNullable<Json>
+          id: string
+          published: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          content: NonNullable<Json>
+          id?: string
+          published?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          content?: NonNullable<Json>
+          id?: string
+          published?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       free_premium_trials: {
         Row: {
           created_at: string
@@ -1754,6 +1779,76 @@ export type Database = {
           id?: string
           title?: string
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      pdf_documents: {
+        Row: {
+          authorization_confirmed: boolean
+          board: string | null
+          created_at: string
+          created_by: string
+          education_type: string
+          file_name: string
+          file_size: number
+          id: string
+          kind: string
+          mime_type: string
+          provider: string | null
+          published: boolean
+          source_url: string
+          storage_path: string
+          student_class: number
+          subject: string
+          title: string
+          updated_at: string
+          verified: boolean
+          year: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          authorization_confirmed?: boolean
+          board?: string | null
+          created_at?: string
+          created_by: string
+          education_type: string
+          file_name: string
+          file_size: number
+          id?: string
+          kind: string
+          mime_type?: string
+          provider?: string | null
+          published?: boolean
+          source_url: string
+          storage_path: string
+          student_class: number
+          subject: string
+          title: string
+          updated_at?: string
+          verified?: boolean
+          year?: number | null
+        }
+        Update: {
+          authorization_confirmed?: boolean
+          board?: string | null
+          created_at?: string
+          created_by?: string
+          education_type?: string
+          file_name?: string
+          file_size?: number
+          id?: string
+          kind?: string
+          mime_type?: string
+          provider?: string | null
+          published?: boolean
+          source_url?: string
+          storage_path?: string
+          student_class?: number
+          subject?: string
+          title?: string
+          updated_at?: string
+          verified?: boolean
+          year?: number | null
         }
         Relationships: []
       }
@@ -3022,6 +3117,26 @@ export type Database = {
         }
         Returns: string
       }
+      admin_create_pdf_document: {
+        Args: {
+          _authorization_confirmed: boolean
+          _board: string
+          _education_type: string
+          _file_name: string
+          _file_size: number
+          _kind: string
+          _provider: string
+          _published: boolean
+          _source_url: string
+          _storage_path: string
+          _student_class: number
+          _subject: string
+          _title: string
+          _verified: boolean
+          _year: number
+        }
+        Returns: string
+      }
       admin_delete_banner: { Args: { _id: string }; Returns: boolean }
       admin_delete_education_lesson: { Args: { _id: string }; Returns: boolean }
       admin_delete_skill_catalog: {
@@ -3214,6 +3329,10 @@ export type Database = {
         Args: { _decision: string; _subscription_id: string }
         Returns: boolean
       }
+      admin_save_founder_profile: {
+        Args: { _content: Json; _published: boolean }
+        Returns: undefined
+      }
       admin_save_school_section: {
         Args: {
           _book_id: string
@@ -3277,6 +3396,10 @@ export type Database = {
       admin_set_credit_coin_price: {
         Args: { _coins: number; _credits: number }
         Returns: Json
+      }
+      admin_set_pdf_document_status: {
+        Args: { _id: string; _published: boolean; _verified: boolean }
+        Returns: undefined
       }
       admin_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_upsert_banner: {
@@ -3354,6 +3477,7 @@ export type Database = {
         Args: { _user_id: string }
         Returns: boolean
       }
+      can_read_pdf_document: { Args: { _path: string }; Returns: boolean }
       can_read_social_media: { Args: { _path: string }; Returns: boolean }
       claim_daily_coin_reward: {
         Args: Record<PropertyKey, never>

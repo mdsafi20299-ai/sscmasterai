@@ -7,6 +7,7 @@ import SchoolBookLogo from "@/components/SchoolBookLogo";
 import StudyPathBar from "@/components/StudyPathBar";
 import AppLayout from "@/components/AppLayout";
 import SafeMarkdown from "@/components/SafeMarkdown";
+import PdfDocumentLibrary from "@/components/PdfDocumentLibrary";
 import AnswerActions from "@/components/AnswerActions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -208,6 +209,8 @@ export default function TestPaperPage() {
           <Button type="button" size="sm" variant="outline" onClick={() => setSelectedBookId("")}>বই বদলাও</Button>
         </section>}
 
+        {selectedBook && <PdfDocumentLibrary kind="board_paper" studentClass={studentClass} educationType={educationType} subject={selectedBook.title} />}
+
         {selectedBook && <section className="space-y-4 border-t border-border pt-5">
           <div><h2 className="text-sm font-bold">বোর্ড / উৎস ও বছর</h2><p className="mt-1 text-[11px] text-muted-foreground">শুধু Admin-প্রকাশিত যাচাইকৃত প্রশ্নপত্র দেখানো হয়।</p></div>
           {loadingPapers ? <p role="status" className="py-3 text-xs text-muted-foreground">প্রশ্নপত্র খোঁজা হচ্ছে…</p> : paperError ? <p role="alert" className="py-3 text-xs text-destructive">{paperError}</p> : verifiedPapers.length === 0 ? <div className="space-y-3 border-y border-border py-4"><p className="text-sm font-semibold">এই বিষয়ে এখনো যাচাইকৃত Test Paper প্রকাশিত হয়নি।</p><p className="text-xs text-muted-foreground">এখানে কোনো বানানো বোর্ড প্রশ্ন দেখানো হবে না। আলাদা AI অনুশীলনী তৈরি করতে পারো।</p><Button type="button" variant="outline" onClick={() => navigate(`/exam?subject=${encodeURIComponent(selectedBook.title)}`)}>AI অনুশীলনী তৈরি</Button></div> : <>
@@ -232,7 +235,7 @@ export default function TestPaperPage() {
                     <SchoolBookLogo title={selectedBook.title} studentClass={studentClass} className="h-12 w-9 shrink-0" />
                   </header>
                   <div className={`flex-1 space-y-5 leading-relaxed ${zoom === 0 ? "text-xs" : zoom === 1 ? "text-sm" : "text-base"}`}>
-                    {questionsOnPage.map((question, index) => <section key={index} className="space-y-2 border-b border-border pb-4 last:border-b-0"><p className="font-semibold">{pageIndex * PAGE_SIZE + index + 1}. {question.question}</p>{question.answer && <p><span className="font-semibold">উত্তর:</span> {question.answer}</p>}{question.explanation && <p className="text-muted-foreground">{question.explanation}</p>}</section>)}
+                    {questionsOnPage.map((question, index) => <section key={index} className="space-y-2 border-b border-border pb-4 last:border-b-0"><div className="font-semibold"><SafeMarkdown>{`${pageIndex * PAGE_SIZE + index + 1}. ${question.question}`}</SafeMarkdown></div>{question.answer && <div><span className="font-semibold">উত্তর:</span><SafeMarkdown>{question.answer}</SafeMarkdown></div>}{question.explanation && <div className="text-muted-foreground"><SafeMarkdown>{question.explanation}</SafeMarkdown></div>}</section>)}
                   </div>
                   <footer className="mt-6 flex justify-between border-t border-border pt-2 text-[10px] text-muted-foreground"><span>SSC Master AI · Test Paper</span><span className="tabular-nums">পৃষ্ঠা {pageIndex + 1} / {paperPages.length}</span></footer>
                 </article>)}
