@@ -20,7 +20,7 @@
       {
         "name": "list_my_books",
         "title": "List my class books",
-        "description": "List the published NCTB books for the signed-in student's saved class.",
+        "description": "List the published 2026 NCTB books for the signed-in student's saved class and School/Madrasa choice.",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,
