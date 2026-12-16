@@ -35,7 +35,7 @@ import { takePendingChatUpload } from "@/lib/chatUploadTransfer";
 import { getChat, permanentlyDeleteChat, renameChat, replaceChatSession, upsertChat } from "@/lib/chatHistory";
 import { deleteChatFromCloud, loadCloudChat, saveChatToCloud } from "@/lib/chatCloudHistory";
 import { applyParallelAiEvent, type MultiModelResponse, type MultiModelStatus } from "@/lib/parallelAi";
-import { shouldUseAllModels } from "@/lib/chatModelSelection";
+import { isQuickChatQuestion, shouldUseAllModels } from "@/lib/chatModelSelection";
 import { DEFAULT_PROFILE_PREFERENCES, parseProfilePreferences } from "@/lib/profilePreferences";
 import { extractPdfText, formatChatAttachmentPrompt, MAX_CHAT_ATTACHMENT_TEXT_LENGTH, MAX_CHAT_TEXT_ATTACHMENT_BYTES, type ChatTextAttachment } from "@/lib/chatAttachments";
 import { useColorMode } from "@/hooks/useColorMode";
@@ -49,6 +49,7 @@ import { addAiMemoryEntry, AI_MEMORY_CATEGORY_LABELS, extractExplicitMemoryReque
 import { buildAiUpdateDraft, type AiUpdateDraft } from "@/lib/aiUpdateRequests";
 import { shouldCheckSavedHistory } from "@/lib/chatActivity";
 import type { Json } from "@/integrations/supabase/types";
+import { LiveSpeech } from "@/lib/speechSegments";
 import { ServerSpeechRecognition, canRecordAudio, prefersServerTranscription } from "@/lib/serverSpeechRecognition";
 
 
@@ -206,6 +207,8 @@ const ChatPage = () => {
   const voiceModeRef = useRef(false);
   const lastSpokenRef = useRef<string>("");
   const suppressVoiceRestartRef = useRef(false);
+  const liveSpeechRef = useRef<LiveSpeech | null>(null);
+  const silentListenRestartsRef = useRef(0);
   const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
   const [modelOpen, setModelOpen] = useState(false);
   const modelMenuRef = useRef<HTMLDivElement>(null);
@@ -619,6 +622,8 @@ const ChatPage = () => {
   };
 
   const stopSpeaking = () => {
+    // An interruption also drops the sentences of a live reply that were waiting to be spoken.
+    liveSpeechRef.current?.cancel();
     stopAiSpeaking();
     setIsSpeaking(false);
     setOutputLevel(0);
@@ -756,6 +761,8 @@ const ChatPage = () => {
       recognition.continuous = false;
       recognition.interimResults = true;
       recognition.maxAlternatives = 1;
+      let delivered = false;
+      let failed = false;
       recognition.onresult = (event) => {
         let interim = "";
         let finalText = "";
@@ -768,7 +775,9 @@ const ChatPage = () => {
         const text = finalText.trim();
         if (!text) return;
         if (auto || voiceModeRef.current) {
-          sendMessage(text, undefined, { voiceRequest: voicePanel || voiceMinimized });
+          delivered = true;
+          silentListenRestartsRef.current = 0;
+          sendMessage(text, undefined, { voiceRequest: voiceVisibleRef.current });
         } else {
           setInput((previous) => previous + (previous ? " " : "") + text);
         }
@@ -778,8 +787,17 @@ const ChatPage = () => {
         setIsTranscribing(false);
         recogRef.current = null;
         stopMicrophoneCapture();
+        // A voice call keeps listening through silence until the student mutes or closes it.
+        // Device recognition only: recorded audio is not re-sent for transcription on every pause.
+        if (!delivered && !failed && !useServerTranscription && voiceModeRef.current && voiceVisibleRef.current && !suppressVoiceRestartRef.current && silentListenRestartsRef.current < 20) {
+          silentListenRestartsRef.current += 1;
+          window.setTimeout(() => {
+            if (voiceModeRef.current && voiceVisibleRef.current && !recogRef.current && !submittingRef.current) void startVoice(true, language);
+          }, 400);
+        }
       };
       recognition.onerror = (event) => {
+        if (event.error !== "no-speech") failed = true;
         setIsRecording(false);
         if (event.error === "no-speech") setTranscript("");
         if (event.error !== "no-speech" && event.error !== "aborted") {
@@ -788,19 +806,15 @@ const ChatPage = () => {
         stopMicrophoneCapture();
       };
       recogRef.current = recognition;
-      if (voicePanel || voiceMinimized) {
-        const billingSessionId = await startVoiceBillingSession();
-        if (!billingSessionId) {
-          recogRef.current = null;
-          stopMicrophoneCapture();
-          return;
-        }
-      }
+      // The voice session is charged when the first spoken question is sent, not when the microphone opens.
       recognition.start();
       setIsRecording(true);
     } catch (error) {
       if (voicePanel) endVoiceBillingSession();
       stopMicrophoneCapture();
+      // No microphone: show the call as muted instead of pretending to listen.
+      voiceModeRef.current = false;
+      setVoiceMode(false);
       setMicReady(false);
       setMicPermission(error instanceof DOMException && ["NotAllowedError", "PermissionDeniedError"].includes(error.name) ? "denied" : "unknown");
       toast({
@@ -849,6 +863,12 @@ const ChatPage = () => {
     setVoiceMinimized(false);
     setVoiceConversation(true);
     setVoicePanel(true);
+    // Like a call: the microphone starts with the assistant (the browser asks for permission the first time).
+    voiceVisibleRef.current = true;
+    voiceModeRef.current = true;
+    silentListenRestartsRef.current = 0;
+    setVoiceMode(true);
+    void startVoice(true, getAiSettings().voiceLanguage);
   };
 
   const closeVoiceAssistant = () => {
@@ -1021,7 +1041,7 @@ const ChatPage = () => {
       const status = parseChatCreditHeader(response.headers);
       if (status) setCreditStatus(status);
       if (response.status === 403) {
-        setMessages([...messages, userMsg, { role: 'assistant', content: 'এই অনুরোধ তোমার অ্যাকাউন্টে পাওয়া যাচ্ছে না। ক্লাস ৬–৮-এর জন্য নিজের বইয়ের অনুশীলন বেছে নাও।', outcomeStatus: "failed" }]);
+        setMessages([...messages, userMsg, { role: 'assistant', content: 'এই অনুরোধ তোমার অ্যাকাউন্টে পাওয়া যাচ্ছে না। ক্লাস ১–৮-এর জন্য নিজের বইয়ের অনুশীলন বেছে নাও।', outcomeStatus: "failed" }]);
         return;
       }
 
@@ -1197,7 +1217,12 @@ const ChatPage = () => {
     } else {
       setChatActivityStatus("");
     }
-    if (shouldUseAllModels(usesAutomaticCollaboration || parallelMode, options.forceSingle)) {
+    const fastSingle = {
+      voice: options.voiceRequest === true || voiceVisibleRef.current || voiceModeRef.current,
+      automatic: !parallelMode,
+      quickQuestion: isQuickChatQuestion(requestText, Boolean(imageData || pendingImage || pendingTextAttachment || options.extraImages?.length)),
+    };
+    if (shouldUseAllModels(usesAutomaticCollaboration || parallelMode, options.forceSingle, fastSingle)) {
       await sendParallelMessage(requestText, imageData, { voiceRequest: options.voiceRequest, extraImages: options.extraImages });
       return;
     }
@@ -1243,6 +1268,13 @@ const ChatPage = () => {
 
     let assistantRaw = "";
     let streamFailure = "";
+    // Voice replies start speaking sentence by sentence while the answer is still arriving.
+    const speaksLive = shouldSpeakVoiceReply({ userRequested: true, voicePanel: voiceVisibleRef.current, voiceMode: voiceModeRef.current, voiceReplyEnabled: getAiSettings().voiceReply });
+    const liveSpeech = speaksLive ? new LiveSpeech((segment, onEnd) => speak(segment, onEnd), () => {
+      if (liveSpeechRef.current === liveSpeech) liveSpeechRef.current = null;
+      if (voiceModeRef.current && !suppressVoiceRestartRef.current && !recogRef.current) window.setTimeout(() => { if (voiceModeRef.current && !recogRef.current) void startVoice(true, getAiSettings().voiceLanguage); }, 250);
+    }) : null;
+    liveSpeechRef.current = liveSpeech;
     try {
       const response = await fetch(CHAT_URL, {
         method: "POST",
@@ -1256,7 +1288,8 @@ const ChatPage = () => {
           requestId,
           mode,
           assistantPersonaId: selectedVoicePersonaId,
-          aiModel: aiModel.id,
+          // With no model picked by the student, the server chooses (the fastest one for calls and quick questions).
+          ...(usesAutomaticCollaboration ? {} : { aiModel: aiModel.id }),
           privacyMode,
           sessionId,
           voiceRequest: options.voiceRequest === true,
@@ -1268,7 +1301,7 @@ const ChatPage = () => {
       const responseStatus = parseChatCreditHeader(response.headers);
       if (responseStatus) setCreditStatus(responseStatus);
       if (response.status === 403) {
-        setMessages([...newMessages, { role: 'assistant', content: 'এই অনুরোধ তোমার অ্যাকাউন্টে পাওয়া যাচ্ছে না। ক্লাস ৬–৮-এর জন্য নিজের বইয়ের অনুশীলন বেছে নাও।', outcomeStatus: "failed" }]);
+        setMessages([...newMessages, { role: 'assistant', content: 'এই অনুরোধ তোমার অ্যাকাউন্টে পাওয়া যাচ্ছে না। ক্লাস ১–৮-এর জন্য নিজের বইয়ের অনুশীলন বেছে নাও।', outcomeStatus: "failed" }]);
         return;
       }
 
@@ -1348,6 +1381,7 @@ const ChatPage = () => {
 
             assistantRaw += content;
             const parsedResponse = parseAssistantStream(assistantRaw);
+            liveSpeech?.update(parsedResponse.content);
             setMessages((previous) => {
               const last = previous[previous.length - 1];
               if (last?.role === "assistant") {
@@ -1403,6 +1437,13 @@ const ChatPage = () => {
     }
 
     const spokenAnswer = parseAssistantStream(assistantRaw).content;
+    if (liveSpeech) {
+      // Sentences already started during streaming; say the rest (nothing more after a failure), then listen again.
+      if (streamFailure) liveSpeech.cancel();
+      lastSpokenRef.current = spokenAnswer;
+      liveSpeech.finish(spokenAnswer);
+      return;
+    }
     const shouldSpeak = shouldSpeakVoiceReply({ userRequested: true, voicePanel: voiceVisibleRef.current, voiceMode: voiceModeRef.current, voiceReplyEnabled: getAiSettings().voiceReply });
     if (!streamFailure && shouldSpeak && spokenAnswer && spokenAnswer !== lastSpokenRef.current) {
       lastSpokenRef.current = spokenAnswer;

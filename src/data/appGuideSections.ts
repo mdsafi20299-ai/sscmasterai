@@ -2,7 +2,7 @@
 export type GuideSection = { id: string; letter: string; title: string; intro: string; items: Array<{ name: string; detail: string }> };
 
 export const APP_GUIDE_SECTIONS: GuideSection[] = [
-  { id: "about", letter: "A", title: "About SSC Master AI", intro: "SSC Master AI বাংলাদেশের Class 6–10 ও SSC শিক্ষার্থীদের জন্য একটি AI শিক্ষা প্ল্যাটফর্ম — পড়া, অনুশীলন, দক্ষতা শেখা ও সার্টিফিকেট এক জায়গায়।", items: [
+  { id: "about", letter: "A", title: "About SSC Master AI", intro: "SSC Master AI বাংলাদেশের Class 1–10 (School ও Madrasa) এবং SSC শিক্ষার্থীদের জন্য একটি AI শিক্ষা প্ল্যাটফর্ম — পড়া, অনুশীলন, দক্ষতা শেখা ও সার্টিফিকেট এক জায়গায়।", items: [
     { name: "উদ্দেশ্য", detail: "নিজের Class অনুযায়ী সহজ বাংলায় শেখা ও পরীক্ষার প্রস্তুতি।" },
     { name: "শেখার সুযোগ", detail: "বই, প্রশ্ন, মডেল টেস্ট, AI শিক্ষক ও ভবিষ্যতের Skill।" },
     { name: "সুবিধা", detail: "নিজের গতিতে শেখা, ভুল ট্র্যাক করা ও অগ্রগতি দেখা।" },

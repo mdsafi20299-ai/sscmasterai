@@ -11,7 +11,7 @@ import { canAccessBoardQuestions } from "@/lib/schoolAccess";
 
 export default function SchoolBookLibrary({ questions = false }: { questions?: boolean }) {
   const navigate = useNavigate();
-  const { studentClass, books, loading, error, reload } = useSchoolLibrary();
+  const { studentClass, educationType, books, loading, error, reload } = useSchoolLibrary();
   const [search, setSearch] = useState("");
   const [params, setParams] = useSearchParams();
   const subject = params.get("subject") || "all";
@@ -27,7 +27,7 @@ export default function SchoolBookLibrary({ questions = false }: { questions?: b
   });
   return <AppLayout wide>
     <header className="header-dark flex items-center gap-3 px-5 py-6"><Button variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="text-primary-foreground"><ArrowLeft /></Button>
-      <div><h1 className="text-xl font-bold text-primary-foreground">{questions ? "প্রশ্ন ও বই" : "সকল বই"}</h1><p className="text-xs text-primary-foreground/80">{studentClass ? `Class ${studentClass} · NCTB ২০২৬ · বাংলা মাধ্যম` : "তোমার পাঠ্যবই"}</p></div><BookOpen className="ml-auto text-primary-foreground" />
+      <div><h1 className="text-xl font-bold text-primary-foreground">{questions ? "প্রশ্ন ও বই" : "সকল বই"}</h1><p className="text-xs text-primary-foreground/80">{studentClass ? `Class ${studentClass} · ${educationType === "madrasa" ? "Madrasa" : "School · NCTB"} ২০২৬ · বাংলা মাধ্যম` : "তোমার পাঠ্যবই"}</p></div><BookOpen className="ml-auto text-primary-foreground" />
     </header>
     <main className="mx-auto max-w-6xl space-y-5 px-4 py-6">
       {questions && <section className="space-y-2" aria-label="প্রশ্ন ও বই বাছাই">
@@ -57,7 +57,7 @@ export default function SchoolBookLibrary({ questions = false }: { questions?: b
             <span className="w-full text-xs font-bold leading-relaxed text-foreground">{book.title}</span><span className="w-full text-[10px] text-muted-foreground">Class {studentClass} · ২০২৬</span>
           </Button>)}
         </div>
-        {filtered.length === 0 && <p className="py-8 text-center text-muted-foreground">এই নামে কোনো বই পাওয়া যায়নি।</p>}
+        {books.length === 0 ? <p className="py-8 text-center text-muted-foreground">Class {studentClass} · {educationType === "madrasa" ? "Madrasa" : "School"}-এর বই এখনো যোগ হয়নি। যাচাই করা বই প্রকাশ হলে এখানে দেখাবে।</p> : filtered.length === 0 && <p className="py-8 text-center text-muted-foreground">এই নামে কোনো বই পাওয়া যায়নি।</p>}
       </>}
     </main>
   </AppLayout>;

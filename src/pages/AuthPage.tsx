@@ -11,7 +11,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import StudentClassFields from "@/components/StudentClassFields";
-import { parseStudentClass, parseStudentRoll } from "@/lib/studentClass";
+import { parseStudentClass, parseStudentRoll, EDUCATION_TYPE_LABELS, type EducationType } from "@/lib/studentClass";
+import EducationTypeDialog from "@/components/EducationTypeDialog";
 import { oauthReturnPath } from "@/lib/oauth-return-path";
 
 const BATCHES = ["2024", "2025", "2026", "2027", "2028", "2029", "2030", "2031"];
@@ -66,6 +67,8 @@ const AuthPage = () => {
   const [batch, setBatch] = useState("");
   const [studentClass, setStudentClass] = useState("");
   const [studentRoll, setStudentRoll] = useState("");
+  const [educationType, setEducationType] = useState<EducationType | null>(null);
+  const [educationDialogOpen, setEducationDialogOpen] = useState(false);
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -76,13 +79,17 @@ const AuthPage = () => {
   const [showConfirm, setShowConfirm] = useState(false);
   const isAdminSignIn = location.pathname === "/admin" || location.pathname.startsWith("/admin/");
 
-  const handleRegistration = async (e: React.FormEvent) => {
+  const handleRegistration = (e: React.FormEvent) => {
     e.preventDefault();
+    void register(educationType);
+  };
+
+  const register = async (chosenEducation: EducationType | null) => {
     if (loading) return;
     const selectedClass = parseStudentClass(studentClass);
     const selectedRoll = parseStudentRoll(studentRoll);
     if (!selectedClass || !selectedRoll) {
-      toast({ title: "Class ও Roll দাও", description: "ক্লাস ৬–১০ নির্বাচন করো এবং সঠিক রোল নম্বর দাও।", variant: "destructive" });
+      toast({ title: "Class ও Roll দাও", description: "ক্লাস ১–১০ নির্বাচন করো এবং সঠিক রোল নম্বর দাও।", variant: "destructive" });
       return;
     }
     if (!fullName.trim() || !batch || !phone.trim() || !email.trim() || !password) {
@@ -97,6 +104,11 @@ const AuthPage = () => {
       toast({ title: "সম্মতি দাও", description: "Privacy ও Terms-এ টিক দাও", variant: "destructive" });
       return;
     }
+    // Every new student chooses School or Madrasa before the account is created.
+    if (!chosenEducation) {
+      setEducationDialogOpen(true);
+      return;
+    }
     setLoading(true);
     try {
       const { data, error } = await supabase.auth.signUp({
@@ -107,7 +119,7 @@ const AuthPage = () => {
           emailRedirectTo: location.pathname === "/.lovable/oauth/consent"
             ? new URL(oauthReturnPath(location.pathname + location.search), window.location.origin).href
             : window.location.origin,
-          data: { full_name: fullName.trim(), ssc_batch: batch, phone: phone.trim(), student_class: selectedClass, student_roll: selectedRoll },
+          data: { full_name: fullName.trim(), ssc_batch: batch, phone: phone.trim(), student_class: selectedClass, student_roll: selectedRoll, education_type: chosenEducation },
         },
       });
       if (error) throw error;
@@ -224,6 +236,20 @@ const AuthPage = () => {
 
             <BatchSelect value={batch} onChange={setBatch} />
             <StudentClassFields studentClass={studentClass} roll={studentRoll} onClassChange={setStudentClass} onRollChange={setStudentRoll} />
+            {educationType && (
+              <button type="button" onClick={() => setEducationDialogOpen(true)} className="flex w-full items-center justify-between rounded-xl border border-border bg-card px-3.5 py-2.5 text-left text-xs text-foreground">
+                <span>Education System · <strong>{EDUCATION_TYPE_LABELS[educationType]}</strong></span>
+                <span className="text-primary">বদলাও</span>
+              </button>
+            )}
+            <EducationTypeDialog
+              open={educationDialogOpen}
+              studentClass={parseStudentClass(studentClass)}
+              selected={educationType}
+              busy={loading}
+              onOpenChange={setEducationDialogOpen}
+              onSelect={(value) => { setEducationType(value); setEducationDialogOpen(false); void register(value); }}
+            />
 
             <div className="relative">
               <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

@@ -5,3 +5,5 @@
 - Refund a charged chat message only when no user-visible answer was delivered; use an idempotent service-role procedure and never refund voice-session charges.
 - Normalize voice language and screen context before system-prompt interpolation and return only safe provider error codes; this keeps caller input and secrets out of privileged instructions and logs.
 - Keep certificate topics in one shared server/client catalog; this prevents unsupported subjects and caller-authored exam prompts.
+- After Lovable AI reports finished credits, `fast-route.ts` sends chat and solver requests straight to the Gemini backup for a few minutes; this removes a wasted round trip without changing which provider is preferred.
+- Build class, School/Madrasa and app-activity prompt context only in `student-learning.ts` and `activity-context.ts` from server-read profile rows, so clients cannot claim another class, system or activity.

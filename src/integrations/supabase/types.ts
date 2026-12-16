@@ -1218,6 +1218,28 @@ export type Database = {
         }
         Relationships: []
       }
+      learning_activity: {
+        Row: {
+          last_visited_at: string
+          screen_id: string
+          user_id: string
+          visits: number
+        }
+        ComputedFields: never
+        Insert: {
+          last_visited_at?: string
+          screen_id: string
+          user_id: string
+          visits?: number
+        }
+        Update: {
+          last_visited_at?: string
+          screen_id?: string
+          user_id?: string
+          visits?: number
+        }
+        Relationships: []
+      }
       master_coin_redemptions: {
         Row: {
           catalog_item_id: string
@@ -1776,6 +1798,7 @@ export type Database = {
           created_at: string
           district: string | null
           division: string | null
+          education_type: string | null
           full_name: string | null
           phone: string | null
           preferences: NonNullable<Json>
@@ -1796,6 +1819,7 @@ export type Database = {
           created_at?: string
           district?: string | null
           division?: string | null
+          education_type?: string | null
           full_name?: string | null
           phone?: string | null
           preferences?: NonNullable<Json>
@@ -1815,6 +1839,7 @@ export type Database = {
           created_at?: string
           district?: string | null
           division?: string | null
+          education_type?: string | null
           full_name?: string | null
           phone?: string | null
           preferences?: NonNullable<Json>
@@ -2432,6 +2457,7 @@ export type Database = {
         Row: {
           classes: number[]
           edition: number
+          education_type: string
           id: string
           medium: string
           published: boolean
@@ -2445,6 +2471,7 @@ export type Database = {
         Insert: {
           classes: number[]
           edition?: number
+          education_type?: string
           id: string
           medium?: string
           published?: boolean
@@ -2457,6 +2484,7 @@ export type Database = {
         Update: {
           classes?: number[]
           edition?: number
+          education_type?: string
           id?: string
           medium?: string
           published?: boolean
@@ -3437,6 +3465,7 @@ export type Database = {
         Args: { _banner_id: string; _event_type: string }
         Returns: boolean
       }
+      record_screen_visit: { Args: { _screen: string }; Returns: undefined }
       record_study_coin_heartbeat: {
         Args: Record<PropertyKey, never>
         Returns: number

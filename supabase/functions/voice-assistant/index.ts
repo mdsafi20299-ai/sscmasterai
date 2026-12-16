@@ -8,6 +8,7 @@ import { buildStudentLearningContext, shouldBlockBoardQuestions } from "../_shar
 import { safeVoiceLanguage, safeVoiceScreen, untrustedHistory } from "../_shared/untrusted-history.ts";
 import { AiChatError } from "../_shared/chat-stream.ts";
 import { openGatewayChatStream } from "../_shared/gateway-chat.ts";
+import { VOICE_CALL_STYLE } from "../_shared/fast-route.ts";
 
 const MessageContentSchema = z.union([
   z.string().max(20_000),
@@ -78,13 +79,13 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "login_required" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const { data: studentProfile } = await authClient.from("profiles").select("student_class").eq("user_id", authData.user.id).maybeSingle();
+    const { data: studentProfile } = await authClient.from("profiles").select("student_class,education_type").eq("user_id", authData.user.id).maybeSingle();
     const latest = messages[messages.length - 1]?.content;
     const latestText = typeof latest === 'string' ? latest : latest?.filter((part) => part.type === 'text').map((part) => part.text).join(' ') ?? '';
     if (shouldBlockBoardQuestions(studentProfile?.student_class, latestText)) return new Response(JSON.stringify({ error: 'board_questions_not_available' }), { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
-    const systemMessage = { role: "system" as const, content: `${persona(safeVoiceLanguage(lang), safeVoiceScreen(screen))}\n${buildStudentLearningContext(studentProfile?.student_class)}` };
+    const systemMessage = { role: "system" as const, content: `${persona(safeVoiceLanguage(lang), safeVoiceScreen(screen))}\n${buildStudentLearningContext(studentProfile?.student_class, studentProfile?.education_type)}\n${VOICE_CALL_STYLE}` };
     try {
-      const res = await openGatewayChatStream("openai/gpt-5.6-sol", [systemMessage, ...untrustedHistory(messages.slice(-20))], req.signal);
+      const res = await openGatewayChatStream("openai/gpt-5.6-terra", [systemMessage, ...untrustedHistory(messages.slice(-20))], req.signal);
       return new Response(res.body, { headers: { ...corsHeaders, "Content-Type": "text/event-stream" } });
     } catch (error) {
       const failure = error instanceof AiChatError ? error : new AiChatError("ai_failed", 502);

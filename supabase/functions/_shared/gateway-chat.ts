@@ -3,6 +3,7 @@ import type {} from "./ai-gateway/models.d.ts";
 import type { AI_MODEL_POLICY } from "./ai-model-policy.ts";
 import { AiChatError, gatewayFailure, type ChatStreamMessage } from "./chat-stream.ts";
 import { geminiConfigured, openGeminiChatStream } from "./gemini-fallback.ts";
+import { gatewayOnCooldown, noteGatewayOutOfCredits } from "./fast-route.ts";
 
 export type GatewayChatModel = typeof AI_MODEL_POLICY[number]["engineId"];
 
@@ -13,6 +14,8 @@ export async function openGatewayChatStream(
   signal?: AbortSignal,
   runId?: string,
 ): Promise<Response> {
+  // Lovable AI just said its credits are finished: answer from the backup at once instead of asking again.
+  if (gatewayOnCooldown(geminiConfigured())) return openGeminiChatStream(messages, signal);
   try {
     const gatewayMessages = messages.map((message) => {
       if (message.role === "user") return { role: "user" as const, content: message.content };
@@ -36,6 +39,7 @@ export async function openGatewayChatStream(
       console.error("AI Gateway chat failure", { code: error.code, status: error.httpStatus, ids: error.ids });
       const failure = gatewayFailure(error.constructor.name);
       // Lovable AI refused before any text was sent: answer from the owner's Gemini key instead.
+      if (failure.code === "workspace_credits_exhausted") noteGatewayOutOfCredits();
       if (failure.code !== "ai_access_denied" && geminiConfigured()) return openGeminiChatStream(messages, signal);
       throw failure;
     }

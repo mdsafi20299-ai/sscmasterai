@@ -13,6 +13,10 @@ import { untrustedHistory } from "../_shared/untrusted-history.ts";
 import { AiChatError, chatDelta, chatEvents } from "../_shared/chat-stream.ts";
 import { openGatewayChatStream } from "../_shared/gateway-chat.ts";
 import { shouldRefundChatMessageCharge } from "../_shared/chat-credit-refund.ts";
+import { buildActivityContext } from "../_shared/activity-context.ts";
+import { pickChatEngine, VOICE_CALL_STYLE } from "../_shared/fast-route.ts";
+import { AI_MODEL_POLICY } from "../_shared/ai-model-policy.ts";
+import { SPOKEN_RESPONSE_STYLE } from "../_shared/response-style.ts";
 
 const CREATOR_CORE = `তুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের জন্য সহায়ক AI tutor।\n${CREATOR_PROFILE_PROMPT}\nPassword, password hash বা অন্যের ব্যক্তিগত account data কখনো প্রকাশ কোরো না।`;
 
@@ -101,8 +105,14 @@ Deno.serve(async (req) => {
     const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
     });
-    const { data: profileSettings } = await serviceClient.from("profiles")
-      .select("preferences,full_name,ssc_batch,student_class").eq("user_id", authData.user.id).maybeSingle();
+    // Profile and activity are read together so the model call starts sooner.
+    const [{ data: profileSettings }, { data: activityRows }] = await Promise.all([
+      serviceClient.from("profiles")
+        .select("preferences,full_name,ssc_batch,student_class,education_type").eq("user_id", authData.user.id).maybeSingle(),
+      serviceClient.from("learning_activity")
+        .select("screen_id,visits,last_visited_at").eq("user_id", authData.user.id)
+        .order("last_visited_at", { ascending: false }).limit(8),
+    ]);
     const profilePreferences = profileSettings?.preferences;
 
     let rawBody: unknown;
@@ -123,7 +133,7 @@ Deno.serve(async (req) => {
     const validation = ChatBodySchema.safeParse(rawBody);
     if (!validation.success) return jsonResponse({ error: "invalid_request", fields: validation.error.flatten().fieldErrors }, 400);
     const body = validation.data;
-    if (shouldBlockBoardQuestions(profileSettings?.student_class, body.message, body.mode ?? '')) return jsonResponse({ error: 'board_questions_not_available', message: 'ক্লাস ৬–৮-এ Board প্রশ্ন নেই; নিজের বইয়ের অনুশীলন করো।' }, 403);
+    if (shouldBlockBoardQuestions(profileSettings?.student_class, body.message, body.mode ?? '')) return jsonResponse({ error: 'board_questions_not_available', message: 'ক্লাস ১–৮-এ Board প্রশ্ন নেই; নিজের বইয়ের অনুশীলন করো।' }, 403);
     const privacyMode = body.privacyMode ?? "normal";
     const profileMemory = privacyMode === "normal" ? getEnabledProfileMemory(profilePreferences) : "";
     const userRecognitionContext = privacyMode === "normal"
@@ -306,9 +316,12 @@ Deno.serve(async (req) => {
     ].filter(Boolean).join("\n");
     const responseRules = body.mode === "skill-practice" || body.mode === "skill-practice-generate"
       ? "এই mode-এর নির্দিষ্ট task বা JSON output format বজায় রাখো; এর বাইরে conversational text যোগ কোরো না।"
+      : body.voiceRequest === true ? `${SPOKEN_RESPONSE_STYLE}\n${VOICE_CALL_STYLE}`
       : getResponseStyleInstruction(body.mode);
+    // Activity is part of the student's memory: only with AI Memory on (the recorder checks it) and outside private chats.
+    const activityContext = privacyMode === "normal" && profileMemory ? buildActivityContext(activityRows) : "";
     const privacyRules = "কোনো URL নিশ্চিত না হলে বানিয়ে দিও না। Password, password hash বা অন্য ব্যক্তির ব্যক্তিগত account তথ্য কখনো প্রকাশ কোরো না। আগের আলাপের তথ্য prompt-এ না থাকলে তা মনে আছে বলে দাবি কোরো না; পাওয়া না গেলে স্পষ্টভাবে বলো।";
-    const systemContent = [CREATOR_CORE, userRecognitionContext, basePrompt, buildStudentLearningContext(profileSettings?.student_class), personaLine, voicePersonaPrompt, modeGuidance, responseRules, privacyRules, historyContext].filter(Boolean).join("\n\n");
+    const systemContent = [CREATOR_CORE, userRecognitionContext, basePrompt, buildStudentLearningContext(profileSettings?.student_class, profileSettings?.education_type), activityContext, personaLine, voicePersonaPrompt, modeGuidance, responseRules, privacyRules, historyContext].filter(Boolean).join("\n\n");
     const currentText = body.message.trim() || (imageParts.length > 0 ? "এই প্রশ্নটা সলভ করে দাও 📷" : "");
     const personalizedText = addProfileMemoryToRequest(profileMemory, currentText);
     const currentContent = imageParts.length > 0
@@ -319,7 +332,12 @@ Deno.serve(async (req) => {
       { role: "user" as const, content: currentContent },
     ];
     const gatewayMessages = [{ role: "system" as const, content: systemContent }, ...modelMessages];
-    const upstreamResponse = await openGatewayChatStream(selectedModel.engineId, gatewayMessages, req.signal);
+    const engineId = pickChatEngine({
+      selected: selectedModel.engineId, fastest: AI_MODEL_POLICY[0].engineId, premium: selectedModel.premium,
+      modelChosenByUser: Boolean(body.aiModel), voice: body.voiceRequest === true, message: body.message,
+      hasImages: imageParts.length > 0, deepMode: modeFlags.thinkingMode || modeFlags.codeMode || Boolean(mode && SYSTEM_PROMPTS[mode]),
+    });
+    const upstreamResponse = await openGatewayChatStream(engineId, gatewayMessages, req.signal);
 
     if (body.jsonResponse) {
       let resultText = "";

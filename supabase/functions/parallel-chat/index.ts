@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
     });
     const { data: profileSettings } = await serviceClient.from("profiles")
-      .select("preferences,full_name,ssc_batch,student_class").eq("user_id", authData.user.id).maybeSingle();
+      .select("preferences,full_name,ssc_batch,student_class,education_type").eq("user_id", authData.user.id).maybeSingle();
     const profilePreferences = profileSettings?.preferences;
     if (shouldBlockBoardQuestions(profileSettings?.student_class, textFromContent(latestMessage.content), validation.data.mode ?? '')) return jsonResponse({ error: 'board_questions_not_available', message: 'ক্লাস ৬–৮-এ Board প্রশ্ন নেই; নিজের বইয়ের অনুশীলন করো।' }, 403);
 
@@ -225,7 +225,7 @@ Deno.serve(async (req) => {
       CREATOR_PROFILE_PROMPT,
       getVoicePersona(validation.data.assistantPersonaId ?? DEFAULT_VOICE_PERSONA_ID)?.responseStyle ?? "",
       userRecognitionContext,
-      buildStudentLearningContext(profileSettings?.student_class),
+      buildStudentLearningContext(profileSettings?.student_class, profileSettings?.education_type),
       getResponseStyleInstruction(validation.data.mode ?? null),
       "কোনো URL নিশ্চিত না হলে বানিয়ে দিও না। অন্য ব্যক্তির ব্যক্তিগত তথ্য প্রকাশ কোরো না। কোনো বিগত বোর্ড/স্কুল/Cadet College প্রশ্ন বা সালকে উৎস ছাড়া সত্য বলে দাবি কোরো না; বানানো প্রশ্নকে AI-generated practice বলো।",
       "আগের আলাপের তথ্য prompt-এ না থাকলে তা মনে আছে বলে দাবি কোরো না; পাওয়া না গেলে স্পষ্টভাবে বলো।",

@@ -8,6 +8,7 @@ import {
 import { createClient } from "@supabase/supabase-js";
 import type {} from "../../../src/generated/ai-gateway/models.d.ts";
 import { geminiConfigured, generateGeminiText } from "../_shared/gemini-fallback.ts";
+import { gatewayOnCooldown, noteGatewayOutOfCredits } from "../_shared/fast-route.ts";
 import { AiChatError } from "../_shared/chat-stream.ts";
 import { validateSolverPayload } from "../_shared/question-solver-validation.ts";
 import { READABLE_MARKDOWN_STYLE } from "../_shared/response-style.ts";
@@ -41,7 +42,7 @@ Deno.serve(async (req) => {
     });
     const { data: authData, error: authError } = await authClient.auth.getUser();
     if (authError || !authData.user) return jsonResponse({ error: "login_required" }, 401);
-    const { data: studentProfile } = await authClient.from("profiles").select("student_class").eq("user_id", authData.user.id).maybeSingle();
+    const { data: studentProfile } = await authClient.from("profiles").select("student_class,education_type").eq("user_id", authData.user.id).maybeSingle();
 
     const contentLength = Number(req.headers.get("content-length") || "0");
     if (Number.isFinite(contentLength) && contentLength > 12_600_000) {
@@ -67,7 +68,7 @@ Deno.serve(async (req) => {
       model: "openai/gpt-6-astra",
       instructions: [
         READABLE_MARKDOWN_STYLE,
-        buildStudentLearningContext(studentProfile?.student_class),
+        buildStudentLearningContext(studentProfile?.student_class, studentProfile?.education_type),
         "তুমি SSC Master AI, বাংলাদেশের SSC শিক্ষার্থীদের শিক্ষক।",
         "প্রশ্নের উত্তর বাংলায় ধাপে ধাপে দাও। প্রথমে কী জানতে চাওয়া হয়েছে বলো, তারপর দরকারি ধারণা বা সূত্র, সমাধানের ধাপ, এবং শেষে স্পষ্ট উত্তর দাও।",
         "গণিত সাধারণ লেখা ও প্রচলিত চিহ্নে বোঝাও; LaTeX ব্যবহার কোরো না।",
@@ -77,13 +78,7 @@ Deno.serve(async (req) => {
       input: [{ role: "user", content }],
     } satisfies ResponsesRequest;
 
-    let result: Awaited<ReturnType<typeof generateResponse>>;
-    try {
-      result = await generateResponse(request);
-    } catch (gatewayError) {
-      // Lovable AI refused (credits, limit or outage): answer from the owner's Gemini key.
-      if (!(gatewayError instanceof GatewayError) || gatewayError.httpStatus === 403 || !geminiConfigured()) throw gatewayError;
-      console.error("Question solver Gateway failure, using Gemini", { code: gatewayError.code, httpStatus: gatewayError.httpStatus });
+    const answerWithBackup = async () => {
       const fallbackAnswer = await generateGeminiText([
         { role: "system", content: request.instructions },
         {
@@ -95,6 +90,18 @@ Deno.serve(async (req) => {
       ], req.signal);
       if (!fallbackAnswer) return jsonResponse({ error: "empty_answer" }, 502);
       return jsonResponse({ answer: fallbackAnswer, incomplete: false });
+    };
+    // Lovable AI just reported finished credits: skip the wasted attempt and answer from the backup at once.
+    if (gatewayOnCooldown(geminiConfigured())) return await answerWithBackup();
+    let result: Awaited<ReturnType<typeof generateResponse>>;
+    try {
+      result = await generateResponse(request);
+    } catch (gatewayError) {
+      // Lovable AI refused (credits, limit or outage): answer from the owner's Gemini key.
+      if (!(gatewayError instanceof GatewayError) || gatewayError.httpStatus === 403 || !geminiConfigured()) throw gatewayError;
+      console.error("Question solver Gateway failure, using Gemini", { code: gatewayError.code, httpStatus: gatewayError.httpStatus });
+      if (gatewayError instanceof PaymentRequiredError) noteGatewayOutOfCredits();
+      return await answerWithBackup();
     }
     const answer = result.output.flatMap((item) =>
       item.type === "message"

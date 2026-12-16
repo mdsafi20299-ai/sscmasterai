@@ -48,7 +48,7 @@ const CERTIFICATE_ORDER = [34, 35];
 const isCurrent = (path: string, pathname: string, search: string) => `${pathname}${search}` === path || (!path.includes("?") && pathname === path);
 export default function DesktopHome({ options }: { options: Feature[] }) {
   const { user } = useAuth();
-  const { books, studentClass } = useSchoolLibrary();
+  const { books, studentClass, educationType } = useSchoolLibrary();
   const navigate = useNavigate();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
@@ -92,7 +92,7 @@ export default function DesktopHome({ options }: { options: Feature[] }) {
       <section className="desktop-exam-hero relative overflow-hidden rounded-xl p-6">
         <img src={banner.url} alt="" aria-hidden="true" className="desktop-exam-hero-art absolute inset-y-0 right-0 h-full w-1/3 object-cover" />
         <div className="relative z-10 max-w-3xl space-y-4">
-          <h2 className="flex items-center gap-2 text-2xl font-bold"><GraduationCap className="h-6 w-6" />{studentClass && studentClass < 9 ? `Class ${studentClass} পাঠ প্রস্তুতি` : "SSC Exam-এর প্রস্তুতি"}{user?.user_metadata?.full_name ? `, ${user.user_metadata.full_name}!` : "!"}</h2>
+          <h2 className="flex items-center gap-2 text-2xl font-bold"><GraduationCap className="h-6 w-6" />{studentClass && studentClass < 9 ? `Class ${studentClass} পাঠ প্রস্তুতি` : educationType === "madrasa" ? "Dakhil Exam-এর প্রস্তুতি" : "SSC Exam-এর প্রস্তুতি"}{user?.user_metadata?.full_name ? `, ${user.user_metadata.full_name}!` : "!"}</h2>
           <div className="relative"><Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="যেকোনো প্রশ্ন খুঁজো" placeholder="যেকোনো প্রশ্ন খুঁজো…" value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") goSearch(); }} className="h-12 rounded-full bg-card pl-11 text-foreground" /></div>
           <div className="flex flex-wrap items-center gap-3"><span className="flex items-center gap-1.5 text-sm font-semibold"><Flame className="h-4 w-4" />আজ পড়ার সময়:</span>{STUDY_TIMER_MINUTES.map((minutes) => <Button key={minutes} type="button" size="sm" variant="secondary" className="desktop-time-chip rounded-full px-5 font-bold" onClick={() => chooseStudyGoal(minutes)}>{minutes}m</Button>)}</div>
         </div>

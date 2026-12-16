@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { DEFAULT_MEMORY_PROFILE, MAX_MEMORY_DESCRIPTION_LENGTH, parseMemoryProfile, type MemoryProfile } from "@/lib/memoryProfile";
 import { addAiMemoryEntry, AI_MEMORY_CATEGORIES, AI_MEMORY_CATEGORY_LABELS, containsSensitiveMemory, parseAiMemories, type AiMemoryCategory, type AiMemoryEntry } from "@/lib/aiMemory";
 import { supabase } from "@/integrations/supabase/client";
+import { ACTIVITY_SCREEN_NAMES } from "@/lib/activityScreens";
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -32,12 +33,30 @@ const ChatMemoryPage = () => {
   const [memory, setMemory] = useState<MemoryProfile>(DEFAULT_MEMORY_PROFILE);
   const [aiMemories, setAiMemories] = useState<AiMemoryEntry[]>([]);
   const [memoryLogs, setMemoryLogs] = useState<MemoryLog[]>([]);
+  const [activity, setActivity] = useState<Array<{ screen_id: string; visits: number; last_visited_at: string }>>([]);
   const [newMemoryCategory, setNewMemoryCategory] = useState<AiMemoryCategory>("preferences");
   const [newMemoryContent, setNewMemoryContent] = useState("");
   const [historyEnabled, setHistoryEnabled] = useState(true);
   const [createdAt, setCreatedAt] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!user?.id) { setActivity([]); return; }
+    let active = true;
+    void supabase.from("learning_activity").select("screen_id,visits,last_visited_at").eq("user_id", user.id)
+      .order("last_visited_at", { ascending: false }).limit(12)
+      .then(({ data }) => { if (active) setActivity(data ?? []); });
+    return () => { active = false; };
+  }, [user?.id]);
+
+  const clearActivity = async () => {
+    if (!user?.id) return;
+    const { error } = await supabase.from("learning_activity").delete().eq("user_id", user.id);
+    if (error) { toast({ title: "Activity মোছা যায়নি", variant: "destructive" }); return; }
+    setActivity([]);
+    toast({ title: "App activity মুছে ফেলা হয়েছে" });
+  };
 
   useEffect(() => {
     if (!user?.id) {
@@ -239,6 +258,14 @@ const ChatMemoryPage = () => {
             </div>
           ) : <p className="border-y border-border py-5 text-center text-xs text-muted-foreground">এখনো কোনো saved memory নেই।</p>}
           <Button type="button" onClick={() => void persist(memory, historyEnabled, aiMemories)} disabled={saving || loading || !user} className="gap-2"><Save className="h-4 w-4" />Saved Memories সংরক্ষণ</Button>
+        </section>
+
+        <section className="space-y-3 border-b border-border pb-5" aria-label="App activity memory">
+          <div className="flex items-start justify-between gap-3">
+            <div><h2 className="text-sm font-bold text-foreground">App Activity Memory</h2><p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">AI Memory চালু থাকলে তুমি অ্যাপের কোন অংশ বেশি ব্যবহার করো তা মনে রাখা হয়, যাতে AI বুঝতে পারে তুমি এখন কী নিয়ে কাজ করছ। শুধু তুমিই এটা দেখতে ও মুছতে পারো; Temporary ও Incognito Chat-এ এটা ব্যবহার হয় না।</p></div>
+            <Button type="button" variant="ghost" size="sm" disabled={!user || activity.length === 0} onClick={() => void clearActivity()} className="h-8 shrink-0 gap-1.5 text-xs text-destructive"><Trash2 className="h-3.5 w-3.5" />মুছো</Button>
+          </div>
+          {activity.length ? <ul className="divide-y divide-border border-y border-border">{activity.map((row) => <li key={row.screen_id} className="flex items-center justify-between gap-3 py-2 text-xs"><span className="font-medium text-foreground">{ACTIVITY_SCREEN_NAMES[row.screen_id] ?? row.screen_id}</span><span className="text-[10px] text-muted-foreground">{row.visits} বার · {new Date(row.last_visited_at).toLocaleDateString("bn-BD")}</span></li>)}</ul> : <p className="text-xs text-muted-foreground">এখনো কোনো activity জমা হয়নি।</p>}
         </section>
 
         <section className="space-y-3 border-b border-border pb-5">

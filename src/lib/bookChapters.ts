@@ -33,10 +33,10 @@ const SYLLABUS_KEY_BY_TITLE: Record<string, string> = {
 
 /**
  * Chapters for a book: published + verified sections win; otherwise the in-app
- * SSC syllabus guide is used only for Class 9–10. Topics come from sections
+ * SSC syllabus guide is used only for School Class 9–10. Topics come from sections
  * whose parent is the chapter.
  */
-export function resolveBookChapters(bookTitle: string, studentClass: number | null | undefined, sections: SectionRow[]): { chapters: BookChapter[]; source: BookChapterSource } {
+export function resolveBookChapters(bookTitle: string, studentClass: number | null | undefined, sections: SectionRow[], educationType: string | null | undefined = "school"): { chapters: BookChapter[]; source: BookChapterSource } {
   const published = sections.filter((section) => section.section_type === "chapter").sort((a, b) => a.sort_order - b.sort_order);
   if (published.length > 0) {
     return {
@@ -50,7 +50,8 @@ export function resolveBookChapters(bookTitle: string, studentClass: number | nu
     };
   }
   const key = Object.entries(SYLLABUS_KEY_BY_TITLE).find(([title]) => sameTitle(title, bookTitle))?.[1];
-  const list = key && (studentClass === 9 || studentClass === 10) ? syllabusChapters[key] ?? [] : [];
+  // The built-in guide is the School SSC syllabus, so Madrasa books never borrow its chapters.
+  const list = key && educationType !== "madrasa" && (studentClass === 9 || studentClass === 10) ? syllabusChapters[key] ?? [] : [];
   if (list.length === 0) return { chapters: [], source: "none" };
   return { source: "syllabus", chapters: list.map((title, index) => ({ id: `syllabus-${key}-${index}`, title, topics: [], lessonText: null })) };
 }

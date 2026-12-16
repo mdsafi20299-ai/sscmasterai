@@ -17,6 +17,10 @@ describe("resolveBookChapters", () => {
     expect(resolveBookChapters("পদার্থবিজ্ঞান", 7, [])).toEqual({ chapters: [], source: "none" });
     expect(resolveBookChapters("সংগীত", 10, []).source).toBe("none");
   });
+  it("never lends the School SSC syllabus to a Madrasa book", () => {
+    expect(resolveBookChapters("পদার্থবিজ্ঞান", 9, [], "madrasa")).toEqual({ chapters: [], source: "none" });
+    expect(resolveBookChapters("পদার্থবিজ্ঞান", 9, [], "school").source).toBe("syllabus");
+  });
   it("maps 3D models to matching books only", () => {
     expect(simulationsForBook("রসায়ন").map((s) => s.id)).toEqual(["atom", "molecule"]);
     expect(simulationsForBook("সংগীত")).toEqual([]);

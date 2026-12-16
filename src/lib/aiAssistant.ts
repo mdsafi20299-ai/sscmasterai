@@ -258,6 +258,9 @@ export type VoicePlaybackCallbacks = {
  * Professional voice: server-side ElevenLabs → OpenAI TTS → on-device speech
  * synthesis, so the assistant always talks. No key ever touches the client.
  */
+const SERVER_VOICE_RETRY_MS = 5 * 60_000;
+let serverVoiceUnavailableUntil = 0;
+
 export async function speakSmart(text: string, s: AiAssistantSettings, callbacks?: VoicePlaybackCallbacks): Promise<VoiceProvider> {
   const clean = text.replace(/[#*_`>~]/g, "").replace(/\s+/g, " ").trim().slice(0, 4000);
   if (!clean) return "off";
@@ -265,6 +268,8 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
   const generation = speechGeneration;
   finishCurrentSpeech = () => callbacks?.onEnd?.();
   try {
+    // The server voice just failed: use the device voice at once instead of waiting on another failed request.
+    if (Date.now() < serverVoiceUnavailableUntil) throw new Error("server_voice_cooling_down");
     const res = await fetch(FN("tts"), {
       method: "POST",
       headers: { ...(await authorizedHeaders()), "Content-Type": "application/json" },
@@ -276,6 +281,7 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
       }),
     });
 
+    if (!res.ok) serverVoiceUnavailableUntil = Date.now() + SERVER_VOICE_RETRY_MS;
     if (res.ok) {
       const provider = (res.headers.get("X-TTS-Provider") as VoiceProvider) || "openai";
       const blob = await res.blob();

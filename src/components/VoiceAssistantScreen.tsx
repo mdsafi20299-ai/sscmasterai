@@ -418,13 +418,12 @@ const VoiceAssistantScreen = ({
             maxLength={200_000}
             className="voice-assistant-input"
           />
-          <Button type="button" variant={isRecording ? "destructive" : "default"} size="icon" aria-label={isRecording ? "মাইক্রোফোন বন্ধ করো" : "কথা বলো"} aria-pressed={isRecording} disabled={micPermission === "unsupported" || isLoading} onClick={() => {
-            if (isRecording) onStopListening();
-            else {
-              void onListen(settings.voiceLanguage, isSpeaking);
-            }
-          }} className="voice-assistant-mic h-10 w-10 shrink-0 rounded-full">
-            {isRecording ? <MicOff className="h-4 w-4" /> : isSpeaking ? <VolumeX className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+          <Button type="button" variant={handsFree ? "default" : "secondary"} size="icon" data-muted={handsFree ? "false" : "true"} aria-label={handsFree ? "মাইক্রোফোন মিউট করো" : "মাইক্রোফোন চালু করো"} title={handsFree ? "Mute microphone" : "Unmute microphone"} aria-pressed={!handsFree} disabled={micPermission === "unsupported"} onClick={() => {
+            // Mute keeps the conversation; unmute resumes listening (and stops the assistant if it is talking).
+            if (handsFree) onStopListening();
+            else void onListen(settings.voiceLanguage, isSpeaking);
+          }} className={`voice-assistant-mic h-10 w-10 shrink-0 rounded-full ${handsFree ? "" : "text-destructive"}`}>
+            {handsFree ? <Mic className="h-4 w-4" /> : <MicOff className="h-4 w-4" />}
           </Button>
           {draft.trim() ? (
             <Button type="submit" size="icon" aria-label="বার্তা পাঠাও" disabled={isLoading} className="voice-assistant-send h-10 w-10 shrink-0 rounded-full">

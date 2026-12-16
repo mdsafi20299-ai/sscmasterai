@@ -32,7 +32,7 @@ import { useColorMode } from "@/hooks/useColorMode";
 import { hasExplicitColorMode } from "@/lib/colorMode";
 import StudentClassFields from "@/components/StudentClassFields";
 import ProfileBalanceCards from "@/components/profile/ProfileBalanceCards";
-import { parseStudentClass, parseStudentRoll } from "@/lib/studentClass";
+import { parseStudentClass, parseStudentRoll, parseEducationType, effectiveEducationType, EDUCATION_TYPES, EDUCATION_TYPE_LABELS, type EducationType } from "@/lib/studentClass";
 // wallpaper picker moved to /profile/ui-change
 
 type AiMode = "fast" | "smart" | "advanced";
@@ -64,6 +64,8 @@ const ProfilePage = () => {
   const [profileName, setProfileName] = useState("");
   const [profileBatch, setProfileBatch] = useState("");
   const [profileClass, setProfileClass] = useState<number | null>(null);
+  const [profileEducation, setProfileEducation] = useState<EducationType | null>(null);
+  const [editEducation, setEditEducation] = useState<EducationType>("school");
   const [profileRoll, setProfileRoll] = useState<number | null>(null);
   const [profilePhone, setProfilePhone] = useState("");
   const [profileAge, setProfileAge] = useState<number | null>(null);
@@ -128,7 +130,7 @@ const ProfilePage = () => {
 
     supabase
       .from("profiles")
-      .select("full_name, ssc_batch, student_class, student_roll, phone, age, avatar_url, preferences, ranking_public, ranking_details_public, public_nickname, division, district")
+      .select("full_name, ssc_batch, student_class, education_type, student_roll, phone, age, avatar_url, preferences, ranking_public, ranking_details_public, public_nickname, division, district")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data, error }) => {
@@ -136,6 +138,7 @@ const ProfilePage = () => {
         setProfileName(data.full_name ?? "");
         setProfileBatch(data.ssc_batch ?? "");
         setProfileClass(data.student_class);
+        setProfileEducation(parseEducationType(data.education_type));
         setProfileRoll(data.student_roll);
         setProfilePhone(data.phone ?? "");
         setProfileAge(data.age ?? null);
@@ -246,6 +249,7 @@ const ProfilePage = () => {
     setEditName(profileName || user?.user_metadata?.full_name || "");
     setEditBatch(profileBatch);
     setEditClass(profileClass ? String(profileClass) : "");
+    setEditEducation(effectiveEducationType(profileEducation));
     setEditRoll(profileRoll ? String(profileRoll) : "");
     setEditPhone(profilePhone);
     setEditAvatar(profileAvatar || user?.user_metadata?.avatar_url || null);
@@ -304,7 +308,7 @@ const ProfilePage = () => {
     const selectedClass = parseStudentClass(editClass);
     const selectedRoll = parseStudentRoll(editRoll);
     if (!selectedClass || !selectedRoll) {
-      toast({ title: "Class ও Roll দাও", description: "ক্লাস ৬–১০ ও সঠিক রোল নম্বর প্রয়োজন।", variant: "destructive" });
+      toast({ title: "Class ও Roll দাও", description: "ক্লাস ১–১০ ও সঠিক রোল নম্বর প্রয়োজন।", variant: "destructive" });
       return;
     }
     setSavingProfile(true);
@@ -313,12 +317,14 @@ const ProfilePage = () => {
         full_name: editName.trim() || null,
         ssc_batch: editBatch.trim() || null,
         student_class: selectedClass,
+        education_type: editEducation,
         student_roll: selectedRoll,
         phone: editPhone.trim() || null,
         avatar_url: editAvatar,
-      }).eq("user_id", user.id).select("student_class,student_roll").single();
+      }).eq("user_id", user.id).select("student_class,student_roll,education_type").single();
       if (error) throw error;
       setProfileClass(savedProfile.student_class);
+      setProfileEducation(parseEducationType(savedProfile.education_type));
       setProfileRoll(savedProfile.student_roll);
       window.dispatchEvent(new Event("ssc-student-profile"));
       let reelsAvatarSyncFailed = false;
@@ -467,7 +473,7 @@ const ProfilePage = () => {
                   SSC Batch {profileBatch || "—"} · {profilePhone || "ফোন যোগ করা হয়নি"}
                 </p>
                 {profileAge !== null && <p className="mt-0.5 text-[9px] text-muted-foreground">বয়স · {profileAge}</p>}
-                <p className="mt-0.5 text-[9px] sm:text-xs text-muted-foreground">Class · {profileClass ?? "নির্বাচন করা হয়নি"} · Roll · {profileRoll ?? "—"}</p>
+                <p className="mt-0.5 text-[9px] sm:text-xs text-muted-foreground">Class · {profileClass ?? "নির্বাচন করা হয়নি"} · {EDUCATION_TYPE_LABELS[effectiveEducationType(profileEducation)]} · Roll · {profileRoll ?? "—"}</p>
                 <p className="mt-0.5 max-w-full truncate text-[9px] text-muted-foreground" title={email}>Email · {email}</p>
                 <p className="mt-0.5 text-[9px] text-muted-foreground">{user?.email_confirmed_at ? "Email verified" : isGuest ? "Guest account" : "Email confirmation pending"}</p>
                 <span className="mt-1 inline-flex items-center gap-1.5 neo-pill rounded-full px-2.5 py-1 text-[10px] font-bold text-primary">
@@ -884,6 +890,15 @@ const ProfilePage = () => {
                   <Input value={editBatch} onChange={(e) => setEditBatch(e.target.value)} placeholder="যেমন 2027" />
                 </div>
                 <StudentClassFields studentClass={editClass} roll={editRoll} onClassChange={setEditClass} onRollChange={setEditRoll} />
+                <fieldset className="space-y-1.5">
+                  <legend className="text-xs font-semibold text-muted-foreground">Education System</legend>
+                  <div className="grid grid-cols-2 gap-2">
+                    {EDUCATION_TYPES.map((type) => (
+                      <Button key={type} type="button" variant={editEducation === type ? "default" : "outline"} aria-pressed={editEducation === type} onClick={() => setEditEducation(type)} className="h-9">{EDUCATION_TYPE_LABELS[type]}</Button>
+                    ))}
+                  </div>
+                  <p className="text-[10px] leading-relaxed text-muted-foreground">বদলালে তোমার বই, বিষয় ও AI-এর উত্তর নতুন ব্যবস্থার পাঠ্যক্রম অনুযায়ী দেখাবে; তোমার আগের তথ্য মুছবে না।</p>
+                </fieldset>
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-muted-foreground">ফোন নম্বর</label>
                   <Input type="tel" autoComplete="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} placeholder="ফোন নম্বর" />
