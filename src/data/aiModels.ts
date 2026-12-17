@@ -33,6 +33,16 @@ export const AI_MODELS: AiModel[] = AI_MODEL_POLICY.map((model) => ({
 }));
 
 const KEY = "ssc_ai_model";
+const MODE_KEY = "ssc_ai_model_mode";
+
+/** True once the student picked one model themselves; that model then answers every chat until they choose All Model. */
+export const prefersSingleModel = (): boolean => {
+  try { return localStorage.getItem(MODE_KEY) === "single"; } catch { return false; }
+};
+
+export const saveModelMode = (single: boolean) => {
+  try { localStorage.setItem(MODE_KEY, single ? "single" : "all"); } catch { /* The choice still holds for this visit. */ }
+};
 
 export const getActiveModel = (): AiModel => {
   try {
@@ -46,5 +56,9 @@ export const getActiveModel = (): AiModel => {
 export const setActiveModel = (id: string) => {
   if (!AI_MODELS.some((model) => model.id === id)) return;
   localStorage.setItem(KEY, id);
+  // Picking a model anywhere (chat or the AI Models screen) makes it the one that answers.
+  saveModelMode(true);
   window.dispatchEvent(new CustomEvent("ssc-ai-model", { detail: id }));
 };
+/** The model the student picked, as a request field; empty when they never picked one, so the server default applies. */
+export const pickedModelField = (): { aiModel?: string } => prefersSingleModel() ? { aiModel: getActiveModel().id } : {};

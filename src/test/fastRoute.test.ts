@@ -12,9 +12,12 @@ describe("fast answer routing", () => {
     expect(shouldSkipGateway(1000, 1000 + GATEWAY_COOLDOWN_MS, false)).toBe(false);
     expect(shouldSkipGateway(1000, 0, true)).toBe(false);
   });
-  it("sends voice calls and quick questions to the fastest model", () => {
-    expect(pickChatEngine({ ...base, voice: true, modelChosenByUser: true })).toBe("fast");
-    expect(pickChatEngine(base)).toBe("fast");
+  it("sends only an unpicked voice call to the fastest model", () => {
+    expect(pickChatEngine({ ...base, voice: true })).toBe("fast");
+    expect(pickChatEngine(base)).toBe("detailed");
+  });
+  it("always answers with the model the student picked, in voice calls too", () => {
+    expect(pickChatEngine({ ...base, voice: true, modelChosenByUser: true })).toBe("detailed");
   });
   it("keeps the student's own model choice, Premium, photos and deep modes", () => {
     expect(pickChatEngine({ ...base, modelChosenByUser: true })).toBe("detailed");

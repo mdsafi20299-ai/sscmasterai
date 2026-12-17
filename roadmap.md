@@ -615,3 +615,17 @@
 - [x] SSC Reels feed fills the whole screen, small top buttons, bottom nav hidden; after the last Reel the same Reels return shuffled.
 - [x] Song shows only in-app playable official songs (28 verified official videos added); player is a small top card and keeps playing across screens.
 - [x] 22 Master Skills shown numbered one after another.
+
+## Current request — prompt-113 final upgrade
+- [x] The picked Prova model answers in chat, voice, Question Solver, Prompt Generator, Skill practice and profile AI; the choice survives reopening the app.
+- [x] Detailed, question-understanding answers; five persona speaking styles.
+- [x] Orb clouds and heartbeat keep moving on every phone, also with "reduce animations" on (browser-measured).
+- [x] Book covers: clean illustration with title and class only.
+- [x] Home carousel: feature banners first, then active Admin promotions.
+- [x] Word Mining: search any English/Bangla word (dictionary + labelled AI), recent searches, Save/Pin.
+- [x] 3D Lab: header (class • system • subject • chapter • topic) and Control Panel (2D/3D/4D, Voice Speed, Sound Volume, Narration, Captions).
+- [ ] Chapters and topics for all 139 books — waits on verified official chapter lists; none are invented.
+- [ ] Made Easy / Panjeree / board PDFs — waits on the publishers' written permission and the files from the owner.
+- [ ] Admin board-PDF upload end-to-end check — waits on a Super Admin sign-in and a real permitted PDF.
+- [ ] Physical microphone voice test — needs a real phone; the sandbox has no microphone.
+- [ ] Class-specific animations beyond the 8 existing models (Class 1–5, Madrasa subjects) — not built yet.

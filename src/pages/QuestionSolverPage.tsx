@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTrial } from "@/contexts/TrialContext";
 import { supabase } from "@/integrations/supabase/client";
 import { validateQuestionImage } from "@/lib/questionSolver";
+import { pickedModelField } from "@/data/aiModels";
 
 const readAsDataUrl = (file: File) => new Promise<string>((resolve, reject) => {
   const reader = new FileReader();
@@ -74,7 +75,7 @@ const QuestionSolverPage = () => {
     try {
       const imageList = await Promise.all(images.map((file) => images.length > 1 ? shrinkImageFile(file) : readAsDataUrl(file)));
       const { data, error: invokeError } = await supabase.functions.invoke<unknown>("solve-question", {
-        body: { question: cleanQuestion, images: imageList },
+        body: { question: cleanQuestion, images: imageList, ...pickedModelField() },
       });
       if (invokeError) throw invokeError;
       if (!data || typeof data !== "object" || !("answer" in data) || typeof data.answer !== "string") {

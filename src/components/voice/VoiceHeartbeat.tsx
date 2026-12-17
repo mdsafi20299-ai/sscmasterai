@@ -97,13 +97,14 @@ const VoiceHeartbeat = ({ state, inputLevel, outputLevel, inputLevelRef, outputL
       if (!reduced && beatIndex !== lastBeat && phase > 0.2 && phase < 0.3) { lastBeat = beatIndex; rings.push({ age: 0, strength: energy }); }
 
       history.copyWithin(0, 1);
-      history[history.length - 1] = reduced ? 0 : beatShape(phase) * (0.55 + energy * 0.6) + Math.sin(now / 180) * smoothLevel * 0.45 + flash * 0.35;
+      // The owner asked for a line that is never still: "reduce motion" keeps a calmer beat without rings or flashes.
+      history[history.length - 1] = (reduced ? 0.6 : 1) * (beatShape(phase) * (0.55 + energy * 0.6) + Math.sin(now / 180) * smoothLevel * 0.45) + flash * 0.35;
 
       context.clearRect(0, 0, width, height);
       const cx = width / 2;
       const cy = height / 2;
       const unit = Math.min(width / 6, height / 2);
-      const pulse = reduced ? 0.4 : Math.max(Math.max(0, beatShape(phase)), flash * 0.9);
+      const pulse = Math.max(Math.max(0, beatShape(phase)) * (reduced ? 0.6 : 1), flash * 0.9);
 
       // Flowing ECG wave across the full width.
       const gradient = context.createLinearGradient(0, 0, width, 0);
@@ -162,7 +163,7 @@ const VoiceHeartbeat = ({ state, inputLevel, outputLevel, inputLevelRef, outputL
       context.arc(cx, cy, coreRadius * 2.6, 0, Math.PI * 2);
       context.fill();
 
-      if (!reduced || frame === 0) frame = requestAnimationFrame(draw);
+      frame = requestAnimationFrame(draw);
     };
 
     const onVisibility = () => {

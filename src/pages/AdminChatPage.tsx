@@ -5,6 +5,7 @@ import { Send, ArrowLeft, Headphones, Loader2, CheckCircle2 } from "lucide-react
 import SafeMarkdown from "@/components/SafeMarkdown";
 import AppLayout from "@/components/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
+import { pickedModelField } from "@/data/aiModels";
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 const STORAGE_KEY = "ssc_admin_chat_history";
@@ -47,6 +48,7 @@ const AdminChatPage = () => {
         },
         body: JSON.stringify({
           mode: "support",
+          ...pickedModelField(),
           requestId: crypto.randomUUID(),
           message: userMsg.content,
           messages: next.map((m) => ({ role: m.role, content: m.content })),

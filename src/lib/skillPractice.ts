@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { pickedModelField } from "@/data/aiModels";
 
 export type PracticeAiResult = {
   score: number | null;
@@ -37,6 +38,7 @@ export const requestSkillPracticeAi = async (mode: "skill-practice-generate" | "
   const { data, error } = await supabase.functions.invoke("chat", {
     body: {
       mode,
+      ...pickedModelField(),
       requestId: crypto.randomUUID(),
       message: prompt,
       messages: [{ role: "user", content: prompt }],

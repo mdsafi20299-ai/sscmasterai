@@ -267,6 +267,13 @@
       "when": 1797422003654,
       "tag": "0037_require_education_choice_for_content_access",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797481936849,
+      "tag": "0038_word_lookup_cache_and_saved_words",
+      "breakpoints": true
     }
   ]
 }

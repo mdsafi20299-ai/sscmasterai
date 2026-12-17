@@ -45,10 +45,14 @@ void main() {
   float mistHollow=smoothstep(0.5,0.82,detail)*0.35;
   float mist=clamp(mistDensity*(0.82-mistHollow)+(1.0-mistMid)*0.1,0.0,1.0);
   float envelope=1.0-smoothstep(0.7,1.0,r);
-  vec2 drift=vec2(flow-0.5+counter*0.35-0.17,detail-0.5-counter*0.3+0.15)*(0.2+amplitude*0.12)*envelope;
+  vec2 drift=vec2(flow-0.5+counter*0.35-0.17,detail-0.5-counter*0.3+0.15)*(0.26+amplitude*0.14)*envelope;
   vec4 reference=texture2D(artwork,clamp((p-0.5)*0.88+0.5+drift,0.01,0.99));
   // Mist stays inside the orb: no added horizontal smoke band or dark edge.
   vec3 color=reference.rgb;
+  // A bank of soft white cloud that visibly travels across the sphere and keeps reshaping.
+  float bank=cloud(p*2.6+vec2(time*0.42,time*0.17)+vec2(mistSlow,flow)*0.55);
+  float puffs=smoothstep(0.46,0.74,bank)*(0.55+0.45*mistFine);
+  color=mix(color,highlight,puffs*(0.34+smokeDensity*0.4)*envelope);
   float blink=voiceBlink*(0.24+mist*0.76)*envelope;
   float smokeGlow=clamp(mist*smokeDensity*0.72*envelope+blink*0.8,0.0,1.0);
   color=mix(color,highlight,smokeGlow);
@@ -88,9 +92,10 @@ function CloudSurface({ texture, state, inputLevel, outputLevel, reduced }: {
     const onset = voiceOnsetStrength(fastLevel.current, slowLevel.current);
     if (!reduced && onset > 0.05) blinkLevel.current = Math.max(blinkLevel.current, onset);
     blinkLevel.current = Math.max(0, blinkLevel.current - delta * 3.6);
-    if (!reduced) material.uniforms.time.value += Math.min(delta, 0.05) * motion.speed;
+    // The owner asked for clouds that never stand still: with "reduce motion" on they still drift, only slower and without pulses.
+    material.uniforms.time.value += Math.min(delta, 0.05) * motion.speed * (reduced ? 0.55 : 1);
     material.uniforms.amplitude.value = reduced ? 0 : motion.amplitude;
-    material.uniforms.smokeDensity.value = reduced ? 0 : motion.smokeDensity;
+    material.uniforms.smokeDensity.value = motion.smokeDensity;
     material.uniforms.voiceBlink.value = reduced ? 0 : blinkLevel.current;
     const elapsed = material.uniforms.time.value;
     material.uniforms.swirl.value += ((reduced ? 0 : motion.swirl * Math.sin(elapsed * 1.7)) - material.uniforms.swirl.value) * 0.08;
@@ -155,7 +160,6 @@ function AnimatedCloudVoiceOrb({ personaId, state, inputLevel, outputLevel, clas
     data-stretched={stretch.scale > 1 ? "true" : "false"}
     style={{ transform, transition: dragStart.current ? "none" : "transform 420ms cubic-bezier(.34,1.56,.64,1)", touchAction: "none" }}
     onPointerDown={(event) => {
-      if (reduced) return;
       event.currentTarget.setPointerCapture(event.pointerId);
       dragStart.current = { x: event.clientX, y: event.clientY, id: event.pointerId };
     }}
@@ -167,7 +171,9 @@ function AnimatedCloudVoiceOrb({ personaId, state, inputLevel, outputLevel, clas
     onPointerUp={endDrag}
     onPointerCancel={endDrag}>
     <img src={persona?.imageUrl} alt="" className="cloud-voice-orb-fallback" />
-    {texture && <Canvas orthographic camera={{ position: [0, 0, 2], zoom: 1 }} dpr={[1, 1.5]} frameloop={visible && !reduced ? "always" : "demand"} gl={{ alpha: true, antialias: true }} resize={{ debounce: 100 }}>
+    {/* Drifting cloud for phones where 3D graphics are unavailable; the canvas covers it when it runs. */}
+    <span className="cloud-voice-orb-drift" aria-hidden="true" />
+    {texture && <Canvas orthographic camera={{ position: [0, 0, 2], zoom: 1 }} dpr={[1, 1.5]} frameloop={visible ? "always" : "demand"} gl={{ alpha: true, antialias: true }} resize={{ debounce: 100 }}>
       <CloudSurface texture={texture} state={state} inputLevel={inputLevel} outputLevel={outputLevel} reduced={reduced} />
     </Canvas>}
   </span>;

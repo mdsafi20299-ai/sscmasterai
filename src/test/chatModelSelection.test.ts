@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isQuickChatQuestion, shouldUseAllModels } from "@/lib/chatModelSelection";
+import { pickedModelField, prefersSingleModel, saveModelMode, setActiveModel } from "@/data/aiModels";
 
 describe("explicit AI model selection", () => {
   it("routes All Model to collaboration", () => {
@@ -26,5 +27,21 @@ describe("explicit AI model selection", () => {
     expect(isQuickChatQuestion("বাংলাদেশের রাজধানী কী?", true)).toBe(false);
     expect(isQuickChatQuestion("এই অঙ্কটি ধাপে ধাপে সমাধান করো")).toBe(false);
     expect(isQuickChatQuestion("ক".repeat(161))).toBe(false);
+  });
+});
+
+describe("the picked Prova model is the one that answers", () => {
+  it("sends no model until the student picks one, then always that model", () => {
+    localStorage.clear();
+    expect(prefersSingleModel()).toBe(false);
+    expect(pickedModelField()).toEqual({});
+    setActiveModel("prova-5.6");
+    expect(prefersSingleModel()).toBe(true);
+    expect(pickedModelField()).toEqual({ aiModel: "prova-5.6" });
+  });
+  it("goes back to All Model only when the student chooses it", () => {
+    setActiveModel("prova-2.7");
+    saveModelMode(false);
+    expect(pickedModelField()).toEqual({});
   });
 });

@@ -2490,6 +2490,34 @@ export type Database = {
           },
         ]
       }
+      saved_words: {
+        Row: {
+          created_at: string
+          id: string
+          meaning: string
+          pinned: boolean
+          user_id: string
+          word: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          meaning?: string
+          pinned?: boolean
+          user_id?: string
+          word: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          meaning?: string
+          pinned?: boolean
+          user_id?: string
+          word?: string
+        }
+        Relationships: []
+      }
       school_book_sections: {
         Row: {
           book_id: string
@@ -3086,6 +3114,25 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
           user_id?: string
+        }
+        Relationships: []
+      }
+      word_lookup_cache: {
+        Row: {
+          created_at: string
+          result: NonNullable<Json>
+          word: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          result: NonNullable<Json>
+          word: string
+        }
+        Update: {
+          created_at?: string
+          result?: NonNullable<Json>
+          word?: string
         }
         Relationships: []
       }

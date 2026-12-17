@@ -6,6 +6,7 @@ import AnswerActions from "@/components/AnswerActions";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import AppLayout from "@/components/AppLayout";
+import { pickedModelField } from "@/data/aiModels";
 
 const FN = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 
@@ -60,7 +61,7 @@ const PromptGeneratorPage = () => {
         const res = await fetch(FN, {
           method: "POST",
           headers: { Authorization: `Bearer ${session.access_token}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ mode, messages: [{ role: "user", content }], message: content, requestId: crypto.randomUUID() }),
+          body: JSON.stringify({ mode, ...pickedModelField(), messages: [{ role: "user", content }], message: content, requestId: crypto.randomUUID() }),
         });
         if (!res.ok) throw new Error(classifyPromptGeneratorFailure(res.status));
         if (!res.body) throw new Error("unavailable");

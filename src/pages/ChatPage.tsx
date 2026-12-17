@@ -19,7 +19,7 @@ import CloudVoiceOrb from "@/components/CloudVoiceOrb";
 import AnimatedBubbleOrb from "@/components/AnimatedBubbleOrb";
 import ChatUpdateRequestPanel from "@/components/ChatUpdateRequestPanel";
 import { REVIEW_ACTIONS } from "@/data/codePrompts";
-import { AI_MODELS, getActiveModel, setActiveModel } from "@/data/aiModels";
+import { AI_MODELS, getActiveModel, prefersSingleModel, saveModelMode, setActiveModel } from "@/data/aiModels";
 import { Menu as MenuIcon, History as HistoryIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AnswerActions from "@/components/AnswerActions";
@@ -130,7 +130,9 @@ const ChatPage = () => {
   const isPrivateChat = privacyMode !== "normal";
   const [generatedImageResults, setGeneratedImageResults] = useState<Record<string, GeneratedImageResult>>({});
   const mode = isPrivateChat ? null : requestedMode;
-  const [usesAutomaticCollaboration, setAllModelsSelected] = useState(mode === null || mode === "ask");
+  const [usesAutomaticCollaboration, setAllModelsState] = useState(() => (mode === null || mode === "ask") && !prefersSingleModel());
+  // The student's own choice is remembered, so the model shown in the picker is the one that answers.
+  const setAllModelsSelected = (all: boolean) => { saveModelMode(!all); setAllModelsState(all); };
   const qtype = searchParams.get("qtype");
   const action = searchParams.get("action");
   const queryQ = searchParams.get("q");
@@ -1305,7 +1307,7 @@ const ChatPage = () => {
           requestId,
           mode,
           assistantPersonaId: selectedVoicePersonaId,
-          // With no model picked by the student, the server chooses (the fastest one for calls and quick questions).
+          // With no model picked by the student, the server uses its default model (the fastest one only for calls).
           ...(usesAutomaticCollaboration ? {} : { aiModel: aiModel.id }),
           privacyMode,
           sessionId,
@@ -1913,13 +1915,13 @@ const ChatPage = () => {
                   ref={modelButtonRef}
                   type="button"
                   variant={modelOpen ? "secondary" : "ghost"}
-                  title={`AI model: ${aiModel.name}`}
-                  aria-label={`AI model নির্বাচন: ${aiModel.name}`}
+                  title={`AI model: ${usesAutomaticCollaboration || parallelMode ? "All Model" : aiModel.name}`}
+                  aria-label={`AI model নির্বাচন: ${usesAutomaticCollaboration || parallelMode ? "All Model" : aiModel.name}`}
                   aria-expanded={modelOpen}
                   onClick={() => { setToolsMenuOpen(false); setModelOpen((value) => !value); }}
                   className="chat-composer-model h-8 shrink-0 gap-1 rounded-lg px-2 text-[11px] font-bold text-foreground"
                 >
-                  <span className="max-w-[96px] truncate">{aiModel.name}</span>
+                  <span className="max-w-[96px] truncate">{usesAutomaticCollaboration || parallelMode ? "All Model" : aiModel.name}</span>
                   <ChevronDown className={`h-3.5 w-3.5 transition-transform ${modelOpen ? "rotate-180" : ""}`} />
                 </Button>
                 <Button type="button" variant="default" size="icon" title="Voice assistant" aria-label="Voice assistant চালু করো" onClick={openVoiceAssistant} className="chat-composer-voice h-8 w-8 shrink-0 rounded-full gradient-primary text-primary-foreground shadow-card">

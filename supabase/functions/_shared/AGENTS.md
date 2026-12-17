@@ -7,3 +7,4 @@
 - Keep certificate topics in one shared server/client catalog; this prevents unsupported subjects and caller-authored exam prompts.
 - After Lovable AI reports finished credits, `fast-route.ts` sends chat and solver requests straight to the Gemini backup for a few minutes; this removes a wasted round trip without changing which provider is preferred.
 - Build class, School/Madrasa and app-activity prompt context only in `student-learning.ts` and `activity-context.ts` from server-read profile rows, so clients cannot claim another class, system or activity.
+- Word Mining search runs only in `word-lookup`: dictionary source first, AI text labelled as AI, results cached in a service-only table; an unverified meaning is never shown as a dictionary entry.

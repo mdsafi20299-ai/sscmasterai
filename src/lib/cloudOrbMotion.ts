@@ -14,12 +14,12 @@ export function voiceOnsetStrength(fastLevel: number, slowLevel: number) {
 export function cloudOrbMotion(state: CloudOrbState, input: number, output: number) {
   const clamp = (value: number) => Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
   const amplitude = state === "listening" ? clamp(input) : state === "speaking" ? clamp(output) : 0;
-  const smokeBase = state === "thinking" ? 0.32 : state === "listening" || state === "speaking" ? 0.24 : state === "idle" ? 0.2 : 0.1;
+  const smokeBase = state === "thinking" ? 0.5 : state === "listening" || state === "speaking" ? 0.42 : state === "idle" ? 0.38 : 0.16;
   // Idle clouds keep drifting on their own; real audio only adds energy on top.
-  const base = state === "thinking" ? 0.6 : state === "paused" ? 0.14 : state === "blocked" || state === "error" ? 0.1 : 0.34;
+  const base = state === "thinking" ? 0.95 : state === "paused" ? 0.22 : state === "blocked" || state === "error" ? 0.16 : 0.62;
   return {
     amplitude,
-    smokeDensity: Math.min(0.82, smokeBase + amplitude * 0.52),
+    smokeDensity: Math.min(0.92, smokeBase + amplitude * 0.5),
     speed: base + amplitude * 1.1,
     swirl: state === "thinking" ? 0.35 : state === "paused" || state === "blocked" || state === "error" ? 0.04 : 0.12 + amplitude * 0.3,
     pulse: state === "speaking" ? amplitude * 0.06 : state === "listening" ? amplitude * 0.03 : 0,

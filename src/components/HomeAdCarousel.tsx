@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { HOME_BANNER_SLIDES, type HomeBannerSlide } from "@/data/homeBannerSlides";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { HOME_BANNER_INTERVAL_MS, nextHomeBannerIndex } from "@/lib/homeBannerPlayback";
+import { HOME_BANNER_INTERVAL_MS, nextHomeBannerIndex, orderHomeSlides } from "@/lib/homeBannerPlayback";
 
 type DisplaySlide = Omit<HomeBannerSlide, "image" | "artwork"> & {
   id?: string;
@@ -89,7 +89,8 @@ const HomeAdCarousel = ({ onOpen }: HomeAdCarouselProps) => {
     return () => { active = false; window.clearInterval(refresh); };
   }, []);
 
-  const slides = useMemo<DisplaySlide[]>(() => remoteSlides.length ? remoteSlides : HOME_BANNER_SLIDES, [remoteSlides]);
+  // Owner's latest choice: the new feature banners lead, and every active Admin promotion follows them.
+  const slides = useMemo<DisplaySlide[]>(() => orderHomeSlides<DisplaySlide>(HOME_BANNER_SLIDES, remoteSlides), [remoteSlides]);
   const slide: DisplaySlide = slides[activeIndex % slides.length] ?? HOME_BANNER_SLIDES[0];
 
   useEffect(() => {

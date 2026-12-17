@@ -8,6 +8,7 @@ import {
 import { createClient } from "@supabase/supabase-js";
 import type {} from "../../../src/generated/ai-gateway/models.d.ts";
 import { geminiConfigured, generateGeminiText } from "../_shared/gemini-fallback.ts";
+import { getModelPolicy } from "../_shared/ai-model-policy.ts";
 import { gatewayOnCooldown, noteGatewayOutOfCredits } from "../_shared/fast-route.ts";
 import { AiChatError } from "../_shared/chat-stream.ts";
 import { validateSolverPayload } from "../_shared/question-solver-validation.ts";
@@ -53,6 +54,8 @@ Deno.serve(async (req) => {
     const validation = validateSolverPayload(body);
     if (!validation.valid) return jsonResponse({ error: validation.error }, validation.status);
     const { question, images } = validation.payload;
+    const pickedId = typeof body === "object" && body !== null ? (body as { aiModel?: unknown }).aiModel : undefined;
+    const pickedEngine = typeof pickedId === "string" && pickedId.length <= 100 ? getModelPolicy(pickedId)?.engineId : undefined;
     if (shouldBlockBoardQuestions(studentProfile?.student_class, question, '', studentProfile?.education_type)) return jsonResponse({ error: 'board_questions_not_available' }, 403);
 
     const content: Array<
@@ -73,7 +76,7 @@ Deno.serve(async (req) => {
         "প্রশ্নের উত্তর বাংলায় ধাপে ধাপে দাও। প্রথমে কী জানতে চাওয়া হয়েছে বলো, তারপর দরকারি ধারণা বা সূত্র, সমাধানের ধাপ, এবং শেষে স্পষ্ট উত্তর দাও।",
         "গণিত সাধারণ লেখা ও প্রচলিত চিহ্নে বোঝাও; LaTeX ব্যবহার কোরো না।",
         "ছবি অস্পষ্ট হলে অনুমান না করে কোন অংশটি পরিষ্কার নয় তা জানাও।",
-        "শিক্ষামূলক ব্যাখ্যা দাও; গোপন chain-of-thought নয়, শিক্ষার্থীর বোঝার উপযোগী সংক্ষিপ্ত ধাপ দাও।",
+        "আগে প্রশ্নটি ঠিকভাবে বোঝো, তারপর শিক্ষামূলক ব্যাখ্যা দাও; গোপন chain-of-thought নয়, শিক্ষার্থীর বোঝার উপযোগী পরিষ্কার ও বিস্তারিত ধাপ দাও এবং শেষে উত্তর মিলিয়ে দেখো।",
       ].join("\n"),
       input: [{ role: "user", content }],
     } satisfies ResponsesRequest;
@@ -95,7 +98,11 @@ Deno.serve(async (req) => {
     if (gatewayOnCooldown(geminiConfigured())) return await answerWithBackup();
     let result: Awaited<ReturnType<typeof generateResponse>>;
     try {
-      result = await generateResponse(request);
+      // The model the student picked answers; with no pick the solver keeps its strongest default.
+      result = pickedEngine === "openai/gpt-5.6-terra" ? await generateResponse({ ...request, model: "openai/gpt-5.6-terra" })
+        : pickedEngine === "openai/gpt-5.6-sol" ? await generateResponse({ ...request, model: "openai/gpt-5.6-sol" })
+        : pickedEngine === "openai/gpt-5.5" ? await generateResponse({ ...request, model: "openai/gpt-5.5" })
+        : await generateResponse(request);
     } catch (gatewayError) {
       // Lovable AI refused (credits, limit or outage): answer from the owner's Gemini key.
       if (!(gatewayError instanceof GatewayError) || gatewayError.httpStatus === 403 || !geminiConfigured()) throw gatewayError;

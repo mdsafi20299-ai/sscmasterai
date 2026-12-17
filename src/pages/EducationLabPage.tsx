@@ -23,6 +23,10 @@ const OrbitControls = threeSafe<any>(DreiOrbitControls);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Stars = threeSafe<any>(DreiStars);
 import { EDUCATION_SIMULATIONS, type SimulationTopic } from "@/data/educationSimulations";
+import LabCameraRig from "@/components/lab/LabCameraRig";
+import LabControlPanel from "@/components/lab/LabControlPanel";
+import { loadLabSettings, narrationVoice, saveLabSettings, type LabSettings } from "@/lib/labControls";
+import { EDUCATION_TYPE_LABELS } from "@/lib/studentClass";
 
 const tokenColor = (name: string) => {
   if (typeof document === "undefined") return "currentColor";
@@ -206,7 +210,7 @@ const EducationLabPage = () => {
   const requestedSimulation = searchParams.get("topic");
   const bookParam = searchParams.get("book");
   const chapterParam = searchParams.get("chapter");
-  const { books: libraryBooks, studentClass, educationTypeChosen, loading: libraryLoading } = useSchoolLibrary();
+  const { books: libraryBooks, studentClass, educationType, educationTypeChosen, loading: libraryLoading } = useSchoolLibrary();
   const allAllowedSimulations = useMemo(() => libraryBooks.flatMap((book) => classScopedLabSimulations(book.title, studentClass)), [libraryBooks, studentClass]);
   const labBooks = useMemo(() => libraryBooks.length > 0
     ? libraryBooks.map((book) => ({ id: book.id, title: book.title }))
@@ -257,6 +261,15 @@ const EducationLabPage = () => {
   const viewerRef = useRef<HTMLElement | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [cameraResetVersion, setCameraResetVersion] = useState(0);
+  const [labSettings, setLabSettings] = useState<LabSettings>(() => loadLabSettings());
+  // Narration never starts by itself: it is off on every visit until the student turns it on.
+  const [narrating, setNarrating] = useState(false);
+  const narrationAvailable = typeof window !== "undefined" && "speechSynthesis" in window;
+  const changeLabSettings = (next: LabSettings) => {
+    if (next.style !== labSettings.style) setCameraResetVersion((value) => value + 1);
+    setLabSettings(next);
+    saveLabSettings(next);
+  };
   const sunColor = useMemo(() => tokenColor("--edu-sun"), []);
   const earthColor = useMemo(() => tokenColor("--edu-earth"), []);
   const moonColor = useMemo(() => tokenColor("--edu-moon"), []);
@@ -317,6 +330,20 @@ const EducationLabPage = () => {
     ? ({ sun: "এই সরল মডেলের কেন্দ্রে সূর্য আছে। সূর্যের মহাকর্ষ পৃথিবীকে কক্ষপথে ধরে রাখে।", earth: "পৃথিবী সূর্যকে একবার প্রদক্ষিণ করে। গতি ও কক্ষপথের ব্যাসার্ধ বদলে চলনটি দেখো।", moon: "পৃথিবী সূর্যকে প্রদক্ষিণ করার সময় চাঁদ পৃথিবীকে প্রদক্ষিণ করে। আকার ও দূরত্ব এখানে তুলনামূলক, প্রকৃত মাপে নয়." } as const)[focus]
     : topic?.explanation ?? "এই বিষয়ের মডেলটি বেছে নাও।";
 
+  useEffect(() => {
+    if (!narrationAvailable) return;
+    window.speechSynthesis.cancel();
+    if (!narrating || view !== "viewer" || studyMode !== "workspace") return;
+    const utterance = new SpeechSynthesisUtterance(focusText);
+    const voice = narrationVoice(labSettings);
+    utterance.lang = "bn-BD";
+    utterance.rate = voice.rate;
+    utterance.volume = voice.volume;
+    utterance.onend = () => setNarrating(false);
+    window.speechSynthesis.speak(utterance);
+    return () => window.speechSynthesis.cancel();
+  }, [narrating, focusText, labSettings.voiceSpeed, labSettings.volume, narrationAvailable, view, studyMode]);
+
   const startAi = (kind: "learn" | "practice") => {
     const prompt = kind === "learn"
       ? `এই SSC topic-টি বাংলায় ধাপে ধাপে শেখাও: ${subject} → ${topic?.chapter ?? ""} → ${topic?.topic ?? ""}. মডেলে থাকা অংশ: ${topic?.parts.map((part) => part.label).join(", ") ?? ""}. Simplified model limitation: ${topic?.limitation ?? ""}. এই সীমার বাইরে দৃশ্যমান অংশ বা বৈজ্ঞানিক ফল বানিও না.`
@@ -328,7 +355,12 @@ const EducationLabPage = () => {
     <AppLayout wide>
       <header className="header-dark flex items-center gap-3 px-5 pb-5 pt-6">
         <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="h-9 w-9 text-primary-foreground"><ArrowLeft /></Button>
-        <div className="min-w-0 flex-1"><p className="text-[11px] font-semibold text-primary-foreground/70">ইন্টারঅ্যাকটিভ বিজ্ঞান ও গণিত</p><h1 className="text-xl font-bold text-primary-foreground">3D Learning Lab</h1></div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] font-semibold tracking-wide text-primary-foreground/70">SSC MASTER AI</p>
+          <h1 className="text-xl font-bold text-primary-foreground">3D Learning Lab</h1>
+          <p className="mt-0.5 break-words text-[11px] font-semibold text-primary-foreground/85">{[studentClass ? `Class ${studentClass}` : "", educationTypeChosen ? EDUCATION_TYPE_LABELS[educationType] : "", view === "viewer" ? viewerBook : bookParam ?? ""].filter(Boolean).join(" • ") || "ইন্টারঅ্যাকটিভ বিজ্ঞান ও গণিত"}</p>
+          {(view === "viewer" || chapterParam) && <p className="break-words text-[11px] text-primary-foreground/70">{[view === "viewer" ? topic?.chapter ?? chapter : chapterParam, view === "viewer" ? topic?.topic : ""].filter(Boolean).join(" • ")}</p>}
+        </div>
         <Button type="button" size="sm" variant="secondary" onClick={() => navigate("/learning-lab/curriculum")} className="shrink-0">সব বিষয়</Button>
       </header>
 
@@ -369,6 +401,8 @@ const EducationLabPage = () => {
               <Canvas key={`${simulationId}-${cameraResetVersion}`} camera={{ position: [0, 5, simulationId === "orbit" ? 10 : 7], fov: 48 }} dpr={lowPerformance ? [1, 1.15] : [1, 2]} fallback={<p className="p-6 text-sm text-foreground">এই browser-এ 3D graphics চালু নেই। বিষয়টির ব্যাখ্যা নিচে আছে।</p>}>
                 <Suspense fallback={null}>
                   <CameraTarget position={[0, simulationId === "orbit" ? 5 : 3.2, simulationId === "orbit" ? 10 : 7]} />
+                  <LabCameraRig style={labSettings.style} topDown={simulationId === "orbit"} paused={paused} />
+                  {labSettings.style === "4d" && simulationId !== "orbit" && !lowPerformance && <Stars radius={40} depth={22} count={700} factor={3} fade speed={0.6} />}
                   {simulationId === "orbit" && <><T.ambientLight intensity={0.48} /><T.pointLight position={[0, 0, 0]} intensity={3.5} color={sunColor} distance={20} />{!lowPerformance && <Stars radius={45} depth={25} count={900} factor={3} fade speed={0.2} />}<T.mesh><T.sphereGeometry args={[0.9, lowPerformance ? 24 : 48, lowPerformance ? 24 : 48]} /><T.meshStandardMaterial color={sunColor} emissive={sunColor} emissiveIntensity={1.4} roughness={0.8} /></T.mesh><Line points={points} color={orbitColor} lineWidth={1} transparent opacity={0.55} /><EarthOrbit radius={radius} speed={speed} paused={paused} earthColor={earthColor} moonColor={moonColor} /><OrbitControls enablePan enableZoom minDistance={4} maxDistance={18} enableDamping /></>}
                   {simulationId === "atom" && <AtomScene speed={speed} paused={paused} nucleusColor={sunColor} electronColor={earthColor} lowPerformance={lowPerformance} />}
                   {simulationId === "molecule" && <WaterMoleculeScene speed={speed} paused={paused} oxygenColor={sunColor} hydrogenColor={earthColor} lowPerformance={lowPerformance} />}
@@ -379,6 +413,8 @@ const EducationLabPage = () => {
                   {simulationId === "earth" && <EarthRotationScene paused={paused} speed={speed} globeColor={earthColor} landColor={landColor} axisColor={orbitColor} />}
                 </Suspense>
               </Canvas>
+              {labSettings.style === "2d" && <ul className="pointer-events-none absolute left-4 top-16 flex max-w-[60%] flex-col gap-1" aria-label="মডেলের লেবেল">{topic?.parts.map((part) => <li key={part.label} className="w-fit rounded-md bg-background/80 px-2 py-0.5 text-[11px] font-semibold text-foreground">{part.label}</li>)}</ul>}
+              {labSettings.captions && <p className="pointer-events-none absolute inset-x-4 bottom-16 mx-auto max-w-2xl rounded-md bg-background/85 px-3 py-2 text-center text-xs leading-relaxed text-foreground" aria-live="polite">{focusText}</p>}
               <div className="absolute bottom-4 left-4 flex gap-2">
                 <Button type="button" size="icon" aria-label={paused ? "Play simulation" : "Pause simulation"} onClick={() => setPaused((value) => !value)} className="h-9 w-9 rounded-full">{paused ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</Button>
                 <Button type="button" variant="secondary" size="icon" aria-label="Reset model and camera" onClick={() => { setSpeed(0.6); setRadius(3.2); setPaused(false); setSolid("cube"); setCameraResetVersion((value) => value + 1); }} className="h-9 w-9 rounded-full"><RotateCcw className="h-4 w-4" /></Button>
@@ -386,6 +422,7 @@ const EducationLabPage = () => {
               <div className="absolute right-4 top-4 flex gap-2"><Button type="button" size="icon" variant="secondary" aria-label={isFullscreen ? "Exit fullscreen" : "Open fullscreen"} onClick={() => void toggleFullscreen()} className="h-9 w-9">{isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</Button><Button type="button" size="sm" variant={lowPerformance ? "secondary" : "outline"} aria-pressed={lowPerformance} onClick={() => setLowPerformance((value) => !value)}>{lowPerformance ? "Low graphics" : "Standard graphics"}</Button></div>
               {simulationId === "orbit" && <div className="absolute left-4 top-4 flex gap-2" role="group" aria-label="Choose an orbital body">{(["sun", "earth", "moon"] as const).map((body) => <Button key={body} type="button" size="sm" variant={focus === body ? "default" : "secondary"} onClick={() => setFocus(body)}>{body === "sun" ? "সূর্য" : body === "earth" ? "পৃথিবী" : "চাঁদ"}</Button>)}</div>}
             </section>
+            <LabControlPanel settings={labSettings} onChange={changeLabSettings} narrating={narrating} narrationAvailable={narrationAvailable} onToggleNarration={() => setNarrating((value) => !value)} />
             <section className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-2 lg:grid-cols-[1fr_1.2fr]">
               <div><h2 className="text-lg font-bold text-foreground">{topic?.topic}</h2><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{focusText}</p><div className="mt-4"><h3 className="text-sm font-bold text-foreground">মডেলের অংশ</h3><ul className="mt-2 space-y-2">{topic?.parts.map((part) => <li key={part.label} className="border-l-2 border-primary/40 py-1 pl-3"><span className="text-xs font-semibold text-foreground">{part.label}</span><span className="block text-xs leading-relaxed text-muted-foreground">{part.function}</span></li>)}</ul></div><p className="mt-3 border-l-2 border-accent py-1 pl-3 text-xs leading-relaxed text-muted-foreground">{topic?.limitation}</p></div>
               <div className="grid gap-5 sm:grid-cols-2">

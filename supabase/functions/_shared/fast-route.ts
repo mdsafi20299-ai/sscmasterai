@@ -19,14 +19,13 @@ export function isQuickQuestion(text: string): boolean {
   return !/(ব্যাখ্যা|বিস্তারিত|প্রমাণ|সমাধান|রচনা|অনুচ্ছেদ|explain|prove|solve|essay|step|derive|code|program|কোড)/iu.test(clean);
 }
 
-/** Voice calls and quick questions use the fastest engine unless the student picked a model or the task needs more. */
+/** The model the student picked always answers; only an unpicked voice call uses the fastest engine. */
 export function pickChatEngine<Engine extends string>(options: {
   selected: Engine; fastest: Engine; premium: boolean; modelChosenByUser: boolean;
   voice: boolean; message: string; hasImages: boolean; deepMode: boolean;
 }): Engine {
-  if (options.premium || options.hasImages || options.deepMode) return options.selected;
-  if (options.voice) return options.fastest;
-  return !options.modelChosenByUser && isQuickQuestion(options.message) ? options.fastest : options.selected;
+  if (options.modelChosenByUser || options.premium || options.hasImages || options.deepMode) return options.selected;
+  return options.voice ? options.fastest : options.selected;
 }
 
 export const VOICE_CALL_STYLE = "This is a live voice call. Say the direct answer in the first short sentence, then add at most two or three short spoken sentences unless the student asks for more detail. Output clean speech text only: no Markdown, headings, bullets, tables, code blocks, emojis or suggested follow-up lists.";

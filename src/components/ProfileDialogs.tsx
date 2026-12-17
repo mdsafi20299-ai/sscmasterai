@@ -23,6 +23,7 @@ import { parseAssistantStream } from "@/lib/chatResponse";
 import {
   LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, CartesianGrid
 } from "recharts";
+import { pickedModelField } from "@/data/aiModels";
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
 
@@ -264,7 +265,7 @@ ${summary}
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ mode: "ask", messages: [{ role: "user", content: prompt }], message: prompt, requestId: crypto.randomUUID() }),
+        body: JSON.stringify({ mode: "ask", ...pickedModelField(), messages: [{ role: "user", content: prompt }], message: prompt, requestId: crypto.randomUUID() }),
       });
       const updatedStatus = parseChatCreditHeader(resp.headers);
       if (updatedStatus) setCreditStatus(updatedStatus);
