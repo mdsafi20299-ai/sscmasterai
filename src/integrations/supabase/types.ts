@@ -3180,6 +3180,10 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_archive_school_item: {
+        Args: { _book_id: string; _section_id?: string }
+        Returns: undefined
+      }
       admin_assign_school_content: {
         Args: { _book_id: string; _content_id: string; _section_id?: string }
         Returns: string
@@ -3535,6 +3539,36 @@ export type Database = {
           _xp_amount: number
         }
         Returns: boolean
+      }
+      admin_upsert_school_book: {
+        Args: {
+          _classes: number[]
+          _edition: number
+          _education_type: string
+          _id: string
+          _published?: boolean
+          _read_url?: string
+          _source: string
+          _title: string
+          _verified?: boolean
+        }
+        Returns: string
+      }
+      admin_upsert_school_section: {
+        Args: {
+          _book_id: string
+          _id?: string
+          _order?: number
+          _page?: number
+          _parent?: string
+          _published?: boolean
+          _source: string
+          _text?: string
+          _title: string
+          _type: string
+          _verified?: boolean
+        }
+        Returns: string
       }
       admin_upsert_skill_catalog: {
         Args: {

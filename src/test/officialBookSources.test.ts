@@ -16,6 +16,7 @@ describe("official 2026 book reference links", () => {
     const source = sources[id];
     const book = { id, title: source.title, edition: 2026, source_url: source.sourceUrl };
     expect(officialBookSource(book)?.readUrl).toBe(source.readUrl);
+    expect(officialBookSource({ ...book, read_url: "https://nctb.gov.bd/updated.pdf" })?.readUrl).toBe("https://nctb.gov.bd/updated.pdf");
     expect(officialBookSource({ ...book, edition: 2025 })).toBeNull();
     expect(officialBookSource({ ...book, title: "অন্য বই" })).toBeNull();
     expect(officialBookSource({ ...book, source_url: "https://example.com/" })).toBeNull();

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Download, Loader2, Share2 } from "lucide-react";
+import { ArrowLeft, Download, ExternalLink, Loader2, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -59,6 +59,12 @@ export default function BookPdfPage() {
   return <AppLayout wide>
     <header className="header-dark flex items-center gap-3 px-5 py-6"><Button variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="text-primary-foreground"><ArrowLeft /></Button><div className="min-w-0"><p className="text-[10px] font-semibold text-primary-foreground/70">SSC Master AI PDF</p><h1 className="truncate text-lg font-bold text-primary-foreground">{book?.title ?? "পাঠ্যবই"}</h1></div></header>
     <main className="mx-auto max-w-4xl space-y-4 px-4 py-5 pb-28">
+      {book && <div className="space-y-2 rounded-xl border border-border bg-card p-4">
+        <h2 className="font-semibold">আসল বই ও SSC Master AI নোট আলাদা</h2>
+        <p className="text-sm text-muted-foreground">মূল বই সরকারি সাইট থেকে পড়ো। নিচের সূচি ও AI নোট মূল বইয়ের PDF নয়।</p>
+        <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><a href={book.read_url || source?.readUrl || book.source_url} target="_blank" rel="noopener noreferrer">আসল সরকারি বই / PDF<ExternalLink className="h-4 w-4" /></a></Button>
+          {source?.backupUrl && <Button asChild variant="outline"><a href={source.backupUrl} target="_blank" rel="noopener noreferrer">বিকল্প সরকারি PDF</a></Button>}</div>
+      </div>}
       {loading || sections.isLoading ? <p role="status">PDF পাতা তৈরি হচ্ছে…</p>
         : !book ? <div className="space-y-3"><p className="text-muted-foreground">এই বইটি তোমার নির্বাচিত ক্লাসের তালিকায় নেই।</p><Button onClick={() => navigate("/all-books")}>নিজের ক্লাসের বই দেখো</Button></div>
         : sections.isError ? <p role="alert" className="text-destructive">অধ্যায়ের তালিকা আনা যায়নি।</p>

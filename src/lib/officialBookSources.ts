@@ -5,5 +5,6 @@ export function officialBookSource(book: { id: string; title: string; edition: n
   const normalize = (value: string) => value.normalize("NFC").replace(/\s+/gu, "").toLocaleLowerCase();
   // Never attach another title's link, or a different edition's reference.
   if (!source || source.edition !== book.edition || normalize(source.title) !== normalize(book.title) || source.sourceUrl !== book.source_url) return null;
-  return source;
+  // A Super Admin's saved link takes precedence over the bundled reference.
+  return { ...source, readUrl: book.read_url || source.readUrl };
 }

@@ -281,6 +281,20 @@
       "when": 1797487065604,
       "tag": "0039_book_chapter_ai_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797487675099,
+      "tag": "0040_audited_school_library_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797487864269,
+      "tag": "0041_require_pdf_page_on_all_section_publish_paths",
+      "breakpoints": true
     }
   ]
 }

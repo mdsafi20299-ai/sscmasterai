@@ -1,5 +1,15 @@
 # Roadmap
 
+## prompt-117 — verified textbook expansion and Super Admin management
+- [x] Confirmed actual coverage: 240 books, 238 bundled official links, 21 books with 249 chapters and 26 topics. No root route file exists here.
+- [x] Added protected, audited book add/edit and reversible removal; identity changes require chapter re-verification.
+- [x] Added chapter/topic edit, printed page validation and reversible removal with child-topic unpublishing; changed notes are invalidated.
+- [x] Linked original official PDFs separately from SSC Master AI index/AI notes, including books without a verified index.
+- [ ] Verify more official PDF tables of contents and body topics; never fill gaps with guessed titles. A Class 9–10 Mathematics download is being checked this turn.
+- [ ] Exercise new management controls and protected calls, run tests and check the latest typecheck.
+- [ ] Complete coverage of every remaining book: requires retrievable official PDFs and page-by-page source review, not permission to invent content.
+- [ ] Rehosting original PDFs: waiting on the owner's rights/source choice; default remains official links, not copied files.
+
 ## prompt-114 — remaining-work Master Plan
 - [x] Wrote the consolidated plan in `.lovable/plan.md`; kept source/device/permission blockers explicit.
 - [x] Added counting (Class 1–5) and equal-fraction (Class 3–10) concept models to scoped Mathematics books; these are independent demos, not official chapters.

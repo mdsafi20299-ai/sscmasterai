@@ -1,13 +1,11 @@
 import { z } from "zod";
+import { isHttpsSchoolSource } from "@/lib/schoolLibraryManagement";
 
 const rowSchema = z.object({
   title: z.string().trim().min(1).max(250),
   type: z.enum(["chapter", "topic"]),
   parentTitle: z.string().trim().max(250).optional(),
-  source_url: z.string().url().refine((value) => {
-    const url = new URL(value);
-    return url.protocol === "https:" && !url.username && !url.password;
-  }, "HTTPS উৎস দরকার"),
+  source_url: z.string().url().refine(isHttpsSchoolSource, "HTTPS উৎস দরকার"),
   lesson_text: z.string().max(20000).default(""),
 }).strict();
 export type SectionImportRow = z.infer<typeof rowSchema>;
