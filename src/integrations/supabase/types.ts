@@ -635,6 +635,36 @@ export type Database = {
           },
         ]
       }
+      book_chapter_notes: {
+        Row: {
+          created_at: string
+          model: string
+          note: string
+          section_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          model: string
+          note: string
+          section_id: string
+        }
+        Update: {
+          created_at?: string
+          model?: string
+          note?: string
+          section_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "book_chapter_notes_section_id_fkey"
+            columns: ["section_id"]
+            isOneToOne: true
+            referencedRelation: "school_book_sections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       certificate_attempt_keys: {
         Row: {
           attempt_id: string

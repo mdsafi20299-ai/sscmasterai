@@ -11,6 +11,8 @@ import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, isVoicePersonaId } from "../
 import { buildStudentLearningContext, shouldBlockBoardQuestions } from "../_shared/student-learning.ts";
 import { untrustedHistory } from "../_shared/untrusted-history.ts";
 import { AiChatError, chatDelta, chatEvents } from "../_shared/chat-stream.ts";
+import { verifiedUserId as verifyUser } from "../_shared/verify-user.ts";
+import { createRequestTiming, unverifiedTokenSubject } from "../_shared/request-timing.ts";
 import { openGatewayChatStream } from "../_shared/gateway-chat.ts";
 import { shouldRefundChatMessageCharge } from "../_shared/chat-credit-refund.ts";
 import { buildActivityContext } from "../_shared/activity-context.ts";
@@ -91,6 +93,7 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: !authorization ? "login_required" : "server_configuration_error" }, !authorization ? 401 : 500);
   }
 
+  const timing = createRequestTiming();
   let creditStatusRecord: Record<string, unknown> | null = null;
   let refundFailedChatCharge: (() => Promise<void>) | null = null;
 
@@ -99,28 +102,34 @@ Deno.serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
       global: { headers: { Authorization: authorization } },
     });
-    const { data: authData, error: authError } = await authClient.auth.getUser();
-    if (authError || !authData.user) return jsonResponse({ error: "login_required" }, 401);
-
     const serviceClient = createClient(supabaseUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
     });
-    // Profile and activity are read together so the model call starts sooner.
-    const [{ data: profileSettings }, { data: activityRows }] = await Promise.all([
+    const readStudentContext = (userId: string) => Promise.all([
       serviceClient.from("profiles")
-        .select("preferences,full_name,ssc_batch,student_class,education_type").eq("user_id", authData.user.id).maybeSingle(),
+        .select("preferences,full_name,ssc_batch,student_class,education_type").eq("user_id", userId).maybeSingle(),
       serviceClient.from("learning_activity")
-        .select("screen_id,visits,last_visited_at").eq("user_id", authData.user.id)
+        .select("screen_id,visits,last_visited_at").eq("user_id", userId)
         .order("last_visited_at", { ascending: false }).limit(8),
     ]);
+    // Speed: sign-in check, request body and the student's context are read at the same time.
+    // The early context read is only kept when the verified user id matches the token's subject.
+    const claimedUserId = unverifiedTokenSubject(authorization);
+    const earlyContext = claimedUserId ? readStudentContext(claimedUserId) : null;
+    const [verifiedUserId, parsedBody] = await Promise.all([
+      verifyUser(authClient, authorization),
+      req.json().then((value: unknown) => ({ ok: true as const, value }), () => ({ ok: false as const, value: null })),
+    ]);
+    if (!verifiedUserId) return jsonResponse({ error: "login_required" }, 401);
+    const authData = { user: { id: verifiedUserId } };
+    timing.mark("auth");
+    const [{ data: profileSettings }, { data: activityRows }] = await (
+      earlyContext && claimedUserId === authData.user.id ? earlyContext : readStudentContext(authData.user.id));
+    timing.mark("context");
     const profilePreferences = profileSettings?.preferences;
 
-    let rawBody: unknown;
-    try {
-      rawBody = await req.json();
-    } catch {
-      return jsonResponse({ error: "invalid_json" }, 400);
-    }
+    if (!parsedBody.ok) return jsonResponse({ error: "invalid_json" }, 400);
+    const rawBody: unknown = parsedBody.value;
 
     if (isRecord(rawBody) && rawBody.action === "credit-status") {
       const statusValidation = CreditStatusBodySchema.safeParse(rawBody);
@@ -191,6 +200,7 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "credit_check_unavailable" }, 500);
     }
     creditStatusRecord = creditData;
+    timing.mark("credit");
     if (creditData.error === "duplicate_request") {
       return jsonResponse({ error: "duplicate_request", ...creditData }, 409);
     }
@@ -338,6 +348,7 @@ Deno.serve(async (req) => {
       hasImages: imageParts.length > 0, deepMode: modeFlags.thinkingMode || modeFlags.codeMode || Boolean(mode && SYSTEM_PROMPTS[mode]),
     });
     const upstreamResponse = await openGatewayChatStream(engineId, gatewayMessages, req.signal);
+    timing.mark("model");
 
     if (body.jsonResponse) {
       let resultText = "";
@@ -355,6 +366,7 @@ Deno.serve(async (req) => {
       headers: {
         ...corsHeaders,
         ...creditHeaders(creditStatusRecord),
+        "Server-Timing": timing.header(),
         "Content-Type": "text/event-stream",
         "Cache-Control": "no-cache",
         "Connection": "keep-alive",

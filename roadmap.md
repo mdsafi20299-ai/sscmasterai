@@ -23,3 +23,13 @@
 
 ## Earlier work
 Earlier completed implementation and verification remain in Git history. Historical credit/provider failures are not treated as current blockers without a fresh check. No fabricated chapters, publisher PDFs, admin credentials or device-test claims are added.
+
+## prompt-116 — MCP directory, voice motion, book PDF, faster first answer
+- [x] MCP & Plugins: header, search bar, category and A–Z filters, curated AI/website/MCP list, live Official MCP Registry list.
+- [x] Voice orb cloud bank rewritten after the owner's recording; heartbeat redrawn as a PQRST monitor with a lub-dub heart.
+- [x] Chat: sign-in check verified locally and context read in parallel; answer text shown the moment it arrives.
+- [x] Book PDF: SSC Master AI letterhead pages with the verified chapter index.
+- [x] Book PDF: owner chose "index + AI notes" — one AI-written note page per verified chapter after the index, generated once server-side, shared and labelled AI-written. Checked on Class 6 Mathematics (10 pages, download works). One note had a number-reading mistake; prompt tightened and that note removed for regeneration.
+- [x] Default is one model (not All Model) for students who never chose; measured first visible text 1.56 s with the test student (was 2.6–3.8 s). Not guaranteed under one second: it depends on network and the AI service.
+- [ ] Books without verified chapters have no PDF yet (honest empty state) — follows the remaining chapter verification.
+- [ ] Real-phone check of the new orb/heartbeat and a real (non-test) account's answer time — not possible from here.

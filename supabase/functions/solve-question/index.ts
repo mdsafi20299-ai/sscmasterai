@@ -14,6 +14,7 @@ import { AiChatError } from "../_shared/chat-stream.ts";
 import { validateSolverPayload } from "../_shared/question-solver-validation.ts";
 import { READABLE_MARKDOWN_STYLE } from "../_shared/response-style.ts";
 import { buildStudentLearningContext, shouldBlockBoardQuestions } from "../_shared/student-learning.ts";
+import { verifiedUserId } from "../_shared/verify-user.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -41,8 +42,9 @@ Deno.serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
       global: { headers: { Authorization: authorization } },
     });
-    const { data: authData, error: authError } = await authClient.auth.getUser();
-    if (authError || !authData.user) return jsonResponse({ error: "login_required" }, 401);
+    const signedInUserId = await verifiedUserId(authClient, authorization);
+    if (!signedInUserId) return jsonResponse({ error: "login_required" }, 401);
+    const authData = { user: { id: signedInUserId } };
     const { data: studentProfile } = await authClient.from("profiles").select("student_class,education_type").eq("user_id", authData.user.id).maybeSingle();
 
     const contentLength = Number(req.headers.get("content-length") || "0");

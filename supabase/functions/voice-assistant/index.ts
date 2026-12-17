@@ -9,6 +9,7 @@ import { safeVoiceLanguage, safeVoiceScreen, untrustedHistory } from "../_shared
 import { AiChatError } from "../_shared/chat-stream.ts";
 import { openGatewayChatStream } from "../_shared/gateway-chat.ts";
 import { VOICE_CALL_STYLE } from "../_shared/fast-route.ts";
+import { verifiedUserId } from "../_shared/verify-user.ts";
 
 const MessageContentSchema = z.union([
   z.string().max(20_000),
@@ -73,9 +74,9 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "login_required" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
     const authClient = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authorization } } });
-    const accessToken = authorization.slice("Bearer ".length).trim();
-    const { data: authData, error: authError } = await authClient.auth.getUser(accessToken);
-    if (authError || !authData.user) {
+    const signedInUserId = await verifiedUserId(authClient, authorization);
+    const authData = { user: { id: signedInUserId ?? "" } };
+    if (!signedInUserId) {
       return new Response(JSON.stringify({ error: "login_required" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 

@@ -13,6 +13,7 @@ import { AiChatError, chatEvents } from "../_shared/chat-stream.ts";
 import { openGatewayChatStream, type GatewayChatModel } from "../_shared/gateway-chat.ts";
 import { aiFailureMessage, classifyAiFailure } from "../_shared/ai-failure.ts";
 import { shouldRefundChatMessageCharge } from "../_shared/chat-credit-refund.ts";
+import { verifiedUserId } from "../_shared/verify-user.ts";
 
 const MessageContentSchema = z.union([
   z.string().max(200_000),
@@ -115,8 +116,9 @@ Deno.serve(async (req) => {
       auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
       global: { headers: { Authorization: authorization } },
     });
-    const { data: authData, error: authError } = await authClient.auth.getUser();
-    if (authError || !authData.user) return jsonResponse({ error: "login_required" }, 401);
+    const signedInUserId = await verifiedUserId(authClient, authorization);
+    if (!signedInUserId) return jsonResponse({ error: "login_required" }, 401);
+    const authData = { user: { id: signedInUserId } };
 
     let rawBody: unknown;
     try { rawBody = await req.json(); } catch { return jsonResponse({ error: "invalid_json" }, 400); }

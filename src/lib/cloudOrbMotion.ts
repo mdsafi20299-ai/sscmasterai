@@ -24,6 +24,8 @@ export function cloudOrbMotion(state: CloudOrbState, input: number, output: numb
     swirl: state === "thinking" ? 0.35 : state === "paused" || state === "blocked" || state === "error" ? 0.04 : 0.12 + amplitude * 0.3,
     pulse: state === "speaking" ? amplitude * 0.06 : state === "listening" ? amplitude * 0.03 : 0,
     float: state === "idle" ? 0.015 : state === "paused" ? 0.006 : 0,
+    // The white cloud bank climbs inside the sphere with the measured voice, and a little while thinking.
+    rise: state === "thinking" ? 0.04 : amplitude * 0.14,
   };
 }
 

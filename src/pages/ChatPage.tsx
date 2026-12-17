@@ -51,7 +51,7 @@ import { shouldCheckSavedHistory } from "@/lib/chatActivity";
 import type { Json } from "@/integrations/supabase/types";
 import { LiveSpeech } from "@/lib/speechSegments";
 import { ServerSpeechRecognition, canRecordAudio, prefersServerTranscription } from "@/lib/serverSpeechRecognition";
-import { MINIMUM_THINKING_MS } from "@/lib/chatThinking";
+import { MINIMUM_THINKING_MS, showsThinking } from "@/lib/chatThinking";
 
 
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/chat`;
@@ -1639,7 +1639,7 @@ const ChatPage = () => {
                           v{msg.version} • {msg.reviewLabel}
                         </span>
                       )}
-                        {streaming && (minimumThinking || !msg.content) ? <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Thinking…</p> : (
+                        {showsThinking(streaming, msg.content) ? <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />Thinking…</p> : (
                           <AIMessageRenderer mode={streaming ? "streaming" : "static"} className="h-auto">
                             {msg.content || " "}
                           </AIMessageRenderer>

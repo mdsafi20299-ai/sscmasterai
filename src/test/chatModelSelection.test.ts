@@ -31,10 +31,10 @@ describe("explicit AI model selection", () => {
 });
 
 describe("the picked Prova model is the one that answers", () => {
-  it("sends no model until the student picks one, then always that model", () => {
+  it("answers with one model by default (the default Prova), then always the picked model", () => {
     localStorage.clear();
-    expect(prefersSingleModel()).toBe(false);
-    expect(pickedModelField()).toEqual({});
+    expect(prefersSingleModel()).toBe(true);
+    expect(pickedModelField()).toEqual({ aiModel: "prova-3.7" });
     setActiveModel("prova-5.6");
     expect(prefersSingleModel()).toBe(true);
     expect(pickedModelField()).toEqual({ aiModel: "prova-5.6" });

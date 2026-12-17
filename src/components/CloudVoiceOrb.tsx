@@ -13,6 +13,7 @@ uniform float smokeDensity;
 uniform float voiceBlink;
 uniform float swirl;
 uniform float pulse;
+uniform float rise;
 uniform vec3 highlight;
 varying vec2 uvPosition;
 float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
@@ -22,47 +23,43 @@ float noise(vec2 p) {
 }
 float cloud(vec2 p) {
   float n=0., w=0.5;
-  for(int i=0;i<4;i++){n+=noise(p)*w;p=p*2.03+vec2(5.2,1.7);w*=0.5;}
+  for(int i=0;i<5;i++){n+=noise(p)*w;p=mat2(1.6,1.2,-1.2,1.6)*p+vec2(5.2,1.7);w*=0.5;}
   return n;
 }
 void main() {
   vec2 c=(uvPosition-0.5)/(1.0+pulse);
-  float a=swirl*(1.0-length(c)*1.6);
-  c=mat2(cos(a),-sin(a),sin(a),cos(a))*c;
-  vec2 p=c+0.5;
-  float r=length(p-0.5)*2.0;
+  float r=length(c)*2.0;
   if(r>1.0) discard;
-  // Two cloud layers flow in different directions so the inside never looks still.
-  vec2 current=vec2(time*0.65,-time*0.32);
-  float flow=cloud(p*4.0+current);
-  float detail=cloud(p*7.0+vec2(-time*0.6,time*0.2)+flow);
-  float counter=cloud(p*3.0+vec2(-time*0.28,time*0.45)+detail*0.6);
-  // Three translucent internal mist layers move at different speeds and directions.
-  float mistSlow=cloud(p*2.1+vec2(time*0.16,-time*0.13));
-  float mistMid=cloud(p*4.6+vec2(-time*0.31,time*0.24)+mistSlow*0.72);
-  float mistFine=cloud(p*8.2+vec2(time*0.39,-time*0.34)+mistMid*0.45);
-  float mistDensity=smoothstep(0.34,0.68,mistSlow*0.48+mistMid*0.36+mistFine*0.16);
-  float mistHollow=smoothstep(0.5,0.82,detail)*0.35;
-  float mist=clamp(mistDensity*(0.82-mistHollow)+(1.0-mistMid)*0.1,0.0,1.0);
-  float envelope=1.0-smoothstep(0.7,1.0,r);
-  vec2 drift=vec2(flow-0.5+counter*0.35-0.17,detail-0.5-counter*0.3+0.15)*(0.26+amplitude*0.14)*envelope;
-  vec4 reference=texture2D(artwork,clamp((p-0.5)*0.88+0.5+drift,0.01,0.99));
-  // Mist stays inside the orb: no added horizontal smoke band or dark edge.
-  vec3 color=reference.rgb;
-  // A bank of soft white cloud that visibly travels across the sphere and keeps reshaping.
-  float bank=cloud(p*2.6+vec2(time*0.42,time*0.17)+vec2(mistSlow,flow)*0.55);
-  float puffs=smoothstep(0.46,0.74,bank)*(0.55+0.45*mistFine);
-  color=mix(color,highlight,puffs*(0.34+smokeDensity*0.4)*envelope);
-  float blink=voiceBlink*(0.24+mist*0.76)*envelope;
-  float smokeGlow=clamp(mist*smokeDensity*0.72*envelope+blink*0.8,0.0,1.0);
-  color=mix(color,highlight,smokeGlow);
-  // Soft internal light waves; brighter with the real voice level.
-  float wave=smoothstep(0.55,1.0,sin((p.y+flow*0.35)*9.0-time*2.2)*0.5+0.5)*(0.05+amplitude*0.22);
-  float shimmer=smoothstep(0.62,0.9,counter)*(0.07+amplitude*0.2);
-  color=mix(color,highlight,(wave+shimmer)*envelope);
-  color=mix(color,highlight,amplitude*0.18*envelope);
-  color*=1.0+amplitude*0.25+blink*0.18;
-  gl_FragColor=vec4(color,reference.a*(1.0-smoothstep(0.985,1.0,r)));
+  // The chosen character's own colours: deep sky from the top of its artwork, pale haze from the middle.
+  vec3 deep=texture2D(artwork,vec2(0.42,0.86)).rgb;
+  vec3 pale=texture2D(artwork,vec2(0.5,0.6)).rgb;
+  // The whole cloud layer rocks slowly, like the reference recording, and leans a little more with the voice.
+  float tilt=0.3*sin(time*0.62)+0.14*sin(time*1.37+1.7)+swirl*0.55;
+  vec2 q=mat2(cos(tilt),-sin(tilt),sin(tilt),cos(tilt))*c;
+  vec2 wind=vec2(time*0.26,time*0.07);
+  // Warping the cloud coordinates with another cloud field makes them billow instead of slide.
+  vec2 warp=vec2(cloud(q*2.3+wind+vec2(0.,3.1)),cloud(q*2.3-wind.yx+vec2(5.7,1.3)))-0.5;
+  float ridge=cloud(vec2(q.x*1.7+time*0.34,time*0.15))-0.5;
+  float horizon=-0.03+0.07*sin(q.x*3.1+time*0.9)+ridge*0.36+rise;
+  float body=cloud(q*3.4+warp*1.5+wind*2.0);
+  float edge=q.y-horizon-(body-0.5)*0.32;
+  // A thick white bank fills the lower part with a soft, moving top.
+  float bank=1.0-smoothstep(-0.1,0.17,edge);
+  // Thin wisps of smoke peel off the bank and climb.
+  float strands=cloud(vec2(q.x*5.0+warp.x*2.4+time*0.3,q.y*2.2-time*0.55+warp.y*2.0));
+  float wisps=smoothstep(0.5,0.84,strands)*(1.0-smoothstep(0.0,0.44,edge))*(0.4+smokeDensity*0.9);
+  float cover=clamp(bank+wisps*(1.0-bank),0.0,1.0);
+  float haze=smoothstep(0.55,0.9,cloud(q*1.8+vec2(-time*0.16,time*0.05)+warp))*0.2*(0.5+smokeDensity);
+  vec3 sky=mix(pale,deep,smoothstep(-0.3,0.45,c.y));
+  sky=mix(sky,highlight,haze);
+  float shade=cloud(q*4.6+warp*2.2-wind*3.0);
+  vec3 mist=mix(mix(pale,highlight,0.6),highlight,smoothstep(0.25,0.75,shade));
+  mist=mix(mist,highlight,(1.0-smoothstep(-0.5,0.0,edge))*0.55);
+  vec3 color=mix(sky,mist,cover);
+  // Each spoken sound lights the smoke for a moment.
+  color=mix(color,highlight,voiceBlink*0.24*(0.35+cover*0.65));
+  color*=1.0+amplitude*0.1;
+  gl_FragColor=vec4(color,1.0-smoothstep(0.985,1.0,r));
 }`;
 
 function CloudSurface({ texture, state, inputLevel, outputLevel, reduced }: {
@@ -77,7 +74,7 @@ function CloudSurface({ texture, state, inputLevel, outputLevel, reduced }: {
     const token = css.getPropertyValue("--orb-cloud-highlight").trim();
     return new ShaderMaterial({
       transparent: true,
-      uniforms: { artwork: { value: texture }, time: { value: 0 }, amplitude: { value: 0 }, smokeDensity: { value: 0.2 }, voiceBlink: { value: 0 }, swirl: { value: 0 }, pulse: { value: 0 }, highlight: { value: new Color(`hsl(${token.replace(/\s+/g, ", ")})`) } },
+      uniforms: { artwork: { value: texture }, time: { value: 0 }, amplitude: { value: 0 }, smokeDensity: { value: 0.2 }, voiceBlink: { value: 0 }, swirl: { value: 0 }, pulse: { value: 0 }, rise: { value: 0 }, highlight: { value: new Color(`hsl(${token.replace(/\s+/g, ", ")})`) } },
       vertexShader: "varying vec2 uvPosition; void main(){ uvPosition=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
       fragmentShader,
     });
@@ -100,6 +97,7 @@ function CloudSurface({ texture, state, inputLevel, outputLevel, reduced }: {
     const elapsed = material.uniforms.time.value;
     material.uniforms.swirl.value += ((reduced ? 0 : motion.swirl * Math.sin(elapsed * 1.7)) - material.uniforms.swirl.value) * 0.08;
     material.uniforms.pulse.value += ((reduced ? 0 : motion.pulse) - material.uniforms.pulse.value) * 0.2;
+    material.uniforms.rise.value += ((reduced ? 0 : motion.rise) - material.uniforms.rise.value) * Math.min(1, delta * 6);
     surface.position.y = reduced ? 0 : Math.sin(elapsed * 6) * motion.float * viewport.height;
     surface.scale.setScalar(Math.min(viewport.width, viewport.height) / 2);
   });

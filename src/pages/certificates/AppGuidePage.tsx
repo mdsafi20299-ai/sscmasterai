@@ -1,57 +1,24 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { Award, BookOpen, Bot, ClipboardList, Code2, Download, Eye, Info, LibraryBig, ListOrdered, Loader2, Plug, Share2, Sparkles, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { toast } from "sonner";
-import jsPDF from "jspdf";
-import html2canvas from "html2canvas-pro";
 import CertificateShell from "@/components/certificates/CertificateShell";
 import { Button } from "@/components/ui/button";
-import letterhead from "@/assets/certificate/guide-letterhead.png.asset.json";
 import appLogo from "@/assets/app-logo.png";
 import { APP_GUIDE_SECTIONS, type GuideSection } from "@/data/appGuideSections";
 import { downloadBlob } from "@/lib/certificateRender";
+import { BrandedPdfPage as GuidePage, buildBrandedPdf } from "@/components/pdf/BrandedPdfPage";
 
-const PAGE_W = 800;
-const PAGE_H = 1200;
-const FONT = "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif";
 const GUIDE_ICONS: Record<GuideSection["icon"], LucideIcon> = {
   info: Info, books: BookOpen, guide: LibraryBig, board: ClipboardList,
   ai: Bot, mcp: Plug, skills: Sparkles, certificate: Award,
   student: UserRound, steps: ListOrdered, founder: UserRound, projects: Code2,
 };
 
-function GuidePage({ children, number }: { children: ReactNode; number: number }) {
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const [scale, setScale] = useState(1);
-  useEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setScale(Math.min(1, el.clientWidth / PAGE_W)));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return <div ref={wrapRef} className="mx-auto w-full max-w-[800px] overflow-hidden rounded-xl border border-border shadow-card" style={{ height: PAGE_H * scale }}>
-    <div data-guide-page style={{ width: PAGE_W, height: PAGE_H, transform: `scale(${scale})`, transformOrigin: "top left", position: "relative", fontFamily: FONT, color: "#0b2a6b", backgroundImage: `url(${letterhead.url})`, backgroundSize: "100% 100%", backgroundColor: "#fff" }}>
-      <div style={{ position: "absolute", top: 165, left: 70, right: 70, bottom: 200, overflow: "hidden" }}>{children}</div>
-      <div style={{ position: "absolute", bottom: 160, left: 0, right: 0, textAlign: "center", fontSize: 13, color: "#475569" }}>SSC Master AI · sscmasterai.lovable.app · Page {number}</div>
-    </div>
-  </div>;
-}
-
 export default function AppGuidePage() {
   const [busy, setBusy] = useState<"download" | "share" | null>(null);
   const pagesRef = useRef<HTMLDivElement>(null);
-  const buildPdf = async () => {
-    if (document.fonts?.ready) await document.fonts.ready;
-    const nodes = Array.from(pagesRef.current?.querySelectorAll<HTMLElement>("[data-guide-page]") ?? []);
-    const pdf = new jsPDF({ unit: "px", format: [PAGE_W, PAGE_H], hotfixes: ["px_scaling"] });
-    for (const [index, node] of nodes.entries()) {
-      const canvas = await html2canvas(node, { scale: 2, useCORS: true, backgroundColor: "#ffffff", onclone: (_doc, el) => { el.style.transform = "none"; } });
-      if (index > 0) pdf.addPage([PAGE_W, PAGE_H]);
-      pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, PAGE_W, PAGE_H);
-    }
-    return pdf.output("blob");
-  };
+  const buildPdf = () => buildBrandedPdf(pagesRef.current);
   const run = async (kind: "download" | "share") => {
     setBusy(kind);
     try {

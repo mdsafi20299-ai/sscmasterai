@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { MINIMUM_THINKING_MS, shouldHoldAnswerReveal } from "@/lib/chatThinking";
+import { showsThinking } from "@/lib/chatThinking";
 
- describe("Thinking reveal timing", () => {
-  it("holds the visible answer for less than one second only", () => {
-    expect(shouldHoldAnswerReveal(999)).toBe(true);
-    expect(shouldHoldAnswerReveal(MINIMUM_THINKING_MS)).toBe(false);
+describe("Thinking indicator", () => {
+  it("shows the answer the moment its first text arrives", () => {
+    expect(showsThinking(true, "")).toBe(true);
+    expect(showsThinking(true, "  ")).toBe(true);
+    expect(showsThinking(true, "সালোকসংশ্লেষণ")).toBe(false);
+  });
+  it("is hidden once the answer has finished", () => {
+    expect(showsThinking(false, "")).toBe(false);
   });
 });

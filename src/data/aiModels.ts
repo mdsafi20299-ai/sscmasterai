@@ -35,9 +35,9 @@ export const AI_MODELS: AiModel[] = AI_MODEL_POLICY.map((model) => ({
 const KEY = "ssc_ai_model";
 const MODE_KEY = "ssc_ai_model_mode";
 
-/** True once the student picked one model themselves; that model then answers every chat until they choose All Model. */
+/** One model answers (the picked one, else the default Prova) unless the student chose All Model themselves. */
 export const prefersSingleModel = (): boolean => {
-  try { return localStorage.getItem(MODE_KEY) === "single"; } catch { return false; }
+  try { return localStorage.getItem(MODE_KEY) !== "all"; } catch { return true; }
 };
 
 export const saveModelMode = (single: boolean) => {

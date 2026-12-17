@@ -31,7 +31,7 @@ export const APP_GUIDE_SECTIONS: GuideSection[] = [
     { name: "আসল PDF", detail: "অনুমোদন ও যাচাই সম্পন্ন uploaded board paper PDF খোলা বা ডাউনলোড করা যায়।" },
   ] },
   { id: "ai", icon: "ai", title: "AI Learning Features", intro: "পড়াশোনা ও কাজে AI সহায়তা।", items: [
-    { name: "Fast First Answer", detail: "দ্রুত প্রশ্নে server একটি উপযুক্ত model বেছে নেয়; অনুরোধ সঙ্গে সঙ্গে শুরু হয় এবং Thinking indicator প্রায় ১ সেকেন্ড দেখা যায়।" },
+    { name: "Fast First Answer", detail: "অনুরোধ সঙ্গে সঙ্গে শুরু হয় এবং উত্তরের প্রথম লেখা আসামাত্র দেখানো হয়; তার আগ পর্যন্ত শুধু Thinking দেখা যায়। সময় ইন্টারনেট ও AI সেবার ওপর নির্ভর করে।" },
     { name: "AI Chat ও Voice", detail: "লিখে বা কথা বলে বাংলায় উত্তর; ব্যবহারকারীর অনুরোধ ছাড়া voice নিজে থেকে কথা বলে না।" },
     { name: "LaTeX ও ছবি", detail: "সমীকরণ KaTeX-এ সাজে এবং ছবি দিয়ে প্রশ্ন বিশ্লেষণ করা যায়।" },
     { name: "AI Collection", detail: "Like, Save বা Download করা উত্তর Profile-এ নিজের collection-এ থাকে।" },

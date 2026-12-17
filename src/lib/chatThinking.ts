@@ -1,4 +1,4 @@
 export const MINIMUM_THINKING_MS = 1000;
 
-/** The request starts immediately; this only keeps the visible Thinking state up briefly. */
-export const shouldHoldAnswerReveal = (elapsedMs: number) => elapsedMs < MINIMUM_THINKING_MS;
+/** "Thinking…" shows only until the first answer text arrives; arrived text is never held back. */
+export const showsThinking = (streaming: boolean, answerText: string) => streaming && !answerText.trim();

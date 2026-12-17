@@ -1,0 +1,668 @@
+[
+ {
+  "name": "ChatGPT",
+  "url": "https://chatgpt.com",
+  "category": "assistant",
+  "description": "OpenAI-এর AI সহকারী: লেখা, প্রশ্নোত্তর, ছবি ও কোড।"
+ },
+ {
+  "name": "Gemini",
+  "url": "https://gemini.google.com",
+  "category": "assistant",
+  "description": "Google-এর AI সহকারী; Google সেবার সঙ্গে কাজ করে।"
+ },
+ {
+  "name": "Claude",
+  "url": "https://claude.ai",
+  "category": "assistant",
+  "description": "Anthropic-এর AI সহকারী: দীর্ঘ লেখা, বিশ্লেষণ ও কোড।"
+ },
+ {
+  "name": "Microsoft Copilot",
+  "url": "https://copilot.microsoft.com",
+  "category": "assistant",
+  "description": "Microsoft-এর AI সহকারী।"
+ },
+ {
+  "name": "Perplexity",
+  "url": "https://www.perplexity.ai",
+  "category": "assistant",
+  "description": "উৎসসহ উত্তর দেওয়া AI সার্চ।"
+ },
+ {
+  "name": "Grok",
+  "url": "https://grok.com",
+  "category": "assistant",
+  "description": "xAI-এর AI সহকারী।"
+ },
+ {
+  "name": "DeepSeek",
+  "url": "https://chat.deepseek.com",
+  "category": "assistant",
+  "description": "DeepSeek-এর AI চ্যাট।"
+ },
+ {
+  "name": "Meta AI",
+  "url": "https://www.meta.ai",
+  "category": "assistant",
+  "description": "Meta-এর AI সহকারী।"
+ },
+ {
+  "name": "Le Chat (Mistral)",
+  "url": "https://chat.mistral.ai",
+  "category": "assistant",
+  "description": "Mistral AI-এর চ্যাট সহকারী।"
+ },
+ {
+  "name": "Poe",
+  "url": "https://poe.com",
+  "category": "assistant",
+  "description": "এক জায়গায় অনেক AI মডেলের সঙ্গে চ্যাট।"
+ },
+ {
+  "name": "Qwen Chat",
+  "url": "https://chat.qwen.ai",
+  "category": "assistant",
+  "description": "Alibaba-এর Qwen মডেলের চ্যাট।"
+ },
+ {
+  "name": "Pi",
+  "url": "https://pi.ai",
+  "category": "assistant",
+  "description": "কথোপকথনধর্মী ব্যক্তিগত AI।"
+ },
+ {
+  "name": "Lovable",
+  "url": "https://lovable.dev",
+  "category": "builder",
+  "description": "লিখে বর্ণনা দিলে পূর্ণ ওয়েব অ্যাপ তৈরি করে।"
+ },
+ {
+  "name": "Bolt",
+  "url": "https://bolt.new",
+  "category": "builder",
+  "description": "ব্রাউজারেই AI দিয়ে অ্যাপ তৈরি ও চালানো।"
+ },
+ {
+  "name": "Replit",
+  "url": "https://replit.com",
+  "category": "builder",
+  "description": "অনলাইন কোডিং ও AI Agent দিয়ে অ্যাপ তৈরি।"
+ },
+ {
+  "name": "v0",
+  "url": "https://v0.app",
+  "category": "builder",
+  "description": "Vercel-এর AI ইন্টারফেস ও অ্যাপ নির্মাতা।"
+ },
+ {
+  "name": "Base44",
+  "url": "https://base44.com",
+  "category": "builder",
+  "description": "বর্ণনা থেকে অ্যাপ তৈরির প্ল্যাটফর্ম।"
+ },
+ {
+  "name": "Firebase Studio",
+  "url": "https://firebase.studio",
+  "category": "builder",
+  "description": "Google-এর AI অ্যাপ তৈরির কর্মক্ষেত্র।"
+ },
+ {
+  "name": "Google AI Studio",
+  "url": "https://aistudio.google.com",
+  "category": "builder",
+  "description": "Gemini মডেল পরীক্ষা ও API key তৈরির জায়গা।"
+ },
+ {
+  "name": "Manus",
+  "url": "https://manus.im",
+  "category": "builder",
+  "description": "নিজে থেকে কাজ সম্পন্ন করা AI Agent।"
+ },
+ {
+  "name": "Cursor",
+  "url": "https://cursor.com",
+  "category": "coding",
+  "description": "AI-চালিত কোড এডিটর।"
+ },
+ {
+  "name": "GitHub Copilot",
+  "url": "https://github.com/features/copilot",
+  "category": "coding",
+  "description": "কোড লেখায় AI সহায়তা।"
+ },
+ {
+  "name": "Claude Code",
+  "url": "https://claude.com/product/claude-code",
+  "category": "coding",
+  "description": "টার্মিনালে কাজ করা Anthropic-এর কোডিং Agent।"
+ },
+ {
+  "name": "OpenAI Codex",
+  "url": "https://openai.com/codex",
+  "category": "coding",
+  "description": "OpenAI-এর কোডিং Agent।"
+ },
+ {
+  "name": "Zed",
+  "url": "https://zed.dev",
+  "category": "coding",
+  "description": "দ্রুত কোড এডিটর, AI সহায়তাসহ।"
+ },
+ {
+  "name": "Cline",
+  "url": "https://cline.bot",
+  "category": "coding",
+  "description": "এডিটরের ভেতরের মুক্ত-উৎস কোডিং Agent।"
+ },
+ {
+  "name": "JetBrains AI",
+  "url": "https://www.jetbrains.com/ai",
+  "category": "coding",
+  "description": "JetBrains IDE-এর AI সহকারী।"
+ },
+ {
+  "name": "Midjourney",
+  "url": "https://www.midjourney.com",
+  "category": "media",
+  "description": "লেখা থেকে শিল্পমানের ছবি।"
+ },
+ {
+  "name": "Stability AI",
+  "url": "https://stability.ai",
+  "category": "media",
+  "description": "Stable Diffusion ছবির মডেলের নির্মাতা।"
+ },
+ {
+  "name": "Leonardo AI",
+  "url": "https://leonardo.ai",
+  "category": "media",
+  "description": "ছবি ও গ্রাফিক্স তৈরির AI।"
+ },
+ {
+  "name": "Ideogram",
+  "url": "https://ideogram.ai",
+  "category": "media",
+  "description": "লেখাসহ ছবি তৈরিতে দক্ষ AI।"
+ },
+ {
+  "name": "Adobe Firefly",
+  "url": "https://firefly.adobe.com",
+  "category": "media",
+  "description": "Adobe-এর ছবি ও ডিজাইন AI।"
+ },
+ {
+  "name": "Canva",
+  "url": "https://www.canva.com",
+  "category": "media",
+  "description": "ডিজাইন টুল, AI ফিচারসহ।"
+ },
+ {
+  "name": "Runway",
+  "url": "https://runway.com",
+  "category": "media",
+  "description": "AI ভিডিও তৈরি ও সম্পাদনা।"
+ },
+ {
+  "name": "Pika",
+  "url": "https://pika.art",
+  "category": "media",
+  "description": "লেখা বা ছবি থেকে ছোট ভিডিও।"
+ },
+ {
+  "name": "Kling AI",
+  "url": "https://kling.ai",
+  "category": "media",
+  "description": "AI ভিডিও তৈরি।"
+ },
+ {
+  "name": "Luma AI",
+  "url": "https://lumalabs.ai",
+  "category": "media",
+  "description": "AI ভিডিও ও 3D তৈরি।"
+ },
+ {
+  "name": "ElevenLabs",
+  "url": "https://elevenlabs.io",
+  "category": "media",
+  "description": "বাস্তবসম্মত AI কণ্ঠ ও ভয়েসওভার।"
+ },
+ {
+  "name": "Suno",
+  "url": "https://suno.com",
+  "category": "media",
+  "description": "লেখা থেকে গান তৈরি।"
+ },
+ {
+  "name": "Udio",
+  "url": "https://www.udio.com",
+  "category": "media",
+  "description": "AI সংগীত তৈরি।"
+ },
+ {
+  "name": "HeyGen",
+  "url": "https://www.heygen.com",
+  "category": "media",
+  "description": "AI উপস্থাপকসহ ভিডিও।"
+ },
+ {
+  "name": "Synthesia",
+  "url": "https://www.synthesia.io",
+  "category": "media",
+  "description": "AI অবতার দিয়ে ভিডিও।"
+ },
+ {
+  "name": "CapCut",
+  "url": "https://www.capcut.com",
+  "category": "media",
+  "description": "ভিডিও সম্পাদনা, AI টুলসহ।"
+ },
+ {
+  "name": "NotebookLM",
+  "url": "https://notebook.google.com",
+  "category": "study",
+  "description": "নিজের নোট ও নথি থেকে পড়ার সহায়তা।"
+ },
+ {
+  "name": "Khan Academy",
+  "url": "https://www.khanacademy.org",
+  "category": "study",
+  "description": "বিনামূল্যে গণিত, বিজ্ঞানসহ নানা পাঠ।"
+ },
+ {
+  "name": "Khanmigo",
+  "url": "https://www.khanmigo.ai",
+  "category": "study",
+  "description": "Khan Academy-র AI শিক্ষক।"
+ },
+ {
+  "name": "Wolfram Alpha",
+  "url": "https://www.wolframalpha.com",
+  "category": "study",
+  "description": "গণিত ও বিজ্ঞানের হিসাব ধাপে ধাপে।"
+ },
+ {
+  "name": "Photomath",
+  "url": "https://photomath.com",
+  "category": "study",
+  "description": "ছবি তুলে গণিত সমাধান।"
+ },
+ {
+  "name": "Grammarly",
+  "url": "https://www.grammarly.com",
+  "category": "study",
+  "description": "ইংরেজি লেখার ভুল ধরে।"
+ },
+ {
+  "name": "QuillBot",
+  "url": "https://quillbot.com",
+  "category": "study",
+  "description": "বাক্য নতুনভাবে লেখা ও সারাংশ।"
+ },
+ {
+  "name": "DeepL",
+  "url": "https://www.deepl.com",
+  "category": "study",
+  "description": "উচ্চমানের অনুবাদ।"
+ },
+ {
+  "name": "Google Translate",
+  "url": "https://translate.google.com",
+  "category": "study",
+  "description": "বাংলাসহ বহু ভাষার অনুবাদ।"
+ },
+ {
+  "name": "Duolingo",
+  "url": "https://www.duolingo.com",
+  "category": "study",
+  "description": "ভাষা শেখার অ্যাপ।"
+ },
+ {
+  "name": "Consensus",
+  "url": "https://consensus.app",
+  "category": "study",
+  "description": "গবেষণাপত্র থেকে উত্তর খোঁজা।"
+ },
+ {
+  "name": "Elicit",
+  "url": "https://elicit.com",
+  "category": "study",
+  "description": "গবেষণা সহায়ক AI।"
+ },
+ {
+  "name": "Gamma",
+  "url": "https://gamma.app",
+  "category": "study",
+  "description": "AI দিয়ে প্রেজেন্টেশন তৈরি।"
+ },
+ {
+  "name": "Notion",
+  "url": "https://www.notion.com",
+  "category": "study",
+  "description": "নোট ও পরিকল্পনা, AI সহায়তাসহ।"
+ },
+ {
+  "name": "Otter",
+  "url": "https://otter.ai",
+  "category": "study",
+  "description": "কথা থেকে লিখিত নোট।"
+ },
+ {
+  "name": "Coursera",
+  "url": "https://www.coursera.org",
+  "category": "study",
+  "description": "বিশ্ববিদ্যালয়ের অনলাইন কোর্স।"
+ },
+ {
+  "name": "edX",
+  "url": "https://www.edx.org",
+  "category": "study",
+  "description": "অনলাইন কোর্স।"
+ },
+ {
+  "name": "freeCodeCamp",
+  "url": "https://www.freecodecamp.org",
+  "category": "study",
+  "description": "বিনামূল্যে প্রোগ্রামিং শেখা।"
+ },
+ {
+  "name": "Hugging Face",
+  "url": "https://huggingface.co",
+  "category": "developer",
+  "description": "মুক্ত AI মডেল ও ডেটাসেটের ভান্ডার।"
+ },
+ {
+  "name": "OpenRouter",
+  "url": "https://openrouter.ai",
+  "category": "developer",
+  "description": "এক API-তে অনেক AI মডেল।"
+ },
+ {
+  "name": "Groq",
+  "url": "https://groq.com",
+  "category": "developer",
+  "description": "খুব দ্রুত AI মডেল চালানোর সেবা।"
+ },
+ {
+  "name": "Ollama",
+  "url": "https://ollama.com",
+  "category": "developer",
+  "description": "নিজের কম্পিউটারে AI মডেল চালানো।"
+ },
+ {
+  "name": "LM Studio",
+  "url": "https://lmstudio.ai",
+  "category": "developer",
+  "description": "ডেস্কটপে স্থানীয় AI মডেল।"
+ },
+ {
+  "name": "Together AI",
+  "url": "https://www.together.ai",
+  "category": "developer",
+  "description": "মুক্ত মডেল চালানোর ক্লাউড।"
+ },
+ {
+  "name": "Replicate",
+  "url": "https://replicate.com",
+  "category": "developer",
+  "description": "API দিয়ে AI মডেল চালানো।"
+ },
+ {
+  "name": "OpenAI Platform",
+  "url": "https://platform.openai.com",
+  "category": "developer",
+  "description": "OpenAI মডেলের ডেভেলপার API।"
+ },
+ {
+  "name": "Anthropic",
+  "url": "https://www.anthropic.com",
+  "category": "developer",
+  "description": "Claude মডেলের নির্মাতা।"
+ },
+ {
+  "name": "Google AI for Developers",
+  "url": "https://ai.google.dev",
+  "category": "developer",
+  "description": "Gemini API-র নথি।"
+ },
+ {
+  "name": "Mistral AI",
+  "url": "https://mistral.ai",
+  "category": "developer",
+  "description": "ইউরোপীয় AI মডেল নির্মাতা।"
+ },
+ {
+  "name": "Cohere",
+  "url": "https://cohere.com",
+  "category": "developer",
+  "description": "ব্যবসার জন্য ভাষা মডেল।"
+ },
+ {
+  "name": "Zapier",
+  "url": "https://zapier.com",
+  "category": "developer",
+  "description": "অ্যাপের মধ্যে স্বয়ংক্রিয় কাজ।"
+ },
+ {
+  "name": "n8n",
+  "url": "https://n8n.io",
+  "category": "developer",
+  "description": "মুক্ত-উৎস স্বয়ংক্রিয় কর্মপ্রবাহ।"
+ },
+ {
+  "name": "Make",
+  "url": "https://www.make.com",
+  "category": "developer",
+  "description": "দৃশ্যমান স্বয়ংক্রিয় কর্মপ্রবাহ।"
+ },
+ {
+  "name": "NCTB",
+  "url": "https://nctb.gov.bd",
+  "category": "website",
+  "description": "জাতীয় শিক্ষাক্রম ও পাঠ্যপুস্তক বোর্ড: সরকারি পাঠ্যবই।"
+ },
+ {
+  "name": "Education Board Results",
+  "url": "http://www.educationboardresults.gov.bd",
+  "category": "website",
+  "description": "SSC ও অন্যান্য বোর্ড পরীক্ষার ফল।"
+ },
+ {
+  "name": "10 Minute School",
+  "url": "https://10minuteschool.com",
+  "category": "website",
+  "description": "বাংলাদেশের অনলাইন শিক্ষা প্ল্যাটফর্ম।"
+ },
+ {
+  "name": "Shikho",
+  "url": "https://shikho.com",
+  "category": "website",
+  "description": "বাংলাদেশের শিক্ষার্থীদের অনলাইন পাঠ।"
+ },
+ {
+  "name": "Muktopaath",
+  "url": "https://muktopaath.gov.bd",
+  "category": "website",
+  "description": "সরকারি ই-লার্নিং প্ল্যাটফর্ম।"
+ },
+ {
+  "name": "বাংলা উইকিপিডিয়া",
+  "url": "https://bn.wikipedia.org",
+  "category": "website",
+  "description": "মুক্ত বিশ্বকোষ।"
+ },
+ {
+  "name": "Google Scholar",
+  "url": "https://scholar.google.com",
+  "category": "website",
+  "description": "গবেষণাপত্র খোঁজা।"
+ },
+ {
+  "name": "YouTube",
+  "url": "https://www.youtube.com",
+  "category": "website",
+  "description": "ভিডিও দেখে শেখা।"
+ },
+ {
+  "name": "GitHub",
+  "url": "https://github.com",
+  "category": "website",
+  "description": "কোড রাখা ও একসঙ্গে কাজ করা।"
+ },
+ {
+  "name": "Stack Overflow",
+  "url": "https://stackoverflow.com",
+  "category": "website",
+  "description": "প্রোগ্রামিং প্রশ্নোত্তর।"
+ },
+ {
+  "name": "MDN Web Docs",
+  "url": "https://developer.mozilla.org",
+  "category": "website",
+  "description": "ওয়েব প্রযুক্তির নির্ভরযোগ্য নথি।"
+ },
+ {
+  "name": "W3Schools",
+  "url": "https://www.w3schools.com",
+  "category": "website",
+  "description": "ওয়েব ডেভেলপমেন্টের সহজ পাঠ।"
+ },
+ {
+  "name": "Model Context Protocol",
+  "url": "https://modelcontextprotocol.io",
+  "category": "mcp",
+  "description": "MCP-এর অফিসিয়াল সাইট ও নথি।"
+ },
+ {
+  "name": "Official MCP Registry",
+  "url": "https://registry.modelcontextprotocol.io",
+  "category": "mcp",
+  "description": "প্রকাশিত MCP Server-এর অফিসিয়াল তালিকা।"
+ },
+ {
+  "name": "MCP Reference Servers",
+  "url": "https://github.com/modelcontextprotocol/servers",
+  "category": "mcp",
+  "description": "MCP দলের নমুনা Server-এর সংগ্রহ।"
+ },
+ {
+  "name": "Filesystem MCP",
+  "url": "https://github.com/modelcontextprotocol/servers/tree/main/src/filesystem",
+  "category": "mcp",
+  "description": "অনুমোদিত ফোল্ডারের ফাইল পড়া ও লেখা।"
+ },
+ {
+  "name": "Fetch MCP",
+  "url": "https://github.com/modelcontextprotocol/servers/tree/main/src/fetch",
+  "category": "mcp",
+  "description": "ওয়েব পাতা এনে AI-এর পড়ার উপযোগী করা।"
+ },
+ {
+  "name": "Git MCP",
+  "url": "https://github.com/modelcontextprotocol/servers/tree/main/src/git",
+  "category": "mcp",
+  "description": "Git repository পড়া ও খোঁজা।"
+ },
+ {
+  "name": "Memory MCP",
+  "url": "https://github.com/modelcontextprotocol/servers/tree/main/src/memory",
+  "category": "mcp",
+  "description": "AI-এর জন্য স্থায়ী স্মৃতি।"
+ },
+ {
+  "name": "Sequential Thinking MCP",
+  "url": "https://github.com/modelcontextprotocol/servers/tree/main/src/sequentialthinking",
+  "category": "mcp",
+  "description": "ধাপে ধাপে সমস্যা ভাবার টুল।"
+ },
+ {
+  "name": "Time MCP",
+  "url": "https://github.com/modelcontextprotocol/servers/tree/main/src/time",
+  "category": "mcp",
+  "description": "সময় ও টাইমজোন রূপান্তর।"
+ },
+ {
+  "name": "GitHub MCP Server",
+  "url": "https://github.com/github/github-mcp-server",
+  "category": "mcp",
+  "description": "GitHub-এর অফিসিয়াল MCP Server।"
+ },
+ {
+  "name": "Playwright MCP",
+  "url": "https://github.com/microsoft/playwright-mcp",
+  "category": "mcp",
+  "description": "Microsoft-এর ব্রাউজার চালানোর MCP Server।"
+ },
+ {
+  "name": "Context7",
+  "url": "https://github.com/upstash/context7",
+  "category": "mcp",
+  "description": "লাইব্রেরির হালনাগাদ নথি AI-কে দেয়।"
+ },
+ {
+  "name": "Supabase MCP",
+  "url": "https://supabase.com/docs/guides/getting-started/mcp",
+  "category": "mcp",
+  "description": "Supabase প্রকল্পের জন্য MCP।"
+ },
+ {
+  "name": "Stripe MCP",
+  "url": "https://docs.stripe.com/mcp",
+  "category": "mcp",
+  "description": "Stripe-এর অফিসিয়াল MCP।"
+ },
+ {
+  "name": "Notion MCP",
+  "url": "https://developers.notion.com/docs/mcp",
+  "category": "mcp",
+  "description": "Notion কর্মক্ষেত্রের জন্য MCP।"
+ },
+ {
+  "name": "Linear MCP",
+  "url": "https://linear.app/docs/mcp",
+  "category": "mcp",
+  "description": "Linear-এর কাজের তালিকার জন্য MCP।"
+ },
+ {
+  "name": "Sentry MCP",
+  "url": "https://mcp.sentry.dev",
+  "category": "mcp",
+  "description": "Sentry ত্রুটি-তথ্যের জন্য MCP।"
+ },
+ {
+  "name": "Cloudflare MCP",
+  "url": "https://github.com/cloudflare/mcp-server-cloudflare",
+  "category": "mcp",
+  "description": "Cloudflare সেবার MCP Server।"
+ },
+ {
+  "name": "Firecrawl MCP",
+  "url": "https://github.com/firecrawl/firecrawl-mcp-server",
+  "category": "mcp",
+  "description": "ওয়েব পাতা সংগ্রহের MCP Server।"
+ },
+ {
+  "name": "Zapier MCP",
+  "url": "https://zapier.com/mcp",
+  "category": "mcp",
+  "description": "Zapier-এর হাজারো অ্যাপে MCP সংযোগ।"
+ },
+ {
+  "name": "Smithery",
+  "url": "https://smithery.ai",
+  "category": "mcp",
+  "description": "MCP Server খোঁজার ডিরেক্টরি।"
+ },
+ {
+  "name": "PulseMCP",
+  "url": "https://www.pulsemcp.com",
+  "category": "mcp",
+  "description": "MCP Server ও খবরের ডিরেক্টরি।"
+ },
+ {
+  "name": "Glama MCP Servers",
+  "url": "https://glama.ai/mcp/servers",
+  "category": "mcp",
+  "description": "MCP Server-এর ডিরেক্টরি।"
+ }
+]

@@ -31,6 +31,12 @@ describe("real voice orb activity", () => {
     expect(cloudOrbMotion("speaking", 0, 0.8).smokeDensity).toBeGreaterThan(cloudOrbMotion("speaking", 0, 0.2).smokeDensity);
     expect(cloudOrbMotion("paused", 1, 1).smokeDensity).toBeLessThan(cloudOrbMotion("idle", 0, 0).smokeDensity);
   });
+  it("lifts the cloud bank only with measured voice", () => {
+    expect(cloudOrbMotion("idle", 1, 1).rise).toBe(0);
+    expect(cloudOrbMotion("speaking", 0, 0).rise).toBe(0);
+    expect(cloudOrbMotion("speaking", 0, 0.9).rise).toBeGreaterThan(cloudOrbMotion("speaking", 0, 0.3).rise);
+    expect(cloudOrbMotion("listening", 0.9, 0).rise).toBeGreaterThan(0);
+  });
   it("blinks the smoke and heartbeat on sharp real-audio rises, not steady background levels", () => {
     expect(voiceOnsetStrength(0.72, 0.18)).toBeGreaterThan(0.5);
     expect(voiceOnsetStrength(0.42, 0.42)).toBe(0);

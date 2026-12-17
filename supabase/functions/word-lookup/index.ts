@@ -5,6 +5,7 @@ import { AI_MODEL_POLICY } from "../_shared/ai-model-policy.ts";
 import { chatDelta, chatEvents } from "../_shared/chat-stream.ts";
 import { openGatewayChatStream } from "../_shared/gateway-chat.ts";
 import { isEnglishDictionaryWord, mergeLookup, normalizeLookupWord, parseAiExplanation, parseDictionaryEntry, type DictionaryFacts, type WordLookupResult } from "../_shared/word-lookup.ts";
+import { verifiedUserId } from "../_shared/verify-user.ts";
 
 const BodySchema = z.object({ word: z.string().min(1).max(120) });
 const json = (body: Record<string, unknown>, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -53,8 +54,9 @@ Deno.serve(async (req) => {
   if (!authorization?.startsWith("Bearer ")) return json({ error: "login_required" }, 401);
   if (!url || !anonKey || !serviceKey) return json({ error: "server_configuration_error" }, 500);
   const authClient = createClient(url, anonKey, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }, global: { headers: { Authorization: authorization } } });
-  const { data: authData, error: authError } = await authClient.auth.getUser();
-  if (authError || !authData.user) return json({ error: "login_required" }, 401);
+  const signedInUserId = await verifiedUserId(authClient, authorization);
+  if (!signedInUserId) return json({ error: "login_required" }, 401);
+  const authData = { user: { id: signedInUserId } };
 
   const parsed = BodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return json({ error: "invalid_request", fields: parsed.error.flatten().fieldErrors }, 400);

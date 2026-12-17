@@ -4,6 +4,7 @@ import { z } from "npm:zod@3.25.76";
 import { GatewayError, transcribeAudio } from "npm:@lovable.dev/ai-gateway";
 import type {} from "./ai-gateway/models.d.ts";
 import { geminiConfigured, transcribeWithGemini } from "../_shared/gemini-fallback.ts";
+import { verifiedUserId } from "../_shared/verify-user.ts";
 
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
 const LanguageSchema = z.enum(["bn-BD", "en-US"]);
@@ -27,8 +28,9 @@ Deno.serve(async (req) => {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
     global: { headers: { Authorization: authorization } },
   });
-  const { data: authData, error: authError } = await authClient.auth.getUser();
-  if (authError || !authData.user) return json({ error: "login_required" }, 401);
+  const signedInUserId = await verifiedUserId(authClient, authorization);
+  if (!signedInUserId) return json({ error: "login_required" }, 401);
+  const authData = { user: { id: signedInUserId } };
 
   const form = await req.formData().catch(() => null);
   const audio = form?.get("audio");
