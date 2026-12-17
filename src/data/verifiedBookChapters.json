@@ -1,0 +1,1353 @@
+[
+  {
+    "bookId": "nctb-2026-6-6",
+    "title": "গণিত",
+    "classes": [
+      6
+    ],
+    "educationType": "school",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b987ac4774958d7b7040b",
+    "readUrl": "https://drive.google.com/file/d/1oqu8SmpC5WmAOy4kT4ETViYJCq02Oojm/view?usp=drive_link",
+    "pdfSha256": "60ee8ebbe82fcc3ead97f67ae80717327201710b5aae98a7d47fc8b9e7db5d3f",
+    "tocPdfPage": 5,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "স্বাভাবিক সংখ্যা ও ভগ্নাংশ",
+        "pageStart": 1,
+        "topics": [
+          {
+            "title": "অঙ্কপাতন",
+            "pageStart": 1
+          },
+          {
+            "title": "দেশীয় সংখ্যাপঠন রীতি",
+            "pageStart": 2
+          },
+          {
+            "title": "আন্তর্জাতিক গণনা পদ্ধতি",
+            "pageStart": 4
+          },
+          {
+            "title": "দেশীয় ও আন্তর্জাতিক গণনা রীতির পারস্পরিক সম্পর্ক",
+            "pageStart": 5
+          }
+        ]
+      },
+      {
+        "title": "অনুপাত ও শতকরা",
+        "pageStart": 38
+      },
+      {
+        "title": "পূর্ণসংখ্যা",
+        "pageStart": 59
+      },
+      {
+        "title": "বীজগণিতীয় রাশি",
+        "pageStart": 76
+      },
+      {
+        "title": "সরল সমীকরণ",
+        "pageStart": 95
+      },
+      {
+        "title": "জ্যামিতির মৌলিক ধারণা",
+        "pageStart": 106
+      },
+      {
+        "title": "ব্যবহারিক জ্যামিতি",
+        "pageStart": 124
+      },
+      {
+        "title": "তথ্য ও উপাত্ত",
+        "pageStart": 137
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-7-6",
+    "title": "গণিত",
+    "classes": [
+      7
+    ],
+    "educationType": "school",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b9aeec4774958d7b70908",
+    "readUrl": "https://drive.google.com/file/d/1kMlc6PdjKBo7zNw_8wFg7-zMpTe__JTQ/view?usp=drive_link",
+    "pdfSha256": "07f487e4d62eecd07968e295242e6f126e873ca76bcb1ed7370735add4926fdf",
+    "tocPdfPage": 5,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "মূলদ ও অমূলদ সংখ্যা",
+        "pageStart": 1
+      },
+      {
+        "title": "সমানুপাত ও লাভ-ক্ষতি",
+        "pageStart": 18
+      },
+      {
+        "title": "পরিমাপ",
+        "pageStart": 38
+      },
+      {
+        "title": "বীজগণিতীয় রাশির গুণ ও ভাগ",
+        "pageStart": 50
+      },
+      {
+        "title": "বীজগণিতীয় সূত্রাবলি ও প্রয়োগ",
+        "pageStart": 69
+      },
+      {
+        "title": "বীজগণিতীয় ভগ্নাংশ",
+        "pageStart": 89
+      },
+      {
+        "title": "সরল সমীকরণ",
+        "pageStart": 102
+      },
+      {
+        "title": "সমান্তরাল সরলরেখা",
+        "pageStart": 119
+      },
+      {
+        "title": "ত্রিভুজ",
+        "pageStart": 127
+      },
+      {
+        "title": "সর্বসমতা ও সদৃশতা",
+        "pageStart": 145
+      },
+      {
+        "title": "তথ্য ও উপাত্ত",
+        "pageStart": 162
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-8-6",
+    "title": "গণিত",
+    "classes": [
+      8
+    ],
+    "educationType": "school",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b9858c4774958d7b703d8",
+    "readUrl": "https://drive.google.com/file/d/12ygatNBK0ilJdccpnpuoT1N2G4pcaCya/view?usp=drive_link",
+    "pdfSha256": "4d9ced194080c489ee1bd7bfc347d0d700a0204d7a3dfeccc6a1edb0ef8d6429",
+    "tocPdfPage": 5,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "প্যাটার্ন",
+        "pageStart": 1
+      },
+      {
+        "title": "মুনাফা",
+        "pageStart": 12
+      },
+      {
+        "title": "পরিমাপ",
+        "pageStart": 28
+      },
+      {
+        "title": "বীজগণিতীয় সূত্রাবলি ও প্রয়োগ",
+        "pageStart": 47
+      },
+      {
+        "title": "বীজগণিতীয় ভগ্নাংশ",
+        "pageStart": 75
+      },
+      {
+        "title": "সরল সহসমীকরণ",
+        "pageStart": 97
+      },
+      {
+        "title": "সেট",
+        "pageStart": 115
+      },
+      {
+        "title": "চতুর্ভুজ",
+        "pageStart": 125
+      },
+      {
+        "title": "পিথাগোরাসের উপপাদ্য",
+        "pageStart": 141
+      },
+      {
+        "title": "বৃত্ত",
+        "pageStart": 148
+      },
+      {
+        "title": "তথ্য ও উপাত্ত",
+        "pageStart": 159
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-6-9",
+    "title": "বিজ্ঞান",
+    "classes": [
+      6
+    ],
+    "educationType": "school",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b987ac4774958d7b7040b",
+    "readUrl": "https://drive.google.com/file/d/10DVauOWIN6gPmKKjd-rxRPVLLyolBcJD/view?usp=drive_link",
+    "pdfSha256": "8369d1d01d33ecbc05ce3a29693f92ca5c8f4497623d64393ffaff5171c6bf9d",
+    "tocPdfPage": 5,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "বৈজ্ঞানিক প্রক্রিয়া ও পরিমাপ",
+        "pageStart": 1
+      },
+      {
+        "title": "জীবজগৎ",
+        "pageStart": 11
+      },
+      {
+        "title": "উদ্ভিদ ও প্রাণীর কোষীয় সংগঠন",
+        "pageStart": 21
+      },
+      {
+        "title": "উদ্ভিদের বাহ্যিক বৈশিষ্ট্য",
+        "pageStart": 28
+      },
+      {
+        "title": "সালোকসংশ্লেষণ",
+        "pageStart": 38
+      },
+      {
+        "title": "সংবেদী অঙ্গ",
+        "pageStart": 42
+      },
+      {
+        "title": "পদার্থের বৈশিষ্ট্য এবং বাহ্যিক প্রভাব",
+        "pageStart": 50
+      },
+      {
+        "title": "মিশ্রণ",
+        "pageStart": 60
+      },
+      {
+        "title": "আলোর ঘটনা",
+        "pageStart": 73
+      },
+      {
+        "title": "গতি",
+        "pageStart": 82
+      },
+      {
+        "title": "বল এবং সরল যন্ত্র",
+        "pageStart": 93
+      },
+      {
+        "title": "পৃথিবীর উৎপত্তি ও গঠন",
+        "pageStart": 103
+      },
+      {
+        "title": "খাদ্য ও পুষ্টি",
+        "pageStart": 113
+      },
+      {
+        "title": "পরিবেশের ভারসাম্য এবং আমাদের জীবন",
+        "pageStart": 124
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-7-9",
+    "title": "বিজ্ঞান",
+    "classes": [
+      7
+    ],
+    "educationType": "school",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b9aeec4774958d7b70908",
+    "readUrl": "https://drive.google.com/file/d/1qBff8MLDQdilreUecN2cElXRoJnlQMW_/view?usp=drive_link",
+    "pdfSha256": "39ba68555c34922dc9b5f36b34e4a8e2b93e4cb6535201b557375f4ee19460d3",
+    "tocPdfPage": 5,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "নিম্নশ্রেণির জীব",
+        "pageStart": 1
+      },
+      {
+        "title": "উদ্ভিদ ও প্রাণীর কোষীয় সংগঠন",
+        "pageStart": 10
+      },
+      {
+        "title": "উদ্ভিদের বাহ্যিক বৈশিষ্ট্য",
+        "pageStart": 22
+      },
+      {
+        "title": "শ্বসন",
+        "pageStart": 32
+      },
+      {
+        "title": "পরিপাকতন্ত্র এবং রক্ত সংবহনতন্ত্র",
+        "pageStart": 41
+      },
+      {
+        "title": "পদার্থের গঠন",
+        "pageStart": 55
+      },
+      {
+        "title": "শক্তির ব্যবহার",
+        "pageStart": 66
+      },
+      {
+        "title": "শব্দের কথা",
+        "pageStart": 80
+      },
+      {
+        "title": "তাপ ও তাপমাত্রা",
+        "pageStart": 90
+      },
+      {
+        "title": "বিদ্যুৎ ও চুম্বকের ঘটনা",
+        "pageStart": 101
+      },
+      {
+        "title": "পারিপার্শ্বিক পরিবর্তন ও বিভিন্ন ঘটনা",
+        "pageStart": 112
+      },
+      {
+        "title": "সৌরজগৎ ও আমাদের পৃথিবী",
+        "pageStart": 123
+      },
+      {
+        "title": "প্রাকৃতিক পরিবেশ এবং দূষণ",
+        "pageStart": 135
+      },
+      {
+        "title": "জলবায়ু পরিবর্তন",
+        "pageStart": 146
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-8-9",
+    "title": "বিজ্ঞান",
+    "classes": [
+      8
+    ],
+    "educationType": "school",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b9858c4774958d7b703d8",
+    "readUrl": "https://drive.google.com/file/d/13Ms7Jse6GAssepHFewohlp_ioc-UuyjH/view?usp=drive_link",
+    "pdfSha256": "07ffda5fd6a8745b95e44ace130897f4f63485ad376c27828ed9deeb90340ef4",
+    "tocPdfPage": 5,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "প্রাণিজগতের শ্রেণিবিন্যাস",
+        "pageStart": 1
+      },
+      {
+        "title": "জীবের বৃদ্ধি ও বংশগতি",
+        "pageStart": 13
+      },
+      {
+        "title": "ব্যাপন, অভিস্রবণ ও প্রস্বেদন",
+        "pageStart": 24
+      },
+      {
+        "title": "উদ্ভিদের বংশ বৃদ্ধি",
+        "pageStart": 34
+      },
+      {
+        "title": "সমন্বয় ও নিঃসরণ",
+        "pageStart": 45
+      },
+      {
+        "title": "পরমাণুর গঠন",
+        "pageStart": 55
+      },
+      {
+        "title": "পৃথিবী ও মহাকর্ষ",
+        "pageStart": 65
+      },
+      {
+        "title": "রাসায়নিক বিক্রিয়া",
+        "pageStart": 75
+      },
+      {
+        "title": "বর্তনী ও চলবিদ্যুৎ",
+        "pageStart": 89
+      },
+      {
+        "title": "অম্ল, ক্ষারক ও লবণ",
+        "pageStart": 98
+      },
+      {
+        "title": "আলো",
+        "pageStart": 108
+      },
+      {
+        "title": "মহাকাশ ও উপগ্রহ",
+        "pageStart": 119
+      },
+      {
+        "title": "খাদ্য ও পুষ্টি",
+        "pageStart": 129
+      },
+      {
+        "title": "পরিবেশ এবং বাস্তুতন্ত্র",
+        "pageStart": 147
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-9-8",
+    "title": "বিজ্ঞান",
+    "classes": [
+      9,
+      10
+    ],
+    "educationType": "school",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b99afc4774958d7b70612",
+    "readUrl": "https://drive.google.com/file/d/1AYg7uY_WjVYJmoskhb0-D58iFPvgwmpJ/view?usp=drive_link",
+    "pdfSha256": "babbefb4366dfa1ada870016f46ee3e3b9de85f83c9add1dc3dff4e37b60d505",
+    "tocPdfPage": 5,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "উন্নততর জীবনধারা",
+        "pageStart": 1
+      },
+      {
+        "title": "জীবনের জন্য পানি",
+        "pageStart": 33
+      },
+      {
+        "title": "হৃদযন্ত্রের যত কথা এবং অন্যান্য",
+        "pageStart": 57
+      },
+      {
+        "title": "নবজীবনের সূচনা",
+        "pageStart": 85
+      },
+      {
+        "title": "দেখতে হলে আলো চাই",
+        "pageStart": 115
+      },
+      {
+        "title": "পলিমার",
+        "pageStart": 129
+      },
+      {
+        "title": "অম্ল, ক্ষারক ও লবণের ব্যবহার",
+        "pageStart": 145
+      },
+      {
+        "title": "আমাদের সম্পদ",
+        "pageStart": 165
+      },
+      {
+        "title": "দুর্যোগের সাথে বসবাস",
+        "pageStart": 184
+      },
+      {
+        "title": "এসো বলকে জানি",
+        "pageStart": 212
+      },
+      {
+        "title": "প্রাত্যহিক জীবনে তড়িৎ",
+        "pageStart": 230
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-madrasa-6-4",
+    "title": "গণিত",
+    "classes": [
+      6
+    ],
+    "educationType": "madrasa",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b992bc4774958d7b704fd",
+    "readUrl": "https://drive.google.com/file/d/1BgtvHGIKb9IstXkn_OziI0ECQ76s4W-b/view?usp=drive_link",
+    "pdfSha256": "dd3a7e6a4065d193c8134bab9b3b67286f181c4da0ae55871b93c997aafb06bc",
+    "tocPdfPage": 5,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "স্বাভাবিক সংখ্যা ও ভগ্নাংশ",
+        "pageStart": 1
+      },
+      {
+        "title": "অনুপাত ও শতকরা",
+        "pageStart": 38
+      },
+      {
+        "title": "পূর্ণসংখ্যা",
+        "pageStart": 59
+      },
+      {
+        "title": "বীজগণিতীয় রাশি",
+        "pageStart": 76
+      },
+      {
+        "title": "সরল সমীকরণ",
+        "pageStart": 95
+      },
+      {
+        "title": "জ্যামিতির মৌলিক ধারণা",
+        "pageStart": 106
+      },
+      {
+        "title": "ব্যবহারিক জ্যামিতি",
+        "pageStart": 124
+      },
+      {
+        "title": "তথ্য ও উপাত্ত",
+        "pageStart": 137
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-madrasa-6-5",
+    "title": "বিজ্ঞান",
+    "classes": [
+      6
+    ],
+    "educationType": "madrasa",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b992bc4774958d7b704fd",
+    "readUrl": "https://drive.google.com/file/d/1kwlR7XZyuhKBv1vuYREIYkTPPFETtM_e/view?usp=drive_link",
+    "pdfSha256": "a098ba7f2a0b23943c96d5a3a59ad6f1fbc07466d85af245b4569f641b237f59",
+    "tocPdfPage": 5,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "বৈজ্ঞানিক প্রক্রিয়া ও পরিমাপ",
+        "pageStart": 1
+      },
+      {
+        "title": "জীবজগৎ",
+        "pageStart": 11
+      },
+      {
+        "title": "উদ্ভিদ ও প্রাণীর কোষীয় সংগঠন",
+        "pageStart": 21
+      },
+      {
+        "title": "উদ্ভিদের বাহ্যিক বৈশিষ্ট্য",
+        "pageStart": 28
+      },
+      {
+        "title": "সালোকসংশ্লেষণ",
+        "pageStart": 38
+      },
+      {
+        "title": "সংবেদী অঙ্গ",
+        "pageStart": 42
+      },
+      {
+        "title": "পদার্থের বৈশিষ্ট্য এবং বাহ্যিক প্রভাব",
+        "pageStart": 50
+      },
+      {
+        "title": "মিশ্রণ",
+        "pageStart": 60
+      },
+      {
+        "title": "আলোর ঘটনা",
+        "pageStart": 73
+      },
+      {
+        "title": "গতি",
+        "pageStart": 82
+      },
+      {
+        "title": "বল এবং সরল যন্ত্র",
+        "pageStart": 93
+      },
+      {
+        "title": "পৃথিবীর উৎপত্তি ও গঠন",
+        "pageStart": 103
+      },
+      {
+        "title": "খাদ্য ও পুষ্টি",
+        "pageStart": 113
+      },
+      {
+        "title": "পরিবেশের ভারসাম্য এবং আমাদের জীবন",
+        "pageStart": 124
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-madrasa-7-5",
+    "title": "গণিত",
+    "classes": [
+      7
+    ],
+    "educationType": "madrasa",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b9aadc4774958d7b70849",
+    "readUrl": "https://drive.google.com/file/d/1RxFvF4Fnq2O6zcnsDDQUafz8CA5RwUxz/view?usp=drive_link",
+    "pdfSha256": "6e6894e58cd6546e8f1e0266877fa6670052523fb6c0910df3a89ef82b5ba384",
+    "tocPdfPage": 5,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "মূলদ ও অমূলদ সংখ্যা",
+        "pageStart": 1
+      },
+      {
+        "title": "সমানুপাত ও লাভ-ক্ষতি",
+        "pageStart": 18
+      },
+      {
+        "title": "পরিমাপ",
+        "pageStart": 38
+      },
+      {
+        "title": "বীজগণিতীয় রাশির গুণ ও ভাগ",
+        "pageStart": 50
+      },
+      {
+        "title": "বীজগণিতীয় সূত্রাবলি ও প্রয়োগ",
+        "pageStart": 69
+      },
+      {
+        "title": "বীজগণিতীয় ভগ্নাংশ",
+        "pageStart": 89
+      },
+      {
+        "title": "সরল সমীকরণ",
+        "pageStart": 102
+      },
+      {
+        "title": "সমান্তরাল সরলরেখা",
+        "pageStart": 119
+      },
+      {
+        "title": "ত্রিভুজ",
+        "pageStart": 127
+      },
+      {
+        "title": "সর্বসমতা ও সদৃশতা",
+        "pageStart": 145
+      },
+      {
+        "title": "তথ্য ও উপাত্ত",
+        "pageStart": 162
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-madrasa-7-6",
+    "title": "বিজ্ঞান",
+    "classes": [
+      7
+    ],
+    "educationType": "madrasa",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b9aadc4774958d7b70849",
+    "readUrl": "https://drive.google.com/file/d/1B2DG6YjA2umNgtR1XKBPB1JtaIAshvLs/view?usp=drive_link",
+    "pdfSha256": "d22306d59f17b712af9a489cb91df3924901c30c3129d517b97b825c92489139",
+    "tocPdfPage": 5,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "নিম্নশ্রেণির জীব",
+        "pageStart": 1
+      },
+      {
+        "title": "উদ্ভিদ ও প্রাণীর কোষীয় সংগঠন",
+        "pageStart": 10
+      },
+      {
+        "title": "উদ্ভিদের বাহ্যিক বৈশিষ্ট্য",
+        "pageStart": 22
+      },
+      {
+        "title": "শ্বসন",
+        "pageStart": 32
+      },
+      {
+        "title": "পরিপাকতন্ত্র এবং রক্ত সংবহনতন্ত্র",
+        "pageStart": 41
+      },
+      {
+        "title": "পদার্থের গঠন",
+        "pageStart": 55
+      },
+      {
+        "title": "শক্তির ব্যবহার",
+        "pageStart": 66
+      },
+      {
+        "title": "শব্দের কথা",
+        "pageStart": 80
+      },
+      {
+        "title": "তাপ ও তাপমাত্রা",
+        "pageStart": 90
+      },
+      {
+        "title": "বিদ্যুৎ ও চুম্বকের ঘটনা",
+        "pageStart": 101
+      },
+      {
+        "title": "পারিপার্শ্বিক পরিবর্তন ও বিভিন্ন ঘটনা",
+        "pageStart": 112
+      },
+      {
+        "title": "সৌরজগৎ ও আমাদের পৃথিবী",
+        "pageStart": 123
+      },
+      {
+        "title": "প্রাকৃতিক পরিবেশ এবং দূষণ",
+        "pageStart": 135
+      },
+      {
+        "title": "জলবায়ু পরিবর্তন",
+        "pageStart": 146
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-madrasa-8-5",
+    "title": "গণিত",
+    "classes": [
+      8
+    ],
+    "educationType": "madrasa",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b9900c4774958d7b704c2",
+    "readUrl": "https://drive.google.com/file/d/1yH05cWFYIXLcuFuRlFg7artnUiI-idL7/view?usp=drive_link",
+    "pdfSha256": "4f5c7d105e828a74ce07ba482de017ee1d109823136cb0064c2b2df7a8aacce5",
+    "tocPdfPage": 5,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "প্যাটার্ন",
+        "pageStart": 1
+      },
+      {
+        "title": "মুনাফা",
+        "pageStart": 12
+      },
+      {
+        "title": "পরিমাপ",
+        "pageStart": 28
+      },
+      {
+        "title": "বীজগণিতীয় সূত্রাবলি ও প্রয়োগ",
+        "pageStart": 47
+      },
+      {
+        "title": "বীজগণিতীয় ভগ্নাংশ",
+        "pageStart": 75
+      },
+      {
+        "title": "সরল সহসমীকরণ",
+        "pageStart": 97
+      },
+      {
+        "title": "সেট",
+        "pageStart": 115
+      },
+      {
+        "title": "চতুর্ভুজ",
+        "pageStart": 125
+      },
+      {
+        "title": "পিথাগোরাসের উপপাদ্য",
+        "pageStart": 141
+      },
+      {
+        "title": "বৃত্ত",
+        "pageStart": 148
+      },
+      {
+        "title": "তথ্য ও উপাত্ত",
+        "pageStart": 159
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-madrasa-8-6",
+    "title": "বিজ্ঞান",
+    "classes": [
+      8
+    ],
+    "educationType": "madrasa",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b9900c4774958d7b704c2",
+    "readUrl": "https://drive.google.com/file/d/1TKT4_Er5EtMU1IBtS5rjdlCHJ2z4byFH/view?usp=drive_link",
+    "pdfSha256": "0db9df370e1935bb424d33d3e86fcdd3dd3f65f5372c96126ec35359ad9e0272",
+    "tocPdfPage": 5,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "প্রাণিজগতের শ্রেণিবিন্যাস",
+        "pageStart": 1
+      },
+      {
+        "title": "জীবের বৃদ্ধি ও বংশগতি",
+        "pageStart": 13
+      },
+      {
+        "title": "ব্যাপন, অভিস্রবণ ও প্রস্বেদন",
+        "pageStart": 24
+      },
+      {
+        "title": "উদ্ভিদের বংশ বৃদ্ধি",
+        "pageStart": 34
+      },
+      {
+        "title": "সমন্বয় ও নিঃসরণ",
+        "pageStart": 45
+      },
+      {
+        "title": "পরমাণুর গঠন",
+        "pageStart": 55
+      },
+      {
+        "title": "পৃথিবী ও মহাকর্ষ",
+        "pageStart": 65
+      },
+      {
+        "title": "রাসায়নিক বিক্রিয়া",
+        "pageStart": 75
+      },
+      {
+        "title": "বর্তনী ও চলবিদ্যুৎ",
+        "pageStart": 89
+      },
+      {
+        "title": "অম্ল, ক্ষারক ও লবণ",
+        "pageStart": 98
+      },
+      {
+        "title": "আলো",
+        "pageStart": 108
+      },
+      {
+        "title": "মহাকাশ ও উপগ্রহ",
+        "pageStart": 119
+      },
+      {
+        "title": "খাদ্য ও পুষ্টি",
+        "pageStart": 129
+      },
+      {
+        "title": "পরিবেশ এবং বাস্তুতন্ত্র",
+        "pageStart": 147
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-school-3-3",
+    "title": "প্রাথমিক গণিত",
+    "classes": [
+      3
+    ],
+    "educationType": "school",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b9980c4774958d7b70591",
+    "readUrl": "https://drive.google.com/file/d/1sd7ebdMkuU6Wv0BUgccqYV4UxpwUmTyC/view?usp=drive_link",
+    "pdfSha256": "d766c5b1fc48183be1674ed43862f798b899e00a6ae7ef8263c6ca8502adf182",
+    "tocPdfPage": 6,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "সংখ্যা",
+        "pageStart": 1
+      },
+      {
+        "title": "যোগ",
+        "pageStart": 21
+      },
+      {
+        "title": "বিয়োগ",
+        "pageStart": 31
+      },
+      {
+        "title": "যোগ ও বিয়োগের সম্পর্ক",
+        "pageStart": 37
+      },
+      {
+        "title": "গুণ",
+        "pageStart": 42
+      },
+      {
+        "title": "ভাগ",
+        "pageStart": 63
+      },
+      {
+        "title": "গুণ ও ভাগের সম্পর্ক",
+        "pageStart": 78
+      },
+      {
+        "title": "যোগ, বিয়োগ, গুণ ও ভাগসংক্রান্ত সমস্যা",
+        "pageStart": 84
+      },
+      {
+        "title": "ভগ্নাংশ",
+        "pageStart": 91
+      },
+      {
+        "title": "বাংলাদেশি মুদ্রা",
+        "pageStart": 107
+      },
+      {
+        "title": "পরিমাপ",
+        "pageStart": 118
+      },
+      {
+        "title": "জ্যামিতি",
+        "pageStart": 133
+      },
+      {
+        "title": "উপাত্ত সংগ্রহ ও বিন্যস্তকরণ",
+        "pageStart": 149
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-school-3-4",
+    "title": "প্রাথমিক বিজ্ঞান",
+    "classes": [
+      3
+    ],
+    "educationType": "school",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b9980c4774958d7b70591",
+    "readUrl": "https://drive.google.com/file/d/1jn-X5lOgECnoypp29eYtYAw_DHZ9qhm6/view?usp=drive_link",
+    "pdfSha256": "988237e23233bdd5e6560b6b199f3d0c899be2cda4ce1a79a3b5a5a202e5ee5e",
+    "tocPdfPage": 6,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "উদ্ভিদ পরিচিতি",
+        "pageStart": 1
+      },
+      {
+        "title": "প্রাণী পরিচিতি",
+        "pageStart": 11
+      },
+      {
+        "title": "সুস্বাস্থ্যের জন্য খাদ্য",
+        "pageStart": 23
+      },
+      {
+        "title": "পদার্থ",
+        "pageStart": 39
+      },
+      {
+        "title": "শক্তি",
+        "pageStart": 59
+      },
+      {
+        "title": "বস্তুর উপর বলের প্রভাব",
+        "pageStart": 69
+      },
+      {
+        "title": "পানি",
+        "pageStart": 80
+      },
+      {
+        "title": "মাটি",
+        "pageStart": 95
+      },
+      {
+        "title": "জীবনের জন্য সূর্য",
+        "pageStart": 111
+      },
+      {
+        "title": "প্রযুক্তির সঙ্গে পরিচয়",
+        "pageStart": 122
+      },
+      {
+        "title": "তথ্য ও যোগাযোগ",
+        "pageStart": 133
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-school-4-4",
+    "title": "প্রাথমিক বিজ্ঞান",
+    "classes": [
+      4
+    ],
+    "educationType": "school",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b99ccc4774958d7b70680",
+    "readUrl": "https://drive.google.com/file/d/1c4IxTVZLnNXnI1t2aCWSKWuHCxT988NL/view?usp=drive_link",
+    "pdfSha256": "698b0802343d81daa04b07c7c60099ea04b189017a446610a70529c30550bc6e",
+    "tocPdfPage": 6,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "জীবের বৃদ্ধি ও প্রজনন",
+        "pageStart": 1
+      },
+      {
+        "title": "স্বাস্থ্য সুরক্ষা",
+        "pageStart": 12
+      },
+      {
+        "title": "দুর্ঘটনা ও প্রাথমিক চিকিৎসা",
+        "pageStart": 26
+      },
+      {
+        "title": "পদার্থ",
+        "pageStart": 37
+      },
+      {
+        "title": "শক্তি",
+        "pageStart": 53
+      },
+      {
+        "title": "গতি ও বল",
+        "pageStart": 67
+      },
+      {
+        "title": "প্রাকৃতিক সম্পদ",
+        "pageStart": 72
+      },
+      {
+        "title": "মহাবিশ্ব",
+        "pageStart": 90
+      },
+      {
+        "title": "আবহাওয়া",
+        "pageStart": 109
+      },
+      {
+        "title": "তথ্য ও প্রযুক্তি",
+        "pageStart": 126
+      },
+      {
+        "title": "সমস্যা সমাধানে তথ্য ও যোগাযোগ প্রযুক্তি",
+        "pageStart": 139
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-school-5-4",
+    "title": "প্রাথমিক বিজ্ঞান",
+    "classes": [
+      5
+    ],
+    "educationType": "school",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b9a68c4774958d7b707a5",
+    "readUrl": "https://drive.google.com/file/d/14ejrQyTTMfy5JDPDcnPOcekBAn1b9Kdf/view?usp=drive_link",
+    "pdfSha256": "101df2bab20921f69e54463f15ee47d52c4f0ba68c635f0316e3dc5236091565",
+    "tocPdfPage": 6,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "জীবের আবাসস্থল",
+        "pageStart": 1
+      },
+      {
+        "title": "জীব ও পরিবেশের পারস্পরিক নির্ভরশীলতা",
+        "pageStart": 11
+      },
+      {
+        "title": "খাদ্য",
+        "pageStart": 22
+      },
+      {
+        "title": "বয়ঃসন্ধিকাল",
+        "pageStart": 31
+      },
+      {
+        "title": "পদার্থের গঠন",
+        "pageStart": 40
+      },
+      {
+        "title": "শক্তির রূপান্তর",
+        "pageStart": 48
+      },
+      {
+        "title": "বলের ধারণা",
+        "pageStart": 61
+      },
+      {
+        "title": "ভূমিরূপ",
+        "pageStart": 72
+      },
+      {
+        "title": "পরিবেশ সংরক্ষণ",
+        "pageStart": 85
+      },
+      {
+        "title": "পৃথিবীর গতি",
+        "pageStart": 91
+      },
+      {
+        "title": "জলবায়ু পরিবর্তন",
+        "pageStart": 102
+      },
+      {
+        "title": "আমাদের জীবনে প্রযুক্তি",
+        "pageStart": 118
+      },
+      {
+        "title": "সমস্যা সমাধানে তথ্য ও যোগাযোগ প্রযুক্তি",
+        "pageStart": 129
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-school-1-3",
+    "title": "প্রাথমিক গণিত",
+    "classes": [
+      1
+    ],
+    "educationType": "school",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b9adec4774958d7b708cd",
+    "readUrl": "https://drive.google.com/file/d/1V5eBwsQYrG-6qajVZUwwetml5Oezl10r/view?usp=drive_link",
+    "pdfSha256": "a7cf328f8c5411d34d187ff10a3697df41ec56115ad86c322e9dd608713e42ff",
+    "tocPdfPage": 6,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "তুলনা করি",
+        "pageStart": 1
+      },
+      {
+        "title": "গণনা",
+        "pageStart": 5
+      },
+      {
+        "title": "সংখ্যা (১ থেকে ১০)",
+        "pageStart": 9
+      },
+      {
+        "title": "যোগের ধারণা",
+        "pageStart": 29
+      },
+      {
+        "title": "বিয়োগের ধারণা",
+        "pageStart": 43
+      },
+      {
+        "title": "সংখ্যা : ১১ থেকে ২০",
+        "pageStart": 54
+      },
+      {
+        "title": "যোগ (১১ থেকে ২০)",
+        "pageStart": 58
+      },
+      {
+        "title": "বিয়োগ (১১ থেকে ২০)",
+        "pageStart": 66
+      },
+      {
+        "title": "সংখ্যা (২১ থেকে ৪০)",
+        "pageStart": 69
+      },
+      {
+        "title": "স্থানীয় মান",
+        "pageStart": 74
+      },
+      {
+        "title": "নিজে করি",
+        "pageStart": 79
+      },
+      {
+        "title": "জ্যামিতি",
+        "pageStart": 82
+      },
+      {
+        "title": "প্যাটার্ন",
+        "pageStart": 86
+      },
+      {
+        "title": "সংখ্যা (৪১ থেকে ১০০)",
+        "pageStart": 92
+      },
+      {
+        "title": "যোগ",
+        "pageStart": 97
+      },
+      {
+        "title": "বিয়োগ",
+        "pageStart": 101
+      },
+      {
+        "title": "বাংলাদেশি মুদ্রা",
+        "pageStart": 105
+      },
+      {
+        "title": "নিজে করি",
+        "pageStart": 109
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-school-2-3",
+    "title": "প্রাথমিক গণিত",
+    "classes": [
+      2
+    ],
+    "educationType": "school",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b9935c4774958d7b70508",
+    "readUrl": "https://drive.google.com/file/d/1QY1URkKhpoAqVTuPRaLHgBJZ7_3lGpyq/view?usp=drive_link",
+    "pdfSha256": "79ab431f4cba0d63649a480c40332e183f36ee1c22289c8ec9c17e9ca91f0c90",
+    "tocPdfPage": 8,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "সংখ্যা ও স্থানীয় মান",
+        "pageStart": 1
+      },
+      {
+        "title": "যোগ ও বিয়োগ",
+        "pageStart": 40
+      },
+      {
+        "title": "গুণ",
+        "pageStart": 73
+      },
+      {
+        "title": "জ্যামিতিক আকৃতি ও প্যাটার্ন",
+        "pageStart": 102
+      },
+      {
+        "title": "পরিমাপ",
+        "pageStart": 107
+      },
+      {
+        "title": "মুদ্রা",
+        "pageStart": 121
+      },
+      {
+        "title": "উপাত্ত",
+        "pageStart": 125
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-school-4-3",
+    "title": "প্রাথমিক গণিত",
+    "classes": [
+      4
+    ],
+    "educationType": "school",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b99ccc4774958d7b70680",
+    "readUrl": "https://drive.google.com/file/d/1xF9mIw5rJce8_5D-lC6kepBms-ZwLxp6/view?usp=drive_link",
+    "pdfSha256": "4b1db30876ad3365012c111c32e557b0360477a181ec3c68f82fb695e14af880",
+    "tocPdfPage": 6,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "সংখ্যা ও স্থানীয় মান",
+        "pageStart": 1
+      },
+      {
+        "title": "যোগ ও বিয়োগ",
+        "pageStart": 23
+      },
+      {
+        "title": "গুণ",
+        "pageStart": 41
+      },
+      {
+        "title": "ভাগ",
+        "pageStart": 49
+      },
+      {
+        "title": "গাণিতিক বাক্য",
+        "pageStart": 67
+      },
+      {
+        "title": "গুণিতক ও গুণনীয়ক",
+        "pageStart": 81
+      },
+      {
+        "title": "সাধারণ ভগ্নাংশ",
+        "pageStart": 97
+      },
+      {
+        "title": "দশমিক ভগ্নাংশ",
+        "pageStart": 111
+      },
+      {
+        "title": "পরিমাপ",
+        "pageStart": 121
+      },
+      {
+        "title": "জ্যামিতি",
+        "pageStart": 143
+      },
+      {
+        "title": "উপাত্ত সংগ্রহ ও বিন্যস্তকরণ",
+        "pageStart": 169
+      }
+    ]
+  },
+  {
+    "bookId": "nctb-2026-school-5-3",
+    "title": "প্রাথমিক গণিত",
+    "classes": [
+      5
+    ],
+    "educationType": "school",
+    "edition": 2026,
+    "sourceUrl": "https://nctb.gov.bd/pages/static-pages/695b9a68c4774958d7b707a5",
+    "readUrl": "https://drive.google.com/file/d/1H4X4rFWz2gnNHBdPfBUcBw-E0tuHpLLR/view?usp=drive_link",
+    "pdfSha256": "944ce5c3c4287762d2060a7f25360e81421fad1e14f9d08456fa496bde4ebb43",
+    "tocPdfPage": 6,
+    "checkedAt": "2026-12-17",
+    "chapters": [
+      {
+        "title": "গুণ ও ভাগ",
+        "pageStart": 1
+      },
+      {
+        "title": "গাণিতিক বাক্য",
+        "pageStart": 17
+      },
+      {
+        "title": "গুণিতক ও গুণনীয়ক",
+        "pageStart": 31
+      },
+      {
+        "title": "সাধারণ ভগ্নাংশ",
+        "pageStart": 49
+      },
+      {
+        "title": "দশমিক ভগ্নাংশ",
+        "pageStart": 63
+      },
+      {
+        "title": "শতকরা",
+        "pageStart": 91
+      },
+      {
+        "title": "গড়",
+        "pageStart": 105
+      },
+      {
+        "title": "পরিমাপ",
+        "pageStart": 115
+      },
+      {
+        "title": "জ্যামিতি",
+        "pageStart": 149
+      },
+      {
+        "title": "উপাত্ত বিন্যস্তকরণ",
+        "pageStart": 171
+      }
+    ]
+  }
+]

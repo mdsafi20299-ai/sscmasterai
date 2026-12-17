@@ -9,12 +9,15 @@ import { supabase } from "@/integrations/supabase/client";
 import SchoolBookLogo from "@/components/SchoolBookLogo";
 import type { AppContentRow } from "@/lib/adminContent";
 import { canAccessBoardQuestions } from '@/lib/schoolAccess';
+import { officialBookSource } from "@/lib/officialBookSources";
 
 export default function BookOptionsPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { studentClass, books, loading, error: libraryError } = useSchoolLibrary();
   const book = books.find((item) => item.id === params.get("bookId") || item.title === params.get("book"));
+  const officialSource = book ? officialBookSource(book) : null;
+  const readUrl = officialSource?.readUrl ?? book?.read_url;
   const [sections, setSections] = useState<SchoolSection[]>([]);
   const [questions, setQuestions] = useState<AppContentRow[]>([]);
   const [selected, setSelected] = useState<SchoolSection | null>(null);
@@ -42,13 +45,14 @@ export default function BookOptionsPage() {
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-6">
       {loading ? <p role="status">বই লোড হচ্ছে…</p> : !book ? <div className="space-y-3"><p className="text-muted-foreground">{libraryError || "এই বইটি তোমার নির্বাচিত ক্লাসের তালিকায় নেই।"}</p><Button onClick={() => navigate("/all-books")}>নিজের ক্লাসের বই দেখো</Button></div> : <>
         <section className="flex items-center gap-5 border-b border-border pb-6"><SchoolBookLogo title={book.title} studentClass={studentClass} className="h-40 w-28 shrink-0" /><div className="min-w-0 space-y-3"><h2 className="text-xl font-bold text-foreground">{book.title}</h2><p className="text-sm text-muted-foreground">Class {studentClass} · NCTB ২০২৬ · বাংলা মাধ্যম</p><div className="flex flex-wrap gap-2">
-          {book.read_url && <Button asChild><a href={book.read_url} target="_blank" rel="noopener noreferrer"><BookOpen className="h-4 w-4" />বই পড়ো</a></Button>}
+          {readUrl && <Button asChild><a href={readUrl} target="_blank" rel="noopener noreferrer"><BookOpen className="h-4 w-4" />বই পড়ো</a></Button>}
+          {officialSource?.backupUrl && <Button asChild variant="outline"><a href={officialSource.backupUrl} target="_blank" rel="noopener noreferrer">বিকল্প সরকারি লিংক<ExternalLink className="h-4 w-4" /></a></Button>}
           <Button asChild variant="outline"><a href={book.source_url} target="_blank" rel="noopener noreferrer">অফিসিয়াল উৎস<ExternalLink className="h-4 w-4" /></a></Button>
-        </div></div></section>
+        </div>{officialSource && <p className="text-xs leading-relaxed text-muted-foreground">এনসিটিবির ২০২৬ তালিকার সঙ্গে লিংক মিলেছে · ১৭ ডিসেম্বর ২০২৬। প্রথম লিংক ব্যস্ত থাকলে বিকল্প সরকারি লিংক চেষ্টা করো।</p>}</div></section>
         {pending && <p role="status">অধ্যায় ও প্রশ্ন লোড হচ্ছে…</p>}{error && <p role="alert" className="text-destructive">{error}</p>}
         <section className="space-y-3"><h2 className="text-base font-bold">অধ্যায়</h2>{!pending && !error && sections.length === 0 && <p className="text-sm text-muted-foreground">যাচাইকৃত অধ্যায়ের তালিকা এখনো যুক্ত হয়নি। আসল বইটি অফিসিয়াল উৎসে পড়তে পারো।</p>}
           <div className="divide-y divide-border">{sections.filter((section) => section.section_type === "chapter").map((section) => <Button key={section.id} variant="ghost" className="h-auto w-full justify-start whitespace-normal py-3 text-left" onClick={() => setSelected(section)}>{section.title}</Button>)}</div>
-          {selected && <div className="space-y-3 border-t border-border pt-4"><h3 className="font-bold">{selected.title}</h3>{sections.filter((section) => section.parent_id === selected.id).map((section) => <details key={section.id}><summary className="cursor-pointer py-2 font-semibold">{section.title}</summary><SafeMarkdown>{section.lesson_text ?? ""}</SafeMarkdown></details>)}<SafeMarkdown>{selected.lesson_text ?? ""}</SafeMarkdown></div>}
+          {selected && <div className="space-y-3 border-t border-border pt-4"><h3 className="font-bold">{selected.title}</h3><p className="text-xs text-muted-foreground">সরকারি বইয়ের সঙ্গে যাচাইকৃত{selected.page_start ? ` · বইয়ের পৃষ্ঠা ${selected.page_start}` : ""}</p><Button asChild size="sm" variant="outline"><a href={selected.source_url} target="_blank" rel="noopener noreferrer">অধ্যায়ের সরকারি উৎস<ExternalLink className="h-4 w-4" /></a></Button>{sections.filter((section) => section.parent_id === selected.id).map((section) => <details key={section.id}><summary className="cursor-pointer py-2 font-semibold">{section.title}</summary><SafeMarkdown>{section.lesson_text ?? ""}</SafeMarkdown></details>)}<SafeMarkdown>{selected.lesson_text ?? ""}</SafeMarkdown>{!selected.lesson_text && <p className="text-sm text-muted-foreground">এখানে যাচাইকৃত সূচিপত্র দেওয়া হয়েছে, বইয়ের পূর্ণ পাঠ কপি করা হয়নি। বই পড়ো থেকে অধ্যায়টি পড়তে পারো।</p>}</div>}
         </section>
         <section className="space-y-3 border-t border-border pt-5"><h2 className="font-bold">প্রকাশিত প্রশ্ন</h2>{!pending && !error && questions.length === 0 && <p className="text-sm text-muted-foreground">এই বইয়ের যাচাইকৃত প্রশ্ন এখনো প্রকাশিত হয়নি।</p>}{questions.map((record) => <article key={record.id} className="space-y-3 border-b border-border py-3"><h3 className="font-semibold">{record.title}</h3>{record.payload.questions?.map((question, index) => <details key={index}><summary className="cursor-pointer text-sm"><SafeMarkdown>{question.q}</SafeMarkdown></summary>{question.options?.map((option) => <SafeMarkdown key={option} className="text-sm text-muted-foreground">{option}</SafeMarkdown>)}<SafeMarkdown className="mt-2 text-sm">{question.answer ?? ""}</SafeMarkdown><SafeMarkdown>{question.explanation ?? ""}</SafeMarkdown></details>)}</article>)}</section>
         <Button variant="outline" onClick={() => navigate(`/chat?subject=${encodeURIComponent(book.title)}${selected ? `&chapter=${encodeURIComponent(selected.title)}` : ""}&mode=ai-explain`)}><MessageSquare className="h-4 w-4" />AI-এর সাহায্য নাও</Button>
