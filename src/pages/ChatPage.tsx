@@ -44,7 +44,7 @@ import { matchChatSlashCommands, resolveChatSlashCommand } from "@/lib/chatSlash
 import { UI_CUSTOMIZATION_EVENT, readUICustomization, saveUICustomization } from "@/lib/uiCustomization";
 import { getAiSettings, speakSmart, stopSpeaking as stopAiSpeaking } from "@/lib/aiAssistant";
 import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, getVoicePersonaGreeting, loadSelectedVoicePersonaId, saveSelectedVoicePersonaId, type VoicePersonaId } from "@/data/voicePersonas";
-import { isVoiceConversationTitle, shouldSpeakVoiceReply, voiceConversationTitle } from "@/lib/voiceAssistantChat";
+import { beginVoiceAssistantSession, isVoiceConversationTitle, shouldSpeakVoiceReply, voiceConversationTitle } from "@/lib/voiceAssistantChat";
 import { addAiMemoryEntry, AI_MEMORY_CATEGORY_LABELS, extractExplicitMemoryRequest, inferMemoryCategory, parseAiMemories, type AiMemoryEntry } from "@/lib/aiMemory";
 import { buildAiUpdateDraft, type AiUpdateDraft } from "@/lib/aiUpdateRequests";
 import { shouldCheckSavedHistory } from "@/lib/chatActivity";
@@ -509,7 +509,7 @@ const ChatPage = () => {
       setModelOpen(true);
       setToolsMenuOpen(true);
     } else if (action === "voice") {
-      setTimeout(() => { setVoiceMode(true); startVoice(true); }, 300);
+      setTimeout(() => openVoiceAssistant({ preserveConversation: true }), 300);
     }
   }, []);
 
@@ -693,18 +693,19 @@ const ChatPage = () => {
     saveSelectedVoicePersonaId(user?.id ?? null, id);
   };
 
-  const playVoicePersonaGreeting = (id: VoicePersonaId, introduction = false) => {
+  const playVoicePersonaGreeting = (id: VoicePersonaId, introduction = false, onEnd?: () => void) => {
     const persona = getVoicePersona(id);
-    if (!persona) return;
+    if (!persona) { onEnd?.(); return; }
+    const settings = getAiSettings();
     const voiceSettings = {
-      ...getAiSettings(),
+      ...settings,
       aiName: persona.name,
       voiceGender: persona.gender,
       voicePitch: persona.pitch,
       voicePersonaId: persona.id,
-      ...(introduction ? { voiceLanguage: "bn-BD" } : {}),
+      ...(introduction && settings.voiceLanguage.toLowerCase().startsWith("bn") ? { voiceLanguage: "bn-BD" } : {}),
     };
-    speak(introduction ? `হ্যালো! আমি ${persona.name}। আমি কীভাবে তোমাকে সাহায্য করতে পারি?` : getVoicePersonaGreeting(id, voiceSettings.voiceLanguage), undefined, voiceSettings);
+    speak(getVoicePersonaGreeting(id, voiceSettings.voiceLanguage), onEnd, voiceSettings);
   };
 
   useEffect(() => {
@@ -869,9 +870,10 @@ const ChatPage = () => {
     }
   };
 
-  const openVoiceAssistant = () => {
+  const openVoiceAssistant = (options: { announceWelcome?: boolean; preserveConversation?: boolean } = {}) => {
+    const { announceWelcome = true, preserveConversation = false } = options;
     setToolsMenuOpen(false);
-    if (!voiceConversation && messages.length > 0 && !isLoading) {
+    if (!preserveConversation && !voiceConversation && messages.length > 0 && !isLoading) {
       setMessages([]);
       setSessionId(crypto.randomUUID());
       setInput("");
@@ -885,7 +887,15 @@ const ChatPage = () => {
     voiceModeRef.current = true;
     silentListenRestartsRef.current = 0;
     setVoiceMode(true);
-    void startVoice(true, getAiSettings().voiceLanguage);
+    const startListening = () => {
+      if (!voiceVisibleRef.current || !voiceModeRef.current) return;
+      void startVoice(true, getAiSettings().voiceLanguage);
+    };
+    beginVoiceAssistantSession(
+      announceWelcome,
+      (onWelcomeEnd) => playVoicePersonaGreeting(selectedVoicePersonaId, true, onWelcomeEnd),
+      startListening,
+    );
   };
 
   const closeVoiceAssistant = () => {
@@ -1701,7 +1711,7 @@ const ChatPage = () => {
       <div className="chat-composer-fixed fixed bottom-16 left-0 right-0 px-3 py-3">
         <div className="mx-auto max-w-7xl">
           {voiceMinimized && !voicePanel && <div className="mb-2 flex justify-center">
-            <Button type="button" variant="ghost" aria-label={`${getVoicePersona(selectedVoicePersonaId)?.name ?? assistantName} voice assistant আবার চালু করো`} title="Voice assistant" onClick={openVoiceAssistant} className="h-14 w-14 rounded-full p-1">
+            <Button type="button" variant="ghost" aria-label={`${getVoicePersona(selectedVoicePersonaId)?.name ?? assistantName} voice assistant আবার চালু করো`} title="Voice assistant" onClick={() => openVoiceAssistant({ announceWelcome: false })} className="h-14 w-14 rounded-full p-1">
               <CloudVoiceOrb personaId={selectedVoicePersonaId} state={isRecording ? "listening" : isSpeaking ? "speaking" : isLoading || isTranscribing ? "thinking" : "idle"} inputLevel={inputLevel} outputLevel={outputLevel} />
             </Button>
           </div>}
@@ -1842,7 +1852,7 @@ const ChatPage = () => {
                       <div className="grid grid-cols-2 gap-1">
                         <Button type="button" variant="ghost" onClick={newChat} className="h-9 justify-start gap-2 px-2 text-xs"><Plus className="h-4 w-4 text-primary" />নতুন চ্যাট</Button>
                         <Button type="button" variant="ghost" onClick={() => { setToolsMenuOpen(false); setHeaderMenu(true); }} className="h-9 justify-start gap-2 px-2 text-xs"><MenuIcon className="h-4 w-4 text-primary" />সব AI টুলস</Button>
-                        <Button type="button" variant="ghost" onClick={() => { setToolsMenuOpen(false); setVoicePanel(true); }} className="h-9 justify-start gap-2 px-2 text-xs"><Headphones className="h-4 w-4 text-primary" />Voice Panel</Button>
+                        <Button type="button" variant="ghost" onClick={() => openVoiceAssistant({ preserveConversation: true })} className="h-9 justify-start gap-2 px-2 text-xs"><Headphones className="h-4 w-4 text-primary" />Voice Panel</Button>
                       </div>
                     </section>
                   </motion.div>
@@ -1924,7 +1934,7 @@ const ChatPage = () => {
                   <span className="max-w-[96px] truncate">{usesAutomaticCollaboration || parallelMode ? "All Model" : aiModel.name}</span>
                   <ChevronDown className={`h-3.5 w-3.5 transition-transform ${modelOpen ? "rotate-180" : ""}`} />
                 </Button>
-                <Button type="button" variant="default" size="icon" title="Voice assistant" aria-label="Voice assistant চালু করো" onClick={openVoiceAssistant} className="chat-composer-voice h-8 w-8 shrink-0 rounded-full gradient-primary text-primary-foreground shadow-card">
+                <Button type="button" variant="default" size="icon" title="Voice assistant" aria-label="Voice assistant চালু করো" onClick={() => openVoiceAssistant()} className="chat-composer-voice h-8 w-8 shrink-0 rounded-full gradient-primary text-primary-foreground shadow-card">
                   <AudioLines className="h-4 w-4" />
                 </Button>
                 <Button type="button" aria-label="বার্তা পাঠাও" title="Send" onClick={() => sendMessage(input)} disabled={(!input.trim() && !pendingImage && !pendingTextAttachment) || isLoading || isReadingAttachment} size="icon" className="chat-composer-send ml-auto h-8 w-8 shrink-0 rounded-full gradient-primary">
@@ -1999,7 +2009,7 @@ const ChatPage = () => {
             setSessionId(chat.id);
             setVoiceConversation(isVoiceConversationTitle(chat.title));
           }
-          setVoicePanel(true);
+          openVoiceAssistant({ preserveConversation: true });
           navigate(`/chat?session=${encodeURIComponent(chatId)}`);
         }}
         onOpenHistory={() => {

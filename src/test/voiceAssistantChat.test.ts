@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isVoiceConversationTitle, recentVoiceConversations, shouldSpeakVoiceReply, shouldMinimizeVoice, voiceConversationTitle, voiceMicAction } from "@/lib/voiceAssistantChat";
+import { beginVoiceAssistantSession, isVoiceConversationTitle, recentVoiceConversations, shouldSpeakVoiceReply, shouldMinimizeVoice, voiceConversationTitle, voiceMicAction } from "@/lib/voiceAssistantChat";
 
 const chat = (id: string, title: string, updatedAt: number, overrides: Record<string, unknown> = {}) => ({
   id,
@@ -11,6 +11,22 @@ const chat = (id: string, title: string, updatedAt: number, overrides: Record<st
 });
 
 describe("voice conversation history", () => {
+  it("speaks the welcome before listening on a new call, and does not repeat it when resuming", () => {
+    const sequence: string[] = [];
+    let finishWelcome: (() => void) | undefined;
+    beginVoiceAssistantSession(true, (onEnd) => {
+      sequence.push("welcome");
+      finishWelcome = onEnd;
+    }, () => sequence.push("listen"));
+
+    expect(sequence).toEqual(["welcome"]);
+    finishWelcome?.();
+    expect(sequence).toEqual(["welcome", "listen"]);
+
+    beginVoiceAssistantSession(false, () => sequence.push("unexpected welcome"), () => sequence.push("resume listening"));
+    expect(sequence).toEqual(["welcome", "listen", "resume listening"]);
+  });
+
   it("minimizes only on a deliberate downward gesture", () => {
     expect(shouldMinimizeVoice(5, 120)).toBe(true);
     expect(shouldMinimizeVoice(5, -120)).toBe(false);

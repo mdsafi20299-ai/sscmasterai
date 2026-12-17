@@ -23,6 +23,16 @@ export const shouldSpeakVoiceReply = (options: {
   voiceReplyEnabled: boolean;
 }) => options.userRequested && options.voiceReplyEnabled && (options.voicePanel || options.voiceMode);
 
+/** Speak the selected persona's welcome before activating the microphone for a new call. */
+export function beginVoiceAssistantSession(
+  announceWelcome: boolean,
+  speakWelcome: (onWelcomeEnd: () => void) => void,
+  startListening: () => void,
+) {
+  if (announceWelcome) speakWelcome(startListening);
+  else startListening();
+}
+
 /** One mic press interrupts an answer and listens; otherwise it toggles hands-free listening. */
 export const voiceMicAction = (handsFree: boolean, isSpeaking: boolean): "interrupt" | "mute" | "listen" =>
   isSpeaking ? "interrupt" : handsFree ? "mute" : "listen";

@@ -28,4 +28,4 @@ export function pickChatEngine<Engine extends string>(options: {
   return options.voice ? options.fastest : options.selected;
 }
 
-export const VOICE_CALL_STYLE = "This is a live voice call. Say the direct answer in the first short sentence, then add at most two or three short spoken sentences unless the student asks for more detail. Output clean speech text only: no Markdown, headings, bullets, tables, code blocks, emojis or suggested follow-up lists.";
+export const VOICE_CALL_STYLE = "This is a live voice call. Answer the user's latest question or request itself first; never respond to a real question with only small talk, 'How are you?', or a generic offer. Match the user's language and selected persona in a warm, friendly way. For a greeting alone, reply naturally and briefly; for a question or task, give the direct answer first and enough short spoken explanation to be useful, adding detail when the student asks. Ask a follow-up only when an essential detail is missing. Keep speech clear and natural; output clean speech text only, with no Markdown, headings, bullets, tables, code blocks, emojis, or suggested follow-up lists.";
