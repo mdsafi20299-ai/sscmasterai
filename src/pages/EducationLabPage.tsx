@@ -14,7 +14,7 @@ import StudyPathBar from "@/components/StudyPathBar";
 import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
 import { LAB_SUBJECT_TITLES, sameTitle } from "@/lib/bookChapters";
 import { useBookChapters } from "@/hooks/useBookChapters";
-import { classScopedLabSimulations, labSubjectPath, mergeLabChapters } from "@/lib/educationLabRules";
+import { classScopedLabSimulations, clampFractionNumerator, labSubjectPath, mergeLabChapters } from "@/lib/educationLabRules";
 import { T, threeSafe } from "@/components/three/T";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const Line = threeSafe<any>(DreiLine);
@@ -25,6 +25,7 @@ const Stars = threeSafe<any>(DreiStars);
 import { EDUCATION_SIMULATIONS, type SimulationTopic } from "@/data/educationSimulations";
 import LabCameraRig from "@/components/lab/LabCameraRig";
 import LabControlPanel from "@/components/lab/LabControlPanel";
+import PrimaryMathScene from "@/components/lab/PrimaryMathScene";
 import { loadLabSettings, narrationVoice, saveLabSettings, type LabSettings } from "@/lib/labControls";
 import { EDUCATION_TYPE_LABELS } from "@/lib/studentClass";
 
@@ -253,6 +254,9 @@ const EducationLabPage = () => {
   const [paused, setPaused] = useState(false);
   const [focus, setFocus] = useState<"sun" | "earth" | "moon">("earth");
   const [solid, setSolid] = useState<Solid>("cube");
+  const [count, setCount] = useState(5);
+  const [denominator, setDenominator] = useState(4);
+  const [numerator, setNumerator] = useState(1);
   const [lowPerformance, setLowPerformance] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches);
   const [studyMode, setStudyMode] = useState<"workspace" | "self-practice">("workspace");
   const [practiceDraft, setPracticeDraft] = useState("");
@@ -328,7 +332,9 @@ const EducationLabPage = () => {
 
   const focusText = simulationId === "orbit"
     ? ({ sun: "এই সরল মডেলের কেন্দ্রে সূর্য আছে। সূর্যের মহাকর্ষ পৃথিবীকে কক্ষপথে ধরে রাখে।", earth: "পৃথিবী সূর্যকে একবার প্রদক্ষিণ করে। গতি ও কক্ষপথের ব্যাসার্ধ বদলে চলনটি দেখো।", moon: "পৃথিবী সূর্যকে প্রদক্ষিণ করার সময় চাঁদ পৃথিবীকে প্রদক্ষিণ করে। আকার ও দূরত্ব এখানে তুলনামূলক, প্রকৃত মাপে নয়." } as const)[focus]
-    : topic?.explanation ?? "এই বিষয়ের মডেলটি বেছে নাও।";
+    : simulationId === "counting" ? `এখানে ${count}টি বল আছে। প্রতিটি বল একবার করে গুনে দেখো।`
+      : simulationId === "fractions" ? `মোট ${denominator}টি সমান ভাগের মধ্যে ${numerator}টি নির্বাচিত। ভগ্নাংশ ${numerator}/${denominator}।`
+        : topic?.explanation ?? "এই বিষয়ের মডেলটি বেছে নাও।";
 
   useEffect(() => {
     if (!narrationAvailable) return;
@@ -346,8 +352,8 @@ const EducationLabPage = () => {
 
   const startAi = (kind: "learn" | "practice") => {
     const prompt = kind === "learn"
-      ? `এই SSC topic-টি বাংলায় ধাপে ধাপে শেখাও: ${subject} → ${topic?.chapter ?? ""} → ${topic?.topic ?? ""}. মডেলে থাকা অংশ: ${topic?.parts.map((part) => part.label).join(", ") ?? ""}. Simplified model limitation: ${topic?.limitation ?? ""}. এই সীমার বাইরে দৃশ্যমান অংশ বা বৈজ্ঞানিক ফল বানিও না.`
-      : `SSC শিক্ষার্থীর জন্য ${subject} → ${topic?.chapter ?? ""} → ${topic?.topic ?? ""} বিষয়ে একটি AI-generated অনুশীলন প্রশ্ন দাও; উত্তর আগে দেখিও না। মডেলের সীমাবদ্ধতা: ${topic?.limitation ?? ""}`;
+      ? `Class ${studentClass} শিক্ষার্থীর জন্য এই ধারণাটি বাংলায় ধাপে ধাপে শেখাও: ${subject} → ${topic?.chapter ?? ""} → ${topic?.topic ?? ""}. মডেলে থাকা অংশ: ${topic?.parts.map((part) => part.label).join(", ") ?? ""}. Simplified model limitation: ${topic?.limitation ?? ""}. এই সীমার বাইরে দৃশ্যমান অংশ বা বৈজ্ঞানিক ফল বানিও না.`
+      : `Class ${studentClass} শিক্ষার্থীর জন্য ${subject} → ${topic?.chapter ?? ""} → ${topic?.topic ?? ""} বিষয়ে একটি AI-generated অনুশীলন প্রশ্ন দাও; উত্তর আগে দেখিও না। মডেলের সীমাবদ্ধতা: ${topic?.limitation ?? ""}`;
     navigate(`/chat?mode=ask&q=${encodeURIComponent(prompt)}`);
   };
 
@@ -407,6 +413,7 @@ const EducationLabPage = () => {
                   {simulationId === "atom" && <AtomScene speed={speed} paused={paused} nucleusColor={sunColor} electronColor={earthColor} lowPerformance={lowPerformance} />}
                   {simulationId === "molecule" && <WaterMoleculeScene speed={speed} paused={paused} oxygenColor={sunColor} hydrogenColor={earthColor} lowPerformance={lowPerformance} />}
                   {simulationId === "geometry" && <SolidModel solid={solid} paused={paused} speed={speed} color={earthColor} />}
+                  {(simulationId === "counting" || simulationId === "fractions") && <PrimaryMathScene kind={simulationId} count={count} numerator={numerator} denominator={denominator} paused={paused} speed={speed} color={earthColor} neutral={moonColor} />}
                   {simulationId === "force" && <ForceScene speed={speed} paused={paused} objectColor={earthColor} forceColor={orbitColor} />}
                   {simulationId === "cell" && <AnimalCellScene paused={paused} speed={speed} membraneColor={earthColor} nucleusColor={sunColor} />}
                   {simulationId === "plant-cell" && <PlantCellScene paused={paused} speed={speed} wallColor={earthColor} nucleusColor={sunColor} lowPerformance={lowPerformance} />}
@@ -426,6 +433,8 @@ const EducationLabPage = () => {
             <section className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-2 lg:grid-cols-[1fr_1.2fr]">
               <div><h2 className="text-lg font-bold text-foreground">{topic?.topic}</h2><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{focusText}</p><div className="mt-4"><h3 className="text-sm font-bold text-foreground">মডেলের অংশ</h3><ul className="mt-2 space-y-2">{topic?.parts.map((part) => <li key={part.label} className="border-l-2 border-primary/40 py-1 pl-3"><span className="text-xs font-semibold text-foreground">{part.label}</span><span className="block text-xs leading-relaxed text-muted-foreground">{part.function}</span></li>)}</ul></div><p className="mt-3 border-l-2 border-accent py-1 pl-3 text-xs leading-relaxed text-muted-foreground">{topic?.limitation}</p></div>
               <div className="grid gap-5 sm:grid-cols-2">
+                {simulationId === "counting" && <label className="block text-sm font-semibold">বল সংখ্যা: {count}<input aria-label="বল সংখ্যা" type="range" min={1} max={10} step={1} value={count} onChange={(event) => setCount(Number(event.target.value))} className="mt-3 w-full accent-primary" /></label>}
+                {simulationId === "fractions" && <><label className="block text-sm font-semibold">মোট সমান ভাগ: {denominator}<input aria-label="মোট সমান ভাগ" type="range" min={2} max={8} step={1} value={denominator} onChange={(event) => { const value = Number(event.target.value); setDenominator(value); setNumerator((current) => clampFractionNumerator(current, value)); }} className="mt-3 w-full accent-primary" /></label><label className="block text-sm font-semibold">নির্বাচিত ভাগ: {numerator}/{denominator}<input aria-label="নির্বাচিত ভাগ" type="range" min={0} max={denominator} step={1} value={numerator} onChange={(event) => setNumerator(Number(event.target.value))} className="mt-3 w-full accent-primary" /></label></>}
                 {simulationId === "orbit" && <label className="block"><span className="flex items-center justify-between gap-2 text-sm font-semibold text-foreground"><span>কক্ষপথের ব্যাসার্ধ</span><span>{radius.toFixed(1)}</span></span><input type="range" min={2.2} max={4.5} step={0.1} value={radius} onChange={(event) => setRadius(Number(event.target.value))} className="mt-3 w-full accent-primary" /></label>}
                 <label className="block"><span className="flex items-center justify-between gap-2 text-sm font-semibold text-foreground"><span>চলনের গতি</span><span>{speed.toFixed(1)}×</span></span><input type="range" min={0.2} max={1.8} step={0.1} value={speed} onChange={(event) => setSpeed(Number(event.target.value))} className="mt-3 w-full accent-primary" /></label>
                 {simulationId === "geometry" && <div className="sm:col-span-2"><p className="mb-2 text-sm font-semibold text-foreground">আকৃতি</p><div className="flex flex-wrap gap-2">{([ ["cube", "ঘনক"], ["sphere", "গোলক"], ["cylinder", "সিলিন্ডার"], ["cone", "শঙ্কু"] ] as const).map(([id, label]) => <Button key={id} type="button" size="sm" variant={solid === id ? "default" : "outline"} onClick={() => setSolid(id)}>{label}</Button>)}</div></div>}

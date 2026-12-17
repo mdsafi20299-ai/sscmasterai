@@ -1,5 +1,5 @@
 export type SimulationTopic = {
-  id: "orbit" | "atom" | "molecule" | "geometry" | "force" | "cell" | "plant-cell" | "earth";
+  id: "orbit" | "atom" | "molecule" | "geometry" | "force" | "cell" | "plant-cell" | "earth" | "counting" | "fractions";
   subject: string;
   chapter: string;
   topic: string;
@@ -9,6 +9,8 @@ export type SimulationTopic = {
 };
 
 export const EDUCATION_SIMULATIONS: SimulationTopic[] = [
+  { id: "counting", subject: "Mathematics", chapter: "সংখ্যা গণনার ধারণা", topic: "গুনে দেখি ১–১০", explanation: "সংখ্যা বদলে সমান আকারের বল গুনে দেখো। প্রতিটি বল একটি একক বোঝায়।", limitation: "এটি ছোটদের গণনার স্বাধীন ধারণামডেল; কোনো অফিসিয়াল বইয়ের অধ্যায় দাবি করা হচ্ছে না।", parts: [{ label: "গণনার বল", function: "প্রতিটি বল একটি একক" }, { label: "মোট সংখ্যা", function: "সব বল একবার করে গুনলে যে সংখ্যা পাওয়া যায়" }] },
+  { id: "fractions", subject: "Mathematics", chapter: "সমান অংশের ধারণা", topic: "ভগ্নাংশের সমান ভাগ", explanation: "একটি পুরো বস্তুকে সমান ভাগে ভাগ করো। নির্বাচিত ভাগের সংখ্যা লব, সব ভাগের সংখ্যা হর।", limitation: "প্রতিটি ভাগ সমান আকারের। এটি স্বাধীন গণিত ধারণামডেল, যাচাইকৃত পাঠ্যবইয়ের অধ্যায়ের বিকল্প নয়।", parts: [{ label: "নির্বাচিত ভাগ", function: "ভগ্নাংশের লব" }, { label: "মোট সমান ভাগ", function: "ভগ্নাংশের হর" }] },
   { id: "orbit", subject: "Physics", chapter: "পৃথিবী ও মহাকাশ", topic: "সূর্য–পৃথিবী–চাঁদের কক্ষপথ", explanation: "সূর্যকে কেন্দ্র করে পৃথিবীর প্রদক্ষিণ এবং পৃথিবীকে কেন্দ্র করে চাঁদের চলন দেখো।", limitation: "এটি ধারণা বোঝানোর সরল মডেল; দূরত্ব ও আকার প্রকৃত অনুপাতে নয়।", parts: [{ label: "সূর্য", function: "মডেলের কেন্দ্রীয় নক্ষত্র" }, { label: "পৃথিবী", function: "সূর্যকে প্রদক্ষিণ করে" }, { label: "চাঁদ", function: "পৃথিবীকে প্রদক্ষিণ করে" }] },
   { id: "atom", subject: "Chemistry", chapter: "পদার্থের গঠন", topic: "পরমাণুর গঠন", explanation: "কেন্দ্রে নিউক্লিয়াস এবং তার চারপাশে ইলেকট্রনের সরল কক্ষপথ দেখো।", limitation: "ইলেকট্রনকে নির্দিষ্ট গ্রহের মতো কক্ষপথে দেখানোটি শিক্ষামূলক সরলীকরণ, আধুনিক কোয়ান্টাম মডেল নয়।", parts: [{ label: "নিউক্লিয়াস", function: "পরমাণুর কেন্দ্রে থাকে" }, { label: "ইলেকট্রন কক্ষপথ", function: "ইলেকট্রনের অবস্থান বোঝানোর সরল চিত্র" }] },
   { id: "molecule", subject: "Chemistry", chapter: "রাসায়নিক বন্ধন", topic: "জল অণুর গঠন", explanation: "একটি অক্সিজেন ও দুটি হাইড্রোজেন পরমাণু কীভাবে জল অণু গঠন করে দেখো।", limitation: "বল-অ্যান্ড-স্টিক মডেলটি ধারণাগত; পরমাণু ও বন্ধনের আকার-দূরত্ব প্রকৃত স্কেলে নয়।", parts: [{ label: "অক্সিজেন", function: "জল অণুর একটি O পরমাণু" }, { label: "হাইড্রোজেন", function: "জল অণুর দুটি H পরমাণু" }, { label: "সমযোজী বন্ধন", function: "পরমাণুগুলোর বন্ধন বোঝানোর রেখা" }] },

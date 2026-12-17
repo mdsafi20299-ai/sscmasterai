@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import type { SchoolBook, SchoolSection } from "@/hooks/useSchoolLibrary";
+import SchoolSectionBulkImport from "@/components/admin/SchoolSectionBulkImport";
 
 export default function AdminSchoolLibrary() {
   const { toast } = useToast();
@@ -68,5 +69,6 @@ export default function AdminSchoolLibrary() {
       <Select value={contentId} onValueChange={setContentId}><SelectTrigger aria-label="শিক্ষার বিষয়বস্তু নির্বাচন"><SelectValue placeholder="প্রশ্ন, পাঠ বা পরীক্ষা" /></SelectTrigger><SelectContent>{content.map((item) => <SelectItem key={item.id} value={item.id}>{item.kind} · {item.title}</SelectItem>)}</SelectContent></Select>
       <Button variant="outline" onClick={() => void assign()} disabled={busy || !bookId || !contentId}>নির্বাচিত বইয়ে যুক্ত করো</Button>
     </div></div>
+    <SchoolSectionBulkImport key={bookId} bookId={bookId} sections={sections} onImported={() => setVersion((value) => value + 1)} />
   </section>;
 }

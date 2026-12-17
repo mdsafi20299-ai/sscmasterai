@@ -3,7 +3,13 @@ import type { SimulationTopic } from "@/data/educationSimulations";
 
 export type LabSubjectPath = "chapter-only" | "chapter-and-topic";
 
+export function clampFractionNumerator(numerator: number, denominator: number) {
+  return Math.max(0, Math.min(numerator, denominator));
+}
+
 const SUBJECT_CLASS: Record<SimulationTopic["id"], readonly [number, number]> = {
+  counting: [1, 5],
+  fractions: [3, 10],
   geometry: [1, 10],
   earth: [3, 10],
   orbit: [6, 10],
