@@ -42,15 +42,15 @@ import { useColorMode } from "@/hooks/useColorMode";
 import { resolveChatPrivacyMode, shouldPersistChatSession } from "@/lib/chatPrivacy";
 import { matchChatSlashCommands, resolveChatSlashCommand } from "@/lib/chatSlashCommands";
 import { UI_CUSTOMIZATION_EVENT, readUICustomization, saveUICustomization } from "@/lib/uiCustomization";
-import { getAiSettings, speakSmart, stopSpeaking as stopAiSpeaking } from "@/lib/aiAssistant";
-import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, getVoicePersonaGreeting, loadSelectedVoicePersonaId, saveSelectedVoicePersonaId, type VoicePersonaId } from "@/data/voicePersonas";
+import { getAiSettings, speakSmart, stopSpeaking as stopAiSpeaking } from "@/lib/ssc-ai/text-to-speech";
+import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, getVoicePersonaGreeting, loadSelectedVoicePersonaId, saveSelectedVoicePersonaId, type VoicePersonaId } from "@/lib/ssc-ai/voice-personality";
 import { beginVoiceAssistantSession, isVoiceConversationTitle, shouldSpeakVoiceReply, voiceConversationTitle } from "@/lib/voiceAssistantChat";
 import { addAiMemoryEntry, AI_MEMORY_CATEGORY_LABELS, extractExplicitMemoryRequest, inferMemoryCategory, parseAiMemories, type AiMemoryEntry } from "@/lib/aiMemory";
 import { buildAiUpdateDraft, type AiUpdateDraft } from "@/lib/aiUpdateRequests";
 import { shouldCheckSavedHistory } from "@/lib/chatActivity";
 import type { Json } from "@/integrations/supabase/types";
 import { LiveSpeech } from "@/lib/speechSegments";
-import { ServerSpeechRecognition, canRecordAudio, prefersServerTranscription } from "@/lib/serverSpeechRecognition";
+import { ServerSpeechRecognition, canRecordAudio, prefersServerTranscription } from "@/lib/ssc-ai/speech-recognition";
 import { MINIMUM_THINKING_MS, showsThinking } from "@/lib/chatThinking";
 
 

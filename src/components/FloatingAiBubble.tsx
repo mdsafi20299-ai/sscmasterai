@@ -11,7 +11,7 @@ import {
   askAssistant, requestMicPermission, visibleText, captureScreenFrame,
   type AiAssistantSettings,
 } from "@/lib/aiAssistant";
-import { ServerSpeechRecognition, canRecordAudio, prefersServerTranscription } from "@/lib/serverSpeechRecognition";
+import { ServerSpeechRecognition, canRecordAudio, prefersServerTranscription } from "@/lib/ssc-ai/speech-recognition";
 import AIMessageRenderer from "@/components/AIMessageRenderer";
 import AnimatedBubbleOrb from "@/components/AnimatedBubbleOrb";
 import { Button } from "@/components/ui/button";
