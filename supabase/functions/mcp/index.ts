@@ -3,10 +3,10 @@
 // supabase function: mcp
 // Bundled from src/lib/mcp/index.ts by @lovable.dev/mcp-js.
 // src/lib/mcp/index.ts
-import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@3.6.4";
+import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@3.7.3";
 
 // src/lib/mcp/tools/listMyBooks.ts
-import { defineTool, ToolError } from "npm:@lovable.dev/mcp-js@3.6.4";
+import { defineTool, ToolError } from "npm:@lovable.dev/mcp-js@3.7.3";
 
 // src/lib/mcp/supabase.ts
 import { createClient } from "npm:@supabase/supabase-js@2.103.0";
@@ -77,7 +77,7 @@ var listMyBooks_default = defineTool({
 });
 
 // src/lib/mcp/tools/listMyExamResults.ts
-import { defineTool as defineTool2, ToolError as ToolError2 } from "npm:@lovable.dev/mcp-js@3.6.4";
+import { defineTool as defineTool2, ToolError as ToolError2 } from "npm:@lovable.dev/mcp-js@3.7.3";
 import { z } from "npm:zod@^3.25.76";
 var listMyExamResults_default = defineTool2({
   name: "list_my_exam_results",
@@ -97,7 +97,7 @@ var listMyExamResults_default = defineTool2({
 });
 
 // src/lib/mcp/tools/listMyAiCollection.ts
-import { defineTool as defineTool3, ToolError as ToolError3 } from "npm:@lovable.dev/mcp-js@3.6.4";
+import { defineTool as defineTool3, ToolError as ToolError3 } from "npm:@lovable.dev/mcp-js@3.7.3";
 import { z as z2 } from "npm:zod@^3.25.76";
 var listMyAiCollection_default = defineTool3({
   name: "list_my_ai_collection",
@@ -122,7 +122,7 @@ var listMyAiCollection_default = defineTool3({
 });
 
 // src/lib/mcp/tools/listMyCertificates.ts
-import { defineTool as defineTool4, ToolError as ToolError4 } from "npm:@lovable.dev/mcp-js@3.6.4";
+import { defineTool as defineTool4, ToolError as ToolError4 } from "npm:@lovable.dev/mcp-js@3.7.3";
 import { z as z3 } from "npm:zod@^3.25.76";
 var listMyCertificates_default = defineTool4({
   name: "list_my_certificates",
@@ -167,5 +167,5 @@ var mcp_default = defineMcp({
 });
 
 // lovable-mcp-supabase-entry.ts
-import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@3.6.4/stacks/supabase";
+import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@3.7.3/stacks/supabase";
 Deno.serve(createSupabaseHandler(mcp_default, { functionName: "mcp" }));
