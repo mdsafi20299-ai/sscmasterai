@@ -1,7 +1,7 @@
 // Always-On AI Assistant settings + tiny event bus
 import { supabase } from "@/integrations/supabase/client";
 import { selectDeviceVoice } from "@/lib/assistantFace";
-import type { VoicePersonaId } from "../../supabase/functions/_shared/voice-personas";
+import { getVoicePersona, type VoicePersonaId } from "../../supabase/functions/_shared/voice-personas";
 export type BubblePosition = "left" | "right";
 export type BubbleSize = "sm" | "md" | "lg";
 export type VoiceGender = "male" | "female";
@@ -372,7 +372,9 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
         // WebViews. Retry with the device voice instead of silently ending.
         void waitForDeviceVoices(s.voiceLanguage, s.voiceGender).then(() => {
           if (generation !== speechGeneration) return;
-          if (!speak(clean, s, playbackCallbacks)) {
+          const personaPitch = s.voicePersonaId ? getVoicePersona(s.voicePersonaId)?.pitch : undefined;
+          const deviceSettings = typeof personaPitch === "number" ? { ...s, voicePitch: personaPitch } : s;
+          if (!speak(clean, deviceSettings, playbackCallbacks)) {
             callbacks?.onUnavailable?.();
             finishPlayback();
           }
@@ -402,7 +404,9 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
   }
   await waitForDeviceVoices(s.voiceLanguage, s.voiceGender);
   if (generation !== speechGeneration) return "off";
-  if (speak(clean, s, playbackCallbacks)) return "device";
+  const personaPitch = s.voicePersonaId ? getVoicePersona(s.voicePersonaId)?.pitch : undefined;
+  const deviceSettings = typeof personaPitch === "number" ? { ...s, voicePitch: personaPitch } : s;
+  if (speak(clean, deviceSettings, playbackCallbacks)) return "device";
   callbacks?.onUnavailable?.();
   finishPlayback();
   return "off";
