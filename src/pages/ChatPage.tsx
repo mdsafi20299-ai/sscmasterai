@@ -1052,6 +1052,7 @@ const ChatPage = () => {
           requestId,
           mode,
           assistantPersonaId: selectedVoicePersonaId,
+          ...(options.voiceRequest ? { voiceResponseLength: getAiSettings().voiceResponseLength ?? 1 } : {}),
           privacyMode,
           sessionId,
           voiceRequest: options.voiceRequest === true,
@@ -1317,6 +1318,7 @@ const ChatPage = () => {
           requestId,
           mode,
           assistantPersonaId: selectedVoicePersonaId,
+          ...(options.voiceRequest ? { voiceResponseLength: getAiSettings().voiceResponseLength ?? 1 } : {}),
           // With no model picked by the student, the server uses its default model (the fastest one only for calls).
           ...(usesAutomaticCollaboration ? {} : { aiModel: aiModel.id }),
           privacyMode,
