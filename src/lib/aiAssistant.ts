@@ -195,7 +195,7 @@ const selectPersonaDeviceVoice = (
   const languageVoices = voices.filter((voice) => voice.lang.toLowerCase().startsWith(language.split("-")[0].toLowerCase()));
   const genderPattern = gender === "female"
     ? /female|woman|sara|shimmer|zira|heera|swara|nabanita/i
-    : /\\bmale\\b|\\bman\\b|david|george|ravi|bhashkar|pradeep/i;
+    : /\bmale\b|\bman\b|david|george|ravi|bhashkar|pradeep/i;
   const matchingVoices = languageVoices.filter((voice) => genderPattern.test(voice.name));
   const pool = matchingVoices.length ? matchingVoices : languageVoices;
   if (!pool.length) return voices[0];
