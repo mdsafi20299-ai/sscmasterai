@@ -36,8 +36,6 @@ BEGIN
          AND NEW.student_group IN ('science', 'arts', 'commerce')
          AND NEW.student_class IN (9, 10)
          AND NEW.education_type = 'school'
-         AND NEW.student_class IS NOT DISTINCT FROM OLD.student_class
-         AND NEW.education_type IS NOT DISTINCT FROM OLD.education_type
        ) THEN
       RAISE EXCEPTION 'student_group_locked' USING ERRCODE = '42501';
     END IF;
