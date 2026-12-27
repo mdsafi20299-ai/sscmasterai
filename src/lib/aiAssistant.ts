@@ -93,7 +93,16 @@ export function getAiSettings(): AiAssistantSettings {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return { ...DEFAULTS };
-    return { ...DEFAULTS, ...JSON.parse(raw) };
+    const saved = JSON.parse(raw) as Partial<AiAssistantSettings>;
+    // Older builds defaulted the voice to 0.5×. Migrate that legacy default
+    // to normal 1× once, while preserving any speed the student chooses later.
+    const migrationKey = `${KEY}-normal-speed-migrated`;
+    if (saved.voiceSpeed === 0.5 && localStorage.getItem(migrationKey) !== "1") {
+      saved.voiceSpeed = 1;
+      localStorage.setItem(migrationKey, "1");
+      localStorage.setItem(KEY, JSON.stringify(saved));
+    }
+    return { ...DEFAULTS, ...saved };
   } catch {
     return { ...DEFAULTS };
   }
