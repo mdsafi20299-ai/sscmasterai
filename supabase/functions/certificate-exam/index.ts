@@ -135,7 +135,28 @@ Deno.serve(async (req) => {
       if (!canStartCertificateExam(body.certificateType, profile?.student_class, profile?.education_type, profile?.student_group)) {
         return json({ error: "education_scope_required" }, 403);
       }
-      if (!isCertificateSubjectAllowed(body.certificateType, body.subject, profile?.student_class, profile?.education_type, profile?.student_group)) {
+      const approvedCurriculumSubject = isCertificateSubjectAllowed(
+        body.certificateType, body.subject, profile?.student_class, profile?.education_type, profile?.student_group,
+      );
+      let approvedClassBook = false;
+      if (!approvedCurriculumSubject && body.certificateType === "education" && profile?.student_class && profile?.education_type) {
+        const parsedClass = Number(profile.student_class);
+        if (Number.isInteger(parsedClass) && parsedClass >= 1 && parsedClass <= 10) {
+          const { data: matchingBooks, error: bookLookupError } = await admin.from("school_books")
+            .select("id")
+            .eq("title", body.subject)
+            .eq("published", true)
+            .not("verified_at", "is", null)
+            .eq("edition", 2026)
+            .eq("medium", "bn")
+            .eq("education_type", profile.education_type)
+            .contains("classes", [parsedClass])
+            .limit(1);
+          if (bookLookupError) throw new Error("certificate_book_lookup_failed");
+          approvedClassBook = Boolean(matchingBooks?.length);
+        }
+      }
+      if (!approvedCurriculumSubject && !approvedClassBook) {
         return json({ error: "subject_not_in_curriculum" }, 400);
       }
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
