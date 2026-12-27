@@ -32,7 +32,6 @@ const FunGamesPage = () => {
   const [feedback, setFeedback] = useState("");
   const [answer, setAnswer] = useState("");
   const [tapCount, setTapCount] = useState(0);
-  const [showAll, setShowAll] = useState(false);
   const filtered = useMemo(() => FUN_GAME_CATALOG.filter(g => g.category === category && (g.title.toLowerCase().includes(search.toLowerCase()) || g.description.toLowerCase().includes(search.toLowerCase()))), [category, search]);
   const challenge = selected ? (CHALLENGES[selected.kind] || CHALLENGES.quiz) : null;
   const startGame = (game: GameItem) => { setSelected(game); setScore(0); setRound(1); setFeedback(""); setAnswer(""); setTapCount(0); };
@@ -60,7 +59,7 @@ const FunGamesPage = () => {
             <div className="grid grid-cols-3 gap-2 sm:min-w-[270px]"><div className="rounded-2xl bg-muted/60 p-3 text-center"><div className="text-xl font-black text-foreground">100</div><div className="text-[10px] text-muted-foreground">Games</div></div><div className="rounded-2xl bg-muted/60 p-3 text-center"><div className="text-xl font-black text-foreground">3</div><div className="text-[10px] text-muted-foreground">Categories</div></div><div className="rounded-2xl bg-muted/60 p-3 text-center"><div className="text-xl font-black text-foreground">∞</div><div className="text-[10px] text-muted-foreground">Fun</div></div></div>
           </div>
           <div className="mt-5 grid grid-cols-3 gap-2" role="tablist" aria-label="Game categories">
-            {GAME_CATEGORIES.map((item, i) => <button key={item} role="tab" aria-selected={category === item} onClick={() => { setCategory(item); setShowAll(false); }} className={`min-h-[48px] rounded-xl border px-2 py-2 text-center text-[11px] font-extrabold transition-all sm:text-sm ${category === item ? "border-primary bg-primary text-primary-foreground shadow-md" : "border-border bg-background text-foreground hover:border-primary/50 hover:bg-primary/5"}`}>{["🎮 ", "📚 ", "🧩 "][i]}{item}</button>)}
+            {GAME_CATEGORIES.map((item, i) => <button key={item} role="tab" aria-selected={category === item} onClick={() => { setCategory(item); }} className={`min-h-[48px] rounded-xl border px-2 py-2 text-center text-[11px] font-extrabold transition-all sm:text-sm ${category === item ? "border-primary bg-primary text-primary-foreground shadow-md" : "border-border bg-background text-foreground hover:border-primary/50 hover:bg-primary/5"}`}>{["🎮 ", "📚 ", "🧩 "][i]}{item}</button>)}
           </div>
         </div>
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
