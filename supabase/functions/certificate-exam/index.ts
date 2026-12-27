@@ -131,11 +131,11 @@ Deno.serve(async (req) => {
   const body = parsed.data;
   try {
     if (body.action === "start") {
-      const { data: profile } = await admin.from("profiles").select("student_class,education_type").eq("user_id", userId).maybeSingle();
-      if (!canStartCertificateExam(body.certificateType, profile?.student_class, profile?.education_type)) {
+      const { data: profile } = await admin.from("profiles").select("student_class,education_type,student_group").eq("user_id", userId).maybeSingle();
+      if (!canStartCertificateExam(body.certificateType, profile?.student_class, profile?.education_type, profile?.student_group)) {
         return json({ error: "education_scope_required" }, 403);
       }
-      if (!isCertificateSubjectAllowed(body.certificateType, body.subject, profile?.student_class, profile?.education_type)) {
+      if (!isCertificateSubjectAllowed(body.certificateType, body.subject, profile?.student_class, profile?.education_type, profile?.student_group)) {
         return json({ error: "subject_not_in_curriculum" }, 400);
       }
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
