@@ -185,6 +185,14 @@ let outputFrame: number | null = null;
 let outputAmplitudeCallback: ((level: number) => void) | null = null;
 
 const clampVoiceVolume = (value: number) => Math.min(1, Math.max(0, Number.isFinite(value) ? value : 1));
+ 
+export const detectSpeechLanguage = (text: string, preferred = "bn-BD"): "bn-BD" | "en-US" => {
+  const bengaliLetters = (text.match(/[\u0980-\u09FF]/g) ?? []).length;
+  const latinLetters = (text.match(/[A-Za-z]/g) ?? []).length;
+  if (bengaliLetters > 0 && bengaliLetters >= latinLetters * 0.4) return "bn-BD";
+  if (latinLetters > 0 && latinLetters >= bengaliLetters * 0.4) return "en-US";
+  return preferred.toLowerCase().startsWith("en") ? "en-US" : "bn-BD";
+};
 
 const selectPersonaDeviceVoice = (
   voices: SpeechSynthesisVoice[],
@@ -341,6 +349,7 @@ async function waitForDeviceVoices(language: string, gender: VoiceGender, person
 export async function speakSmart(text: string, s: AiAssistantSettings, callbacks?: VoicePlaybackCallbacks): Promise<VoiceProvider> {
   const clean = text.replace(/[#*_`>~]/g, "").replace(/\s+/g, " ").trim().slice(0, 4000);
   if (!clean) return "off";
+  const playbackSettings = { ...s, voiceLanguage: detectSpeechLanguage(clean, playbackSettings.voiceLanguage) };
   stopSpeaking();
   const generation = speechGeneration;
   let didFinish = false;
@@ -361,7 +370,7 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
       body: JSON.stringify({
         text: clean,
         gender: s.voiceGender,
-        lang: s.voiceLanguage,
+        lang: playbackSettings.voiceLanguage,
         ...(s.voicePersonaId ? { personaId: s.voicePersonaId } : {}),
       }),
     });
@@ -397,11 +406,11 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
         audioUrl = null;
         // A valid TTS response can still fail to decode/play on some Android
         // WebViews. Retry with the device voice instead of silently ending.
-        void waitForDeviceVoices(s.voiceLanguage, s.voiceGender, s.voicePersonaId).then(() => {
+        void waitForDeviceVoices(playbackSettings.voiceLanguage, s.voiceGender, s.voicePersonaId).then(() => {
           if (generation !== speechGeneration) return;
           const personaPitch = s.voicePersonaId ? getVoicePersona(s.voicePersonaId)?.pitch : undefined;
           const deviceSettings = typeof personaPitch === "number" ? { ...s, voicePitch: personaPitch } : s;
-          if (!speak(clean, deviceSettings, playbackCallbacks)) {
+          if (!speak(clean, { ...deviceSettings, voiceLanguage: playbackSettings.voiceLanguage }, playbackCallbacks)) {
             callbacks?.onUnavailable?.();
             finishPlayback();
           }
@@ -429,11 +438,11 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
     finishPlayback();
     return "off";
   }
-  await waitForDeviceVoices(s.voiceLanguage, s.voiceGender);
+  await waitForDeviceVoices(playbackSettings.voiceLanguage, s.voiceGender);
   if (generation !== speechGeneration) return "off";
   const personaPitch = s.voicePersonaId ? getVoicePersona(s.voicePersonaId)?.pitch : undefined;
   const deviceSettings = typeof personaPitch === "number" ? { ...s, voicePitch: personaPitch } : s;
-  if (speak(clean, deviceSettings, playbackCallbacks)) return "device";
+  if (speak(clean, { ...deviceSettings, voiceLanguage: playbackSettings.voiceLanguage }, playbackCallbacks)) return "device";
   callbacks?.onUnavailable?.();
   finishPlayback();
   return "off";
