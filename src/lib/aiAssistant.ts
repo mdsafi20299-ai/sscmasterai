@@ -263,7 +263,7 @@ export function stopSpeaking() {
   // synchronously start the next segment from inside that callback.
   const finish = finishCurrentSpeech;
   finishCurrentSpeech = null;
-  try { window.speechSynthesis?.cancel(); } catch {}
+  try { window.speechSynthesis?.cancel(); } catch { /* Speech synthesis may be unavailable in embedded browsers. */ }
   currentUtterance = null;
   if (currentAudio) { currentAudio.pause(); currentAudio = null; }
   releaseOutputMeter();
@@ -512,7 +512,8 @@ export async function askAssistant(
 export type PermState = "granted" | "denied" | "unsupported" | "unknown";
 
 export async function requestMicPermission(): Promise<PermState> {
-  const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+  const speechWindow = window as Window & { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
+  const SR = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
   // Without built-in recognition, voice still works by recording and transcribing on the server.
   if (!navigator.mediaDevices?.getUserMedia || (!SR && typeof window.MediaRecorder !== "function")) return "unsupported";
   try {
