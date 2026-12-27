@@ -15,8 +15,9 @@ export function shouldRestartListening(sessionActive: boolean, busy: boolean): b
 export function selectDeviceVoice<T extends { name: string; lang: string }>(voices: T[], language: string, gender: "male" | "female"): T | undefined {
   const candidates = voices.filter((voice) => voice.lang.toLowerCase().startsWith(language.split("-")[0].toLowerCase()));
   const genderNames = gender === "female" ? /female|woman|sara|shimmer|zira|heera|swara|nabanita/i : /\bmale\b|man\b|david|george|ravi|bhashkar|pradeep/i;
-  // Unknown gender is not silently presented as the selected voice.
-  return candidates.find((voice) => genderNames.test(voice.name));
+  // Prefer a matching gender label, but do not go silent when the device uses
+  // vendor-specific voice names that do not contain a gender keyword.
+  return candidates.find((voice) => genderNames.test(voice.name)) ?? candidates[0] ?? voices[0];
 }
 /** Talking mouth: opens quickly toward the live speech level and closes a little slower. */
 export function nextMouthOpening(current: number, level: number): number {
