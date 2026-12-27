@@ -770,7 +770,7 @@ const ChatPage = () => {
         }
       }
 
-      try { const active = recogRef.current; if (active?.abort) active.abort(); else active?.stop(); } catch {}
+      try { const active = recogRef.current; if (active?.abort) active.abort(); else active?.stop(); } catch { /* Recognition may already be stopped. */ }
       const recognition: SpeechRecognitionLike = useServerTranscription ? new ServerSpeechRecognition(stream) : new SpeechRecognition();
       if (recognition instanceof ServerSpeechRecognition) {
         recognition.onprocessing = () => { setIsRecording(false); setIsTranscribing(true); };
@@ -850,7 +850,7 @@ const ChatPage = () => {
   const stopVoice = () => {
     const recognition = recogRef.current;
     recogRef.current = null;
-    try { recognition?.stop(); } catch {}
+    try { recognition?.stop(); } catch { /* Recognition may already be stopped. */ }
     setIsRecording(false);
     stopMicrophoneCapture();
   };
