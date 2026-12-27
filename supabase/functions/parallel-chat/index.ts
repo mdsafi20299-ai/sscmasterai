@@ -32,6 +32,7 @@ const BodySchema = z.object({
   messages: z.array(MessageSchema).min(1).max(40),
   mode: z.string().max(100).nullable().optional(),
   assistantPersonaId: z.string().refine(isVoicePersonaId).optional(),
+  voiceResponseLength: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
   privacyMode: z.enum(["normal", "temporary", "incognito"]).optional(),
   sessionId: z.string().uuid().optional(),
   voiceRequest: z.boolean().optional(),
@@ -221,11 +222,15 @@ Deno.serve(async (req) => {
       modeFlags.codeMode ? "For code requests, give runnable code with a concise explanation." : "",
       modeFlags.thinkingMode ? "Explain useful conclusions and steps, but never reveal hidden chain-of-thought." : "",
     ].filter(Boolean).join("\n");
+    const voiceLengthGuidance = validation.data.voiceRequest === true
+      ? ({ 1: "Keep the spoken answer concise but complete (default 1× length).", 2: "Give a moderately expanded spoken answer with a little more explanation (2× detail).", 3: "Give a thorough spoken explanation with useful steps and examples (3× detail), while staying relevant." } as const)[validation.data.voiceResponseLength ?? 1]
+      : "";
     const baseInstructions = [
       NATURAL_RESPONSE_STYLE,
       "তুমি SSC Master AI, বাংলাদেশের শিক্ষার্থীদের সহায়ক শিক্ষক। ব্যবহারকারীর ভাষায় সরাসরি উত্তর দাও; অনিশ্চিত হলে তা স্পষ্ট করো।",
       CREATOR_PROFILE_PROMPT,
       getVoicePersona(validation.data.assistantPersonaId ?? DEFAULT_VOICE_PERSONA_ID)?.responseStyle ?? "",
+      voiceLengthGuidance,
       userRecognitionContext,
       buildStudentLearningContext(profileSettings?.student_class, profileSettings?.education_type),
       getResponseStyleInstruction(validation.data.mode ?? null),
