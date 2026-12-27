@@ -920,7 +920,8 @@ const ProfilePage = () => {
                       <Button key={type} type="button" variant={editEducation === type ? "default" : "outline"} aria-pressed={editEducation === type} disabled={studentScopeLocked} onClick={() => setEditEducation(type)} className="h-9">{EDUCATION_TYPE_LABELS[type]}</Button>
                     ))}
                   </div>
-                  <p className="text-[10px] leading-relaxed text-muted-foreground">{studentScopeLocked ? "Class ও School/Madrasa একবার সেট হলে শুধু Admin যাচাই করে বদলাতে পারে।" : "একবার সংরক্ষণ করলে নিরাপত্তার জন্য পরে শুধু Admin বদলাতে পারবে।"}</p>
+                  <p className="text-[10px] leading-relaxed text-muted-foreground">{studentScopeLocked ? "ভুল Class বা School/Madrasa নির্বাচন হয়ে থাকলে নিরাপত্তার জন্য Admin যাচাইয়ের মাধ্যমে পরিবর্তন করতে হবে।" : "প্রথমবার সঠিক School/Madrasa নির্বাচন করো। সংরক্ষণের পর পরিবর্তনে Admin যাচাই লাগবে।"}</p>
+                  {studentScopeLocked && <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => navigate("/admin-chat")}>Class / School-Madrasa পরিবর্তনের জন্য Admin Support</Button>}
                 </fieldset>
                 {Number(editClass) >= 9 && Number(editClass) <= 10 && editEducation === "school" && (
                   <fieldset className="space-y-1.5">
