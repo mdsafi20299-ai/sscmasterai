@@ -372,9 +372,10 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
         // WebViews. Retry with the device voice instead of silently ending.
         void waitForDeviceVoices(s.voiceLanguage, s.voiceGender).then(() => {
           if (generation !== speechGeneration) return;
-          if (!speak(clean, s, callbacks)) {
+          finishCurrentSpeech = null;
+          if (!speak(clean, s, playbackCallbacks)) {
             callbacks?.onUnavailable?.();
-            callbacks?.onEnd?.();
+            finishPlayback();
           }
         });
       };
@@ -397,14 +398,15 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
   if (generation !== speechGeneration) return "off";
   if (!("speechSynthesis" in window)) {
     callbacks?.onUnavailable?.();
-    callbacks?.onEnd?.();
+    finishPlayback();
     return "off";
   }
   await waitForDeviceVoices(s.voiceLanguage, s.voiceGender);
   if (generation !== speechGeneration) return "off";
-  if (speak(clean, s, callbacks)) return "device";
+  finishCurrentSpeech = null;
+  if (speak(clean, s, playbackCallbacks)) return "device";
   callbacks?.onUnavailable?.();
-  callbacks?.onEnd?.();
+  finishPlayback();
   return "off";
 }
 
