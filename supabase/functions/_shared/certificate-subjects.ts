@@ -32,7 +32,7 @@ const MADRASA_SUBJECTS_BY_CLASS: Record<number, string[]> = {
 };
 
 export function getEducationCertificateSubjects(studentClass: unknown, educationType: unknown): string[] {
-  const parsedClass = typeof studentClass === "string" && /^\\d+$/.test(studentClass) ? Number(studentClass) : studentClass;
+  const parsedClass = typeof studentClass === "string" && /^\d+$/.test(studentClass) ? Number(studentClass) : studentClass;
   if (typeof parsedClass !== "number" || !Number.isInteger(parsedClass) || parsedClass < 1 || parsedClass > 10) return [];
   if (educationType === "school") return [...(SCHOOL_SUBJECTS_BY_CLASS[parsedClass] ?? [])];
   if (educationType === "madrasa") return [...(MADRASA_SUBJECTS_BY_CLASS[parsedClass] ?? [])];
