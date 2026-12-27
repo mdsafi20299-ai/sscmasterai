@@ -494,7 +494,7 @@ const ProfilePage = () => {
                   SSC Batch {profileBatch || "—"} · {profilePhone || "ফোন যোগ করা হয়নি"}
                 </p>
                 {profileAge !== null && <p className="mt-0.5 text-[9px] text-muted-foreground">বয়স · {profileAge}</p>}
-                <p className="mt-0.5 text-[9px] sm:text-xs text-muted-foreground">Class · {profileClass ?? "নির্বাচন করা হয়নি"} · {profileEducation ? EDUCATION_TYPE_LABELS[profileEducation] : "School/Madrasa নির্বাচন বাকি"} · Roll · {profileRoll ?? "—"}</p>
+                <p className="mt-0.5 text-[9px] sm:text-xs text-muted-foreground">Class · {profileClass ?? "নির্বাচন করা হয়নি"} · {profileEducation ? EDUCATION_TYPE_LABELS[profileEducation] : "School/Madrasa নির্বাচন বাকি"}{profileGroup ? ` · ${profileGroup === "science" ? "Science" : profileGroup === "arts" ? "Arts" : "Commerce"}` : ""} · Roll · {profileRoll ?? "—"}</p>
                 <p className="mt-0.5 max-w-full truncate text-[9px] text-muted-foreground" title={email}>Email · {email}</p>
                 <p className="mt-0.5 text-[9px] text-muted-foreground">{user?.email_confirmed_at ? "Email verified" : isGuest ? "Guest account" : "Email confirmation pending"}</p>
                 <span className="mt-1 inline-flex items-center gap-1.5 neo-pill rounded-full px-2.5 py-1 text-[10px] font-bold text-primary">
