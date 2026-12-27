@@ -7,6 +7,9 @@ describe("certificate exam curriculum scope", () => {
     expect(canStartCertificateExam("education", 9, "school", "science")).toBe(true);
     expect(canStartCertificateExam("education", 10, "school")).toBe(false);
     expect(canStartCertificateExam("education", 10, "school", "invalid")).toBe(false);
+    expect(canStartCertificateExam("education", 9, "school", "science")).toBe(true);
+    expect(canStartCertificateExam("education", 10, "school")).toBe(false);
+    expect(canStartCertificateExam("education", 10, "school", "invalid")).toBe(false);
     expect(canStartCertificateExam("education", 10, "madrasa")).toBe(true);
     expect(canStartCertificateExam("education", 10, null)).toBe(false);
     expect(canStartCertificateExam("education", null, "school")).toBe(false);
