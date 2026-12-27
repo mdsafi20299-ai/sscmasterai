@@ -98,7 +98,7 @@ export default function CertificateExamPage() {
       : SKILL_CERTIFICATE_GROUPS;
     const q = filter.trim().toLowerCase();
     return groups.map((g) => ({ ...g, skills: g.skills.filter((s) => !q || s.toLowerCase().includes(q)) })).filter((g) => g.skills.length);
-  }, [type, filter, educationSubjects, books, profile.data?.student_class, profile.data?.education_type]);
+  }, [type, filter, educationSubjects, books, profile.data?.student_class, profile.data?.education_type, profile.data?.student_group]);
   const subjectMatchesProfile = type === "skill" || educationSubjects.includes(subject) || books.some((book) => book.title === subject);
   const canStartSelectedExam = canStartCertificateExam(type, profile.data?.student_class, profile.data?.education_type, profile.data?.student_group) && subjectMatchesProfile;
 
