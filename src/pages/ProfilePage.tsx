@@ -65,7 +65,7 @@ const ProfilePage = () => {
   const [profileBatch, setProfileBatch] = useState("");
   const [profileClass, setProfileClass] = useState<number | null>(null);
   const [profileEducation, setProfileEducation] = useState<EducationType | null>(null);
-  const [editEducation, setEditEducation] = useState<EducationType>("school");
+  const [editEducation, setEditEducation] = useState<EducationType | null>(null);
   const [profileRoll, setProfileRoll] = useState<number | null>(null);
   const [profilePhone, setProfilePhone] = useState("");
   const [profileAge, setProfileAge] = useState<number | null>(null);
@@ -249,7 +249,7 @@ const ProfilePage = () => {
     setEditName(profileName || user?.user_metadata?.full_name || "");
     setEditBatch(profileBatch);
     setEditClass(profileClass ? String(profileClass) : "");
-    setEditEducation(effectiveEducationType(profileEducation));
+    setEditEducation(profileEducation);
     setEditRoll(profileRoll ? String(profileRoll) : "");
     setEditPhone(profilePhone);
     setEditAvatar(profileAvatar || user?.user_metadata?.avatar_url || null);
@@ -311,6 +311,10 @@ const ProfilePage = () => {
     const selectedRoll = parseStudentRoll(editRoll);
     if (!selectedClass || !selectedRoll) {
       toast({ title: "Class ও Roll দাও", description: "ক্লাস ১–১০ ও সঠিক রোল নম্বর প্রয়োজন।", variant: "destructive" });
+      return;
+    }
+    if (!studentScopeLocked && !editEducation) {
+      toast({ title: "School অথবা Madrasa নির্বাচন করো", description: "তোমার শিক্ষাব্যবস্থা বেছে নিয়ে Profile সংরক্ষণ করো।", variant: "destructive" });
       return;
     }
     setSavingProfile(true);
