@@ -9,7 +9,7 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useLang } from "@/contexts/LanguageContext";
 import { useAuth } from "@/contexts/AuthContext";
-import appLogo from "@/assets/app-logo.png";
+import appLogo from "@/assets/ssc-master-ai-logo.svg";
 import { useColorMode } from "@/hooks/useColorMode";
 import { Button } from "@/components/ui/button";
 
