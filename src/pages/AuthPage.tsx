@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Mail, Lock, Eye, EyeOff, User, Phone, GraduationCap, ChevronDown, Check, LoaderCircle,
 } from "lucide-react";
-import appLogo from "@/assets/app-logo.png";
+import appLogo from "@/assets/ssc-master-ai-logo.svg";
 import ParticleText from "@/components/ParticleText";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
