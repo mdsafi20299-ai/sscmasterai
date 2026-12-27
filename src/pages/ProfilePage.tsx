@@ -303,7 +303,7 @@ const ProfilePage = () => {
     }
   };
 
-  const studentScopeLocked = profileClass !== null || profileEducation !== null;
+  const studentScopeLocked = profileClass !== null && profileEducation !== null;
 
   const saveProfile = async () => {
     if (!user || profileUserId !== user.id) return;
