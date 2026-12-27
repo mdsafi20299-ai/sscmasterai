@@ -11,6 +11,7 @@ import ActivityTracker from "@/components/ActivityTracker";
 import { TrialProvider } from "@/contexts/TrialContext";
 import PaywallModal from "@/components/PaywallModal";
 import Index from "./pages/Index";
+import FunGamesPage from "./pages/FunGamesPage";
 import ChatPage from "./pages/ChatPage";
 import ChatMemoryPage from "./pages/ChatMemoryPage";
 import ChatCommandCategoryPage from "./pages/ChatCommandCategoryPage";
@@ -211,6 +212,7 @@ const AppRoutes = () => {
     <TrialProvider>
       <Routes>
         <Route path="/" element={<Index />} />
+        <Route path="/fun-games" element={<FunGamesPage />} />
         <Route path="/chat/temporary" element={<ChatPage key="temporary" />} />
         <Route path="/chat/incognito" element={<ChatPage key="incognito" />} />
         <Route path="/chat/memory" element={<ChatMemoryPage />} />
