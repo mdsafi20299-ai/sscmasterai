@@ -24,7 +24,7 @@ import { DEFAULT_PROFILE_PREFERENCES, parseProfilePreferences, type ProfileJson,
 import { useTrial } from "@/contexts/TrialContext";
 import { fetchNotifications, unreadCount } from "@/lib/notifications";
 import FancyToggle from "@/components/FancyToggle";
-import appLogo from "@/assets/app-logo.png";
+import appLogo from "@/assets/ssc-master-ai-logo.svg";
 import AnimatedBubbleOrb from "@/components/AnimatedBubbleOrb";
 import avatarPlaceholder from "@/assets/avatar-placeholder.png";
 import { BANGLADESH_DIVISIONS, DISTRICTS_BY_DIVISION } from "@/lib/studentRanking";
