@@ -90,6 +90,7 @@ const ProfilePage = () => {
   const [editClass, setEditClass] = useState("");
   const [editRoll, setEditRoll] = useState("");
   const [editPhone, setEditPhone] = useState("");
+  const [editAge, setEditAge] = useState("");
   const [editAvatar, setEditAvatar] = useState<string | null>(null);
   const [rawImage, setRawImage] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -261,6 +262,7 @@ const ProfilePage = () => {
     setEditGroup(profileGroup);
     setEditRoll(profileRoll ? String(profileRoll) : "");
     setEditPhone(profilePhone);
+    setEditAge(profileAge !== null ? String(profileAge) : "");
     setEditAvatar(profileAvatar || user?.user_metadata?.avatar_url || null);
     setEditOpen(true);
   };
@@ -318,6 +320,11 @@ const ProfilePage = () => {
     if (!user || profileUserId !== user.id) return;
     const selectedClass = parseStudentClass(editClass);
     const selectedRoll = parseStudentRoll(editRoll);
+    const selectedAge = editAge.trim() ? Number(editAge) : null;
+    if (selectedAge !== null && (!Number.isSafeInteger(selectedAge) || selectedAge < 1 || selectedAge > 120)) {
+      toast({ title: "বয়স সঠিক নয়", description: "বয়স ১–১২০-এর মধ্যে পূর্ণসংখ্যা দাও।", variant: "destructive" });
+      return;
+    }
     if (!selectedClass || !selectedRoll) {
       toast({ title: "Class ও Roll দাও", description: "ক্লাস ১–১০ ও সঠিক রোল নম্বর প্রয়োজন।", variant: "destructive" });
       return;
@@ -342,6 +349,7 @@ const ProfilePage = () => {
         student_group: needsStudentGroup ? editGroup : null,
         student_roll: selectedRoll,
         phone: editPhone.trim() || null,
+        age: selectedAge,
         avatar_url: editAvatar,
       }).eq("user_id", user.id).select("student_class,student_roll,education_type,student_group").single();
       if (error) throw error;
@@ -373,6 +381,7 @@ const ProfilePage = () => {
       setProfileName(editName.trim());
       setProfileBatch(editBatch.trim());
       setProfilePhone(editPhone.trim());
+      setProfileAge(selectedAge);
       setProfileAvatar(editAvatar);
       setEditOpen(false);
       toast({ title: "✅ প্রোফাইল আপডেট হয়েছে", ...(reelsAvatarSyncFailed ? { description: "SSC Reels ছবিটি আলাদাভাবে আপডেট করা যায়নি।" } : {}) });
@@ -935,6 +944,10 @@ const ProfilePage = () => {
                     <p className="text-[10px] leading-relaxed text-muted-foreground">{profileGroup ? "Group পরিবর্তন করলে বিষয় ও Certificate পরীক্ষার তালিকাও আপডেট হবে।" : "Class 9–10-এর বিষয় ও Certificate পরীক্ষা এই Group অনুযায়ী সাজানো হবে।"}</p>
                   </fieldset>
                 )}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-muted-foreground">বয়স</label>
+                  <Input type="number" inputMode="numeric" min={1} max={120} step={1} value={editAge} onChange={(e) => setEditAge(e.target.value)} placeholder="বয়স" />
+                </div>
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-muted-foreground">ফোন নম্বর</label>
                   <Input type="tel" autoComplete="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} placeholder="ফোন নম্বর" />
