@@ -20,6 +20,11 @@ export type CertificateForm = {
 
 const MESSAGES: Record<string, string> = {
   daily_limit: "আজকের পরীক্ষা শুরুর সীমা শেষ। ২৪ ঘণ্টা পরে আবার চেষ্টা করো।",
+  education_scope_required: "প্রথমে Profile-এ নিজের Class ও School/Madrasa নির্বাচন করো।",
+  subject_not_in_curriculum: "এই বই বা বিষয়টি তোমার নির্বাচিত Class ও শিক্ষাব্যবস্থার সঙ্গে মেলে না।",
+  textbook_content_unavailable: "এই বইয়ের যাচাইকৃত অধ্যায়ের কনটেন্ট এখনো পরীক্ষার জন্য প্রস্তুত নয়। অন্য বই বেছে নাও বা পরে চেষ্টা করো।",
+  certificate_book_lookup_failed: "বই যাচাই করা যায়নি। কিছুক্ষণ পরে আবার চেষ্টা করো।",
+  certificate_book_sections_lookup_failed: "বইয়ের অধ্যায় আনা যায়নি। আবার চেষ্টা করো।",
   generation_incomplete: "এবার ৪০টি সঠিক প্রশ্ন তৈরি হয়নি। আবার শুরু করো।",
   rate_limited: "এখন অনেক অনুরোধ আসছে। কিছুক্ষণ পরে আবার চেষ্টা করো।",
   ai_credits_required: "প্রশ্ন তৈরির AI সুবিধা এখন বন্ধ আছে। পরে আবার চেষ্টা করো।",

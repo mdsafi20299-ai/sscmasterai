@@ -302,7 +302,7 @@ const VoiceAssistantScreen = ({
                 <SelectContent className="z-[150]">
                   {VOICE_PERSONA_CARDS.map((persona) => (
                     <SelectItem key={persona.id} value={persona.id}>
-                      {persona.name} · {persona.gender === "female" ? "নারী কণ্ঠ" : "পুরুষ কণ্ঠ"}
+                      {persona.id === "surovi" ? "😡" : persona.name} · {persona.gender === "female" ? "নারী কণ্ঠ" : "পুরুষ কণ্ঠ"}
                     </SelectItem>
                   ))}
                 </SelectContent>

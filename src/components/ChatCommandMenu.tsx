@@ -236,7 +236,7 @@ export default function ChatCommandMenu({ open, onOpenChange, onAction, sessionI
                     key={persona.id}
                     type="button"
                     variant="ghost"
-                    aria-label={`${persona.name} ${persona.gender === "female" ? "নারী" : "পুরুষ"} কণ্ঠ বেছে নাও`}
+                    aria-label={`${persona.id === "surovi" ? "প্রথম AI" : persona.name} ${persona.gender === "female" ? "নারী" : "পুরুষ"} কণ্ঠ বেছে নাও`}
                     aria-pressed={selected}
                     onClick={() => setExpandedVoicePersonaId(persona.id)}
                     className={`voice-persona-card relative h-[82px] w-[calc((100%-1rem)/3)] min-w-[calc((100%-1rem)/3)] shrink-0 snap-start flex-col gap-1 rounded-lg border px-1 py-1.5 ${expandedVoicePersona ? "voice-persona-card--compact" : ""} ${selected ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-foreground"}`}

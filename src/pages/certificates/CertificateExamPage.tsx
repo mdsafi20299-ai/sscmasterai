@@ -12,6 +12,7 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/contexts/AuthContext";
+import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
 import { supabase } from "@/integrations/supabase/client";
 import { getEducationCertificateSubjects, SKILL_CERTIFICATE_GROUPS, certificateTypeLabel, type CertificateType } from "@/data/certificateSubjects";
 import {
@@ -30,6 +31,7 @@ export default function CertificateExamPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  const { books, loading: booksLoading, error: booksError } = useSchoolLibrary();
   const [params, setParams] = useSearchParams();
   const type: CertificateType = params.get("type") === "skill" ? "skill" : "education";
   const subject = params.get("subject") ?? "";
@@ -89,12 +91,15 @@ export default function CertificateExamPage() {
   );
   const subjects = useMemo(() => {
     const groups = type === "education"
-      ? [{ category: `Class ${profile.data?.student_class ?? "—"} · ${profile.data?.education_type === "madrasa" ? "Madrasa" : "School"}${profile.data?.student_group ? " · " + profile.data.student_group : ""}`, skills: educationSubjects }]
+      ? [
+          { category: `Class ${profile.data?.student_class ?? "—"} · ${profile.data?.education_type === "madrasa" ? "Madrasa" : "School"}${profile.data?.student_group ? " · " + profile.data.student_group : ""} · Textbooks`, skills: books.map((book) => book.title) },
+          { category: "বিষয়ভিত্তিক পরীক্ষা · Subject Exams", skills: educationSubjects },
+        ]
       : SKILL_CERTIFICATE_GROUPS;
     const q = filter.trim().toLowerCase();
     return groups.map((g) => ({ ...g, skills: g.skills.filter((s) => !q || s.toLowerCase().includes(q)) })).filter((g) => g.skills.length);
-  }, [type, filter, educationSubjects, profile.data?.student_class, profile.data?.education_type]);
-  const subjectMatchesProfile = type === "skill" || educationSubjects.includes(subject);
+  }, [type, filter, educationSubjects, books, profile.data?.student_class, profile.data?.education_type]);
+  const subjectMatchesProfile = type === "skill" || educationSubjects.includes(subject) || books.some((book) => book.title === subject);
   const canStartSelectedExam = canStartCertificateExam(type, profile.data?.student_class, profile.data?.education_type, profile.data?.student_group) && subjectMatchesProfile;
 
   const setParam = (key: string, value: string) => setParams((prev) => { const next = new URLSearchParams(prev); if (value) next.set(key, value); else next.delete(key); return next; }, { replace: true });
@@ -242,6 +247,7 @@ export default function CertificateExamPage() {
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input aria-label="বিষয় খুঁজো" placeholder="খুঁজো…" value={filter} onChange={(e) => setParam("q", e.target.value)} className="pl-9" />
       </div>
+      {type === "education" && <p className="mt-3 text-xs leading-relaxed text-muted-foreground">প্রথমে তোমার Profile-এ নির্বাচিত Class ও School/Madrasa অনুযায়ী প্রকাশিত পাঠ্যবইগুলো দেখানো হচ্ছে। একটি বই বা বিষয় নির্বাচন করে পরীক্ষা শুরু করো।</p>}
       <div className="mt-5 space-y-5">
         {subjects.map((group) => (
           <section key={group.category}>
@@ -254,7 +260,9 @@ export default function CertificateExamPage() {
             </div>
           </section>
         ))}
-        {subjects.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{type === "education" && !canStartCertificateExam(type, profile.data?.student_class, profile.data?.education_type) ? "প্রথমে Profile থেকে Class, School/Madrasa এবং প্রয়োজন হলে Academic Group নির্বাচন করো।" : "এই Class-এর জন্য কোনো বিষয় পাওয়া যায়নি।"}</p>}
+        {type === "education" && booksLoading && <p className="py-3 text-center text-xs text-muted-foreground">তোমার Class-এর বইগুলো লোড হচ্ছে…</p>}
+        {type === "education" && booksError && <p role="alert" className="py-3 text-center text-xs text-destructive">{booksError}</p>}
+        {subjects.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{type === "education" && !canStartCertificateExam(type, profile.data?.student_class, profile.data?.education_type) ? "প্রথমে Profile থেকে Class, School/Madrasa এবং প্রয়োজন হলে Academic Group নির্বাচন করো।" : "এই Class-এর জন্য কোনো বিষয় বা প্রকাশিত বই পাওয়া যায়নি।"}</p>}
       </div>
       <div className="sticky bottom-24 mt-6">
         {type === "education" && !canStartSelectedExam && <p role="status" className="mb-2 text-center text-xs text-muted-foreground">{!subjectMatchesProfile && subject ? "নির্বাচিত বিষয়টি তোমার Class ও শিক্ষাব্যবস্থার সঙ্গে মেলে না।" : "Education certificate পরীক্ষার আগে Profile-এ নিজের Class, School/Madrasa এবং Class 9–10 School হলে Academic Group নির্বাচন করো।"}</p>}
