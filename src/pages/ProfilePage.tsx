@@ -312,7 +312,7 @@ const ProfilePage = () => {
     }
   };
 
-  const studentScopeLocked = profileClass !== null && profileEducation !== null;
+  const studentScopeLocked = false;
 
   const saveProfile = async () => {
     if (!user || profileUserId !== user.id) return;
@@ -326,7 +326,7 @@ const ProfilePage = () => {
       toast({ title: "School অথবা Madrasa নির্বাচন করো", description: "তোমার শিক্ষাব্যবস্থা বেছে নিয়ে Profile সংরক্ষণ করো।", variant: "destructive" });
       return;
     }
-    const selectedEducation = studentScopeLocked ? profileEducation : editEducation;
+    const selectedEducation = editEducation;
     const needsStudentGroup = selectedClass >= 9 && selectedEducation === "school";
     if (needsStudentGroup && !editGroup) {
       toast({ title: "Group নির্বাচন করো", description: "Class 9–10 School শিক্ষার্থীদের Science, Arts অথবা Commerce বেছে নিতে হবে।", variant: "destructive" });
@@ -337,8 +337,9 @@ const ProfilePage = () => {
       const { data: savedProfile, error } = await supabase.from("profiles").update({
         full_name: editName.trim() || null,
         ssc_batch: editBatch.trim() || null,
-        ...(studentScopeLocked ? {} : { student_class: selectedClass, education_type: editEducation }),
-        ...(profileGroup === null && needsStudentGroup ? { student_group: editGroup } : (!studentScopeLocked ? { student_group: null } : {})),
+        student_class: selectedClass,
+        education_type: selectedEducation,
+        student_group: needsStudentGroup ? editGroup : null,
         student_roll: selectedRoll,
         phone: editPhone.trim() || null,
         avatar_url: editAvatar,
@@ -912,26 +913,26 @@ const ProfilePage = () => {
                   <label className="text-xs font-semibold text-muted-foreground">SSC Batch</label>
                   <Input value={editBatch} onChange={(e) => setEditBatch(e.target.value)} placeholder="যেমন 2027" />
                 </div>
-                <StudentClassFields studentClass={editClass} roll={editRoll} onClassChange={setEditClass} onRollChange={setEditRoll} classLocked={studentScopeLocked} />
+                <StudentClassFields studentClass={editClass} roll={editRoll} onClassChange={setEditClass} onRollChange={setEditRoll} classLocked={false} />
                 <fieldset className="space-y-1.5">
                   <legend className="text-xs font-semibold text-muted-foreground">Education System</legend>
                   <div className="grid grid-cols-2 gap-2">
                     {EDUCATION_TYPES.map((type) => (
-                      <Button key={type} type="button" variant={editEducation === type ? "default" : "outline"} aria-pressed={editEducation === type} disabled={studentScopeLocked} onClick={() => setEditEducation(type)} className="h-9">{EDUCATION_TYPE_LABELS[type]}</Button>
+                      <Button key={type} type="button" variant={editEducation === type ? "default" : "outline"} aria-pressed={editEducation === type} onClick={() => setEditEducation(type)} className="h-9">{EDUCATION_TYPE_LABELS[type]}</Button>
                     ))}
                   </div>
-                  <p className="text-[10px] leading-relaxed text-muted-foreground">{studentScopeLocked ? "ভুল Class বা School/Madrasa নির্বাচন হয়ে থাকলে নিরাপত্তার জন্য Admin যাচাইয়ের মাধ্যমে পরিবর্তন করতে হবে।" : "প্রথমবার সঠিক School/Madrasa নির্বাচন করো। সংরক্ষণের পর পরিবর্তনে Admin যাচাই লাগবে।"}</p>
-                  {studentScopeLocked && <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => navigate("/admin-chat")}>Class / School-Madrasa পরিবর্তনের জন্য Admin Support</Button>}
+                  <p className="text-[10px] leading-relaxed text-muted-foreground">{studentScopeLocked ? "Class ও School/Madrasa এখানে পরিবর্তন করলে বই, বিষয় ও Certificate-এর তালিকাও নতুন নির্বাচনের সঙ্গে মিলবে।" : "Class ও School/Madrasa এখানে পরিবর্তন করলে বই, বিষয় ও Certificate-এর তালিকাও নতুন নির্বাচনের সঙ্গে মিলবে।"}</p>
+                  
                 </fieldset>
                 {Number(editClass) >= 9 && Number(editClass) <= 10 && editEducation === "school" && (
                   <fieldset className="space-y-1.5">
                     <legend className="text-xs font-semibold text-muted-foreground">Academic Group</legend>
                     <div className="grid grid-cols-3 gap-2">
                       {([{ value: "science", label: "Science" }, { value: "arts", label: "Arts" }, { value: "commerce", label: "Commerce" }] as const).map((group) => (
-                        <Button key={group.value} type="button" variant={editGroup === group.value ? "default" : "outline"} aria-pressed={editGroup === group.value} disabled={profileGroup !== null} onClick={() => setEditGroup(group.value)} className="h-9 px-2 text-xs">{group.label}</Button>
+                        <Button key={group.value} type="button" variant={editGroup === group.value ? "default" : "outline"} aria-pressed={editGroup === group.value} onClick={() => setEditGroup(group.value)} className="h-9 px-2 text-xs">{group.label}</Button>
                       ))}
                     </div>
-                    <p className="text-[10px] leading-relaxed text-muted-foreground">{profileGroup ? "Group একবার সংরক্ষণ হলে শুধু Admin পরিবর্তন করতে পারবে।" : "Class 9–10-এর বিষয় ও Certificate পরীক্ষা এই Group অনুযায়ী সাজানো হবে।"}</p>
+                    <p className="text-[10px] leading-relaxed text-muted-foreground">{profileGroup ? "Group পরিবর্তন করলে বিষয় ও Certificate পরীক্ষার তালিকাও আপডেট হবে।" : "Class 9–10-এর বিষয় ও Certificate পরীক্ষা এই Group অনুযায়ী সাজানো হবে।"}</p>
                   </fieldset>
                 )}
                 <div className="space-y-1.5">
