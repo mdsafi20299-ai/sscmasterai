@@ -254,10 +254,10 @@ export default function CertificateExamPage() {
             </div>
           </section>
         ))}
-        {subjects.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{type === "education" && !canStartCertificateExam(type, profile.data?.student_class, profile.data?.education_type) ? "প্রথমে Profile থেকে Class ও School/Madrasa নির্বাচন করো।" : "এই Class-এর জন্য কোনো বিষয় পাওয়া যায়নি।"}</p>}
+        {subjects.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{type === "education" && !canStartCertificateExam(type, profile.data?.student_class, profile.data?.education_type) ? "প্রথমে Profile থেকে Class, School/Madrasa এবং প্রয়োজন হলে Academic Group নির্বাচন করো।" : "এই Class-এর জন্য কোনো বিষয় পাওয়া যায়নি।"}</p>}
       </div>
       <div className="sticky bottom-24 mt-6">
-        {type === "education" && !canStartSelectedExam && <p role="status" className="mb-2 text-center text-xs text-muted-foreground">{!subjectMatchesProfile && subject ? "নির্বাচিত বিষয়টি তোমার Class ও শিক্ষাব্যবস্থার সঙ্গে মেলে না।" : "Education certificate পরীক্ষা শুরুর আগে নিজের Class ও School/Madrasa নির্বাচন করো।"}</p>}
+        {type === "education" && !canStartSelectedExam && <p role="status" className="mb-2 text-center text-xs text-muted-foreground">{!subjectMatchesProfile && subject ? "নির্বাচিত বিষয়টি তোমার Class ও শিক্ষাব্যবস্থার সঙ্গে মেলে না।" : "Education certificate পরীক্ষার আগে Profile-এ নিজের Class, School/Madrasa এবং Class 9–10 School হলে Academic Group নির্বাচন করো।"}</p>}
         <Button className="w-full shadow-lg" size="lg" disabled={!subject || start.isPending || !canStartSelectedExam} onClick={() => start.mutate()}>
           {start.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> ৪০টি প্রশ্ন তৈরি হচ্ছে…</> : subject ? `Start Certificate Examination — ${subject}` : "একটি বিষয় বেছে নাও"}
         </Button>
