@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, ChevronLeft, ChevronRight, Clock, Loader2, RotateCcw, Search, XCircle } from "lucide-react";
+import { BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Clock, Loader2, RotateCcw, Search, XCircle } from "lucide-react";
 import CertificateShell from "@/components/certificates/CertificateShell";
 import SafeMarkdown from "@/components/SafeMarkdown";
 import { Button } from "@/components/ui/button";
@@ -98,7 +98,7 @@ export default function CertificateExamPage() {
       : SKILL_CERTIFICATE_GROUPS;
     const q = filter.trim().toLowerCase();
     return groups.map((g) => ({ ...g, skills: g.skills.filter((s) => !q || s.toLowerCase().includes(q)) })).filter((g) => g.skills.length);
-  }, [type, filter, educationSubjects, books, profile.data?.student_class, profile.data?.education_type]);
+  }, [type, filter, educationSubjects, books, profile.data?.student_class, profile.data?.education_type, profile.data?.student_group]);
   const subjectMatchesProfile = type === "skill" || educationSubjects.includes(subject) || books.some((book) => book.title === subject);
   const canStartSelectedExam = canStartCertificateExam(type, profile.data?.student_class, profile.data?.education_type, profile.data?.student_group) && subjectMatchesProfile;
 
@@ -253,10 +253,37 @@ export default function CertificateExamPage() {
           <section key={group.category}>
             <h2 className="mb-2 text-sm font-bold text-primary">{group.category}</h2>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-              {group.skills.map((s) => (
-                <button key={s} type="button" aria-pressed={subject === s} onClick={() => setParam("subject", s)}
-                  className={`min-w-0 rounded-xl border px-3 py-3 text-left text-xs font-semibold transition ${subject === s ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-foreground hover:border-primary/50"}`}>{s}</button>
-              ))}
+              {group.category.includes("Textbooks") ? (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                  {group.skills.map((s, index) => (
+                    <button key={s} type="button" aria-pressed={subject === s} onClick={() => setParam("subject", s)}
+                      className={`school-book-card group min-w-0 overflow-hidden rounded-2xl border text-left transition ${subject === s ? "border-primary ring-2 ring-primary/30 bg-primary/5" : "border-border bg-card hover:border-primary/50"}`}>
+                      <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-cyan-900 p-3">
+                        <div className="absolute inset-2 rounded-xl border border-cyan-300/30" />
+                        <div className="absolute right-3 top-3 rounded-full border border-cyan-200/40 bg-slate-950/50 px-2 py-1 text-[9px] font-bold tracking-wider text-cyan-100">SSC · AI</div>
+                        <div className="relative flex flex-col items-center gap-2 text-center">
+                          <div className="grid h-12 w-12 place-items-center rounded-2xl border border-cyan-200/40 bg-cyan-300/10 text-cyan-100 shadow-lg shadow-cyan-500/20">
+                            <BookOpen className="h-7 w-7" aria-hidden="true" />
+                          </div>
+                          <span className="text-[10px] font-extrabold tracking-[0.2em] text-cyan-100">TEXTBOOK</span>
+                        </div>
+                        <span className="absolute bottom-2 left-3 text-[9px] font-semibold text-white/75">BOOK {String(index + 1).padStart(2, "0")}</span>
+                      </div>
+                      <div className="min-h-[4.25rem] p-3">
+                        <p className="line-clamp-2 text-xs font-bold leading-relaxed text-foreground">{s}</p>
+                        <p className="mt-1 text-[10px] font-medium text-muted-foreground">Class {profile.data?.student_class} · {profile.data?.education_type === "madrasa" ? "Madrasa" : "School"}</p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                  {group.skills.map((s) => (
+                    <button key={s} type="button" aria-pressed={subject === s} onClick={() => setParam("subject", s)}
+                      className={`min-w-0 rounded-xl border px-3 py-3 text-left text-xs font-semibold transition ${subject === s ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-foreground hover:border-primary/50"}`}>{s}</button>
+                  ))}
+                </div>
+              )}
             </div>
           </section>
         ))}

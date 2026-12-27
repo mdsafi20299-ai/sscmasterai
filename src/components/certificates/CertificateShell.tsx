@@ -3,7 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
-import appLogo from "@/assets/app-logo.png";
+import appLogo from "@/assets/ssc-master-ai-logo.svg";
 
 type Props = { title: string; subtitle?: string; children: ReactNode; back?: string; bare?: boolean };
 

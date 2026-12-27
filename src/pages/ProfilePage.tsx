@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { motion } from "framer-motion";
 import {
@@ -24,7 +24,7 @@ import { DEFAULT_PROFILE_PREFERENCES, parseProfilePreferences, type ProfileJson,
 import { useTrial } from "@/contexts/TrialContext";
 import { fetchNotifications, unreadCount } from "@/lib/notifications";
 import FancyToggle from "@/components/FancyToggle";
-import appLogo from "@/assets/app-logo.png";
+import appLogo from "@/assets/ssc-master-ai-logo.svg";
 import AnimatedBubbleOrb from "@/components/AnimatedBubbleOrb";
 import avatarPlaceholder from "@/assets/avatar-placeholder.png";
 import { BANGLADESH_DIVISIONS, DISTRICTS_BY_DIVISION } from "@/lib/studentRanking";
@@ -49,7 +49,7 @@ const ProfilePage = () => {
   const [subscription, setSubscription] = useState<{ expires_at: string } | null>(null);
   const { colorMode, setColorMode } = useColorMode();
   const darkMode = colorMode === "dark";
-  const setDarkMode = (isDark: boolean) => setColorMode(isDark ? "dark" : "light");
+  const setDarkMode = useCallback((isDark: boolean) => setColorMode(isDark ? "dark" : "light"), [setColorMode]);
   const [aiMode, setAiMode] = useState<AiMode>(() => (localStorage.getItem("ssc-ai-mode") as AiMode) || "smart");
   const [answerStyle, setAnswerStyle] = useState<AnswerStyle>(() => (localStorage.getItem("ssc-answer-style") as AnswerStyle) || "detailed");
   const [fontSize, setFontSize] = useState<FontSize>(() => (localStorage.getItem("ssc-font-size") as FontSize) || "md");
@@ -184,7 +184,7 @@ const ProfilePage = () => {
       });
 
     return () => { active = false; };
-  }, [user, setLang]);
+  }, [user, setLang, setDarkMode]);
 
   useEffect(() => {
     if (!user || profileUserId !== user.id) return;
@@ -920,7 +920,8 @@ const ProfilePage = () => {
                       <Button key={type} type="button" variant={editEducation === type ? "default" : "outline"} aria-pressed={editEducation === type} disabled={studentScopeLocked} onClick={() => setEditEducation(type)} className="h-9">{EDUCATION_TYPE_LABELS[type]}</Button>
                     ))}
                   </div>
-                  <p className="text-[10px] leading-relaxed text-muted-foreground">{studentScopeLocked ? "Class ও School/Madrasa একবার সেট হলে শুধু Admin যাচাই করে বদলাতে পারে।" : "একবার সংরক্ষণ করলে নিরাপত্তার জন্য পরে শুধু Admin বদলাতে পারবে।"}</p>
+                  <p className="text-[10px] leading-relaxed text-muted-foreground">{studentScopeLocked ? "ভুল Class বা School/Madrasa নির্বাচন হয়ে থাকলে নিরাপত্তার জন্য Admin যাচাইয়ের মাধ্যমে পরিবর্তন করতে হবে।" : "প্রথমবার সঠিক School/Madrasa নির্বাচন করো। সংরক্ষণের পর পরিবর্তনে Admin যাচাই লাগবে।"}</p>
+                  {studentScopeLocked && <Button type="button" variant="outline" size="sm" className="w-full" onClick={() => navigate("/admin-chat")}>Class / School-Madrasa পরিবর্তনের জন্য Admin Support</Button>}
                 </fieldset>
                 {Number(editClass) >= 9 && Number(editClass) <= 10 && editEducation === "school" && (
                   <fieldset className="space-y-1.5">

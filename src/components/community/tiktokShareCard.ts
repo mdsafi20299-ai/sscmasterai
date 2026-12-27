@@ -1,5 +1,5 @@
 import QRCode from "qrcode";
-import appLogo from "@/assets/app-logo.png";
+import appLogo from "@/assets/ssc-master-ai-logo.svg";
 import { BRAND_PATHS } from "@/components/community/BrandIcon";
 
 const loadImage = (src: string) => new Promise<HTMLImageElement>((resolve, reject) => {

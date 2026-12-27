@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { LucideIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import {
   Menu, Home, User, BookOpen, FileQuestion, ClipboardCheck, Timer, Bot, Mic,
@@ -9,16 +10,16 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useLang } from "@/contexts/LanguageContext";
 import { useAuth } from "@/contexts/AuthContext";
-import appLogo from "@/assets/app-logo.png";
+import appLogo from "@/assets/ssc-master-ai-logo.svg";
 import { useColorMode } from "@/hooks/useColorMode";
 import { Button } from "@/components/ui/button";
 
-type Item = { icon: any; label: string; route?: string; action?: () => void; badge?: string };
+type Item = { icon: LucideIcon; label: string; route?: string; action?: () => void; badge?: string };
 
 const HomeMenuDrawer = () => {
   const navigate = useNavigate();
   const { t } = useLang();
-  const { user, signOut } = useAuth() as any;
+  const { user, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const { isDark, setColorMode } = useColorMode();
 
