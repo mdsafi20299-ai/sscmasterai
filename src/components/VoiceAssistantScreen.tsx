@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { Conversation, ConversationContent, ConversationScrollButton } from "@/components/ai-elements/conversation";
 import { Message, MessageContent, MessageResponse } from "@/components/ai-elements/message";
+import AIMessageRenderer from "@/components/AIMessageRenderer";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -397,7 +398,7 @@ const VoiceAssistantScreen = ({
         </div>
       )}
 
-      <main className="voice-assistant-stage" onPointerDown={(event) => { if (event.target instanceof Element && event.target.closest("button,textarea,input")) return; gestureStart.current = { x: event.clientX, y: event.clientY }; event.currentTarget.setPointerCapture(event.pointerId); }} onPointerUp={(event) => { const start = gestureStart.current; gestureStart.current = null; if (start && shouldMinimizeVoice(event.clientX - start.x, event.clientY - start.y)) onMinimize(); }} onPointerCancel={() => { gestureStart.current = null; }}>
+      <main className={`voice-assistant-stage${messages.length || transcript ? " voice-assistant-stage--conversation" : ""}`} onPointerDown={(event) => { if (event.target instanceof Element && event.target.closest("button,textarea,input")) return; gestureStart.current = { x: event.clientX, y: event.clientY }; event.currentTarget.setPointerCapture(event.pointerId); }} onPointerUp={(event) => { const start = gestureStart.current; gestureStart.current = null; if (start && shouldMinimizeVoice(event.clientX - start.x, event.clientY - start.y)) onMinimize(); }} onPointerCancel={() => { gestureStart.current = null; }}>
         <div
           className={`voice-assistant-orb voice-orb--${status}`}
           style={{
@@ -421,6 +422,26 @@ const VoiceAssistantScreen = ({
             </Button>
           )}
         </div>
+
+        {(messages.length > 0 || transcript) && (
+          <div className="voice-assistant-transcript" aria-label="Voice conversation">
+            {transcript && <p className="voice-transcript-message text-muted-foreground" aria-live="polite"><span className="mr-1 font-semibold">শুনেছি:</span>{transcript}</p>}
+            <Conversation className="voice-transcript-conversation">
+              <ConversationContent className="gap-2 p-0">
+                {messages.slice(-6).map((message, index) => (
+                  <Message key={`${messages.length - Math.min(messages.length, 6) + index}-${message.role}`} from={message.role} className="voice-transcript-message">
+                    <MessageContent className="py-0">
+                      {message.role === "assistant"
+                        ? <AIMessageRenderer mode="static">{message.content}</AIMessageRenderer>
+                        : <MessageResponse mode="static">{message.content}</MessageResponse>}
+                    </MessageContent>
+                  </Message>
+                ))}
+              </ConversationContent>
+              <ConversationScrollButton />
+            </Conversation>
+          </div>
+        )}
 
         {(micPermission === "denied" || micPermission === "unsupported") && <p className="voice-assistant-hint mt-1 text-[10px] text-muted-foreground">{micPermission === "denied" ? "মাইক্রোফোনের অনুমতি বন্ধ আছে; সেটিংস থেকে আবার অনুমতি দাও।" : "এই ব্রাউজারে মাইক্রোফোনের কথাকে লেখায় রূপান্তর করা যায় না।"}</p>}
 
