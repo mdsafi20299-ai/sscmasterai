@@ -36,7 +36,7 @@ export function useSchoolLibrary() {
         setEducationType(chosenEducation ?? effectiveEducationType(profile.data.education_type));
         setEducationTypeChosen(Boolean(chosenEducation));
         if (!scope) return;
-        const result = await supabase.from("school_books").select("*").eq("published", true).eq("edition", scope.edition).eq("medium", scope.medium).eq("education_type", scope.educationType).contains("classes", [scope.studentClass]).order("sort_order");
+        const result = await supabase.from("school_books").select("*").eq("published", true).not("verified_at", "is", null).eq("edition", scope.edition).eq("medium", scope.medium).eq("education_type", scope.educationType).contains("classes", [scope.studentClass]).order("sort_order");
         if (result.error) throw result.error;
         if (active) setBooks(result.data);
       } catch { if (active) setError("বই আনা যায়নি। আবার চেষ্টা করো।"); }
