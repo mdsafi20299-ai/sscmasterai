@@ -252,7 +252,7 @@ export default function CertificateExamPage() {
         {subjects.map((group) => (
           <section key={group.category}>
             <h2 className="mb-2 text-sm font-bold text-primary">{group.category}</h2>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="contents">
               {group.category.includes("Textbooks") ? (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                   {group.skills.map((s, index) => (
@@ -291,13 +291,17 @@ export default function CertificateExamPage() {
         {type === "education" && booksError && <p role="alert" className="py-3 text-center text-xs text-destructive">{booksError}</p>}
         {subjects.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{type === "education" && !canStartCertificateExam(type, profile.data?.student_class, profile.data?.education_type) ? "প্রথমে Profile থেকে Class, School/Madrasa এবং প্রয়োজন হলে Academic Group নির্বাচন করো।" : "এই Class-এর জন্য কোনো বিষয় বা প্রকাশিত বই পাওয়া যায়নি।"}</p>}
       </div>
-      <div className="sticky bottom-24 mt-6">
-        {type === "education" && !canStartSelectedExam && <p role="status" className="mb-2 text-center text-xs text-muted-foreground">{!subjectMatchesProfile && subject ? "নির্বাচিত বিষয়টি তোমার Class ও শিক্ষাব্যবস্থার সঙ্গে মেলে না।" : "Education certificate পরীক্ষার আগে Profile-এ নিজের Class, School/Madrasa এবং Class 9–10 School হলে Academic Group নির্বাচন করো।"}</p>}
-        <Button className="w-full shadow-lg" size="lg" disabled={!subject || start.isPending || !canStartSelectedExam} onClick={() => start.mutate()}>
-          {start.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> ৪০টি প্রশ্ন তৈরি হচ্ছে…</> : subject ? `Start Certificate Examination — ${subject}` : "একটি বিষয় বেছে নাও"}
-        </Button>
-        {start.isError && <p role="alert" className="mt-2 text-center text-xs text-destructive">{(start.error as Error).message}</p>}
-      </div>
+      {subject ? (
+        <div className="sticky bottom-24 z-20 mt-6 rounded-2xl border border-border/70 bg-background/90 p-2 shadow-xl backdrop-blur-md">
+          {type === "education" && !canStartSelectedExam && <p role="status" className="mb-2 text-center text-xs text-muted-foreground">{!subjectMatchesProfile ? "নির্বাচিত বিষয়টি তোমার Class ও শিক্ষাব্যবস্থার সঙ্গে মেলে না।" : "পরীক্ষা শুরু করতে Profile-এর Class, School/Madrasa ও প্রয়োজনীয় Academic Group সম্পূর্ণ করো।"}</p>}
+          <Button className="exam-generate-button w-full shadow-lg" size="lg" disabled={start.isPending || !canStartSelectedExam} onClick={() => start.mutate()}>
+            {start.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> ৪০টি প্রশ্ন তৈরি হচ্ছে…</> : <><BookOpen className="h-4 w-4" /> তোমার ৪০টি প্রশ্ন তৈরি করো</>}
+          </Button>
+          {start.isError && <p role="alert" className="mt-2 text-center text-xs text-destructive">{(start.error as Error).message}</p>}
+        </div>
+      ) : (
+        <p className="mt-6 rounded-xl border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground">একটি বই বা বিষয় নির্বাচন করলেই এখানে ৪০টি প্রশ্ন তৈরির বাটন দেখা যাবে।</p>
+      )}
     </CertificateShell>
   );
 }
