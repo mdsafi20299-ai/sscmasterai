@@ -214,6 +214,7 @@ const ChatPage = () => {
   const recogRef = useRef<SpeechRecognitionLike | null>(null);
   const voiceAssistantRef = useRef<VoiceAssistant | null>(null);
   const sendVoiceQuestionRef = useRef<((question: string) => Promise<void>) | null>(null);
+  const voiceRequestAbortRef = useRef<AbortController | null>(null);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const microphoneStreamRef = useRef<MediaStream | null>(null);
   const inputAudioContextRef = useRef<AudioContext | null>(null);
@@ -919,6 +920,9 @@ const ChatPage = () => {
   };
 
   const stopVoice = () => {
+    const voiceRequest = voiceRequestAbortRef.current;
+    voiceRequestAbortRef.current = null;
+    voiceRequest?.abort(new DOMException("Voice request cancelled", "AbortError"));
     voiceAssistantRef.current?.stop();
     voiceAssistantRef.current = null;
     setVoiceControllerState("idle");
@@ -1388,6 +1392,11 @@ const ChatPage = () => {
       if (voiceModeRef.current && !suppressVoiceRestartRef.current && !recogRef.current) window.setTimeout(() => { if (voiceModeRef.current && !recogRef.current) void startVoice(true, getAiSettings().voiceLanguage); }, 250);
     }) : null;
     liveSpeechRef.current = liveSpeech;
+    const voiceRequestController = options.voiceRequest ? new AbortController() : null;
+    const voiceRequestTimeout = voiceRequestController
+      ? window.setTimeout(() => voiceRequestController.abort(new DOMException("Voice request timed out", "TimeoutError")), 120_000)
+      : null;
+    if (voiceRequestController) voiceRequestAbortRef.current = voiceRequestController;
     try {
       const response = await fetch(CHAT_URL, {
         method: "POST",
@@ -1395,6 +1404,7 @@ const ChatPage = () => {
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
+        signal: voiceRequestController?.signal,
         body: JSON.stringify({
           messages: payloadMessages,
           message: messageText,
@@ -1532,9 +1542,13 @@ const ChatPage = () => {
         setMessages((previous) => [...previous, { role: "assistant", content: "এবার কোনো উত্তর পাওয়া যায়নি। পরে আবার চেষ্টা করো।", outcomeStatus: "failed" }]);
       }
     } catch (error) {
-      const reason = error instanceof Error ? error.message : "ai_unavailable";
+      const abortReason = voiceRequestController?.signal.reason;
+      if (abortReason instanceof DOMException && abortReason.name === "AbortError") return;
+      const timedOut = abortReason instanceof DOMException && abortReason.name === "TimeoutError";
+      const reason = timedOut ? "voice_request_timeout" : error instanceof Error ? error.message : "ai_unavailable";
       streamFailure = "ai_unavailable";
-      if (reason === "provider_quota_exhausted") toast({ title: "AI কী-এর ব্যালান্স শেষ", description: "অ্যাপের মালিককে OpenAI বা AI পরিষেবার ক্রেডিট যোগ করতে হবে।", variant: "destructive" });
+      if (timedOut) toast({ title: "Voice request-এর সময় শেষ", description: "সংযোগ ধীর ছিল; আবার শুনে বা লিখে নতুন করে চেষ্টা করো।", variant: "destructive" });
+      else if (reason === "provider_quota_exhausted") toast({ title: "AI কী-এর ব্যালান্স শেষ", description: "অ্যাপের মালিককে OpenAI বা AI পরিষেবার ক্রেডিট যোগ করতে হবে।", variant: "destructive" });
       else if (reason === "rate_limited") toast({ title: "অনুরোধের সীমা পূর্ণ", description: "কিছুক্ষণ পর নিজে আবার চেষ্টা করো।", variant: "destructive" });
       else if (reason === "workspace_credits_exhausted" || reason === "ai_payment_required") toast({ title: "AI পরিষেবার ক্রেডিট শেষ", description: "এটি SSC Master AI-এর দৈনিক ১০ মেসেজ ক্রেডিট নয়।", variant: "destructive" });
       else toast({ title: "AI উত্তর সম্পূর্ণ হয়নি", description: assistantRaw ? "আংশিক উত্তর রাখা হয়েছে; স্বয়ংক্রিয়ভাবে আবার পাঠানো হয়নি।" : "ক্রেডিটের অবস্থা দেখে পরে নিজে আবার চেষ্টা করো।", variant: "destructive" });
@@ -1542,8 +1556,14 @@ const ChatPage = () => {
       restoreImages();
       if (textAttachment) setPendingTextAttachment(textAttachment);
       if (assistantRaw) setMessages((previous) => previous.map((message, index) => index === previous.length - 1 && message.role === "assistant" ? { ...message, outcomeStatus: "partial" } : message));
-      else setMessages((previous) => [...previous, { role: "assistant", content: aiFailureMessage(classifyAiFailure(reason)), outcomeStatus: "failed" }]);
+      else setMessages((previous) => [...previous, {
+        role: "assistant",
+        content: timedOut ? "ভয়েস অনুরোধে সময়সীমা পেরিয়ে গেছে। সংযোগ যাচাই করে নিজে আবার চেষ্টা করো।" : aiFailureMessage(classifyAiFailure(reason)),
+        outcomeStatus: "failed",
+      }]);
     } finally {
+      if (voiceRequestTimeout !== null) window.clearTimeout(voiceRequestTimeout);
+      if (voiceRequestAbortRef.current === voiceRequestController) voiceRequestAbortRef.current = null;
       setIsLoading(false);
       submittingRef.current = false;
       setChatActivityStatus("");
@@ -2077,6 +2097,7 @@ const ChatPage = () => {
         onSendMessage={sendVoiceAssistantMessage}
         onListen={(language, interrupt) => {
           if (interrupt) {
+            voiceRequestAbortRef.current?.abort(new DOMException("Voice request interrupted", "AbortError"));
             suppressVoiceRestartRef.current = true;
             stopSpeaking();
             suppressVoiceRestartRef.current = false;
