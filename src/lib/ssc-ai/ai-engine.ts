@@ -1,4 +1,5 @@
 import { askAssistant } from "../aiAssistant";
+import { validateAnswer } from "./answer-validator";
 import type { ChatTurn } from "./voice-assistant";
 
 export type AiEngineOptions = {
@@ -7,6 +8,7 @@ export type AiEngineOptions = {
   screenContext?: string;
   imageDataUrl?: string;
   onDelta?: (fullText: string) => void;
+  signal?: AbortSignal;
 };
 
 /** Uses the authenticated SSC Master AI Edge Function; model keys stay server-side. */
@@ -18,7 +20,11 @@ export function askSscMasterAi(question: string, options: AiEngineOptions = {}):
     cleanedQuestion,
     options.screenContext ?? "",
     options.onDelta,
-    { lang: options.language ?? "বাংলা", history: options.history },
+    { lang: options.language ?? "বাংলা", history: options.history, signal: options.signal },
     options.imageDataUrl,
-  );
+  ).then((answer) => {
+    const validation = validateAnswer(cleanedQuestion, answer);
+    if (!validation.valid) throw new Error(`assistant_${validation.reason}`);
+    return validation.answer;
+  });
 }
