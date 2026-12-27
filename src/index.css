@@ -1142,3 +1142,29 @@
 
 /* Voice assistant heartbeat (replaces visible status words under the orb) */
 .voice-heartbeat { display: block; width: min(15rem, 70vw); height: 3.5rem; }
+
+/* Rainbow-gradient call to action for generating the selected certificate exam. */
+.exam-generate-button {
+  color: #fff !important;
+  border: 1px solid rgb(255 255 255 / 0.22) !important;
+  background: linear-gradient(105deg, #0759d8, #7c3aed, #db2777, #0891b2, #0759d8) !important;
+  background-size: 280% 100% !important;
+  box-shadow: 0 8px 24px rgb(37 99 235 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.24);
+  animation: exam-rainbow-flow 5s ease-in-out infinite;
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+.exam-generate-button:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 28px rgb(124 58 237 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.3);
+}
+.exam-generate-button:disabled {
+  opacity: 0.55;
+  animation-play-state: paused;
+}
+@keyframes exam-rainbow-flow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .exam-generate-button { animation: none; }
+}

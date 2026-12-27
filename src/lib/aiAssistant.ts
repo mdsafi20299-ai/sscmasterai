@@ -1,7 +1,7 @@
 // Always-On AI Assistant settings + tiny event bus
 import { supabase } from "@/integrations/supabase/client";
 import { selectDeviceVoice } from "@/lib/assistantFace";
-import type { VoicePersonaId } from "../../supabase/functions/_shared/voice-personas";
+import { getVoicePersona, type VoicePersonaId } from "../../supabase/functions/_shared/voice-personas";
 export type BubblePosition = "left" | "right";
 export type BubbleSize = "sm" | "md" | "lg";
 export type VoiceGender = "male" | "female";
@@ -137,7 +137,7 @@ export function speak(text: string, s: AiAssistantSettings, callbacks?: VoicePla
     u.pitch = s.voicePitch;
     u.volume = clampVoiceVolume(s.voiceVolume);
     const voices = window.speechSynthesis.getVoices();
-    const match = selectDeviceVoice(voices, s.voiceLanguage, s.voiceGender);
+    const match = selectPersonaDeviceVoice(voices, s.voiceLanguage, s.voiceGender, s.voicePersonaId);
     // Android WebViews may expose an empty voice list while the platform default
     // speech engine is still able to speak. Leave utterance.voice unset in that case.
     if (match) u.voice = match;
@@ -185,6 +185,41 @@ let outputFrame: number | null = null;
 let outputAmplitudeCallback: ((level: number) => void) | null = null;
 
 const clampVoiceVolume = (value: number) => Math.min(1, Math.max(0, Number.isFinite(value) ? value : 1));
+ 
+export const detectSpeechLanguage = (text: string, preferred = "bn-BD"): "bn-BD" | "en-US" => {
+  const bengaliLetters = (text.match(/[\u0980-\u09FF]/g) ?? []).length;
+  const latinLetters = (text.match(/[A-Za-z]/g) ?? []).length;
+  if (bengaliLetters > 0 && bengaliLetters >= latinLetters * 0.4) return "bn-BD";
+  if (latinLetters > 0 && latinLetters >= bengaliLetters * 0.4) return "en-US";
+  return preferred.toLowerCase().startsWith("en") ? "en-US" : "bn-BD";
+};
+
+const selectPersonaDeviceVoice = (
+  voices: SpeechSynthesisVoice[],
+  language: string,
+  gender: VoiceGender,
+  personaId?: VoicePersonaId,
+): SpeechSynthesisVoice | undefined => {
+  const languageVoices = voices.filter((voice) => voice.lang.toLowerCase().startsWith(language.split("-")[0].toLowerCase()));
+  const genderPattern = gender === "female"
+    ? /female|woman|sara|shimmer|zira|heera|swara|nabanita/i
+    : /\bmale\b|\bman\b|david|george|ravi|bhashkar|pradeep/i;
+  const matchingVoices = languageVoices.filter((voice) => genderPattern.test(voice.name));
+  const pool = matchingVoices.length ? matchingVoices : languageVoices;
+  if (!pool.length) return voices[0];
+  const preferredNames: Partial<Record<VoicePersonaId, RegExp>> = {
+    surovi: /sara|zira|female|woman|shimmer/i,
+    prova: /heera|swara|nabanita|female|woman/i,
+    mera: /calm|soft|female|woman/i,
+    jackson: /george|david|male|man/i,
+    zero: /ravi|bhashkar|pradeep|male|man/i,
+  };
+  const preferred = personaId ? pool.find((voice) => preferredNames[personaId]?.test(voice.name)) : undefined;
+  if (preferred) return preferred;
+  const order: VoicePersonaId[] = ["surovi", "prova", "mera", "jackson", "zero"];
+  const index = personaId ? order.indexOf(personaId) : 0;
+  return pool[index >= 0 ? index % pool.length : 0] ?? selectDeviceVoice(voices, language, gender);
+};
 
 const stopOutputMeterFrame = () => {
   if (outputFrame !== null) window.cancelAnimationFrame(outputFrame);
@@ -287,7 +322,7 @@ export type VoicePlaybackCallbacks = {
 const SERVER_VOICE_RETRY_MS = 5 * 60_000;
 let serverVoiceUnavailableUntil = 0;
 
-async function waitForDeviceVoices(language: string, gender: VoiceGender): Promise<SpeechSynthesisVoice | undefined> {
+async function waitForDeviceVoices(language: string, gender: VoiceGender, personaId?: VoicePersonaId): Promise<SpeechSynthesisVoice | undefined> {
   if (!("speechSynthesis" in window)) return undefined;
   const synthesis = window.speechSynthesis;
   let voices = synthesis.getVoices();
@@ -308,12 +343,13 @@ async function waitForDeviceVoices(language: string, gender: VoiceGender): Promi
     });
     voices = synthesis.getVoices();
   }
-  return selectDeviceVoice(voices, language, gender);
+  return selectPersonaDeviceVoice(voices, language, gender, personaId);
 }
 
 export async function speakSmart(text: string, s: AiAssistantSettings, callbacks?: VoicePlaybackCallbacks): Promise<VoiceProvider> {
   const clean = text.replace(/[#*_`>~]/g, "").replace(/\s+/g, " ").trim().slice(0, 4000);
   if (!clean) return "off";
+  const playbackSettings = { ...s, voiceLanguage: detectSpeechLanguage(clean, s.voiceLanguage) };
   stopSpeaking();
   const generation = speechGeneration;
   let didFinish = false;
@@ -334,7 +370,7 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
       body: JSON.stringify({
         text: clean,
         gender: s.voiceGender,
-        lang: s.voiceLanguage,
+        lang: playbackSettings.voiceLanguage,
         ...(s.voicePersonaId ? { personaId: s.voicePersonaId } : {}),
       }),
     });
@@ -370,9 +406,11 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
         audioUrl = null;
         // A valid TTS response can still fail to decode/play on some Android
         // WebViews. Retry with the device voice instead of silently ending.
-        void waitForDeviceVoices(s.voiceLanguage, s.voiceGender).then(() => {
+        void waitForDeviceVoices(playbackSettings.voiceLanguage, s.voiceGender, s.voicePersonaId).then(() => {
           if (generation !== speechGeneration) return;
-          if (!speak(clean, s, playbackCallbacks)) {
+          const personaPitch = s.voicePersonaId ? getVoicePersona(s.voicePersonaId)?.pitch : undefined;
+          const deviceSettings = typeof personaPitch === "number" ? { ...s, voicePitch: personaPitch } : s;
+          if (!speak(clean, { ...deviceSettings, voiceLanguage: playbackSettings.voiceLanguage }, playbackCallbacks)) {
             callbacks?.onUnavailable?.();
             finishPlayback();
           }
@@ -400,9 +438,11 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
     finishPlayback();
     return "off";
   }
-  await waitForDeviceVoices(s.voiceLanguage, s.voiceGender);
+  await waitForDeviceVoices(playbackSettings.voiceLanguage, s.voiceGender, s.voicePersonaId);
   if (generation !== speechGeneration) return "off";
-  if (speak(clean, s, playbackCallbacks)) return "device";
+  const personaPitch = s.voicePersonaId ? getVoicePersona(s.voicePersonaId)?.pitch : undefined;
+  const deviceSettings = typeof personaPitch === "number" ? { ...s, voicePitch: personaPitch } : s;
+  if (speak(clean, { ...deviceSettings, voiceLanguage: playbackSettings.voiceLanguage }, playbackCallbacks)) return "device";
   callbacks?.onUnavailable?.();
   finishPlayback();
   return "off";

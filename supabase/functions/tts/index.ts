@@ -36,7 +36,10 @@ serve(async (req) => {
     const elevenKey = Deno.env.get("ELEVENLABS_API_KEY");
 
     /* ---------- 1) ElevenLabs (preferred, most natural) ---------- */
-    if (elevenKey) {
+    // Persona requests use Gemini's dedicated five-voice map. The configured
+    // ElevenLabs fallback has only one voice per gender and would collapse the
+    // five distinct character voices into two, so reserve it for generic TTS.
+    if (elevenKey && !personaId) {
       const voiceId = gender === "male" ? EL_MALE : EL_FEMALE;
       console.log("tts:elevenlabs", { lang, gender, chars: text.length });
       const res = await fetch(

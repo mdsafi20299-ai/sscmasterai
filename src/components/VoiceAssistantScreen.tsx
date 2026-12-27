@@ -253,6 +253,13 @@ const VoiceAssistantScreen = ({
                   <p className="px-2 py-2 text-[11px] text-muted-foreground">এখনো কোনো saved voice conversation নেই।</p>
                 )}
               </div>
+              <div className="mt-2 rounded-xl border border-border/70 bg-muted/30 p-3">
+                <label className="block space-y-2 text-xs font-semibold">
+                  <span className="flex items-center justify-between gap-2"><span>Speech Speed</span><span className="tabular-nums text-primary">{settings.voiceSpeed.toFixed(2)}×</span></span>
+                  <Slider value={[settings.voiceSpeed]} min={0.5} max={2} step={0.05} aria-label="Speech speed" onValueChange={(values) => { const value = values[0]; if (typeof value === "number") updateSettings({ voiceSpeed: value }); }} />
+                  <span className="flex justify-between text-[10px] font-normal text-muted-foreground"><span>ধীরে</span><span>দ্রুত</span></span>
+                </label>
+              </div>
               <div className="mt-2 border-t border-border/70 pt-2">
                 <Button type="button" variant="ghost" onClick={() => { setMenuOpen(false); onOpenHistory(); }} className="voice-control h-10 w-full justify-start gap-2 px-2 text-sm">
                   <History className="h-4 w-4" /> Conversation History
@@ -302,7 +309,7 @@ const VoiceAssistantScreen = ({
                 <SelectContent className="z-[150]">
                   {VOICE_PERSONA_CARDS.map((persona) => (
                     <SelectItem key={persona.id} value={persona.id}>
-                      {persona.id === "surovi" ? "😡" : persona.name} · {persona.gender === "female" ? "নারী কণ্ঠ" : "পুরুষ কণ্ঠ"}
+                      {persona.name} · {persona.gender === "female" ? "নারী কণ্ঠ" : "পুরুষ কণ্ঠ"}
                     </SelectItem>
                   ))}
                 </SelectContent>

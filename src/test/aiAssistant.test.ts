@@ -1,5 +1,13 @@
 import { describe, expect, it, beforeEach } from "vitest";
-import { getAiSettings, setAiSettings } from "@/lib/aiAssistant";
+import { detectSpeechLanguage, getAiSettings, setAiSettings } from "@/lib/aiAssistant";
+
+describe("automatic bilingual speech language", () => {
+  it("detects Bangla and English response text", () => {
+    expect(detectSpeechLanguage("আজ আমরা Science পড়ব।")).toBe("bn-BD");
+    expect(detectSpeechLanguage("Today we will study science and mathematics.")).toBe("en-US");
+    expect(detectSpeechLanguage("123 + 456 =", "en-US")).toBe("en-US");
+  });
+});
 
 describe("Always-On AI bubble persistence", () => {
   beforeEach(() => localStorage.clear());

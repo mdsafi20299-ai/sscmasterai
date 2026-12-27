@@ -45,17 +45,32 @@ jobs:
       - name: Prepare SPA fallback
         run: cp dist/index.html dist/404.html
 
+      # Always publish the built site as a workflow artifact. GitHub Pages
+      # creation requires repository-level Pages administration permission,
+      # which may not be granted to the connected GitHub App.
+      - name: Upload preview build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ssc-master-ai-preview
+          path: dist
+          retention-days: 7
+
+      # Enable Pages deployment only after an owner configures the repository
+      # variable and Pages permissions in GitHub Settings.
       - name: Configure GitHub Pages
+        if: vars.ENABLE_GITHUB_PAGES == 'true'
         uses: actions/configure-pages@v5
         with:
-          enablement: true
+          enablement: false
 
       - name: Upload Pages artifact
+        if: vars.ENABLE_GITHUB_PAGES == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
+    if: vars.ENABLE_GITHUB_PAGES == 'true'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
