@@ -349,7 +349,7 @@ async function waitForDeviceVoices(language: string, gender: VoiceGender, person
 export async function speakSmart(text: string, s: AiAssistantSettings, callbacks?: VoicePlaybackCallbacks): Promise<VoiceProvider> {
   const clean = text.replace(/[#*_`>~]/g, "").replace(/\s+/g, " ").trim().slice(0, 4000);
   if (!clean) return "off";
-  const playbackSettings = { ...s, voiceLanguage: detectSpeechLanguage(clean, playbackSettings.voiceLanguage) };
+  const playbackSettings = { ...s, voiceLanguage: detectSpeechLanguage(clean, s.voiceLanguage) };
   stopSpeaking();
   const generation = speechGeneration;
   let didFinish = false;
@@ -438,7 +438,7 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
     finishPlayback();
     return "off";
   }
-  await waitForDeviceVoices(playbackSettings.voiceLanguage, s.voiceGender);
+  await waitForDeviceVoices(playbackSettings.voiceLanguage, s.voiceGender, s.voicePersonaId);
   if (generation !== speechGeneration) return "off";
   const personaPitch = s.voicePersonaId ? getVoicePersona(s.voicePersonaId)?.pitch : undefined;
   const deviceSettings = typeof personaPitch === "number" ? { ...s, voicePitch: personaPitch } : s;
