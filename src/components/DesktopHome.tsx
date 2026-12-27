@@ -9,7 +9,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
 import StudyTimer from "@/components/StudyTimer";
 import HomeAdCarousel from "@/components/HomeAdCarousel";
-import appLogo from "@/assets/app-logo.png";
+import appLogo from "@/assets/ssc-master-ai-logo.svg";
 import banner from "@/assets/study-banner.png.asset.json";
 import { HomeFeatureIcon } from "@/components/HomeFeatureIcon";
 import { GRAMMAR_RULES_PATH } from "@/data/grammarCurriculum";
