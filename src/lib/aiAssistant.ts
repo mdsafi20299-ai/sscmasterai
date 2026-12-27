@@ -138,14 +138,20 @@ export function speak(text: string, s: AiAssistantSettings, callbacks?: VoicePla
     u.volume = clampVoiceVolume(s.voiceVolume);
     const voices = window.speechSynthesis.getVoices();
     const match = selectDeviceVoice(voices, s.voiceLanguage, s.voiceGender);
-    if (!match) { callbacks?.onUnavailable?.(); return false; }
-    u.voice = match;
+    // Android WebViews may expose an empty voice list while the platform default
+    // speech engine is still able to speak. Leave utterance.voice unset in that case.
+    if (match) u.voice = match;
     currentUtterance = u;
     u.onstart = () => callbacks?.onStart?.();
     // Device voices expose no audio stream; each spoken word boundary is the real speech timing signal.
     u.onboundary = () => callbacks?.onAmplitude?.(0.85);
     u.onend = () => { currentUtterance = null; callbacks?.onAmplitude?.(0); callbacks?.onEnd?.(); };
-    u.onerror = () => { currentUtterance = null; callbacks?.onAmplitude?.(0); callbacks?.onUnavailable?.(); };
+    u.onerror = () => {
+      currentUtterance = null;
+      callbacks?.onAmplitude?.(0);
+      callbacks?.onUnavailable?.();
+      callbacks?.onEnd?.();
+    };
     window.speechSynthesis.speak(u);
     return true;
   } catch {
@@ -253,13 +259,16 @@ const connectOutputMeter = async (audio: HTMLAudioElement, callback?: (level: nu
 
 export function stopSpeaking() {
   speechGeneration++;
+  // Clear the old completion callback before invoking it: LiveSpeech may
+  // synchronously start the next segment from inside that callback.
+  const finish = finishCurrentSpeech;
+  finishCurrentSpeech = null;
   try { window.speechSynthesis?.cancel(); } catch {}
   currentUtterance = null;
   if (currentAudio) { currentAudio.pause(); currentAudio = null; }
   releaseOutputMeter();
   if (audioUrl) { URL.revokeObjectURL(audioUrl); audioUrl = null; }
-  finishCurrentSpeech?.();
-  finishCurrentSpeech = null;
+  finish?.();
 }
 
 export type VoiceProvider = "elevenlabs" | "openai" | "device" | "off";
@@ -307,7 +316,15 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
   if (!clean) return "off";
   stopSpeaking();
   const generation = speechGeneration;
-  finishCurrentSpeech = () => callbacks?.onEnd?.();
+  let didFinish = false;
+  const finishPlayback = () => {
+    if (didFinish) return;
+    didFinish = true;
+    if (finishCurrentSpeech === finishPlayback) finishCurrentSpeech = null;
+    callbacks?.onEnd?.();
+  };
+  finishCurrentSpeech = finishPlayback;
+  const playbackCallbacks = { ...callbacks, onEnd: finishPlayback };
   try {
     // The server voice just failed: use the device voice at once instead of waiting on another failed request.
     if (Date.now() < serverVoiceUnavailableUntil) throw new Error("server_voice_cooling_down");
