@@ -137,7 +137,7 @@ export function speak(text: string, s: AiAssistantSettings, callbacks?: VoicePla
     u.pitch = s.voicePitch;
     u.volume = clampVoiceVolume(s.voiceVolume);
     const voices = window.speechSynthesis.getVoices();
-    const match = selectDeviceVoice(voices, s.voiceLanguage, s.voiceGender);
+    const match = selectPersonaDeviceVoice(voices, s.voiceLanguage, s.voiceGender, s.voicePersonaId);
     // Android WebViews may expose an empty voice list while the platform default
     // speech engine is still able to speak. Leave utterance.voice unset in that case.
     if (match) u.voice = match;
@@ -185,6 +185,33 @@ let outputFrame: number | null = null;
 let outputAmplitudeCallback: ((level: number) => void) | null = null;
 
 const clampVoiceVolume = (value: number) => Math.min(1, Math.max(0, Number.isFinite(value) ? value : 1));
+
+const selectPersonaDeviceVoice = (
+  voices: SpeechSynthesisVoice[],
+  language: string,
+  gender: VoiceGender,
+  personaId?: VoicePersonaId,
+): SpeechSynthesisVoice | undefined => {
+  const languageVoices = voices.filter((voice) => voice.lang.toLowerCase().startsWith(language.split("-")[0].toLowerCase()));
+  const genderPattern = gender === "female"
+    ? /female|woman|sara|shimmer|zira|heera|swara|nabanita/i
+    : /\\bmale\\b|\\bman\\b|david|george|ravi|bhashkar|pradeep/i;
+  const matchingVoices = languageVoices.filter((voice) => genderPattern.test(voice.name));
+  const pool = matchingVoices.length ? matchingVoices : languageVoices;
+  if (!pool.length) return voices[0];
+  const preferredNames: Partial<Record<VoicePersonaId, RegExp>> = {
+    surovi: /sara|zira|female|woman|shimmer/i,
+    prova: /heera|swara|nabanita|female|woman/i,
+    mera: /calm|soft|female|woman/i,
+    jackson: /george|david|male|man/i,
+    zero: /ravi|bhashkar|pradeep|male|man/i,
+  };
+  const preferred = personaId ? pool.find((voice) => preferredNames[personaId]?.test(voice.name)) : undefined;
+  if (preferred) return preferred;
+  const order: VoicePersonaId[] = ["surovi", "prova", "mera", "jackson", "zero"];
+  const index = personaId ? order.indexOf(personaId) : 0;
+  return pool[index >= 0 ? index % pool.length : 0] ?? selectDeviceVoice(voices, language, gender);
+};
 
 const stopOutputMeterFrame = () => {
   if (outputFrame !== null) window.cancelAnimationFrame(outputFrame);
@@ -308,7 +335,7 @@ async function waitForDeviceVoices(language: string, gender: VoiceGender): Promi
     });
     voices = synthesis.getVoices();
   }
-  return selectDeviceVoice(voices, language, gender);
+  return selectPersonaDeviceVoice(voices, language, gender);
 }
 
 export async function speakSmart(text: string, s: AiAssistantSettings, callbacks?: VoicePlaybackCallbacks): Promise<VoiceProvider> {
