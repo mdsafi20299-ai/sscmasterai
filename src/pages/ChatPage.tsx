@@ -971,7 +971,7 @@ const ChatPage = () => {
       void supabase.functions.invoke("voice-session", { body: { action: "end", sessionId: activeVoiceSession } });
     }
     voiceModeRef.current = false;
-    try { const active = recogRef.current; if (active?.abort) active.abort(); else active?.stop(); } catch {}
+    try { const active = recogRef.current; if (active?.abort) active.abort(); else active?.stop(); } catch { /* Recognition may already be stopped during unmount. */ }
     microphoneStreamRef.current?.getTracks().forEach((track) => track.stop());
     if (inputAudioContextRef.current && inputAudioContextRef.current.state !== "closed") {
       void inputAudioContextRef.current.close().catch(() => undefined);
