@@ -1,282 +1,59 @@
-# SSC Master Ai (35)
+# SSC Master AI
 
-App Name: SSC Master AI (E-Test Paper)
+SSC Master AI is a React, TypeScript and Vite application for SSC learning, practice, AI-assisted study and student tools.
 
-👉 Type: Education + AI App
+## Development with GitHub and Lovable
 
-👉 Target: SSC Students (All Boards Bangladesh)
+This repository supports a **GitHub + Lovable** workflow. GitHub stores the source code, branches, pull requests and automated checks. Lovable remains available as a visual editor and AI-assisted development environment for the connected project.
 
-🧩 1. Full App Structure (সব Screen)
+- **Open the Lovable project:** [SSC Master AI on Lovable](https://lovable.dev/projects/0618daf8-4f26-4c89-be41-ea978ba5e3b3)
+- **Open the GitHub repository:** [mdsafi20299-ai/sscmasterai](https://github.com/mdsafi20299-ai/sscmasterai)
 
-🔹 1. Splash Screen
+### Keep both environments in sync
 
-👉 App open হলে দেখাবে:
+1. Connect the Lovable project to this GitHub repository using Lovable's GitHub integration.
+2. Use Lovable to visually edit and preview the app when that workflow is useful. Changes made in the connected Lovable project can be committed and synchronized to its linked GitHub repository.
+3. Use GitHub branches and pull requests for code review and controlled changes. Changes pushed or merged to the connected default branch can sync back to Lovable according to the project's GitHub connection and sync settings.
+4. Avoid making conflicting edits to the same files in both environments at the same time. Check the latest commit and sync status before switching editors.
 
-Logo (Book + AI icon)
+GitHub remains the review and CI record for changes made on feature branches. Lovable's in-editor preview is separate from GitHub Actions and may require its own project/backend configuration.
 
-Text: SSC Master AI
+## Run locally
 
-Loading animation
+Install Node.js, then run:
 
-🔹 2. Login Screen
-
-👉 Features:
-
-Google Sign-in
-
-Guest Mode
-
-👉 ব্যবহার:
-
-Firebase Authentication
-
-🔹 3. Home Screen (Main Dashboard)
-
-👉 Options:
-
-Select Board (Dhaka, Comilla, Rajshahi…)
-
-Select Subject (Math, English…)
-
-Select Year (2015–2024)
-
-👉 Buttons:
-
-🔵 Find Questions
-
-🟠 Practice Test
-
-👉 নিচে:
-
-Recent Questions
-
-🔍 4. Search / Question List Screen
-
-👉 Features:
-
-Search bar
-
-Filter:
-
-Board
-
-Subject
-
-Year
-
-👉 Output:
-
-প্রশ্নের list
-
-📄 5. Question Detail Screen
-
-👉 দেখাবে:
-
-Question
-
-Answer
-
-Step-by-step explanation
-
-👉 AI Button:
-
-“Explain with AI”
-
-👉 ব্যবহার:
-
-OpenAI API
-
-🤖 6. Ask AI Screen (Chat System)
-
-👉 Features:
-
-ChatGPT style UI
-
-User প্রশ্ন করবে
-
-AI answer দিবে
-
-👉 Example:
-
-“Math solve করো”
-
-“Grammar explain করো”
-
-📝 7. Practice Test Screen
-
-👉 Features:
-
-MCQ + CQ test
-
-Timer
-
-Submit button
-
-👉 শেষে:
-
-Result
-
-Score
-
-Correct / Wrong
-
-📊 8. Result & Analysis Screen
-
-👉 দেখাবে:
-
-Score (e.g. 8/10)
-
-Weak topic
-
-Suggestion
-
-👉 AI বলবে: 👉 “তুমি Algebra improve করো”
-
-👤 9. Profile Screen
-
-👉 Features:
-
-Name + Photo
-
-Progress
-
-Saved Questions
-
-Logout
-
-🗄️ 2. Database System
-
-👉 ব্যবহার করো:
-
-Firebase Firestore
-
-📂 Database Structure
-
-boards/
-
-   dhaka/
-
-      2022/
-
-         math/
-
-            q1:
-
-              question: ""
-
-              answer: ""
-
-              explanation: ""
-
-🤖 3. AI System (Core Feature)
-
-👉 Use:
-
-OpenAI API
-
-🔹 AI কাজ করবে:
-
-Question solve
-
-Explanation
-
-Weak topic detect
-
-🔹 Prompt Example:
-
-Solve this SSC math question step by step in Bangla:
-
-[question]
-
-🛠️ 4. Tech Stack (Best Choice)
-
-📱 Frontend
-
-👉 Flutter (easy + fast)
-
-👉 অথবা Kotlin (Android)
-
-🧠 Backend
-
-👉 Firebase (No coding backend)
-
-🤖 AI
-
-👉 OpenAI API
-
-🔄 5. App Flow (User Journey)
-
-Open App
-
-   ↓
-
-Login
-
-   ↓
-
-Select Board + Subject + Year
-
-   ↓
-
-Question List
-
-   ↓
-
-Click Question
-
-   ↓
-
-Answer + AI Explanation
-
-🎨 6. UI Design Rules (Professional look)
-
-👉 Color:
-
-Blue Gradient (Primary)
-
-White (Background)
-
-👉 Style:
-
-Rounded buttons
-
-Shadow cards
-
-Clean typography
-
-👉 Inspiration:
-
-ChatGPT style UI
-
-🔥 7. Advanced Features (Pro Version)
-
-👉 Image scan → question solve
-
-👉 Voice input
-
-👉 Offline mode 
-
-এপপস এর নাম: SSC Master 
-
-এখানে ai কে বোর্ড এর নাম লিখে দিলে সেই বোর্ড এর প্রশ্ন সহ উওর দিয়ে দিবে।
-
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/0618daf8-4f26-4c89-be41-ea978ba5e3b3).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
-## Development
-
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
-
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
+```bash
+git clone https://github.com/mdsafi20299-ai/sscmasterai.git
+cd sscmasterai
+npm ci
 npm run dev
 ```
+
+## Verify changes
+
+```bash
+npm test
+npm run build
+```
+
+Pull requests targeting `main` run the GitHub Actions workflow **SSC Master AI CI**. It installs dependencies, runs unit tests, lints changed source files and builds the production app.
+
+## Update the GitHub Preview
+
+After the **Update GitHub Preview** workflow is present on the repository's default branch and GitHub Pages is enabled:
+
+1. Open the repository's **Actions** tab.
+2. Select **Update GitHub Preview**.
+3. Click **Run workflow** and confirm the default branch.
+4. Wait for both build and deploy jobs to complete.
+5. Open the deployed URL shown in the completed **Deploy GitHub Preview** job.
+
+A push to `main` also triggers the preview deployment automatically. This preview is built from the repository's current `main` branch; it does not deploy unmerged pull-request changes.
+
+## Deployment notes
+
+- GitHub Pages hosts the static frontend only.
+- Supabase, authentication, server-side functions, database services and other APIs must remain configured in their respective services.
+- Keep API keys, Supabase service-role keys and other private credentials out of GitHub commits. Use the appropriate backend secrets/configuration.
+- GitHub Pages does not replace backend hosting or native Android/iOS builds.
+- Review pull-request checks and migration requirements before merging changes into `main`.

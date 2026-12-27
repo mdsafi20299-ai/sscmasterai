@@ -42,6 +42,7 @@ const ChatBodySchema = z.object({
   requestId: z.string().uuid(),
   mode: z.string().max(100).nullable().optional(),
   assistantPersonaId: z.string().refine(isVoicePersonaId).optional(),
+  voiceResponseLength: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
   aiModel: z.string().max(100).optional(),
   privacyMode: z.enum(["normal", "temporary", "incognito"]).optional(),
   sessionId: z.string().uuid().optional(),
@@ -318,6 +319,9 @@ Deno.serve(async (req) => {
     const greetingPrompt = "The user is greeting you or starting a casual conversation. Reply warmly and naturally in the same language, matching their level of formality and their chosen form of address; in Bengali, mirror whether they use 'তুমি' or 'আপনি'. Acknowledge what they said, and if they ask how you are, answer briefly and ask at most one relevant reciprocal question. Do not append a generic offer to help or another question unless the user asks. Use their verified first name once only when it is reliably known from the conversation or approved profile context. Do not use a canned phrase, invent familiarity or personal details, turn the greeting into an exam prompt, or mention the creator.";
     const basePrompt = simpleGreeting ? greetingPrompt : (mode && SYSTEM_PROMPTS[mode]) || defaultPrompt;
     const voicePersonaPrompt = getVoicePersona(body.assistantPersonaId ?? DEFAULT_VOICE_PERSONA_ID)?.responseStyle ?? "";
+    const voiceLengthGuidance = body.voiceRequest === true
+      ? ({ 1: "Keep the spoken answer concise but complete (default 1× length).", 2: "Give a moderately expanded spoken answer with a little more explanation (2× detail).", 3: "Give a thorough spoken explanation with useful steps and examples (3× detail), while staying relevant." } as const)[body.voiceResponseLength ?? 1]
+      : "";
     const personaLine = simpleGreeting ? "" : selectedModel.persona;
     const modeGuidance = [
       modeFlags.webSearch ? "Live web search is not connected on this own-key chat route. State that limitation for current facts; never claim you browsed or invent citations." : "",
@@ -331,7 +335,7 @@ Deno.serve(async (req) => {
     // Activity is part of the student's memory: only with AI Memory on (the recorder checks it) and outside private chats.
     const activityContext = privacyMode === "normal" && profileMemory ? buildActivityContext(activityRows) : "";
     const privacyRules = "কোনো URL নিশ্চিত না হলে বানিয়ে দিও না। Password, password hash বা অন্য ব্যক্তির ব্যক্তিগত account তথ্য কখনো প্রকাশ কোরো না। আগের আলাপের তথ্য prompt-এ না থাকলে তা মনে আছে বলে দাবি কোরো না; পাওয়া না গেলে স্পষ্টভাবে বলো।";
-    const systemContent = [CREATOR_CORE, userRecognitionContext, basePrompt, buildStudentLearningContext(profileSettings?.student_class, profileSettings?.education_type), activityContext, personaLine, voicePersonaPrompt, modeGuidance, responseRules, privacyRules, historyContext].filter(Boolean).join("\n\n");
+    const systemContent = [CREATOR_CORE, userRecognitionContext, basePrompt, buildStudentLearningContext(profileSettings?.student_class, profileSettings?.education_type), activityContext, personaLine, voicePersonaPrompt, voiceLengthGuidance, modeGuidance, responseRules, privacyRules, historyContext].filter(Boolean).join("\n\n");
     const currentText = body.message.trim() || (imageParts.length > 0 ? "এই প্রশ্নটা সলভ করে দাও 📷" : "");
     const personalizedText = addProfileMemoryToRequest(profileMemory, currentText);
     const currentContent = imageParts.length > 0

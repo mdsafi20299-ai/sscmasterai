@@ -13,7 +13,9 @@ describe("Assistant voice session rules", () => {
     const voices = [{ name: "Bangla Female", lang: "bn-BD" }, { name: "Bangla Male", lang: "bn-IN" }, { name: "English Male", lang: "en-US" }];
     expect(selectDeviceVoice(voices, "bn-BD", "male")?.name).toBe("Bangla Male");
     expect(selectDeviceVoice(voices, "bn-BD", "female")?.name).toBe("Bangla Female");
-    expect(selectDeviceVoice([voices[0]], "bn-BD", "male")).toBeUndefined();
+    expect(selectDeviceVoice([voices[0]], "bn-BD", "male")?.name).toBe("Bangla Female");
+    const vendorVoices = [{ name: "Google বাংলা", lang: "bn-BD" }];
+    expect(selectDeviceVoice(vendorVoices, "bn-BD", "male")?.name).toBe("Google বাংলা");
   });
 });
 

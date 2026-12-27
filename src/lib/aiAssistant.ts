@@ -29,6 +29,7 @@ export interface AiAssistantSettings {
   voiceSpeed: number; // 0.5 - 2
   voicePitch: number; // 0 - 2
   voiceVolume: number; // 0 - 1
+  voiceResponseLength: 1 | 2 | 3;
   voiceGender: VoiceGender;
   voicePersonaId?: VoicePersonaId;
   autoListen: boolean;
@@ -70,6 +71,7 @@ const DEFAULTS: AiAssistantSettings = {
   voiceSpeed: 1,
   voicePitch: 1,
   voiceVolume: 1,
+  voiceResponseLength: 1,
   voiceGender: "female",
   autoListen: false,
   voiceReply: true,
@@ -91,7 +93,22 @@ export function getAiSettings(): AiAssistantSettings {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return { ...DEFAULTS };
-    return { ...DEFAULTS, ...JSON.parse(raw) };
+    const saved = JSON.parse(raw) as Partial<AiAssistantSettings>;
+    // Older builds defaulted the voice to 0.5×. Migrate that legacy default
+    // to normal 1× once, while preserving any speed the student chooses later.
+    const migrationKey = `${KEY}-normal-speed-migrated`;
+    if (saved.voiceSpeed === 0.5 && localStorage.getItem(migrationKey) !== "1") {
+      saved.voiceSpeed = 1;
+      localStorage.setItem(migrationKey, "1");
+    }
+    const speedOptions = [0.5, 1, 1.5, 1.75, 2];
+    if (typeof saved.voiceSpeed === "number" && !speedOptions.includes(saved.voiceSpeed)) {
+      saved.voiceSpeed = speedOptions.reduce((nearest, option) =>
+        Math.abs(option - saved.voiceSpeed!) < Math.abs(nearest - saved.voiceSpeed!) ? option : nearest,
+      1);
+    }
+    localStorage.setItem(KEY, JSON.stringify(saved));
+    return { ...DEFAULTS, ...saved };
   } catch {
     return { ...DEFAULTS };
   }
@@ -121,14 +138,20 @@ export function speak(text: string, s: AiAssistantSettings, callbacks?: VoicePla
     u.volume = clampVoiceVolume(s.voiceVolume);
     const voices = window.speechSynthesis.getVoices();
     const match = selectDeviceVoice(voices, s.voiceLanguage, s.voiceGender);
-    if (!match) { callbacks?.onUnavailable?.(); return false; }
-    u.voice = match;
+    // Android WebViews may expose an empty voice list while the platform default
+    // speech engine is still able to speak. Leave utterance.voice unset in that case.
+    if (match) u.voice = match;
     currentUtterance = u;
     u.onstart = () => callbacks?.onStart?.();
     // Device voices expose no audio stream; each spoken word boundary is the real speech timing signal.
     u.onboundary = () => callbacks?.onAmplitude?.(0.85);
     u.onend = () => { currentUtterance = null; callbacks?.onAmplitude?.(0); callbacks?.onEnd?.(); };
-    u.onerror = () => { currentUtterance = null; callbacks?.onAmplitude?.(0); callbacks?.onUnavailable?.(); };
+    u.onerror = () => {
+      currentUtterance = null;
+      callbacks?.onAmplitude?.(0);
+      callbacks?.onUnavailable?.();
+      callbacks?.onEnd?.();
+    };
     window.speechSynthesis.speak(u);
     return true;
   } catch {
@@ -236,13 +259,16 @@ const connectOutputMeter = async (audio: HTMLAudioElement, callback?: (level: nu
 
 export function stopSpeaking() {
   speechGeneration++;
-  try { window.speechSynthesis?.cancel(); } catch {}
+  // Clear the old completion callback before invoking it: LiveSpeech may
+  // synchronously start the next segment from inside that callback.
+  const finish = finishCurrentSpeech;
+  finishCurrentSpeech = null;
+  try { window.speechSynthesis?.cancel(); } catch { /* Speech synthesis may be unavailable in embedded browsers. */ }
   currentUtterance = null;
   if (currentAudio) { currentAudio.pause(); currentAudio = null; }
   releaseOutputMeter();
   if (audioUrl) { URL.revokeObjectURL(audioUrl); audioUrl = null; }
-  finishCurrentSpeech?.();
-  finishCurrentSpeech = null;
+  finish?.();
 }
 
 export type VoiceProvider = "elevenlabs" | "openai" | "device" | "off";
@@ -261,12 +287,44 @@ export type VoicePlaybackCallbacks = {
 const SERVER_VOICE_RETRY_MS = 5 * 60_000;
 let serverVoiceUnavailableUntil = 0;
 
+async function waitForDeviceVoices(language: string, gender: VoiceGender): Promise<SpeechSynthesisVoice | undefined> {
+  if (!("speechSynthesis" in window)) return undefined;
+  const synthesis = window.speechSynthesis;
+  let voices = synthesis.getVoices();
+  if (!voices.length) {
+    await new Promise<void>((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        synthesis.removeEventListener?.("voiceschanged", finish);
+        window.clearTimeout(timeout);
+        resolve();
+      };
+      const timeout = window.setTimeout(finish, 1200);
+      synthesis.addEventListener?.("voiceschanged", finish, { once: true });
+      // Some WebViews expose onvoiceschanged but not EventTarget listeners.
+      if (!synthesis.addEventListener) synthesis.onvoiceschanged = finish;
+    });
+    voices = synthesis.getVoices();
+  }
+  return selectDeviceVoice(voices, language, gender);
+}
+
 export async function speakSmart(text: string, s: AiAssistantSettings, callbacks?: VoicePlaybackCallbacks): Promise<VoiceProvider> {
   const clean = text.replace(/[#*_`>~]/g, "").replace(/\s+/g, " ").trim().slice(0, 4000);
   if (!clean) return "off";
   stopSpeaking();
   const generation = speechGeneration;
-  finishCurrentSpeech = () => callbacks?.onEnd?.();
+  let didFinish = false;
+  const finishPlayback = () => {
+    if (didFinish) return;
+    didFinish = true;
+    if (finishCurrentSpeech === finishPlayback) finishCurrentSpeech = null;
+    callbacks?.onEnd?.();
+  };
+  finishCurrentSpeech = finishPlayback;
+  const playbackCallbacks = { ...callbacks, onEnd: finishPlayback };
   try {
     // The server voice just failed: use the device voice at once instead of waiting on another failed request.
     if (Date.now() < serverVoiceUnavailableUntil) throw new Error("server_voice_cooling_down");
@@ -286,6 +344,7 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
       const provider = (res.headers.get("X-TTS-Provider") as VoiceProvider) || "openai";
       const blob = await res.blob();
       if (generation !== speechGeneration) return "off";
+      if (!blob.size || /^(application\/json|text\/)/i.test(blob.type)) throw new Error("tts_response_not_audio");
       audioUrl = URL.createObjectURL(blob);
       const audio = new Audio(audioUrl);
       audio.playbackRate = Math.min(2, Math.max(0.5, s.voiceSpeed));
@@ -303,8 +362,21 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
         if (currentAudio === audio) stopSpeaking();
       };
       audio.onerror = () => {
-        callbacks?.onUnavailable?.();
-        if (currentAudio === audio) stopSpeaking();
+        if (currentAudio !== audio || generation !== speechGeneration) return;
+        audio.pause();
+        currentAudio = null;
+        releaseOutputMeter();
+        if (audioUrl) URL.revokeObjectURL(audioUrl);
+        audioUrl = null;
+        // A valid TTS response can still fail to decode/play on some Android
+        // WebViews. Retry with the device voice instead of silently ending.
+        void waitForDeviceVoices(s.voiceLanguage, s.voiceGender).then(() => {
+          if (generation !== speechGeneration) return;
+          if (!speak(clean, s, playbackCallbacks)) {
+            callbacks?.onUnavailable?.();
+            finishPlayback();
+          }
+        });
       };
       try {
         await audio.play();
@@ -325,9 +397,15 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
   if (generation !== speechGeneration) return "off";
   if (!("speechSynthesis" in window)) {
     callbacks?.onUnavailable?.();
+    finishPlayback();
     return "off";
   }
-  return speak(clean, s, callbacks) ? "device" : "off";
+  await waitForDeviceVoices(s.voiceLanguage, s.voiceGender);
+  if (generation !== speechGeneration) return "off";
+  if (speak(clean, s, playbackCallbacks)) return "device";
+  callbacks?.onUnavailable?.();
+  finishPlayback();
+  return "off";
 }
 
 export function pauseSpeaking() {
@@ -434,7 +512,8 @@ export async function askAssistant(
 export type PermState = "granted" | "denied" | "unsupported" | "unknown";
 
 export async function requestMicPermission(): Promise<PermState> {
-  const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+  const speechWindow = window as Window & { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
+  const SR = speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition;
   // Without built-in recognition, voice still works by recording and transcribing on the server.
   if (!navigator.mediaDevices?.getUserMedia || (!SR && typeof window.MediaRecorder !== "function")) return "unsupported";
   try {

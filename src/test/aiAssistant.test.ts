@@ -28,7 +28,7 @@ describe("Always-On AI bubble persistence", () => {
     const s = getAiSettings();
     expect(s.voiceLanguage).toBe("en-US");
     expect(s.voiceGender).toBe("male");
-    expect(s.voiceSpeed).toBe(1.4);
+    expect(s.voiceSpeed).toBe(1.5); // unsupported legacy rates normalize to the nearest allowed option
     expect(s.voiceVolume).toBe(0.65);
   });
 });

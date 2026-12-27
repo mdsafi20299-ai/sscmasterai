@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 import { motion } from "framer-motion";
 import {
   BookOpen, Star, LogOut, Crown, ChevronRight, Calendar,
@@ -32,7 +33,7 @@ import { useColorMode } from "@/hooks/useColorMode";
 import { hasExplicitColorMode } from "@/lib/colorMode";
 import StudentClassFields from "@/components/StudentClassFields";
 import ProfileBalanceCards from "@/components/profile/ProfileBalanceCards";
-import { parseStudentClass, parseStudentRoll, parseEducationType, effectiveEducationType, EDUCATION_TYPES, EDUCATION_TYPE_LABELS, type EducationType } from "@/lib/studentClass";
+import { parseStudentClass, parseStudentRoll, parseEducationType, EDUCATION_TYPES, EDUCATION_TYPE_LABELS, type EducationType } from "@/lib/studentClass";
 // wallpaper picker moved to /profile/ui-change
 
 type AiMode = "fast" | "smart" | "advanced";
@@ -45,7 +46,7 @@ const ProfilePage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { lang, setLang, t } = useLang();
-  const [subscription, setSubscription] = useState<any>(null);
+  const [subscription, setSubscription] = useState<{ expires_at: string } | null>(null);
   const { colorMode, setColorMode } = useColorMode();
   const darkMode = colorMode === "dark";
   const setDarkMode = (isDark: boolean) => setColorMode(isDark ? "dark" : "light");
@@ -65,7 +66,9 @@ const ProfilePage = () => {
   const [profileBatch, setProfileBatch] = useState("");
   const [profileClass, setProfileClass] = useState<number | null>(null);
   const [profileEducation, setProfileEducation] = useState<EducationType | null>(null);
-  const [editEducation, setEditEducation] = useState<EducationType>("school");
+  const [profileGroup, setProfileGroup] = useState<"science" | "arts" | "commerce" | null>(null);
+  const [editEducation, setEditEducation] = useState<EducationType | null>(null);
+  const [editGroup, setEditGroup] = useState<"science" | "arts" | "commerce" | null>(null);
   const [profileRoll, setProfileRoll] = useState<number | null>(null);
   const [profilePhone, setProfilePhone] = useState("");
   const [profileAge, setProfileAge] = useState<number | null>(null);
@@ -100,6 +103,8 @@ const ProfilePage = () => {
       setProfileName("");
       setProfileBatch("");
       setProfileClass(null);
+      setProfileEducation(null);
+      setProfileGroup(null);
       setProfileRoll(null);
       setProfilePhone("");
       setProfileAge(null);
@@ -124,13 +129,15 @@ const ProfilePage = () => {
     setProfileName("");
     setProfileBatch("");
     setProfileClass(null);
+    setProfileEducation(null);
+    setProfileGroup(null);
     setProfileRoll(null);
     setProfilePhone("");
     setProfileAvatar(null);
 
     supabase
       .from("profiles")
-      .select("full_name, ssc_batch, student_class, education_type, student_roll, phone, age, avatar_url, preferences, ranking_public, ranking_details_public, public_nickname, division, district")
+      .select("full_name, ssc_batch, student_class, education_type, student_group, student_roll, phone, age, avatar_url, preferences, ranking_public, ranking_details_public, public_nickname, division, district")
       .eq("user_id", user.id)
       .maybeSingle()
       .then(({ data, error }) => {
@@ -139,6 +146,7 @@ const ProfilePage = () => {
         setProfileBatch(data.ssc_batch ?? "");
         setProfileClass(data.student_class);
         setProfileEducation(parseEducationType(data.education_type));
+        setProfileGroup(data.student_group === "science" || data.student_group === "arts" || data.student_group === "commerce" ? data.student_group : null);
         setProfileRoll(data.student_roll);
         setProfilePhone(data.phone ?? "");
         setProfileAge(data.age ?? null);
@@ -249,7 +257,8 @@ const ProfilePage = () => {
     setEditName(profileName || user?.user_metadata?.full_name || "");
     setEditBatch(profileBatch);
     setEditClass(profileClass ? String(profileClass) : "");
-    setEditEducation(effectiveEducationType(profileEducation));
+    setEditEducation(profileEducation);
+    setEditGroup(profileGroup);
     setEditRoll(profileRoll ? String(profileRoll) : "");
     setEditPhone(profilePhone);
     setEditAvatar(profileAvatar || user?.user_metadata?.avatar_url || null);
@@ -303,7 +312,7 @@ const ProfilePage = () => {
     }
   };
 
-  const studentScopeLocked = profileClass !== null || profileEducation !== null;
+  const studentScopeLocked = profileClass !== null && profileEducation !== null;
 
   const saveProfile = async () => {
     if (!user || profileUserId !== user.id) return;
@@ -313,19 +322,31 @@ const ProfilePage = () => {
       toast({ title: "Class ও Roll দাও", description: "ক্লাস ১–১০ ও সঠিক রোল নম্বর প্রয়োজন।", variant: "destructive" });
       return;
     }
+    if (!studentScopeLocked && !editEducation) {
+      toast({ title: "School অথবা Madrasa নির্বাচন করো", description: "তোমার শিক্ষাব্যবস্থা বেছে নিয়ে Profile সংরক্ষণ করো।", variant: "destructive" });
+      return;
+    }
+    const selectedEducation = studentScopeLocked ? profileEducation : editEducation;
+    const needsStudentGroup = selectedClass >= 9 && selectedEducation === "school";
+    if (needsStudentGroup && !editGroup) {
+      toast({ title: "Group নির্বাচন করো", description: "Class 9–10 School শিক্ষার্থীদের Science, Arts অথবা Commerce বেছে নিতে হবে।", variant: "destructive" });
+      return;
+    }
     setSavingProfile(true);
     try {
       const { data: savedProfile, error } = await supabase.from("profiles").update({
         full_name: editName.trim() || null,
         ssc_batch: editBatch.trim() || null,
         ...(studentScopeLocked ? {} : { student_class: selectedClass, education_type: editEducation }),
+        ...(profileGroup === null && needsStudentGroup ? { student_group: editGroup } : (!studentScopeLocked ? { student_group: null } : {})),
         student_roll: selectedRoll,
         phone: editPhone.trim() || null,
         avatar_url: editAvatar,
-      }).eq("user_id", user.id).select("student_class,student_roll,education_type").single();
+      }).eq("user_id", user.id).select("student_class,student_roll,education_type,student_group").single();
       if (error) throw error;
       setProfileClass(savedProfile.student_class);
       setProfileEducation(parseEducationType(savedProfile.education_type));
+      setProfileGroup(savedProfile.student_group === "science" || savedProfile.student_group === "arts" || savedProfile.student_group === "commerce" ? savedProfile.student_group : null);
       setProfileRoll(savedProfile.student_roll);
       window.dispatchEvent(new Event("ssc-student-profile"));
       let reelsAvatarSyncFailed = false;
@@ -395,7 +416,8 @@ const ProfilePage = () => {
 
   const anim = (delay = 0) => ({ initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { delay } });
 
-  const MenuItem = ({ icon: Icon, label, onClick, iconColor = "text-primary", rightContent, gradient }: any) => (
+  type MenuItemProps = { icon: ComponentType<SVGProps<SVGSVGElement>>; label: string; onClick: () => void; iconColor?: string; rightContent?: ReactNode; gradient?: string };
+  const MenuItem = ({ icon: Icon, label, onClick, iconColor = "text-primary", rightContent, gradient }: MenuItemProps) => (
     <div
       onClick={onClick}
       className="w-full flex items-center justify-between p-3.5 rounded-xl hover:bg-muted/50 active:scale-[0.98] transition-all cursor-pointer"
@@ -474,7 +496,7 @@ const ProfilePage = () => {
                   SSC Batch {profileBatch || "—"} · {profilePhone || "ফোন যোগ করা হয়নি"}
                 </p>
                 {profileAge !== null && <p className="mt-0.5 text-[9px] text-muted-foreground">বয়স · {profileAge}</p>}
-                <p className="mt-0.5 text-[9px] sm:text-xs text-muted-foreground">Class · {profileClass ?? "নির্বাচন করা হয়নি"} · {profileEducation ? EDUCATION_TYPE_LABELS[profileEducation] : "School/Madrasa নির্বাচন বাকি"} · Roll · {profileRoll ?? "—"}</p>
+                <p className="mt-0.5 text-[9px] sm:text-xs text-muted-foreground">Class · {profileClass ?? "নির্বাচন করা হয়নি"} · {profileEducation ? EDUCATION_TYPE_LABELS[profileEducation] : "School/Madrasa নির্বাচন বাকি"}{profileGroup ? ` · ${profileGroup === "science" ? "Science" : profileGroup === "arts" ? "Arts" : "Commerce"}` : ""} · Roll · {profileRoll ?? "—"}</p>
                 <p className="mt-0.5 max-w-full truncate text-[9px] text-muted-foreground" title={email}>Email · {email}</p>
                 <p className="mt-0.5 text-[9px] text-muted-foreground">{user?.email_confirmed_at ? "Email verified" : isGuest ? "Guest account" : "Email confirmation pending"}</p>
                 <span className="mt-1 inline-flex items-center gap-1.5 neo-pill rounded-full px-2.5 py-1 text-[10px] font-bold text-primary">
@@ -900,6 +922,17 @@ const ProfilePage = () => {
                   </div>
                   <p className="text-[10px] leading-relaxed text-muted-foreground">{studentScopeLocked ? "Class ও School/Madrasa একবার সেট হলে শুধু Admin যাচাই করে বদলাতে পারে।" : "একবার সংরক্ষণ করলে নিরাপত্তার জন্য পরে শুধু Admin বদলাতে পারবে।"}</p>
                 </fieldset>
+                {Number(editClass) >= 9 && Number(editClass) <= 10 && editEducation === "school" && (
+                  <fieldset className="space-y-1.5">
+                    <legend className="text-xs font-semibold text-muted-foreground">Academic Group</legend>
+                    <div className="grid grid-cols-3 gap-2">
+                      {([{ value: "science", label: "Science" }, { value: "arts", label: "Arts" }, { value: "commerce", label: "Commerce" }] as const).map((group) => (
+                        <Button key={group.value} type="button" variant={editGroup === group.value ? "default" : "outline"} aria-pressed={editGroup === group.value} disabled={profileGroup !== null} onClick={() => setEditGroup(group.value)} className="h-9 px-2 text-xs">{group.label}</Button>
+                      ))}
+                    </div>
+                    <p className="text-[10px] leading-relaxed text-muted-foreground">{profileGroup ? "Group একবার সংরক্ষণ হলে শুধু Admin পরিবর্তন করতে পারবে।" : "Class 9–10-এর বিষয় ও Certificate পরীক্ষা এই Group অনুযায়ী সাজানো হবে।"}</p>
+                  </fieldset>
+                )}
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-muted-foreground">ফোন নম্বর</label>
                   <Input type="tel" autoComplete="tel" value={editPhone} onChange={(e) => setEditPhone(e.target.value)} placeholder="ফোন নম্বর" />

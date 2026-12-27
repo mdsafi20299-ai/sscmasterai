@@ -295,6 +295,13 @@
       "when": 1797487864269,
       "tag": "0041_require_pdf_page_on_all_section_publish_paths",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1798416000000,
+      "tag": "0042_student_group_for_secondary_classes",
+      "breakpoints": true
     }
   ]
 }
