@@ -24,7 +24,7 @@ const STUDY_NAV = [
 const AI_NAV = [
   { label: "Ask AI", path: "/chat?mode=ask", icon: MessageSquare }, { label: "Voice Chat", path: "/chat?mode=ask&action=voice", icon: Mic },
   { label: "AI Image Create", path: "/image-create", icon: Image }, { label: "AI Coder", path: "/coder", icon: Code },
-  { label: "AI Fun & Game", path: "/chat?mode=funny-game", icon: Gamepad2 }, { label: "Do Anything AI", path: "/chat?mode=do-anything", icon: Wand2 },
+  { label: "AI Fun & Game", path: "/fun-games", icon: Gamepad2 }, { label: "Do Anything AI", path: "/chat?mode=do-anything", icon: Wand2 },
   { label: "Performance", path: "/profile", icon: TrendingUp }, { label: "Mistake Tracker", path: "/tracker", icon: AlertTriangle },
 ];
 const EXTRA_NAV = [
