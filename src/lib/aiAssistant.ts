@@ -100,8 +100,14 @@ export function getAiSettings(): AiAssistantSettings {
     if (saved.voiceSpeed === 0.5 && localStorage.getItem(migrationKey) !== "1") {
       saved.voiceSpeed = 1;
       localStorage.setItem(migrationKey, "1");
-      localStorage.setItem(KEY, JSON.stringify(saved));
     }
+    const speedOptions = [0.5, 1, 1.5, 1.75, 2];
+    if (typeof saved.voiceSpeed === "number" && !speedOptions.includes(saved.voiceSpeed)) {
+      saved.voiceSpeed = speedOptions.reduce((nearest, option) =>
+        Math.abs(option - saved.voiceSpeed!) < Math.abs(nearest - saved.voiceSpeed!) ? option : nearest,
+      1);
+    }
+    localStorage.setItem(KEY, JSON.stringify(saved));
     return { ...DEFAULTS, ...saved };
   } catch {
     return { ...DEFAULTS };
@@ -321,7 +327,7 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
       const provider = (res.headers.get("X-TTS-Provider") as VoiceProvider) || "openai";
       const blob = await res.blob();
       if (generation !== speechGeneration) return "off";
-      if (!blob.size || !blob.type.toLowerCase().startsWith("audio/")) throw new Error("tts_response_not_audio");
+      if (!blob.size || /^(application\\/json|text\\/)/i.test(blob.type)) throw new Error("tts_response_not_audio");
       audioUrl = URL.createObjectURL(blob);
       const audio = new Audio(audioUrl);
       audio.playbackRate = Math.min(2, Math.max(0.5, s.voiceSpeed));
