@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { motion } from "framer-motion";
 import {
@@ -49,7 +49,7 @@ const ProfilePage = () => {
   const [subscription, setSubscription] = useState<{ expires_at: string } | null>(null);
   const { colorMode, setColorMode } = useColorMode();
   const darkMode = colorMode === "dark";
-  const setDarkMode = (isDark: boolean) => setColorMode(isDark ? "dark" : "light");
+  const setDarkMode = useCallback((isDark: boolean) => setColorMode(isDark ? "dark" : "light"), [setColorMode]);
   const [aiMode, setAiMode] = useState<AiMode>(() => (localStorage.getItem("ssc-ai-mode") as AiMode) || "smart");
   const [answerStyle, setAnswerStyle] = useState<AnswerStyle>(() => (localStorage.getItem("ssc-answer-style") as AnswerStyle) || "detailed");
   const [fontSize, setFontSize] = useState<FontSize>(() => (localStorage.getItem("ssc-font-size") as FontSize) || "md");
@@ -184,7 +184,7 @@ const ProfilePage = () => {
       });
 
     return () => { active = false; };
-  }, [user, setLang]);
+  }, [user, setLang, setDarkMode]);
 
   useEffect(() => {
     if (!user || profileUserId !== user.id) return;
