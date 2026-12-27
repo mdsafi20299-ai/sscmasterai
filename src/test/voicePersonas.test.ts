@@ -13,8 +13,10 @@ describe("SSC Master AI voice characters", () => {
 
   it("keeps the requested names and gender groups in order", () => {
     expect(VOICE_PERSONA_CARDS.map(({ name }) => name)).toEqual([
-      "Surovi", "Prova", "Mera", "Jackson", "Zero",
+      "😡", "Prova", "Mera", "Jackson", "Zero",
     ]);
+    expect(VOICE_PERSONA_CARDS[0].id).toBe("surovi");
+    expect(VOICE_PERSONA_CARDS[0].description).toContain("সবচেয়ে বেশি কিউট");
     expect(VOICE_PERSONA_CARDS.slice(0, 3).map(({ gender }) => gender)).toEqual([
       "female", "female", "female",
     ]);
@@ -41,7 +43,8 @@ describe("SSC Master AI voice characters", () => {
   });
 
   it("gives each character a distinct bilingual speaking personality", () => {
-    expect(getVoicePersona("surovi")?.responseStyle).toContain("extra-cute");
+    expect(getVoicePersona("surovi")?.responseStyle).toContain("especially cute");
+    expect(getVoicePersona("surovi")?.ttsStyle).toContain("cutest");
     expect(getVoicePersona("prova")?.responseStyle).toContain("mildly cute");
     expect(getVoicePersona("mera")?.responseStyle).toContain("mildly cute");
     expect(getVoicePersona("jackson")?.responseStyle).toContain("breezy, playful rhythm");
@@ -53,8 +56,10 @@ describe("SSC Master AI voice characters", () => {
   });
 
   it("provides a personalized greeting in Bangla or English", () => {
-    expect(getVoicePersonaGreeting("surovi", "bn-BD")).toBe("Hey! I am Surovi. তোমার AI বন্ধু! বলো, আজ কী নিয়ে কথা বলবে? আমি কিন্তু তোমার সব প্রশ্নের উত্তর দিতে প্রস্তুত!");
-    expect(getVoicePersonaGreeting("surovi", "en-US")).toContain("Hey! I am Surovi");
+    expect(getVoicePersonaGreeting("surovi", "bn-BD")).toContain("সবচেয়ে কিউট AI সঙ্গী");
+    expect(getVoicePersonaGreeting("surovi", "en-US")).toContain("extra-cute AI companion");
+    expect(getVoicePersonaGreeting("surovi", "bn-BD")).not.toContain("Surovi");
+    expect(getVoicePersonaGreeting("surovi", "en-US")).not.toContain("Surovi");
   });
 
   it("gives each of the five characters its own greeting and voice", () => {
