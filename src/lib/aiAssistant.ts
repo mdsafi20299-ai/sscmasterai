@@ -327,7 +327,7 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
       const provider = (res.headers.get("X-TTS-Provider") as VoiceProvider) || "openai";
       const blob = await res.blob();
       if (generation !== speechGeneration) return "off";
-      if (!blob.size || /^(application\\/json|text\\/)/i.test(blob.type)) throw new Error("tts_response_not_audio");
+      if (!blob.size || /^(application\/json|text\/)/i.test(blob.type)) throw new Error("tts_response_not_audio");
       audioUrl = URL.createObjectURL(blob);
       const audio = new Audio(audioUrl);
       audio.playbackRate = Math.min(2, Math.max(0.5, s.voiceSpeed));
