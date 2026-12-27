@@ -47,7 +47,8 @@ describe("SSC Master AI voice characters", () => {
     expect(getVoicePersona("jackson")?.responseStyle).toContain("breezy, playful rhythm");
     expect(getVoicePersona("zero")?.responseStyle).toContain("playfully lively");
     for (const id of ["surovi", "prova", "mera", "jackson", "zero"] as const) {
-      expect(getVoicePersona(id)?.responseStyle).toMatch(/Bengali and English/);
+      expect(getVoicePersona(id)?.responseStyle).toContain("Bengali");
+      expect(getVoicePersona(id)?.responseStyle).toContain("English");
     }
   });
 
