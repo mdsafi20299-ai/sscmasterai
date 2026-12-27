@@ -3,7 +3,7 @@ import { getEducationCertificateSubjects, isCertificateSubjectAllowed } from "@/
 
 describe("certificate subject validation", () => {
   it("accepts listed education and skill subjects", () => {
-    expect(isCertificateSubjectAllowed("education", "গণিত")).toBe(true);
+    expect(isCertificateSubjectAllowed("education", "গণিত", 10, "school")).toBe(true);
     expect(isCertificateSubjectAllowed("skill", "Vibe Coding")).toBe(true);
   });
 
