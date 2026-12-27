@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { EDUCATION_CERTIFICATE_SUBJECTS, SKILL_CERTIFICATE_GROUPS, certificateTypeLabel, type CertificateType } from "@/data/certificateSubjects";
+import { getEducationCertificateSubjects, SKILL_CERTIFICATE_GROUPS, certificateTypeLabel, type CertificateType } from "@/data/certificateSubjects";
 import {
   issueCertificate, startCertificateExam, submitCertificateExam,
   type CertificateForm, type ExamResult, type StartedExam,
@@ -83,12 +83,19 @@ export default function CertificateExamPage() {
     if (exam && remaining <= 0 && !submittedRef.current) { submittedRef.current = true; submit.mutate(); }
   }, [exam, remaining, submit]);
 
+  const educationSubjects = useMemo(
+    () => getEducationCertificateSubjects(profile.data?.student_class, profile.data?.education_type),
+    [profile.data?.student_class, profile.data?.education_type],
+  );
   const subjects = useMemo(() => {
-    const groups = type === "education" ? [{ category: "SSC ও স্কুলের বিষয়", skills: EDUCATION_CERTIFICATE_SUBJECTS }] : SKILL_CERTIFICATE_GROUPS;
+    const groups = type === "education"
+      ? [{ category: `Class ${profile.data?.student_class ?? "—"} · ${profile.data?.education_type === "madrasa" ? "Madrasa" : "School"}`, skills: educationSubjects }]
+      : SKILL_CERTIFICATE_GROUPS;
     const q = filter.trim().toLowerCase();
     return groups.map((g) => ({ ...g, skills: g.skills.filter((s) => !q || s.toLowerCase().includes(q)) })).filter((g) => g.skills.length);
-  }, [type, filter]);
-  const canStartSelectedExam = canStartCertificateExam(type, profile.data?.student_class, profile.data?.education_type);
+  }, [type, filter, educationSubjects, profile.data?.student_class, profile.data?.education_type]);
+  const subjectMatchesProfile = type === "skill" || educationSubjects.includes(subject);
+  const canStartSelectedExam = canStartCertificateExam(type, profile.data?.student_class, profile.data?.education_type) && subjectMatchesProfile;
 
   const setParam = (key: string, value: string) => setParams((prev) => { const next = new URLSearchParams(prev); if (value) next.set(key, value); else next.delete(key); return next; }, { replace: true });
 
@@ -247,10 +254,10 @@ export default function CertificateExamPage() {
             </div>
           </section>
         ))}
-        {subjects.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">কিছু পাওয়া যায়নি।</p>}
+        {subjects.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{type === "education" && !canStartCertificateExam(type, profile.data?.student_class, profile.data?.education_type) ? "প্রথমে Profile থেকে Class ও School/Madrasa নির্বাচন করো।" : "এই Class-এর জন্য কোনো বিষয় পাওয়া যায়নি।"}</p>}
       </div>
       <div className="sticky bottom-24 mt-6">
-        {type === "education" && !canStartSelectedExam && <p role="status" className="mb-2 text-center text-xs text-muted-foreground">Education certificate পরীক্ষা শুরুর আগে নিজের Class ও School/Madrasa নির্বাচন করো।</p>}
+        {type === "education" && !canStartSelectedExam && <p role="status" className="mb-2 text-center text-xs text-muted-foreground">{!subjectMatchesProfile && subject ? "নির্বাচিত বিষয়টি তোমার Class ও শিক্ষাব্যবস্থার সঙ্গে মেলে না।" : "Education certificate পরীক্ষা শুরুর আগে নিজের Class ও School/Madrasa নির্বাচন করো।"}</p>}
         <Button className="w-full shadow-lg" size="lg" disabled={!subject || start.isPending || !canStartSelectedExam} onClick={() => start.mutate()}>
           {start.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> ৪০টি প্রশ্ন তৈরি হচ্ছে…</> : subject ? `Start Certificate Examination — ${subject}` : "একটি বিষয় বেছে নাও"}
         </Button>
