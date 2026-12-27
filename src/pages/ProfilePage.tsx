@@ -32,7 +32,7 @@ import { useColorMode } from "@/hooks/useColorMode";
 import { hasExplicitColorMode } from "@/lib/colorMode";
 import StudentClassFields from "@/components/StudentClassFields";
 import ProfileBalanceCards from "@/components/profile/ProfileBalanceCards";
-import { parseStudentClass, parseStudentRoll, parseEducationType, effectiveEducationType, EDUCATION_TYPES, EDUCATION_TYPE_LABELS, type EducationType } from "@/lib/studentClass";
+import { parseStudentClass, parseStudentRoll, parseEducationType, EDUCATION_TYPES, EDUCATION_TYPE_LABELS, type EducationType } from "@/lib/studentClass";
 // wallpaper picker moved to /profile/ui-change
 
 type AiMode = "fast" | "smart" | "advanced";
