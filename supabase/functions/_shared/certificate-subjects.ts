@@ -7,25 +7,36 @@ export const EDUCATION_CERTIFICATE_SUBJECTS = [
   "ব্যবসায় উদ্যোগ", "ভূগোল ও পরিবেশ", "ইতিহাস ও বিশ্বসভ্যতা", "পৌরনীতি ও নাগরিকতা", "অর্থনীতি", "কৃষিশিক্ষা",
 ];
 
-/** Class-aware certificate subjects: SSC-only papers never appear in primary classes. */
-const PRIMARY_SUBJECTS = ["বাংলা", "English", "গণিত", "প্রাথমিক বিজ্ঞান", "বাংলাদেশ ও বিশ্বপরিচয়", "ধর্ম ও নৈতিক শিক্ষা"];
-const LOWER_SECONDARY_SUBJECTS = ["বাংলা", "English", "গণিত", "বিজ্ঞান", "বাংলাদেশ ও বিশ্বপরিচয়", "তথ্য ও যোগাযোগ প্রযুক্তি (ICT)", "ধর্ম ও নৈতিক শিক্ষা", "কৃষিশিক্ষা", "গার্হস্থ্য বিজ্ঞান"];
-const MADRASA_PRIMARY_SUBJECTS = ["বাংলা", "English", "গণিত", "প্রাথমিক বিজ্ঞান", "বাংলাদেশ ও বিশ্বপরিচয়", "কুরআন মাজিদ ও তাজভিদ", "আকাইদ ও ফিকহ", "আরবি"];
-const MADRASA_LOWER_SECONDARY_SUBJECTS = ["বাংলা", "English", "গণিত", "বিজ্ঞান", "বাংলাদেশ ও বিশ্বপরিচয়", "তথ্য ও যোগাযোগ প্রযুক্তি (ICT)", "কুরআন মাজিদ ও তাজভিদ", "হাদিস শরিফ", "আকাইদ ও ফিকহ", "আরবি ১ম পত্র", "আরবি ২য় পত্র"];
+/** Class-by-class certificate subjects. SSC-only papers are excluded below Class 9. */
+const PRIMARY_1_2 = ["বাংলা", "English", "গণিত", "ধর্ম ও নৈতিক শিক্ষা"];
+const PRIMARY_3_5 = ["বাংলা", "English", "গণিত", "প্রাথমিক বিজ্ঞান", "বাংলাদেশ ও বিশ্বপরিচয়", "ধর্ম ও নৈতিক শিক্ষা"];
+const LOWER_6 = ["বাংলা", "English", "গণিত", "বিজ্ঞান", "বাংলাদেশ ও বিশ্বপরিচয়", "তথ্য ও যোগাযোগ প্রযুক্তি (ICT)", "ধর্ম ও নৈতিক শিক্ষা"];
+const LOWER_7_8 = [...LOWER_6, "কৃষিশিক্ষা", "গার্হস্থ্য বিজ্ঞান"];
+const MADRASA_1_2 = ["বাংলা", "English", "গণিত", "কুরআন শিক্ষা", "আরবি", "আকাইদ ও ফিকহ"];
+const MADRASA_3_5 = ["বাংলা", "English", "গণিত", "প্রাথমিক বিজ্ঞান", "বাংলাদেশ ও বিশ্বপরিচয়", "কুরআন শিক্ষা", "আরবি", "আকাইদ ও ফিকহ"];
+const MADRASA_6_8 = ["বাংলা", "English", "গণিত", "বিজ্ঞান", "বাংলাদেশ ও বিশ্বপরিচয়", "তথ্য ও যোগাযোগ প্রযুক্তি (ICT)", "কুরআন মাজিদ ও তাজভিদ", "হাদিস শরিফ", "আকাইদ ও ফিকহ", "আরবি ১ম পত্র", "আরবি ২য় পত্র"];
 const SCHOOL_SSC_SUBJECTS = [...EDUCATION_CERTIFICATE_SUBJECTS];
 const MADRASA_SSC_SUBJECTS = ["বাংলা ১ম পত্র", "বাংলা ২য় পত্র", "English 1st Paper", "English 2nd Paper", "গণিত", "বিজ্ঞান", "তথ্য ও যোগাযোগ প্রযুক্তি (ICT)", "বাংলাদেশ ও বিশ্বপরিচয়", "কুরআন মাজিদ ও তাজভিদ", "হাদিস শরিফ", "আকাইদ ও ফিকহ", "আরবি ১ম পত্র", "আরবি ২য় পত্র"];
 
+const SCHOOL_SUBJECTS_BY_CLASS: Record<number, string[]> = {
+  1: PRIMARY_1_2, 2: PRIMARY_1_2,
+  3: PRIMARY_3_5, 4: PRIMARY_3_5, 5: PRIMARY_3_5,
+  6: LOWER_6, 7: LOWER_7_8, 8: LOWER_7_8,
+  9: SCHOOL_SSC_SUBJECTS, 10: SCHOOL_SSC_SUBJECTS,
+};
+const MADRASA_SUBJECTS_BY_CLASS: Record<number, string[]> = {
+  1: MADRASA_1_2, 2: MADRASA_1_2,
+  3: MADRASA_3_5, 4: MADRASA_3_5, 5: MADRASA_3_5,
+  6: MADRASA_6_8, 7: MADRASA_6_8, 8: MADRASA_6_8,
+  9: MADRASA_SSC_SUBJECTS, 10: MADRASA_SSC_SUBJECTS,
+};
+
 export function getEducationCertificateSubjects(studentClass: unknown, educationType: unknown): string[] {
-  const parsedClass = typeof studentClass === "string" && /^\d+$/.test(studentClass) ? Number(studentClass) : studentClass;
+  const parsedClass = typeof studentClass === "string" && /^\\d+$/.test(studentClass) ? Number(studentClass) : studentClass;
   if (typeof parsedClass !== "number" || !Number.isInteger(parsedClass) || parsedClass < 1 || parsedClass > 10) return [];
-  if (educationType !== "school" && educationType !== "madrasa") return [];
-  if (parsedClass <= 2) {
-    const subjects = educationType === "madrasa" ? MADRASA_PRIMARY_SUBJECTS : PRIMARY_SUBJECTS;
-    return subjects.filter((subject) => !["প্রাথমিক বিজ্ঞান", "বাংলাদেশ ও বিশ্বপরিচয়"].includes(subject));
-  }
-  if (parsedClass <= 5) return educationType === "madrasa" ? MADRASA_PRIMARY_SUBJECTS : PRIMARY_SUBJECTS;
-  if (parsedClass <= 8) return educationType === "madrasa" ? MADRASA_LOWER_SECONDARY_SUBJECTS : LOWER_SECONDARY_SUBJECTS;
-  return educationType === "madrasa" ? MADRASA_SSC_SUBJECTS : SCHOOL_SSC_SUBJECTS;
+  if (educationType === "school") return [...(SCHOOL_SUBJECTS_BY_CLASS[parsedClass] ?? [])];
+  if (educationType === "madrasa") return [...(MADRASA_SUBJECTS_BY_CLASS[parsedClass] ?? [])];
+  return [];
 }
 
 export const SKILL_CERTIFICATE_GROUPS: Array<{ category: string; skills: string[] }> = [
