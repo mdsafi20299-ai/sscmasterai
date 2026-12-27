@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import type { ComponentType, ReactNode, SVGProps } from "react";
 import { motion } from "framer-motion";
 import {
   BookOpen, Star, LogOut, Crown, ChevronRight, Calendar,
@@ -45,7 +46,7 @@ const ProfilePage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { lang, setLang, t } = useLang();
-  const [subscription, setSubscription] = useState<any>(null);
+  const [subscription, setSubscription] = useState<{ expires_at: string } | null>(null);
   const { colorMode, setColorMode } = useColorMode();
   const darkMode = colorMode === "dark";
   const setDarkMode = (isDark: boolean) => setColorMode(isDark ? "dark" : "light");
@@ -415,7 +416,8 @@ const ProfilePage = () => {
 
   const anim = (delay = 0) => ({ initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { delay } });
 
-  const MenuItem = ({ icon: Icon, label, onClick, iconColor = "text-primary", rightContent, gradient }: any) => (
+  type MenuItemProps = { icon: ComponentType<SVGProps<SVGSVGElement>>; label: string; onClick: () => void; iconColor?: string; rightContent?: ReactNode; gradient?: string };
+  const MenuItem = ({ icon: Icon, label, onClick, iconColor = "text-primary", rightContent, gradient }: MenuItemProps) => (
     <div
       onClick={onClick}
       className="w-full flex items-center justify-between p-3.5 rounded-xl hover:bg-muted/50 active:scale-[0.98] transition-all cursor-pointer"
