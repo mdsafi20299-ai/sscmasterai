@@ -521,7 +521,7 @@ export async function askAssistant(
   question: string,
   ctx: string,
   onDelta?: (full: string) => void,
-  opts?: { lang?: string; history?: { role: "user" | "assistant"; content: string }[] },
+  opts?: { lang?: string; history?: { role: "user" | "assistant"; content: string }[]; signal?: AbortSignal },
   imageDataUrl?: string,
 ): Promise<string> {
   if (imageDataUrl && (!imageDataUrl.startsWith("data:image/jpeg;base64,") || imageDataUrl.length > 2_800_000)) {
@@ -542,6 +542,8 @@ export async function askAssistant(
     method: "POST",
     headers: { ...(await authorizedHeaders()), "Content-Type": "application/json" },
     body: JSON.stringify({ messages, lang: opts?.lang || "বাংলা", screen: ctx?.slice(0, 120) }),
+    signal: opts?.signal,
+    signal: opts?.signal,
   });
   if (!res.ok || !res.body) throw new Error(`assistant_failed_${res.status}`);
   return await readSSE(res, onDelta);

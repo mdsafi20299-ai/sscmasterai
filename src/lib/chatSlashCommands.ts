@@ -12,6 +12,7 @@ export const CHAT_SLASH_COMMANDS: ChatSlashCommand[] = [
   { command: "/explain", label: "Explain a topic", prompt: "বিষয়টি সহজ উদাহরণ দিয়ে ব্যাখ্যা করো" },
   { command: "/quiz", label: "Make a quiz", prompt: "বিষয়টি নিয়ে অনুশীলনের কুইজ তৈরি করো" },
   { command: "/plan", label: "Study plan", prompt: "আমার জন্য বাস্তবসম্মত পড়ার পরিকল্পনা তৈরি করো" },
+  { command: "/suggest", label: "Study suggestions", prompt: "এই বিষয়টি অনুশীলনের জন্য ৩টি ছোট, বাস্তবসম্মত পরামর্শ দাও; পরীক্ষার নিশ্চয়তা বা ভবিষ্যদ্বাণী হিসেবে উপস্থাপন কোরো না" },
   { command: "/write", label: "Writing help", prompt: "এই লেখাটি তৈরি বা উন্নত করতে সাহায্য করো" },
   { command: "/code", label: "Code help", prompt: "কোডের কাজটি সম্পূর্ণ runnable উদাহরণসহ করো" },
   { command: "/debug", label: "Debug code", prompt: "কোডের সমস্যাটি খুঁজে ঠিক করো" },
