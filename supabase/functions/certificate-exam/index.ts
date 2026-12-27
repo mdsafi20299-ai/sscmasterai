@@ -129,15 +129,14 @@ Deno.serve(async (req) => {
   const parsed = BodySchema.safeParse(raw);
   if (!parsed.success) return json({ error: "invalid_body", fields: parsed.error.flatten().fieldErrors }, 400);
   const body = parsed.data;
-  if (body.action === "start" && !isCertificateSubjectAllowed(body.certificateType, body.subject)) {
-    return json({ error: "invalid_body" }, 400);
-  }
-
   try {
     if (body.action === "start") {
       const { data: profile } = await admin.from("profiles").select("student_class,education_type").eq("user_id", userId).maybeSingle();
       if (!canStartCertificateExam(body.certificateType, profile?.student_class, profile?.education_type)) {
         return json({ error: "education_scope_required" }, 403);
+      }
+      if (!isCertificateSubjectAllowed(body.certificateType, body.subject, profile?.student_class, profile?.education_type)) {
+        return json({ error: "subject_not_in_curriculum" }, 400);
       }
       const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
       const { count } = await admin.from("certificate_attempts").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", since);
