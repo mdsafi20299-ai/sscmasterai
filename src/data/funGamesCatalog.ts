@@ -103,12 +103,6 @@ export const FUN_GAME_CATALOG: GameItem[] = [
   { id: 98, title: "Match-3 Jewel Garden", category: "Others Game", kind: "puzzle", description: "একই রঙের তিনটি রত্ন মিলাও।", emoji: "💠" },
   { id: 99, title: "Bubble Pop Color", category: "Others Game", kind: "reaction", description: "একই রঙের বাবল লক্ষ্য করে পপ করো।", emoji: "🫧" },
   { id: 100, title: "Stack the Blocks", category: "Others Game", kind: "reaction", description: "সঠিক সময়ে ব্লক ফেলে উঁচু টাওয়ার বানাও।", emoji: "🧊" },
-  { id: 101, title: "Mini Golf Precision", category: "Fun Game", kind: "reaction", description: "অ্যাঙ্গেল ও পাওয়ার ঠিক করে বল লক্ষ্যভেদ করো।", emoji: "⛳" },
-  { id: 102, title: "Fishing Catch Timer", category: "Fun Game", kind: "reaction", description: "সঠিক সময়ে ট্যাপ করে মাছ ধরো।", emoji: "🎣" },
-  { id: 103, title: "Space Station Manager", category: "Others Game", kind: "creative", description: "অক্সিজেন ও শক্তি সামলে স্টেশন চালাও।", emoji: "🛰️" },
-  { id: 104, title: "Island Survival Planner", category: "Others Game", kind: "creative", description: "সম্পদ ভাগ করে দ্বীপে নিরাপদ ক্যাম্প সাজাও।", emoji: "🏝️" },
-  { id: 105, title: "World Wonders Explorer", category: "Educational Game", kind: "geography", description: "বিশ্বের বিখ্যাত স্থাপনা চিনে নাও।", emoji: "🗿" },
-  { id: 106, title: "SSC Mega Quiz Arena", category: "Educational Game", kind: "quiz", description: "SSC বিষয়ভিত্তিক মিশ্র কুইজে অংশ নাও।", emoji: "🏆" },
 ];
 
 export const GAME_CATEGORIES: GameCategory[] = ["Fun Game", "Educational Game", "Others Game"];
