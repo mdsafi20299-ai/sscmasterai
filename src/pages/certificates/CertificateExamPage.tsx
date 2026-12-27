@@ -48,7 +48,7 @@ export default function CertificateExamPage() {
     queryKey: ["certificate-profile", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { data } = await supabase.from("profiles").select("full_name, age, student_class, education_type, ssc_batch, student_roll, district").eq("user_id", user!.id).maybeSingle();
+      const { data } = await supabase.from("profiles").select("full_name, age, student_class, education_type, student_group, ssc_batch, student_roll, district").eq("user_id", user!.id).maybeSingle();
       return data;
     },
   });
@@ -84,18 +84,18 @@ export default function CertificateExamPage() {
   }, [exam, remaining, submit]);
 
   const educationSubjects = useMemo(
-    () => getEducationCertificateSubjects(profile.data?.student_class, profile.data?.education_type),
-    [profile.data?.student_class, profile.data?.education_type],
+    () => getEducationCertificateSubjects(profile.data?.student_class, profile.data?.education_type, profile.data?.student_group),
+    [profile.data?.student_class, profile.data?.education_type, profile.data?.student_group],
   );
   const subjects = useMemo(() => {
     const groups = type === "education"
-      ? [{ category: `Class ${profile.data?.student_class ?? "—"} · ${profile.data?.education_type === "madrasa" ? "Madrasa" : "School"}`, skills: educationSubjects }]
+      ? [{ category: `Class ${profile.data?.student_class ?? "—"} · ${profile.data?.education_type === "madrasa" ? "Madrasa" : "School"}${profile.data?.student_group ? " · " + profile.data.student_group : ""}`, skills: educationSubjects }]
       : SKILL_CERTIFICATE_GROUPS;
     const q = filter.trim().toLowerCase();
     return groups.map((g) => ({ ...g, skills: g.skills.filter((s) => !q || s.toLowerCase().includes(q)) })).filter((g) => g.skills.length);
   }, [type, filter, educationSubjects, profile.data?.student_class, profile.data?.education_type]);
   const subjectMatchesProfile = type === "skill" || educationSubjects.includes(subject);
-  const canStartSelectedExam = canStartCertificateExam(type, profile.data?.student_class, profile.data?.education_type) && subjectMatchesProfile;
+  const canStartSelectedExam = canStartCertificateExam(type, profile.data?.student_class, profile.data?.education_type, profile.data?.student_group) && subjectMatchesProfile;
 
   const setParam = (key: string, value: string) => setParams((prev) => { const next = new URLSearchParams(prev); if (value) next.set(key, value); else next.delete(key); return next; }, { replace: true });
 
