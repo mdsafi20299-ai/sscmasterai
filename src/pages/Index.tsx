@@ -46,7 +46,7 @@ const OPTIONS: HomeOption[] = [
   { n: 7, label: "Graphics Design শেখো", icon: HOME_ICONS.design, route: "/skills-hub?skill=Graphic%20Design", category: "Skill", description: "গ্রাফিক ডিজাইনের দক্ষতা শিখো" },
   { n: 8, label: "Freelancing শেখো", icon: HOME_ICONS.freelancing, route: "/skills-hub?skill=Freelancing", category: "Skill", description: "ফ্রিল্যান্সিং ও কাজের দক্ষতা" },
   { n: 9, label: "Web & Apps Development", icon: HOME_ICONS.webApp, route: "/skills-hub?skill=Web%20%26%20Apps%20Development", category: "Skill", description: "ওয়েবসাইট ও অ্যাপ তৈরি শেখো" },
-  { n: 10, label: "🎮 Fun & Game AI", icon: HOME_ICONS.funnyGame, route: "/chat?mode=funny-game", category: "Other", description: "AI-এর সঙ্গে মজার গেম খেলো" },
+  { n: 10, label: "🎮 Fun & Game AI", icon: HOME_ICONS.funnyGame, route: "/fun-games", category: "Other", description: "১০০টি Fun, Educational ও Other গেম খেলো" },
   { n: 11, label: "🪄 Do-Anything AI", icon: HOME_ICONS.doAnything, route: "/chat?mode=do-anything", category: "Other", description: "বিভিন্ন কাজে AI সহায়তা নাও" },
   { n: 12, label: "Performance", icon: HOME_ICONS.performance, route: "/profile", category: "Other", description: "নিজের অগ্রগতি ও পারফরম্যান্স দেখো" },
   { n: 13, label: "All Books (25টি)", icon: HOME_ICONS.allBooks, route: "/all-books", category: "Education", description: "সব বিষয়ের বই একসাথে দেখো" },
