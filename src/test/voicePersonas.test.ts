@@ -40,6 +40,17 @@ describe("SSC Master AI voice characters", () => {
     expect(getVoicePersona("surovi")?.pitch).toBeGreaterThan(getVoicePersona("prova")?.pitch ?? 0);
   });
 
+  it("gives each character a distinct bilingual speaking personality", () => {
+    expect(getVoicePersona("surovi")?.responseStyle).toContain("extra-cute");
+    expect(getVoicePersona("prova")?.responseStyle).toContain("mildly cute");
+    expect(getVoicePersona("mera")?.responseStyle).toContain("mildly cute");
+    expect(getVoicePersona("jackson")?.responseStyle).toContain("breezy, playful rhythm");
+    expect(getVoicePersona("zero")?.responseStyle).toContain("playfully lively");
+    for (const id of ["surovi", "prova", "mera", "jackson", "zero"] as const) {
+      expect(getVoicePersona(id)?.responseStyle).toMatch(/Bengali and English/);
+    }
+  });
+
   it("provides a personalized greeting in Bangla or English", () => {
     expect(getVoicePersonaGreeting("surovi", "bn-BD")).toBe("Hey! I am Surovi. তোমার AI বন্ধু! বলো, আজ কী নিয়ে কথা বলবে? আমি কিন্তু তোমার সব প্রশ্নের উত্তর দিতে প্রস্তুত!");
     expect(getVoicePersonaGreeting("surovi", "en-US")).toContain("Hey! I am Surovi");
