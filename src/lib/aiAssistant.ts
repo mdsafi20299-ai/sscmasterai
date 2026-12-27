@@ -314,7 +314,7 @@ export type VoicePlaybackCallbacks = {
 const SERVER_VOICE_RETRY_MS = 5 * 60_000;
 let serverVoiceUnavailableUntil = 0;
 
-async function waitForDeviceVoices(language: string, gender: VoiceGender): Promise<SpeechSynthesisVoice | undefined> {
+async function waitForDeviceVoices(language: string, gender: VoiceGender, personaId?: VoicePersonaId): Promise<SpeechSynthesisVoice | undefined> {
   if (!("speechSynthesis" in window)) return undefined;
   const synthesis = window.speechSynthesis;
   let voices = synthesis.getVoices();
@@ -335,7 +335,7 @@ async function waitForDeviceVoices(language: string, gender: VoiceGender): Promi
     });
     voices = synthesis.getVoices();
   }
-  return selectPersonaDeviceVoice(voices, language, gender);
+  return selectPersonaDeviceVoice(voices, language, gender, personaId);
 }
 
 export async function speakSmart(text: string, s: AiAssistantSettings, callbacks?: VoicePlaybackCallbacks): Promise<VoiceProvider> {
@@ -397,7 +397,7 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
         audioUrl = null;
         // A valid TTS response can still fail to decode/play on some Android
         // WebViews. Retry with the device voice instead of silently ending.
-        void waitForDeviceVoices(s.voiceLanguage, s.voiceGender).then(() => {
+        void waitForDeviceVoices(s.voiceLanguage, s.voiceGender, s.voicePersonaId).then(() => {
           if (generation !== speechGeneration) return;
           const personaPitch = s.voicePersonaId ? getVoicePersona(s.voicePersonaId)?.pitch : undefined;
           const deviceSettings = typeof personaPitch === "number" ? { ...s, voicePitch: personaPitch } : s;
