@@ -236,7 +236,7 @@ const connectOutputMeter = async (audio: HTMLAudioElement, callback?: (level: nu
 
 export function stopSpeaking() {
   speechGeneration++;
-  try { window.speechSynthesis?.cancel(); } catch {}
+  try { window.speechSynthesis?.cancel(); } catch { /* Speech synthesis can be unavailable in embedded browsers. */ }
   currentUtterance = null;
   if (currentAudio) { currentAudio.pause(); currentAudio = null; }
   releaseOutputMeter();
@@ -403,7 +403,7 @@ export async function askAssistant(
   question: string,
   ctx: string,
   onDelta?: (full: string) => void,
-  opts?: { lang?: string; history?: { role: "user" | "assistant"; content: string }[] },
+  opts?: { lang?: string; history?: { role: "user" | "assistant"; content: string }[]; signal?: AbortSignal },
   imageDataUrl?: string,
 ): Promise<string> {
   if (imageDataUrl && (!imageDataUrl.startsWith("data:image/jpeg;base64,") || imageDataUrl.length > 2_800_000)) {
@@ -424,6 +424,7 @@ export async function askAssistant(
     method: "POST",
     headers: { ...(await authorizedHeaders()), "Content-Type": "application/json" },
     body: JSON.stringify({ messages, lang: opts?.lang || "বাংলা", screen: ctx?.slice(0, 120) }),
+    signal: opts?.signal,
   });
   if (!res.ok || !res.body) throw new Error(`assistant_failed_${res.status}`);
   return await readSSE(res, onDelta);
@@ -434,9 +435,13 @@ export async function askAssistant(
 export type PermState = "granted" | "denied" | "unsupported" | "unknown";
 
 export async function requestMicPermission(): Promise<PermState> {
-  const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+  const speechWindow = window as Window & {
+    SpeechRecognition?: unknown;
+    webkitSpeechRecognition?: unknown;
+  };
+  const hasSpeechRecognition = Boolean(speechWindow.SpeechRecognition || speechWindow.webkitSpeechRecognition);
   // Without built-in recognition, voice still works by recording and transcribing on the server.
-  if (!navigator.mediaDevices?.getUserMedia || (!SR && typeof window.MediaRecorder !== "function")) return "unsupported";
+  if (!navigator.mediaDevices?.getUserMedia || (!hasSpeechRecognition && typeof window.MediaRecorder !== "function")) return "unsupported";
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     stream.getTracks().forEach((t) => t.stop());

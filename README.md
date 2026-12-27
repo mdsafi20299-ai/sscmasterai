@@ -262,6 +262,14 @@ ChatGPT style UI
 
 This project was built with [Lovable](https://lovable.dev).
 
+## Voice assistant
+
+The full-screen voice assistant uses the browser Speech Recognition API when available and falls back to authenticated server transcription when the browser does not support it and `MediaRecorder` is available. Voice questions are sent through the existing chat endpoint so the selected model, conversation history, and voice-session credit rules remain in effect. Replies use the existing streamed speech queue and server/device text-to-speech fallback. Provider credentials remain server-side.
+
+Microphone access requires a secure browser context (normally HTTPS) and the user's permission. Android WebView/PWA behavior depends on the host's microphone and `MediaRecorder` support; physical Android devices have not been validated as part of this change.
+
+Chat image uploads continue through the authenticated chat vision path. Use `/suggest <topic>` in chat to request practical study exercises; this uses the normal chat credit policy and does not claim exam predictions.
+
 ## Build with Lovable
 
 Continue developing this project in the [Lovable editor](https://lovable.dev/projects/0618daf8-4f26-4c89-be41-ea978ba5e3b3).
