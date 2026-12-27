@@ -44,6 +44,9 @@ import { matchChatSlashCommands, resolveChatSlashCommand } from "@/lib/chatSlash
 import { UI_CUSTOMIZATION_EVENT, readUICustomization, saveUICustomization } from "@/lib/uiCustomization";
 import { getAiSettings, speakSmart, stopSpeaking as stopAiSpeaking } from "@/lib/ssc-ai/text-to-speech";
 import { DEFAULT_VOICE_PERSONA_ID, getVoicePersona, getVoicePersonaGreeting, loadSelectedVoicePersonaId, saveSelectedVoicePersonaId, type VoicePersonaId } from "@/lib/ssc-ai/voice-personality";
+import { VoiceAssistant, type VoiceAssistantState } from "@/lib/ssc-ai/voice-assistant";
+import { buildStudySuggestionPrompt } from "@/lib/ssc-ai/sma-suggestion";
+import { validateAnswer } from "@/lib/ssc-ai/answer-validator";
 import { beginVoiceAssistantSession, isVoiceConversationTitle, shouldSpeakVoiceReply, voiceConversationTitle } from "@/lib/voiceAssistantChat";
 import { addAiMemoryEntry, AI_MEMORY_CATEGORY_LABELS, extractExplicitMemoryRequest, inferMemoryCategory, parseAiMemories, type AiMemoryEntry } from "@/lib/aiMemory";
 import { buildAiUpdateDraft, type AiUpdateDraft } from "@/lib/aiUpdateRequests";
@@ -167,6 +170,7 @@ const ChatPage = () => {
   const [voiceMinimized, setVoiceMinimized] = useState(false);
   const voiceVisibleRef = useRef(false);
   const [voiceSessionActive, setVoiceSessionActive] = useState(false);
+  const [voiceControllerState, setVoiceControllerState] = useState<VoiceAssistantState>("idle");
   const [chatActivityStatus, setChatActivityStatus] = useState("");
   const [pendingUpdateDraft, setPendingUpdateDraft] = useState<AiUpdateDraft | null>(null);
   const [transcript, setTranscript] = useState("");
@@ -208,6 +212,9 @@ const ChatPage = () => {
   const modelButtonRef = useRef<HTMLButtonElement>(null);
   const toolsMenuRef = useRef<HTMLDivElement>(null);
   const recogRef = useRef<SpeechRecognitionLike | null>(null);
+  const voiceAssistantRef = useRef<VoiceAssistant | null>(null);
+  const sendVoiceQuestionRef = useRef<((question: string) => Promise<void>) | null>(null);
+  const voiceRequestAbortRef = useRef<AbortController | null>(null);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const microphoneStreamRef = useRef<MediaStream | null>(null);
   const inputAudioContextRef = useRef<AudioContext | null>(null);
@@ -717,6 +724,71 @@ const ChatPage = () => {
   }, [action, messages, speak, toast]);
 
   const startVoice = async (auto = false, language = getAiSettings().voiceLanguage) => {
+    if (voiceVisibleRef.current) {
+      if (startingVoiceRef.current) return;
+      startingVoiceRef.current = true;
+      try {
+        let assistant = voiceAssistantRef.current;
+        if (!assistant) {
+          assistant = new VoiceAssistant({
+            language: language.toLowerCase().startsWith("en") ? "en-US" : "bn-BD",
+            onStateChange: (state) => {
+              setVoiceControllerState(state);
+              setIsRecording(state === "listening");
+              setIsTranscribing(state === "processing");
+              if (state === "listening") {
+                setMicPermission("granted");
+                setMicReady(true);
+              }
+            },
+            onInterimTranscript: setTranscript,
+            onTranscript: (turn) => {
+              if (turn.role === "user") setTranscript(turn.content);
+            },
+            onInputLevel: setInputLevel,
+            onError: (error) => {
+              const code = error.message;
+              if (code.includes("permission_denied")) setMicPermission("denied");
+              else if (code.includes("unsupported")) setMicPermission("unsupported");
+              toast({
+                title: code.includes("permission_denied") ? "মাইক্রোফোন চালু হয়নি" : "Voice ত্রুটি",
+                description: code.includes("permission_denied")
+                  ? "Browser permission দিন, তারপর আবার চেষ্টা করো।"
+                  : code.includes("unsupported")
+                    ? "এই browser-এ voice recognition বা audio recording সমর্থিত নয়।"
+                    : voiceErrorMessage(code),
+                variant: "destructive",
+              });
+            },
+            onQuestion: async (question) => {
+              assistant?.pause();
+              const sendQuestion = sendVoiceQuestionRef.current;
+              if (!sendQuestion) throw new Error("voice_request_unavailable");
+              try {
+                await sendQuestion(question);
+              } finally {
+                if (!liveSpeechRef.current) assistant?.resume();
+              }
+            },
+          });
+          voiceAssistantRef.current = assistant;
+        }
+        assistant.setLanguage(language.toLowerCase().startsWith("en") ? "en-US" : "bn-BD");
+        await assistant.start();
+        setMicPermission("granted");
+        setMicReady(true);
+      } catch {
+        setIsRecording(false);
+        setIsTranscribing(false);
+        setMicReady(false);
+        voiceModeRef.current = false;
+        setVoiceMode(false);
+      } finally {
+        startingVoiceRef.current = false;
+      }
+      return;
+    }
+
     const SpeechRecognition = getSpeechRecognitionConstructor();
     const useServerTranscription = prefersServerTranscription(Boolean(SpeechRecognition)) && canRecordAudio();
     if (!SpeechRecognition && !useServerTranscription) {
@@ -848,6 +920,12 @@ const ChatPage = () => {
   };
 
   const stopVoice = () => {
+    const voiceRequest = voiceRequestAbortRef.current;
+    voiceRequestAbortRef.current = null;
+    voiceRequest?.abort(new DOMException("Voice request cancelled", "AbortError"));
+    voiceAssistantRef.current?.stop();
+    voiceAssistantRef.current = null;
+    setVoiceControllerState("idle");
     const recognition = recogRef.current;
     recogRef.current = null;
     try { recognition?.stop(); } catch { /* Recognition may already be stopped. */ }
@@ -1236,7 +1314,13 @@ const ChatPage = () => {
     }
     if (options.voiceRequest && !await startVoiceBillingSession()) return;
     await saveExplicitMemoryFromMessage(text);
-    const requestText = resolveChatSlashCommand(text);
+    const suggestionMatch = text.trim().match(/^\/suggest(?:\s+([\s\S]+))?$/iu);
+    const suggestionTopic = suggestionMatch?.[1]?.trim();
+    const requestText = suggestionMatch
+      ? suggestionTopic
+        ? buildStudySuggestionPrompt({ topic: suggestionTopic })
+        : "শিক্ষার্থীকে কোন বিষয় বা অধ্যায়ের জন্য অনুশীলনের পরামর্শ দরকার, তা একবার জিজ্ঞেস করো।"
+      : resolveChatSlashCommand(text);
     const updateDraft = privacyMode === "normal" ? buildAiUpdateDraft(text) : null;
     if (updateDraft) {
       setPendingUpdateDraft(updateDraft);
@@ -1302,9 +1386,18 @@ const ChatPage = () => {
     const speaksLive = shouldSpeakVoiceReply({ userRequested: true, voicePanel: voiceVisibleRef.current, voiceMode: voiceModeRef.current, voiceReplyEnabled: getAiSettings().voiceReply });
     const liveSpeech = speaksLive ? new LiveSpeech((segment, onEnd) => speak(segment, onEnd), () => {
       if (liveSpeechRef.current === liveSpeech) liveSpeechRef.current = null;
+      if (voiceAssistantRef.current) {
+        if (voiceAssistantRef.current.isActive) voiceAssistantRef.current.resume();
+        return;
+      }
       if (voiceModeRef.current && !suppressVoiceRestartRef.current && !recogRef.current) window.setTimeout(() => { if (voiceModeRef.current && !recogRef.current) void startVoice(true, getAiSettings().voiceLanguage); }, 250);
     }) : null;
     liveSpeechRef.current = liveSpeech;
+    const voiceRequestController = options.voiceRequest ? new AbortController() : null;
+    const voiceRequestTimeout = voiceRequestController
+      ? window.setTimeout(() => voiceRequestController.abort(new DOMException("Voice request timed out", "TimeoutError")), 120_000)
+      : null;
+    if (voiceRequestController) voiceRequestAbortRef.current = voiceRequestController;
     try {
       const response = await fetch(CHAT_URL, {
         method: "POST",
@@ -1312,6 +1405,7 @@ const ChatPage = () => {
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
+        signal: voiceRequestController?.signal,
         body: JSON.stringify({
           messages: payloadMessages,
           message: messageText,
@@ -1450,9 +1544,13 @@ const ChatPage = () => {
         setMessages((previous) => [...previous, { role: "assistant", content: "এবার কোনো উত্তর পাওয়া যায়নি। পরে আবার চেষ্টা করো।", outcomeStatus: "failed" }]);
       }
     } catch (error) {
-      const reason = error instanceof Error ? error.message : "ai_unavailable";
+      const abortReason = voiceRequestController?.signal.reason;
+      if (abortReason instanceof DOMException && abortReason.name === "AbortError") return;
+      const timedOut = abortReason instanceof DOMException && abortReason.name === "TimeoutError";
+      const reason = timedOut ? "voice_request_timeout" : error instanceof Error ? error.message : "ai_unavailable";
       streamFailure = "ai_unavailable";
-      if (reason === "provider_quota_exhausted") toast({ title: "AI কী-এর ব্যালান্স শেষ", description: "অ্যাপের মালিককে OpenAI বা AI পরিষেবার ক্রেডিট যোগ করতে হবে।", variant: "destructive" });
+      if (timedOut) toast({ title: "Voice request-এর সময় শেষ", description: "সংযোগ ধীর ছিল; আবার শুনে বা লিখে নতুন করে চেষ্টা করো।", variant: "destructive" });
+      else if (reason === "provider_quota_exhausted") toast({ title: "AI কী-এর ব্যালান্স শেষ", description: "অ্যাপের মালিককে OpenAI বা AI পরিষেবার ক্রেডিট যোগ করতে হবে।", variant: "destructive" });
       else if (reason === "rate_limited") toast({ title: "অনুরোধের সীমা পূর্ণ", description: "কিছুক্ষণ পর নিজে আবার চেষ্টা করো।", variant: "destructive" });
       else if (reason === "workspace_credits_exhausted" || reason === "ai_payment_required") toast({ title: "AI পরিষেবার ক্রেডিট শেষ", description: "এটি SSC Master AI-এর দৈনিক ১০ মেসেজ ক্রেডিট নয়।", variant: "destructive" });
       else toast({ title: "AI উত্তর সম্পূর্ণ হয়নি", description: assistantRaw ? "আংশিক উত্তর রাখা হয়েছে; স্বয়ংক্রিয়ভাবে আবার পাঠানো হয়নি।" : "ক্রেডিটের অবস্থা দেখে পরে নিজে আবার চেষ্টা করো।", variant: "destructive" });
@@ -1460,30 +1558,47 @@ const ChatPage = () => {
       restoreImages();
       if (textAttachment) setPendingTextAttachment(textAttachment);
       if (assistantRaw) setMessages((previous) => previous.map((message, index) => index === previous.length - 1 && message.role === "assistant" ? { ...message, outcomeStatus: "partial" } : message));
-      else setMessages((previous) => [...previous, { role: "assistant", content: aiFailureMessage(classifyAiFailure(reason)), outcomeStatus: "failed" }]);
+      else setMessages((previous) => [...previous, {
+        role: "assistant",
+        content: timedOut ? "ভয়েস অনুরোধে সময়সীমা পেরিয়ে গেছে। সংযোগ যাচাই করে নিজে আবার চেষ্টা করো।" : aiFailureMessage(classifyAiFailure(reason)),
+        outcomeStatus: "failed",
+      }]);
     } finally {
+      if (voiceRequestTimeout !== null) window.clearTimeout(voiceRequestTimeout);
+      if (voiceRequestAbortRef.current === voiceRequestController) voiceRequestAbortRef.current = null;
       setIsLoading(false);
       submittingRef.current = false;
       setChatActivityStatus("");
     }
 
     const spokenAnswer = parseAssistantStream(assistantRaw).content;
+    const validatedAnswer = validateAnswer(requestText, spokenAnswer);
     if (liveSpeech) {
       // Sentences already started during streaming; say the rest (nothing more after a failure), then listen again.
-      if (streamFailure) liveSpeech.cancel();
+      if (streamFailure || !validatedAnswer.valid) liveSpeech.cancel();
+      if (!validatedAnswer.valid && validatedAnswer.reason === "answer_too_long") {
+        toast({ title: "উত্তরটি খুব বড়", description: "শোনানোর সীমার মধ্যে ছোট করে আবার উত্তর চাইতে পারো।", variant: "destructive" });
+      }
       lastSpokenRef.current = spokenAnswer;
-      liveSpeech.finish(spokenAnswer);
+      liveSpeech.finish(validatedAnswer.valid ? validatedAnswer.answer : "");
       return;
     }
     const shouldSpeak = shouldSpeakVoiceReply({ userRequested: true, voicePanel: voiceVisibleRef.current, voiceMode: voiceModeRef.current, voiceReplyEnabled: getAiSettings().voiceReply });
-    if (!streamFailure && shouldSpeak && spokenAnswer && spokenAnswer !== lastSpokenRef.current) {
+    if (!validatedAnswer.valid && validatedAnswer.reason === "answer_too_long") {
+      toast({ title: "উত্তরটি খুব বড়", description: "শোনানোর সীমার মধ্যে ছোট করে আবার উত্তর চাইতে পারো।", variant: "destructive" });
+    }
+    if (validatedAnswer.valid && !streamFailure && shouldSpeak && validatedAnswer.answer && validatedAnswer.answer !== lastSpokenRef.current) {
       lastSpokenRef.current = spokenAnswer;
-      speak(spokenAnswer, () => {
+      speak(validatedAnswer.answer, () => {
         if (voiceModeRef.current && !suppressVoiceRestartRef.current) window.setTimeout(() => void startVoice(true, getAiSettings().voiceLanguage), 250);
       });
     } else if (voiceModeRef.current) {
       window.setTimeout(() => void startVoice(true, getAiSettings().voiceLanguage), 250);
     }
+  };
+
+  sendVoiceQuestionRef.current = async (question) => {
+    await sendMessage(question, undefined, { voiceRequest: true });
   };
 
   const sendVoiceAssistantMessage = async (text: string) => {
@@ -1963,7 +2078,7 @@ const ChatPage = () => {
         sessionId={sessionId}
         userId={user?.id ?? null}
         messages={messages.map(({ role, content }) => ({ role, content }))}
-        status={isRecording ? "listening" : isSpeaking ? "speaking" : isLoading || isTranscribing ? "thinking" : micPermission === "denied" || micPermission === "unsupported" ? "blocked" : voicePanel && messages[messages.length - 1]?.role === "assistant" && (messages[messages.length - 1]?.outcomeStatus === "failed" || messages[messages.length - 1]?.outcomeStatus === "partial") ? "error" : voiceMode || (voicePanel && micReady) ? "paused" : "idle"}
+        status={isRecording ? "listening" : isSpeaking ? "speaking" : isLoading || isTranscribing ? "thinking" : micPermission === "denied" || micPermission === "unsupported" ? "blocked" : voiceControllerState === "error" || (voicePanel && messages[messages.length - 1]?.role === "assistant" && (messages[messages.length - 1]?.outcomeStatus === "failed" || messages[messages.length - 1]?.outcomeStatus === "partial")) ? "error" : voiceMode || (voicePanel && micReady) ? "paused" : "idle"}
         transcript={transcript}
         handsFree={voiceMode}
         isRecording={isRecording}
@@ -1984,9 +2099,15 @@ const ChatPage = () => {
         onSendMessage={sendVoiceAssistantMessage}
         onListen={(language, interrupt) => {
           if (interrupt) {
+            voiceRequestAbortRef.current?.abort(new DOMException("Voice request interrupted", "AbortError"));
             suppressVoiceRestartRef.current = true;
             stopSpeaking();
             suppressVoiceRestartRef.current = false;
+            if (voiceAssistantRef.current?.isActive) {
+              voiceAssistantRef.current.setLanguage(language.toLowerCase().startsWith("en") ? "en-US" : "bn-BD");
+              voiceAssistantRef.current.interrupt();
+              return;
+            }
           }
           voiceModeRef.current = true;
           setVoiceMode(true);
