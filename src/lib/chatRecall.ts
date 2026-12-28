@@ -10,16 +10,13 @@ export function buildChatRecallContext(query: string, chats: ChatSession[], curr
   if (!terms.length) return "";
   const candidates = chats
     .filter((chat) => chat.id !== currentChatId && !chat.archived && !chat.deletedAt)
-    .flatMap((chat) => {
-      const userMessages = chat.messages.filter((message) => message.role === "user" && !SENSITIVE.test(message.content));
-      const assistantMessages = chat.messages.filter((message) => message.role === "assistant" && !SENSITIVE.test(message.content));
-      const searchable = [chat.title, ...userMessages.map((message) => message.content)].join(" ");
-      const score = terms.reduce((sum, term) => sum + (searchable.toLocaleLowerCase().includes(term) ? 1 : 0), 0);
+    .flatMap((chat) => chat.messages.flatMap((message, index) => {
+      if (message.role !== "user" || SENSITIVE.test(message.content)) return [];
+      const score = terms.reduce((sum, term) => sum + (message.content.toLocaleLowerCase().includes(term) || chat.title.toLocaleLowerCase().includes(term) ? 1 : 0), 0);
       if (!score) return [];
-      const lastUser = userMessages.at(-1)?.content ?? "";
-      const lastAnswer = assistantMessages.at(-1)?.content ?? "";
-      return [{ title: chat.title, score, updatedAt: chat.updatedAt, user: lastUser.slice(0, 360), answer: lastAnswer.slice(0, 520) }];
-    })
+      const answer = chat.messages.slice(index + 1).find((item) => item.role === "assistant" && !SENSITIVE.test(item.content));
+      return [{ title: chat.title, score, updatedAt: chat.updatedAt, user: message.content.slice(0, 360), answer: (answer?.content ?? "").slice(0, 520) }];
+    }))
     .sort((a, b) => b.score - a.score || b.updatedAt - a.updatedAt)
     .slice(0, Math.max(1, Math.min(8, limit)));
   if (!candidates.length) return "";
