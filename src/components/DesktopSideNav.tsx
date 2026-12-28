@@ -1,6 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { BookOpen, Crown, Film, Home, ListChecks, MessageSquare, Mic, Trophy, UserRound, Award, Bookmark, Gamepad2, Music2 } from "lucide-react";
-import appLogo from "@/assets/ssc-master-ai-logo.svg";
+import appLogo from "@/assets/app-logo.png";
 
 const GROUPS = [
   { title: "পড়াশোনা", items: [
