@@ -202,12 +202,16 @@ const selectPersonaDeviceVoice = (
   personaId?: VoicePersonaId,
 ): SpeechSynthesisVoice | undefined => {
   const languageVoices = voices.filter((voice) => voice.lang.toLowerCase().startsWith(language.split("-")[0].toLowerCase()));
-  const genderPattern = gender === "female"
-    ? /female|woman|sara|shimmer|zira|heera|swara|nabanita|coral|nova/i
-    : /male|man|david|george|ravi|bhashkar|pradeep|onyx|echo/i;
+  const genderNames = gender === "female"
+    ? ["female", "woman", "sara", "shimmer", "zira", "heera", "swara", "nabanita", "coral", "nova"]
+    : ["male", "man", "david", "george", "ravi", "bhashkar", "pradeep", "onyx", "echo"];
+  const hasRequestedGender = (voice: SpeechSynthesisVoice) => {
+    const words = voice.name.toLowerCase().split(/[^a-z0-9]+/u);
+    return genderNames.some((name) => words.includes(name) || voice.name.toLowerCase() === name);
+  };
   // Never silently substitute an opposite-gender voice.
-  const languageGenderVoices = languageVoices.filter((voice) => genderPattern.test(voice.name));
-  const pool = languageGenderVoices.length ? languageGenderVoices : voices.filter((voice) => genderPattern.test(voice.name));
+  const languageGenderVoices = languageVoices.filter(hasRequestedGender);
+  const pool = languageGenderVoices.length ? languageGenderVoices : voices.filter(hasRequestedGender);
   if (!pool.length) return undefined;
   const preferredNames: Partial<Record<VoicePersonaId, RegExp>> = {
     surovi: /sara|zira|female|woman|shimmer/i,
