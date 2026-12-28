@@ -28,7 +28,13 @@ jobs:
           node-version: 22
           cache: npm
       - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+        run: |
+          for attempt in 1 2 3; do
+            npm ci --prefer-offline --no-audit --no-fund && break
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            echo "npm ci failed; retrying ($attempt/3) after a short wait..."
+            sleep $((attempt * 5))
+          done
       - name: Run unit tests
         run: npm test
       - name: Run ESLint on changed source files
@@ -48,7 +54,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug --no-daemon
+          ./gradlew assembleDebug --no-daemon --build-cache --parallel --max-workers=2
       - name: Upload Android debug APK
         uses: actions/upload-artifact@v4
         with:
