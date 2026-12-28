@@ -62,7 +62,7 @@ export default function GuideLibrary({ studentClass, educationType, books, loadi
         <p className="text-[10px] font-semibold text-primary-foreground/70">Class {studentClass} · {educationLabel}</p>
         <h1 className="text-lg font-bold text-primary-foreground">{company ? `${company.name} গাইড` : "গাইড / Made Easy"}</h1>
       </div>
-      <LibraryBig className="ml-auto h-5 w-5 text-primary-foreground" />
+      <div className="ml-auto flex items-center gap-2">{studentClass === 10 && <Button type="button" size="sm" variant="secondary" onClick={() => navigate("/test-paper")}>Test Paper</Button>}<LibraryBig className="h-5 w-5 text-primary-foreground" /></div>
     </header>
 
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-5 pb-28 sm:px-6">
@@ -75,9 +75,9 @@ export default function GuideLibrary({ studentClass, educationType, books, loadi
             <h2 id="guide-company-heading" className="text-sm font-bold">গাইডের কোম্পানি বেছে নাও</h2>
             <p className="mt-1 text-[11px] text-muted-foreground">Class {studentClass}-এর জন্য যে কোম্পানির গাইড চাই, সেটাতে চাপ দাও।</p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
             {GUIDE_COMPANIES.map((item) => <Button key={item.id} type="button" variant="ghost" aria-label={`${item.name} গাইড`} onClick={() => chooseCompany(item.id)} className="h-auto min-h-24 w-full justify-start gap-3 whitespace-normal rounded-xl border border-border bg-card p-4 text-left shadow-card">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-black text-primary">{item.mark}</span>
+              <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl border border-primary/25 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white shadow-lg"><span className="text-lg font-black tracking-tight text-cyan-200">{item.mark}</span><span className="text-[7px] font-bold tracking-[0.16em] text-white/65">GUIDE</span></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-base font-bold text-foreground">{item.name}</span>
                 <span className="mt-1 block text-xs font-normal text-muted-foreground">এই কোম্পানির গাইডের বিষয় দেখো</span>
@@ -92,9 +92,9 @@ export default function GuideLibrary({ studentClass, educationType, books, loadi
             <h2 id="guide-subject-heading" className="text-sm font-bold">{company.name} · বিষয় বেছে নাও</h2>
             <p className="mt-1 text-[11px] text-muted-foreground">এই কোম্পানির গাইডের জন্য Class {studentClass}-এর একটি বিষয় নির্বাচন করো।</p>
           </div>
-          {books.length === 0 ? <p className="border-y border-border py-5 text-sm text-muted-foreground">এই Class ও {educationLabel}-এর জন্য এখনো বিষয়ের তালিকা নেই।</p> : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {books.map((book) => <Button key={book.id} type="button" variant="ghost" aria-label={`${company.name} ${book.title} গাইড`} onClick={() => chooseSubject(book.id)} className="h-auto min-h-20 w-full justify-start gap-3 whitespace-normal rounded-xl border border-border bg-card p-4 text-left shadow-card">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><BookOpen className="h-5 w-5" /></span>
+          {books.length === 0 ? <p className="border-y border-border py-5 text-sm text-muted-foreground">এই Class ও {educationLabel}-এর জন্য এখনো বিষয়ের তালিকা নেই।</p> : <div className="flex flex-col gap-2">
+            {books.map((book) => <Button key={book.id} type="button" variant="ghost" aria-label={`${company.name} ${book.title} গাইড`} onClick={() => chooseSubject(book.id)} className="h-auto min-h-16 w-full justify-start gap-3 whitespace-normal rounded-xl border border-border bg-card px-4 py-3 text-left shadow-card">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary"><BookOpen className="h-5 w-5" /></span>
               <span className="min-w-0 flex-1"><span className="block text-sm font-bold leading-relaxed text-foreground">{book.title}</span><span className="mt-1 block text-[10px] font-normal text-muted-foreground">Class {studentClass} · {company.name}</span></span>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
             </Button>)}

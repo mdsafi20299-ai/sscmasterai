@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Download, ExternalLink, Loader2, Share2 } from "lucide-react";
+import { ArrowLeft, Download, Loader2, Share2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { BrandedPdfPage, buildBrandedPdf } from "@/components/pdf/BrandedPdfPage";
-import appLogo from "@/assets/ssc-master-ai-logo.svg";
+import appLogo from "@/assets/app-logo.png";
 import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
 import { supabase } from "@/integrations/supabase/client";
 import { useChapterNotes } from "@/hooks/useChapterNotes";
@@ -23,6 +23,9 @@ export default function BookPdfPage() {
   const book = books.find((item) => item.id === params.get("bookId"));
   const pagesRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<"download" | "share" | null>(null);
+  const [selectedChapterId, setSelectedChapterId] = useState("");
+  const [showSummary, setShowSummary] = useState(false);
+  const chapterRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const sections = useQuery({
     queryKey: ["book-pdf-sections", book?.id ?? ""],
     enabled: Boolean(book?.id),
@@ -41,6 +44,9 @@ export default function BookPdfPage() {
   const chapters = [...(sections.data ?? [])].filter((section) => section.section_type === "chapter").sort((x, y) => x.sort_order - y.sort_order);
   const chapterNotes = useChapterNotes(chapters.map((chapter) => chapter.id));
   const noteChapters = chapters.map((chapter, index) => ({ chapter, number: index + 1, note: chapterNotes.notes[chapter.id]?.note })).filter((item) => item.note);
+  const selectedChapter = chapters.find((chapter) => chapter.id === selectedChapterId) ?? chapters[0] ?? null;
+  const selectedNote = selectedChapter ? chapterNotes.notes[selectedChapter.id] : undefined;
+  const selectChapter = (chapterId: string) => { setSelectedChapterId(chapterId); setShowSummary(false); chapterRefs.current[chapterId]?.scrollIntoView({ behavior: "smooth", block: "center" }); };
   const system = educationType === "madrasa" ? "Madrasa" : "School";
 
   const run = async (kind: "download" | "share") => {
@@ -59,11 +65,9 @@ export default function BookPdfPage() {
   return <AppLayout wide>
     <header className="header-dark flex items-center gap-3 px-5 py-6"><Button variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="text-primary-foreground"><ArrowLeft /></Button><div className="min-w-0"><p className="text-[10px] font-semibold text-primary-foreground/70">SSC Master AI PDF</p><h1 className="truncate text-lg font-bold text-primary-foreground">{book?.title ?? "পাঠ্যবই"}</h1></div></header>
     <main className="mx-auto max-w-4xl space-y-4 px-4 py-5 pb-28">
-      {book && <div className="space-y-2 rounded-xl border border-border bg-card p-4">
-        <h2 className="font-semibold">আসল বই ও SSC Master AI নোট আলাদা</h2>
-        <p className="text-sm text-muted-foreground">মূল বই সরকারি সাইট থেকে পড়ো। নিচের সূচি ও AI নোট মূল বইয়ের PDF নয়।</p>
-        <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><a href={book.read_url || source?.readUrl || book.source_url} target="_blank" rel="noopener noreferrer">আসল সরকারি বই / PDF<ExternalLink className="h-4 w-4" /></a></Button>
-          {source?.backupUrl && <Button asChild variant="outline"><a href={source.backupUrl} target="_blank" rel="noopener noreferrer">বিকল্প সরকারি PDF</a></Button>}</div>
+      {book && <div className="rounded-xl border border-cyan-500/20 bg-card p-4">
+        <h2 className="font-semibold">SSC Master AI · নিজস্ব স্টাডি PDF</h2>
+        <p className="mt-1 text-sm text-muted-foreground">এই পাতায় SSC Master AI-এর তৈরি সূচি ও নিজস্ব AI study notes দেখানো হয়। মূল পাঠ্যবইয়ের সম্পূর্ণ কপি নয়; সরকারি বইয়ের লেখা ও ছবি অনুমতি ছাড়া পুনঃপ্রকাশ করা হয় না।</p>
       </div>}
       {loading || sections.isLoading ? <p role="status">PDF পাতা তৈরি হচ্ছে…</p>
         : !book ? <div className="space-y-3"><p className="text-muted-foreground">এই বইটি তোমার নির্বাচিত ক্লাসের তালিকায় নেই।</p><Button onClick={() => navigate("/all-books")}>নিজের ক্লাসের বই দেখো</Button></div>
@@ -74,7 +78,15 @@ export default function BookPdfPage() {
             <Button onClick={() => void run("download")} disabled={!!busy || chapterNotes.loading}>{busy === "download" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}PDF ডাউনলোড</Button>
             <Button variant="secondary" onClick={() => void run("share")} disabled={!!busy || chapterNotes.loading}>{busy === "share" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}শেয়ার</Button>
           </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">মোট {bn(pages.length + 1 + noteChapters.length)} পৃষ্ঠা · {bn(chapterCount)}টি অধ্যায়{topicCount ? ` · ${bn(topicCount)}টি টপিক` : ""} · {bn(noteChapters.length)}টি AI নোট। এটি SSC Master AI-এর নিজের সাজানো পাতা; বইয়ের পূর্ণ পাঠ এখানে কপি করা হয়নি।</p>
+          <div className="rounded-2xl border border-cyan-500/20 bg-card p-3 shadow-card">
+            <div className="flex items-center justify-between gap-2"><div><p className="text-sm font-bold">অধ্যায় নেভিগেশন</p><p className="text-[10px] text-muted-foreground">নম্বর স্ক্রল বা চাপ দিয়ে অধ্যায় বদলাও</p></div><span className="rounded-full bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">{bn(chapters.length)} অধ্যায়</span></div>
+            <div className="fixed left-1 top-1/2 z-30 flex max-h-[58vh] -translate-y-1/2 flex-col gap-1 overflow-y-auto rounded-full border border-cyan-300/30 bg-slate-950/75 p-1.5 shadow-xl backdrop-blur-xl sm:left-2" aria-label="অধ্যায় নির্বাচন">
+              {chapters.map((chapter, index) => <button key={chapter.id} type="button" aria-label={"অধ্যায় " + (index + 1) + ": " + chapter.title} aria-pressed={(selectedChapter?.id ?? "") === chapter.id} onClick={() => selectChapter(chapter.id)} className={"flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full border text-xs font-extrabold shadow-sm transition-all " + ((selectedChapter?.id ?? "") === chapter.id ? "border-cyan-300 bg-gradient-to-br from-cyan-500 to-blue-600 text-white shadow-[0_0_14px_rgba(34,211,238,.35)]" : "border-cyan-500/20 bg-background/80 text-foreground hover:border-primary")}>{bn(index + 1)}</button>)}
+            </div>
+            <Button type="button" className="mt-2 w-full bg-[linear-gradient(100deg,#ff4d8d_0%,#a855f7_35%,#3b82f6_68%,#22c55e_100%)] text-white" disabled={!selectedChapter || selectedNote?.status === "loading"} onClick={() => setShowSummary((value) => !value)}><Sparkles className="h-4 w-4" />{showSummary ? "সারাংশ বন্ধ করো" : "এই অধ্যায়ের AI সারাংশ"}</Button>
+            {showSummary && selectedChapter && <div className="mt-3 rounded-xl border border-primary/20 bg-background p-3"><h3 className="text-sm font-bold">{selectedChapter.title} · AI সারাংশ</h3>{selectedNote?.status === "ready" ? <div className="mt-2 space-y-2 text-sm leading-relaxed">{parseNoteBlocks(selectedNote.note ?? "").map((block, index) => block.kind === "heading" ? <h4 key={index} className="font-bold text-primary">{block.text}</h4> : <p key={index}>{block.kind === "bullet" ? "• " : ""}{block.text}</p>)}</div> : <p role="status" className="mt-2 text-xs text-muted-foreground">{selectedNote?.status === "failed" ? "এই অধ্যায়ের সারাংশ তৈরি হয়নি। আবার চেষ্টা করো।" : "যাচাইকৃত অধ্যায়ের তথ্য থেকে AI সারাংশ প্রস্তুত হচ্ছে…"}</p>}{selectedNote?.status === "failed" && <Button type="button" size="sm" variant="outline" className="mt-2" onClick={chapterNotes.retry}>আবার চেষ্টা করো</Button>}<p className="mt-2 text-[10px] text-muted-foreground">যাচাইকৃত অধ্যায়ের শিরোনাম ও টপিক থেকে তৈরি সহায়ক সারাংশ; প্রকাশকের গাইডের কপি নয়।</p></div>}
+          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">মোট {bn(pages.length + 1 + noteChapters.length)} পৃষ্ঠা · {bn(chapterCount)}টি যাচাইকৃত অধ্যায় · {bn(noteChapters.length)}টি AI নোট। এটি SSC Master AI-এর নিজস্ব study PDF।</p>
           {chapterNotes.loading ? <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />AI নোট তৈরি হচ্ছে… {bn(chapterNotes.ready)}/{bn(chapters.length)}</p>
             : chapterNotes.failed > 0 && <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-destructive"><span>{bn(chapterNotes.failed)}টি অধ্যায়ের AI নোট এখন তৈরি করা যায়নি; সেগুলো PDF-এ নেই।</span><Button type="button" size="sm" variant="outline" onClick={chapterNotes.retry}>আবার চেষ্টা করো</Button></div>}
           <div ref={pagesRef} className="space-y-6" aria-label="PDF পৃষ্ঠাসমূহ">
@@ -98,7 +110,7 @@ export default function BookPdfPage() {
                 <span style={{ fontWeight: 700, color: "#1d4ed8" }}>{row.page === null ? "—" : bn(row.page)}</span>
               </div>)}</div>
             </BrandedPdfPage>)}
-            {noteChapters.map((item, index) => <BrandedPdfPage key={item.chapter.id} number={pages.length + 2 + index}>
+            {noteChapters.map((item, index) => <div key={item.chapter.id} ref={(element) => { chapterRefs.current[item.chapter.id] = element; }}><BrandedPdfPage number={pages.length + 2 + index}>
               <p style={{ fontSize: 14, fontWeight: 700, color: "#1d4ed8" }}>অধ্যায় {bn(item.number)} · AI নোট</p>
               <h2 style={{ fontSize: 27, fontWeight: 800, borderBottom: "3px solid #1d4ed8", paddingBottom: 8, lineHeight: 1.35 }}>{item.chapter.title}</h2>
               <p style={{ marginTop: 8, fontSize: 12.5, color: "#92400e", background: "#fef3c7", borderRadius: 10, padding: "6px 10px", lineHeight: 1.5 }}>এই নোট AI-এর লেখা সহায়ক পাঠ, সরকারি বইয়ের লেখা নয়। ভুল থাকতে পারে — বইয়ের সঙ্গে মিলিয়ে নাও।</p>
@@ -106,7 +118,7 @@ export default function BookPdfPage() {
                 ? <h3 key={blockIndex} style={{ fontSize: 18, fontWeight: 800, color: "#0b2a6b", marginTop: 12 }}>{block.text}</h3>
                 : block.kind === "bullet" ? <p key={blockIndex} style={{ display: "flex", gap: 8, marginTop: 3 }}><span style={{ color: "#1d4ed8", fontWeight: 800 }}>•</span><span>{block.text}</span></p>
                 : <p key={blockIndex} style={{ marginTop: 3 }}>{block.text}</p>)}</div>
-            </BrandedPdfPage>)}
+            </BrandedPdfPage></div>)}
           </div>
         </>}
     </main>

@@ -1,5 +1,5 @@
 export type GameCategory = "Fun Game" | "Educational Game" | "Others Game";
-export type GameKind = "word" | "math" | "quiz" | "memory" | "runner" | "jet" | "duel" | "collect" | "puzzle" | "creative" | "reaction" | "typing" | "geography";
+export type GameKind = "word" | "math" | "quiz" | "memory" | "runner" | "jet" | "duel" | "collect" | "puzzle" | "creative" | "reaction" | "typing" | "geography" | "movement";
 export type GameItem = { id: number; title: string; category: GameCategory; kind: GameKind; description: string; emoji: string };
 
 export const FUN_GAME_CATALOG: GameItem[] = [
@@ -103,6 +103,19 @@ export const FUN_GAME_CATALOG: GameItem[] = [
   { id: 98, title: "Match-3 Jewel Garden", category: "Others Game", kind: "puzzle", description: "একই রঙের তিনটি রত্ন মিলাও।", emoji: "💠" },
   { id: 99, title: "Bubble Pop Color", category: "Others Game", kind: "reaction", description: "একই রঙের বাবল লক্ষ্য করে পপ করো।", emoji: "🫧" },
   { id: 100, title: "Stack the Blocks", category: "Others Game", kind: "reaction", description: "সঠিক সময়ে ব্লক ফেলে উঁচু টাওয়ার বানাও।", emoji: "🧊" },
-];
+  { id: 101, title: "Subway Surfers: City Dash", category: "Fun Game", kind: "runner", description: "তিনটি লেনে দৌড়ে বাধা এড়িয়ে কয়েন সংগ্রহ করো।", emoji: "🚇" },
+  { id: 102, title: "Neon Tunnel Runner", category: "Fun Game", kind: "runner", description: "নিয়ন টানেলে সঠিক লেন বেছে নিয়ে এগিয়ে যাও।", emoji: "🌈" },
+  { id: 103, title: "Sky Jet: Cloud Run", category: "Fun Game", kind: "jet", description: "কাল্পনিক আকাশপথে মেঘ এড়িয়ে নিরাপদ রুট ধরো।", emoji: "🛩️" },
+  { id: 104, title: "Laser Tag Arena", category: "Fun Game", kind: "duel", description: "নিরাপদ, নন-গ্রাফিক আলো-ভিত্তিক ট্যাগ ডুয়েলে টাইমিং মিলাও।", emoji: "✨" },
+  { id: 105, title: "Robot Shield Duel", category: "Fun Game", kind: "duel", description: "রোবট প্রতিদ্বন্দ্বীর সংকেত দেখে শিল্ড ও ডজ বেছে নাও।", emoji: "🤖" },
+  { id: 106, title: "Space Jet Ring Pilot", category: "Fun Game", kind: "jet", description: "মহাকাশে রিংয়ের মধ্যে দিয়ে জেট চালাও।", emoji: "🚀" },
+  { id: 107, title: "Rainbow Skate Runner", category: "Fun Game", kind: "runner", description: "স্কেট চালিয়ে বাধা এড়িয়ে রঙিন স্টার সংগ্রহ করো।", emoji: "🛹" },
+  { id: 108, title: "Mini Grand Prix", category: "Fun Game", kind: "runner", description: "কার্ট রেসে লেন বদলে নিরাপদে ফিনিশ লাইনে পৌঁছাও।", emoji: "🏁" },
+  { id: 109, title: "Friendly Arena Reflex", category: "Fun Game", kind: "reaction", description: "বন্ধুত্বপূর্ণ আর্কেড প্রতিযোগিতায় দ্রুত প্রতিক্রিয়া দাও।", emoji: "⚡" },
+  { id: 110, title: "Fruit Catcher Rush", category: "Others Game", kind: "collect", description: "ঝুড়ি সরিয়ে ফল ধরো এবং স্কোর বাড়াও।", emoji: "🍎" },
+  { id: 111, title: "Colorful Bubble Journey", category: "Others Game", kind: "reaction", description: "রঙিন বাবল মিলিয়ে নতুন লেভেল আনলক করো।", emoji: "🫧" },
+  { id: 112, title: "Mini Planet Builder", category: "Others Game", kind: "creative", description: "গ্রহের পৃষ্ঠে গাছ, পাহাড় ও লেক সাজাও।", emoji: "🪐" },
+  { id: 113, title: "Move & Stretch Break Quest", category: "Others Game", kind: "movement", description: "পড়ার মাঝে স্বল্প, আরামদায়ক নড়াচড়া ও বিরতির মজার রিমাইন্ডার।", emoji: "🧘" },
+]; 
 
 export const GAME_CATEGORIES: GameCategory[] = ["Fun Game", "Educational Game", "Others Game"];

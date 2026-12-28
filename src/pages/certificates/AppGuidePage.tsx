@@ -4,7 +4,7 @@ import type { LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import CertificateShell from "@/components/certificates/CertificateShell";
 import { Button } from "@/components/ui/button";
-import appLogo from "@/assets/ssc-master-ai-logo.svg";
+import appLogo from "@/assets/app-logo.png";
 import { APP_GUIDE_SECTIONS, type GuideSection } from "@/data/appGuideSections";
 import { downloadBlob } from "@/lib/certificateRender";
 import { BrandedPdfPage as GuidePage, buildBrandedPdf } from "@/components/pdf/BrandedPdfPage";

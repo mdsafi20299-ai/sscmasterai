@@ -31,6 +31,7 @@ import AllBooksPage from "./pages/AllBooksPage";
 import GroupSelectPage from "./pages/GroupSelectPage";
 import BookOptionsPage from "./pages/BookOptionsPage";
 import BookPdfPage from "./pages/BookPdfPage";
+import PdfReaderPage from "./pages/PdfReaderPage";
 import TestPaperPage from "./pages/TestPaperPage";
 import SkillTopicsPage from "./pages/SkillTopicsPage";
 import TrackerPage from "./pages/TrackerPage";
@@ -244,6 +245,7 @@ const AppRoutes = () => {
         <Route path="/group-select" element={<GroupSelectPage />} />
         <Route path="/book-options" element={<BookOptionsPage />} />
         <Route path="/book-pdf" element={<BookPdfPage />} />
+        <Route path="/pdf-reader" element={<PdfReaderPage />} />
         <Route path="/skill" element={<SkillTopicsPage />} />
         <Route path="/tracker" element={<TrackerPage />} />
         <Route path="/notes" element={<NotesPage />} />

@@ -1138,21 +1138,23 @@ const SscReelsPage = () => {
   return (
     <AppLayout wide hideNav={tab === "reels"}>
       <main data-reels-page className={`mx-auto w-full max-w-5xl px-3 pb-4 sm:px-5 ${tab === "reels" ? "pt-0" : "pt-14"}`}>
-        <header className={`fixed inset-x-0 top-0 z-50 mx-auto flex w-full max-w-5xl items-center gap-1 px-2 pb-1 pt-[max(0.25rem,env(safe-area-inset-top))] ${tab === "reels" ? "bg-gradient-to-b from-foreground/70 to-transparent" : "reels-glass border-b border-border"}`}>
-        <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="h-8 w-8 shrink-0 rounded-full text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
+        <header className={`fixed inset-x-0 top-0 z-50 mx-auto flex w-full max-w-5xl items-center gap-2 px-3 pb-2 pt-[max(0.45rem,env(safe-area-inset-top))] ${tab === "reels" ? "bg-gradient-to-b from-slate-950/75 to-transparent" : "border-b border-cyan-300/25 bg-slate-950/85 shadow-[0_8px_30px_rgba(0,0,0,.35)] backdrop-blur-xl"}`}>
+        <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="h-10 w-10 shrink-0 rounded-full border border-cyan-300/55 bg-slate-950/65 text-white shadow-[0_0_14px_rgba(34,211,238,.25)] hover:bg-white/10 hover:text-white">
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <nav aria-label="SSC Reels sections" className="mx-auto flex min-w-0 items-center gap-0.5">
+        <nav aria-label="SSC Reels sections" className="mx-auto flex min-w-0 items-center gap-1 rounded-full border border-cyan-300/45 bg-slate-950/55 p-1 shadow-[0_0_18px_rgba(34,211,238,.28)] backdrop-blur-xl">
           {([
-            ["reels", "Reels", Clapperboard], ["friends", "Friend", Users], ["inbox", "Inbox", MessageCircle], ["profile", "Profile", UserRound],
+            ["reels", "Home", Clapperboard], ["friends", "Friend", Users], ["inbox", "Inbox", MessageCircle],
           ] as const).map(([key, label, Icon]) => (
-            <Button variant="ghost" key={key} type="button" aria-label={label} aria-current={tab === key ? "page" : undefined} onClick={() => changeTab(key)} className={`flex h-8 min-w-0 items-center justify-center gap-1 rounded-full px-2.5 text-[10px] font-semibold transition-colors duration-200 hover:bg-primary-foreground/10 hover:text-primary-foreground ${tab === key ? "bg-primary-foreground/20 text-primary-foreground" : "text-primary-foreground/70"}`}>
+            <Button variant="ghost" key={key} type="button" aria-label={label} aria-current={tab === key ? "page" : undefined} onClick={() => changeTab(key)} className={`flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-full border px-3 text-[11px] font-bold transition-all duration-200 hover:bg-cyan-300/15 hover:text-white ${tab === key ? "border-cyan-300/70 bg-gradient-to-b from-cyan-300/25 to-blue-500/20 text-white shadow-[0_0_14px_rgba(34,211,238,.32)]" : "border-transparent text-white/75"}`}>
               <Icon className="h-3.5 w-3.5" />
               <span>{label}</span>
             </Button>
           ))}
         </nav>
-        <span className="h-8 w-8 shrink-0" aria-hidden="true" />
+        <Button type="button" variant="ghost" size="icon" aria-label="Profile" onClick={() => changeTab("profile")} className="h-10 w-10 shrink-0 rounded-full border-2 border-cyan-300/70 bg-slate-950/70 p-0 shadow-[0_0_16px_rgba(34,211,238,.55)] hover:bg-white/10">
+          <Avatar src={avatarUrls[user.id]} name={profile?.full_name ?? "Profile"} size="sm" />
+        </Button>
         </header>
 
         <div className="space-y-4 pb-4">
@@ -1169,18 +1171,24 @@ const SscReelsPage = () => {
                   {displayedVideos.map((video) => (
                     <article key={video.id} className="relative mx-auto h-[100dvh] w-full snap-start snap-always sm:max-w-[calc(100dvh*0.5625)]" aria-label={`Reel by ${video.creator?.full_name ?? "SSC creator"}`}>
                       {video.signedUrl ? video.media_type === "image" ? <FeedImage src={video.signedUrl} onFirstView={() => void registerVideoView(video.id)} label={`Photo by ${video.creator?.full_name ?? "SSC creator"}`} /> : <FeedVideo src={video.signedUrl} poster={video.thumbnailUrl ?? undefined} onFirstPlay={() => void registerVideoView(video.id)} label={`Video by ${video.creator?.full_name ?? "SSC creator"}`} /> : <div className="grid h-full place-items-center text-center text-sm text-background/70"><FileVideo2 className="mb-2 h-8 w-8" /><span>এই post-টি এখন দেখা যাচ্ছে না</span></div>}
-                      <div className="pointer-events-none absolute inset-x-0 bottom-0 space-y-1 bg-gradient-to-t from-foreground/80 to-transparent p-4 pr-16 text-background">
-                        <p className="text-sm font-bold">@{video.creator?.handle ?? "creator"}</p>
-                        {video.caption && <p className="line-clamp-2 whitespace-pre-wrap break-words text-xs">{video.caption}</p>}
-                        {video.musicTrack && <p className="flex items-center gap-1.5 truncate text-[10px]"><Music2 className="h-3 w-3 shrink-0" />{video.musicTrack.title} · {video.musicTrack.artist}</p>}
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 space-y-2 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-24 pr-20 text-white">
+                        <div className="flex items-center gap-2.5">
+                          <Avatar src={video.avatarUrl} name={video.creator?.full_name ?? "SSC"} size="md" />
+                          <div className="min-w-0 flex-1"><p className="truncate text-sm font-extrabold">{video.creator?.full_name ?? "SSC Creator"} <span className="font-normal text-white/65">@{video.creator?.handle ?? "creator"}</span></p><p className="text-[10px] text-cyan-100/80">SSC Master AI · Creator</p></div>
+                          {video.user_id !== user.id && <span className="pointer-events-auto"><Button type="button" size="sm" variant="outline" aria-pressed={video.following} onClick={() => void toggleFollow(video.user_id, video.following)} className="h-8 rounded-full border-cyan-200/70 bg-slate-900/55 px-4 text-xs text-white backdrop-blur-xl hover:bg-cyan-300/15">{video.following ? "Following" : "Follow"}</Button></span>}
+                        </div>
+                        {video.caption && <p className="max-w-[82%] whitespace-pre-wrap break-words text-sm leading-snug">{video.caption}</p>}
+                        <div className="flex max-w-[82%] items-center gap-2 rounded-full border border-cyan-200/45 bg-slate-950/65 px-3 py-2 text-[11px] shadow-[0_0_16px_rgba(34,211,238,.18)] backdrop-blur-xl">
+                          <Music2 className="h-4 w-4 shrink-0 text-cyan-200" /><span className="min-w-0 flex-1 truncate">{video.musicTrack ? `${video.musicTrack.title} · ${video.musicTrack.artist}` : `Original Sound · ${video.creator?.full_name ?? "SSC Creator"}`}</span><span className="text-cyan-100/70">⌄</span>
+                        </div>
                       </div>
-                      <div className="absolute bottom-6 right-2 flex flex-col items-center gap-3 text-background">
-                        <div className="relative"><Avatar src={video.avatarUrl} name={video.creator?.full_name ?? "SSC"} size="sm" />{video.user_id !== user.id && !video.following && <button type="button" aria-label="Follow" onClick={() => void toggleFollow(video.user_id, video.following)} className="absolute -bottom-2 left-1/2 grid h-5 w-5 -translate-x-1/2 place-items-center rounded-full bg-primary text-primary-foreground"><Plus className="h-3 w-3" /></button>}</div>
-                        <Button type="button" variant="ghost" size="icon" aria-label={video.liked ? "Unlike Reel" : "Like Reel"} title={video.liked ? "Unlike" : "Like"} aria-pressed={video.liked} disabled={pendingLikeIds.has(video.id)} onClick={() => void toggleLike(video)} className="h-10 w-10 flex-col gap-0.5 p-0 text-[10px] text-background hover:bg-background/10 hover:text-background"><Heart className={`h-6 w-6 ${video.liked ? "fill-current text-destructive" : ""}`} />{likesUnavailable ? "—" : video.likeCount}</Button>
-                        <Button type="button" variant="ghost" size="icon" aria-label="View comments" title="Comments" disabled={commentsLoading} onClick={() => void openComments(video)} className="h-10 w-10 flex-col gap-0.5 p-0 text-[10px] text-background hover:bg-background/10 hover:text-background"><MessageCircle className="h-6 w-6" />{commentsCountUnavailable ? "—" : video.commentCount}</Button>
-                        <button type="button" aria-label={video.saved ? "Remove saved Reel" : "Save Reel"} aria-pressed={video.saved} onClick={() => void toggleSave(video)}><Bookmark className={`h-7 w-7 ${video.saved ? "fill-current" : ""}`} /></button>
-                        <Button type="button" variant="ghost" size="icon" aria-label="Share Reel" title="Share" onClick={() => void sharePost(video)} className="h-10 w-10 text-background hover:bg-background/10 hover:text-background"><Share2 className="h-6 w-6" /></Button>
-                        <button type="button" aria-label="Report this Reel" onClick={() => setReportVideo(video)}><MoreHorizontal className="h-6 w-6" /></button>
+                      <div className="absolute bottom-[max(6rem,env(safe-area-inset-bottom)+5rem)] right-2 flex flex-col items-center gap-3 text-white">
+                        <div className="rounded-full border border-cyan-200/55 bg-slate-950/55 p-1 shadow-[0_0_16px_rgba(34,211,238,.28)] backdrop-blur-xl"><Avatar src={video.avatarUrl} name={video.creator?.full_name ?? "SSC"} size="sm" /></div>
+                        <Button type="button" variant="ghost" size="icon" aria-label={video.liked ? "Unlike Reel" : "Like Reel"} title={video.liked ? "Unlike" : "Like"} aria-pressed={video.liked} disabled={pendingLikeIds.has(video.id)} onClick={() => void toggleLike(video)} className="h-12 w-12 flex-col gap-0 rounded-full border border-cyan-200/50 bg-slate-950/55 p-1 text-[10px] text-white shadow-[0_0_15px_rgba(34,211,238,.22)] backdrop-blur-xl hover:bg-cyan-300/15 hover:text-white"><Heart className={`h-5 w-5 ${video.liked ? "fill-current text-rose-400" : ""}`} />{likesUnavailable ? "—" : video.likeCount}</Button>
+                        <Button type="button" variant="ghost" size="icon" aria-label="View comments" title="Comments" disabled={commentsLoading} onClick={() => void openComments(video)} className="h-12 w-12 flex-col gap-0 rounded-full border border-cyan-200/50 bg-slate-950/55 p-1 text-[10px] text-white shadow-[0_0_15px_rgba(34,211,238,.22)] backdrop-blur-xl hover:bg-cyan-300/15 hover:text-white"><MessageCircle className="h-5 w-5" />{commentsCountUnavailable ? "—" : video.commentCount}</Button>
+                        <Button type="button" variant="ghost" size="icon" aria-label={video.saved ? "Remove saved Reel" : "Save Reel"} aria-pressed={video.saved} onClick={() => void toggleSave(video)} className="h-12 w-12 rounded-full border border-cyan-200/50 bg-slate-950/55 p-1 text-white shadow-[0_0_15px_rgba(34,211,238,.22)] backdrop-blur-xl hover:bg-cyan-300/15 hover:text-white"><Bookmark className={`h-5 w-5 ${video.saved ? "fill-current" : ""}`} /></Button>
+                        <Button type="button" variant="ghost" size="icon" aria-label="Share Reel" title="Share" onClick={() => void sharePost(video)} className="h-12 w-12 rounded-full border border-cyan-200/50 bg-slate-950/55 p-1 text-white shadow-[0_0_15px_rgba(34,211,238,.22)] backdrop-blur-xl hover:bg-cyan-300/15 hover:text-white"><Share2 className="h-5 w-5" /></Button>
+                        <Button type="button" variant="ghost" size="icon" aria-label="Report this Reel" onClick={() => setReportVideo(video)} className="h-12 w-12 rounded-full border border-cyan-200/50 bg-slate-950/55 p-1 text-white shadow-[0_0_15px_rgba(34,211,238,.22)] backdrop-blur-xl hover:bg-cyan-300/15 hover:text-white"><MoreHorizontal className="h-5 w-5" /></Button>
                       </div>
                     </article>
                   ))}

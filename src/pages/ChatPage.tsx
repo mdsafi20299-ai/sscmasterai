@@ -32,8 +32,8 @@ import { canShowAssistantResponseActions, type AssistantOutcomeStatus } from "@/
 import { aiFailureMessage, classifyAiFailure } from "../../supabase/functions/_shared/ai-failure";
 import ChatCommandMenu, { type ChatCommandAction } from "@/components/ChatCommandMenu";
 import { takePendingChatUpload } from "@/lib/chatUploadTransfer";
-import { getChat, permanentlyDeleteChat, renameChat, replaceChatSession, upsertChat } from "@/lib/chatHistory";
-import { deleteChatFromCloud, loadCloudChat, saveChatToCloud } from "@/lib/chatCloudHistory";
+import { getChat, listChats, permanentlyDeleteChat, renameChat, replaceChatSession, upsertChat } from "@/lib/chatHistory";
+import { deleteChatFromCloud, loadCloudChat, loadCloudChats, saveChatToCloud } from "@/lib/chatCloudHistory";
 import { applyParallelAiEvent, type MultiModelResponse, type MultiModelStatus } from "@/lib/parallelAi";
 import { isQuickChatQuestion, shouldUseAllModels } from "@/lib/chatModelSelection";
 import { DEFAULT_PROFILE_PREFERENCES, parseProfilePreferences } from "@/lib/profilePreferences";
@@ -51,6 +51,7 @@ import { beginVoiceAssistantSession, isVoiceConversationTitle, shouldSpeakVoiceR
 import { addAiMemoryEntry, AI_MEMORY_CATEGORY_LABELS, extractExplicitMemoryRequest, inferMemoryCategory, parseAiMemories, type AiMemoryEntry } from "@/lib/aiMemory";
 import { buildAiUpdateDraft, type AiUpdateDraft } from "@/lib/aiUpdateRequests";
 import { shouldCheckSavedHistory } from "@/lib/chatActivity";
+import { buildChatRecallContext } from "@/lib/chatRecall";
 import type { Json } from "@/integrations/supabase/types";
 import { LiveSpeech } from "@/lib/speechSegments";
 import { ServerSpeechRecognition, canRecordAudio, prefersServerTranscription } from "@/lib/ssc-ai/speech-recognition";
@@ -245,6 +246,7 @@ const ChatPage = () => {
   const [creditStatus, setCreditStatus] = useState<ChatCreditStatus | null>(null);
   const [creditLoading, setCreditLoading] = useState(true);
   const [assistantName, setAssistantName] = useState(DEFAULT_PROFILE_PREFERENCES.assistantName);
+  const [aiMemoryContext, setAiMemoryContext] = useState<string[]>([]);
   const [selectedVoicePersonaId, setSelectedVoicePersonaId] = useState<VoicePersonaId>(() => loadSelectedVoicePersonaId(null));
   const [aiModel, setAiModel] = useState(() => getActiveModel());
   const navigate = useNavigate();
@@ -404,7 +406,14 @@ const ChatPage = () => {
     let active = true;
     void supabase.from("profiles").select("preferences").eq("user_id", user.id).maybeSingle()
       .then(({ data, error }) => {
-        if (active && !error) setAssistantName(parseProfilePreferences(data?.preferences).assistantName);
+        if (!active || error) return;
+        const preferences = parseProfilePreferences(data?.preferences);
+        setAssistantName(preferences.assistantName);
+        const raw = typeof data?.preferences === "object" && data.preferences !== null && !Array.isArray(data.preferences)
+          ? data.preferences as Record<string, unknown> : {};
+        setAiMemoryContext(raw.aiMemoryEnabled === true
+          ? parseAiMemories(raw.aiMemories).slice(0, 12).map((entry) => "[" + entry.category + "] " + entry.content)
+          : []);
       });
     return () => { active = false; };
   }, [user]);
@@ -1291,6 +1300,7 @@ const ChatPage = () => {
     };
     const existing = parseAiMemories(preferences.aiMemories);
     const aiMemories = addAiMemoryEntry(existing, entry);
+    setAiMemoryContext(aiMemories.slice(0, 12).map((item) => "[" + item.category + "] " + item.content));
     const oldLogs = Array.isArray(preferences.memoryUpdateLogs) ? preferences.memoryUpdateLogs.filter((item) => typeof item === "object" && item !== null && !Array.isArray(item)) : [];
     const memoryUpdateLogs = [{ id: crypto.randomUUID(), action: "saved", category: entry.category, createdAt: now }, ...oldLogs].slice(0, 20);
     const { error: saveError } = await supabase.from("profiles").update({
@@ -1316,11 +1326,24 @@ const ChatPage = () => {
     await saveExplicitMemoryFromMessage(text);
     const suggestionMatch = text.trim().match(/^\/suggest(?:\s+([\s\S]+))?$/iu);
     const suggestionTopic = suggestionMatch?.[1]?.trim();
-    const requestText = suggestionMatch
+    let requestText = suggestionMatch
       ? suggestionTopic
         ? buildStudySuggestionPrompt({ topic: suggestionTopic })
         : "শিক্ষার্থীকে কোন বিষয় বা অধ্যায়ের জন্য অনুশীলনের পরামর্শ দরকার, তা একবার জিজ্ঞেস করো।"
       : resolveChatSlashCommand(text);
+    const recallRequested = shouldCheckSavedHistory(requestText, privacyMode, historyEnabled && historyPreferenceLoaded);
+    if (recallRequested && user?.id) {
+      try {
+        const [cloudChats, localChats] = await Promise.all([loadCloudChats(user.id), Promise.resolve(listChats({ includeArchived: true, includeDeleted: true }))]);
+        const byId = new Map([...cloudChats, ...localChats.filter((chat) => !chat.ownerId || chat.ownerId === user.id)].map((chat) => [chat.id, chat]));
+        const recalled = buildChatRecallContext(requestText, [...byId.values()], sessionId);
+        if (recalled) requestText = requestText + "\n\n[Relevant previous conversation context]\n" + recalled;
+      } catch { /* Current question still proceeds when history sync is unavailable. */ }
+    }
+    const memoryPrompt = privacyMode === "normal" && historyEnabled && historyPreferenceLoaded && aiMemoryContext.length
+      ? "\n\n[Relevant opt-in study memory; use only if it helps answer the current question]\n" + aiMemoryContext.join("\n").slice(0, 2200)
+      : "";
+    requestText += memoryPrompt;
     const updateDraft = privacyMode === "normal" ? buildAiUpdateDraft(text) : null;
     if (updateDraft) {
       setPendingUpdateDraft(updateDraft);

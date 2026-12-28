@@ -8,6 +8,7 @@ import { openGatewayChatStream } from "../_shared/gateway-chat.ts";
 import { verifiedUserId } from "../_shared/verify-user.ts";
 
 const BodySchema = z.object({ sectionId: z.string().uuid() });
+const NOTE_VERSION = `${DEFAULT_SINGLE_MODEL_POLICY.id}:chapter-summary-v2`;
 const json = (body: Record<string, unknown>, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 Deno.serve(async (req) => {
@@ -29,22 +30,23 @@ Deno.serve(async (req) => {
 
   // Read as the student: row-level rules only return verified, published chapters of their own class and system.
   const { data: chapter } = await authClient.from("school_book_sections")
-    .select("id,book_id,title,section_type").eq("id", sectionId).eq("verified", true).eq("published", true).maybeSingle();
+    .select("id,book_id,title,section_type,lesson_text").eq("id", sectionId).eq("verified", true).eq("published", true).maybeSingle();
   if (!chapter || chapter.section_type !== "chapter") return json({ error: "chapter_not_available" }, 404);
 
   const serviceClient = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  const { data: cached } = await serviceClient.from("book_chapter_notes").select("note").eq("section_id", sectionId).maybeSingle();
-  if (cached?.note) return json({ note: cached.note, cached: true });
+  const { data: cached } = await serviceClient.from("book_chapter_notes").select("note,model").eq("section_id", sectionId).maybeSingle();
+  if (cached?.note && cached.model === NOTE_VERSION) return json({ note: cached.note, cached: true });
 
   const [{ data: book }, { data: topics }, { data: profile }] = await Promise.all([
     authClient.from("school_books").select("title").eq("id", chapter.book_id).maybeSingle(),
-    authClient.from("school_book_sections").select("title").eq("parent_id", sectionId).eq("verified", true).eq("published", true).order("sort_order").limit(12),
+    authClient.from("school_book_sections").select("title,lesson_text").eq("parent_id", sectionId).eq("verified", true).eq("published", true).order("sort_order").limit(12),
     authClient.from("profiles").select("student_class,education_type").eq("user_id", userId).maybeSingle(),
   ]);
   if (!book) return json({ error: "chapter_not_available" }, 404);
 
   const prompt = buildChapterNotePrompt({
     bookTitle: book.title, chapterTitle: chapter.title, topics: (topics ?? []).map((topic) => topic.title),
+    sourceMaterial: [chapter.lesson_text ?? "", ...(topics ?? []).map((topic) => topic.lesson_text ?? "")].filter(Boolean).join("\\n"),
     studentClass: typeof profile?.student_class === "number" ? profile.student_class : null,
     educationType: typeof profile?.education_type === "string" ? profile.education_type : null,
   });
@@ -64,7 +66,7 @@ Deno.serve(async (req) => {
   if (!note) return json({ error: "note_unavailable" }, 502);
 
   // Two students may ask at once: the first saved note wins and both get that same note.
-  await serviceClient.from("book_chapter_notes").upsert({ section_id: sectionId, note, model: DEFAULT_SINGLE_MODEL_POLICY.id }, { onConflict: "section_id", ignoreDuplicates: true });
+  await serviceClient.from("book_chapter_notes").upsert({ section_id: sectionId, note, model: NOTE_VERSION }, { onConflict: "section_id" });
   const { data: saved } = await serviceClient.from("book_chapter_notes").select("note").eq("section_id", sectionId).maybeSingle();
   return json({ note: saved?.note ?? note, cached: false });
 });

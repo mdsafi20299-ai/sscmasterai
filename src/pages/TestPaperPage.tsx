@@ -50,6 +50,7 @@ export default function TestPaperPage() {
   const { user } = useAuth();
   const { studentClass, educationType, educationTypeChosen, books, loading: libraryLoading, error: libraryError } = useSchoolLibrary();
   const guideClass = isGuideClass(studentClass);
+  const guideView = params.get("view") === "guide";
   const [params, setParams] = useSearchParams();
   const selectedBookId = params.get("book") ?? "";
   const setSelectedBookId = (id: string) => setParams((previous) => { const next = new URLSearchParams(previous); if (id) next.set("book", id); else next.delete("book"); return next; });
@@ -191,15 +192,16 @@ export default function TestPaperPage() {
     return <AppLayout wide><main className="mx-auto max-w-3xl space-y-3 px-4 py-10"><h1 className="text-lg font-bold text-foreground">School/Madrasa বেছে নাও</h1><p className="text-sm text-muted-foreground">তোমার সংরক্ষিত শিক্ষাধারা অনুযায়ী Guide ও প্রশ্নপত্র দেখানো হবে।</p></main></AppLayout>;
   }
 
-  if (guideClass) {
+  if (guideClass || (studentClass === 10 && guideView)) {
     return <GuideLibrary studentClass={studentClass} educationType={educationType} books={books} loading={libraryLoading} error={libraryError} />;
   }
 
   return <AppLayout wide>
     <header className="header-dark flex items-center gap-3 border-b border-border px-4 py-5 sm:px-6">
       <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="text-primary-foreground"><ArrowLeft className="h-4 w-4" /></Button>
-      <div className="min-w-0"><p className="text-[10px] font-semibold text-primary-foreground/70">প্রকাশিত ও যাচাইকৃত কনটেন্ট</p><h1 className="text-lg font-bold text-primary-foreground">Test Paper</h1></div>
-      <FileSearch className="ml-auto h-5 w-5 text-primary-foreground" />
+      <div className="min-w-0 flex-1"><p className="text-[10px] font-semibold text-primary-foreground/70">প্রকাশিত ও যাচাইকৃত কনটেন্ট</p><h1 className="text-lg font-bold text-primary-foreground">Test Paper</h1></div>
+      {studentClass === 10 && <Button type="button" size="sm" variant="secondary" onClick={() => setParams((previous) => { const next = new URLSearchParams(previous); next.set("view", "guide"); next.delete("company"); next.delete("subject"); return next; })}>Class 10 Guide</Button>}
+      <FileSearch className="h-5 w-5 shrink-0 text-primary-foreground" />
     </header>
 
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-5 pb-28 sm:px-6">
