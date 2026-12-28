@@ -31,7 +31,7 @@ export default function CertificateExamPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const { books, loading: booksLoading, error: booksError } = useSchoolLibrary();
+  const { books } = useSchoolLibrary();
   const [params, setParams] = useSearchParams();
   const type: CertificateType = params.get("type") === "skill" ? "skill" : "education";
   const subject = params.get("subject") ?? "";
