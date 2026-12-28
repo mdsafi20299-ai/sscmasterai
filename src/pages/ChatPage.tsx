@@ -1340,6 +1340,10 @@ const ChatPage = () => {
         if (recalled) requestText = requestText + "\n\n[Relevant previous conversation context]\n" + recalled;
       } catch { /* Current question still proceeds when history sync is unavailable. */ }
     }
+    const memoryPrompt = privacyMode === "normal" && historyEnabled && historyPreferenceLoaded && aiMemoryContext.length
+      ? "\n\n[Relevant opt-in study memory; use only if it helps answer the current question]\n" + aiMemoryContext.join("\n").slice(0, 2200)
+      : "";
+    requestText += memoryPrompt;
     const updateDraft = privacyMode === "normal" ? buildAiUpdateDraft(text) : null;
     if (updateDraft) {
       setPendingUpdateDraft(updateDraft);
@@ -1362,10 +1366,7 @@ const ChatPage = () => {
     const extras = imageData ? (options.extraImages ?? []) : pendingExtraImages;
     const restoreImages = () => { setPendingImage(img ?? null); setPendingExtraImages(extras); };
     const textAttachment = pendingTextAttachment;
-    const memoryPrompt = privacyMode === "normal" && historyEnabled && historyPreferenceLoaded && aiMemoryContext.length
-      ? "\n\n[Relevant opt-in study memory; use only if it helps answer the current question]\n" + aiMemoryContext.join("\n").slice(0, 2200)
-      : "";
-    const messageText = formatChatAttachmentPrompt(requestText + memoryPrompt, textAttachment);
+    const messageText = formatChatAttachmentPrompt(requestText, textAttachment);
     if ((!messageText && !img) || submittingRef.current) return;
     if (!user || !session?.access_token) {
       setInput(text);
