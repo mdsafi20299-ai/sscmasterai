@@ -12,7 +12,7 @@ import { skillPath } from "@/data/skillRegistry";
 import { getMasterSkillProgress, resolveMasterSkills } from "@/data/masterSkills";
 import { useSkillCatalog } from "@/hooks/useSkillCatalog";
 import { supabase } from "@/integrations/supabase/client";
-import appLogo from "@/assets/ssc-master-ai-logo.svg";
+import appLogo from "@/assets/app-logo.png";
 
 type CatalogueMode = "master" | "all";
 
