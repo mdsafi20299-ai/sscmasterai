@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { BookOpen, Crown, Film, Home, ListChecks, MessageSquare, Mic, Trophy, UserRound, Award, Bookmark, Gamepad2, Music2, Menu, ChevronLeft } from "lucide-react";
+import { BookOpen, Crown, Film, Home, ListChecks, MessageSquare, Mic, Trophy, UserRound, Award, Bookmark, Gamepad2, Music2, Menu } from "lucide-react";
 import appLogo from "@/assets/app-logo.png";
 
 const GROUPS = [
@@ -21,7 +21,7 @@ const GROUPS = [
 /** Left menu for large screens on every page except Home, which has its own desktop layout. */
 export default function DesktopSideNav({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   return (
-    <aside className="desktop-side-nav fixed inset-y-0 left-0 z-40 hidden w-[232px] flex-col gap-5 overflow-y-auto border-r border-border bg-card/80 px-3 py-5 backdrop-blur-xl lg:flex" aria-label="ডেস্কটপ মেনু">
+    <aside className={`desktop-side-nav fixed inset-y-0 left-0 z-40 hidden ${collapsed ? "w-[76px]" : "w-[232px]"} flex-col gap-5 overflow-y-auto border-r border-border bg-card/90 px-3 py-5 backdrop-blur-xl transition-[width] duration-200 lg:flex`} aria-label="ডেস্কটপ মেনু">
       <div className="flex items-center justify-between gap-2 px-1">
         <NavLink to="/" className="flex min-w-0 items-center gap-2">
         <img src={appLogo} alt="" className="h-9 w-9 rounded-xl object-cover" />
