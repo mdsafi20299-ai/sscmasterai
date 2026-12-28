@@ -15,7 +15,7 @@ describe("SSC Master AI voice characters", () => {
 
   it("keeps the requested names and gender groups in order", () => {
     expect(VOICE_PERSONA_CARDS.map(({ name }) => name)).toEqual([
-      "Surovi", "Prova", "Mera", "Jackson", "Zero",
+      "Cat", "Prova", "Mera", "Jackson", "Zero",
     ]);
     expect(VOICE_PERSONA_CARDS[0].id).toBe("surovi");
     expect(VOICE_PERSONA_CARDS[0].description).toContain("সবচেয়ে বেশি কিউট");
@@ -58,8 +58,8 @@ describe("SSC Master AI voice characters", () => {
   });
 
   it("provides a personalized greeting in Bangla or English", () => {
-    expect(getVoicePersonaGreeting("surovi", "bn-BD")).toBe("Hey! I am Surovi. তোমার AI বন্ধু! বলো, আজ কী নিয়ে কথা বলবে? আমি কিন্তু তোমার সব প্রশ্নের উত্তর দিতে প্রস্তুত!");
-    expect(getVoicePersonaGreeting("surovi", "en-US")).toContain("Hey! I am Surovi.");
+    expect(getVoicePersonaGreeting("surovi", "bn-BD")).toBe("Hey! I am Cat. তোমার AI বন্ধু! বলো, আজ কী নিয়ে কথা বলবে? আমি কিন্তু তোমার সব প্রশ্নের উত্তর দিতে প্রস্তুত!");
+    expect(getVoicePersonaGreeting("surovi", "en-US")).toContain("Hey! I am Cat.");
     expect(getVoicePersonaGreeting("prova", "bn-BD")).toBe("Hey! I am Prova. তোমার পড়াশোনা, নতুন কিছু শেখা কিংবা যেকোনো প্রশ্নে আমি তোমাকে সাহায্য করব!");
     expect(getVoicePersonaGreeting("mera", "bn-BD")).toBe("Hey! I am Mera. চলো শান্তভাবে কথা বলি। তোমার যেকোনো প্রশ্নের উত্তর খুঁজে বের করি!");
     expect(getVoicePersonaGreeting("jackson", "bn-BD")).toBe("Hey! I am Jackson. Ready? চলো আজ নতুন কিছু শিখি এবং দারুণ কিছু তৈরি করি!");
