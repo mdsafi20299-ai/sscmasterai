@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { BrandedPdfPage, buildBrandedPdf } from "@/components/pdf/BrandedPdfPage";
-import appLogo from "@/assets/ssc-master-ai-logo.svg";
+import appLogo from "@/assets/app-logo.png";
 import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
 import { supabase } from "@/integrations/supabase/client";
 import { useChapterNotes } from "@/hooks/useChapterNotes";
