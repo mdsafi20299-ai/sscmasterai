@@ -128,7 +128,6 @@ export default function GuideLibrary({ studentClass, educationType, books, loadi
             {sectionsQuery.isLoading ? <p role="status" className="mt-3 text-xs text-muted-foreground">সূচিপত্র লোড হচ্ছে…</p> : sectionsQuery.isError ? <p role="alert" className="mt-3 text-xs text-destructive">সূচিপত্র আনা যায়নি। পরে আবার চেষ্টা করো।</p> : chapters.length === 0 ? <p className="mt-3 text-xs text-muted-foreground">যাচাইকৃত অধ্যায় এখনো প্রকাশিত হয়নি।</p> : <ol className="mt-3 space-y-2">{chapters.map((chapter, index) => <li key={chapter.id} className="rounded-lg border border-border px-3 py-2"><span className="mr-2 font-bold text-primary">{index + 1}.</span><span className="text-xs font-semibold">{chapter.title}</span></li>)}</ol>}
             {topics.length > 0 && <p className="mt-3 text-[11px] text-muted-foreground">যাচাইকৃত Topic: {topics.length}টি</p>}
           </section>
-          </div>
           <PdfDocumentLibrary kind="guide_paper" studentClass={studentClass} educationType={educationType} subject={selectedBook.title} provider={company.name} />
           <div className="space-y-2 border-l-2 border-primary pl-4 text-sm leading-relaxed text-muted-foreground">
             <p className="flex items-center gap-2 font-semibold text-foreground"><Sparkles className="h-4 w-4 text-primary" />স্বাধীন AI পাঠ-সহায়তা</p>
