@@ -1138,21 +1138,23 @@ const SscReelsPage = () => {
   return (
     <AppLayout wide hideNav={tab === "reels"}>
       <main data-reels-page className={`mx-auto w-full max-w-5xl px-3 pb-4 sm:px-5 ${tab === "reels" ? "pt-0" : "pt-14"}`}>
-        <header className={`fixed inset-x-0 top-0 z-50 mx-auto flex w-full max-w-5xl items-center gap-1 px-2 pb-1 pt-[max(0.25rem,env(safe-area-inset-top))] ${tab === "reels" ? "bg-gradient-to-b from-foreground/70 to-transparent" : "reels-glass border-b border-border"}`}>
-        <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="h-8 w-8 shrink-0 rounded-full text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
+        <header className={`fixed inset-x-0 top-0 z-50 mx-auto flex w-full max-w-5xl items-center gap-2 px-3 pb-2 pt-[max(0.45rem,env(safe-area-inset-top))] ${tab === "reels" ? "bg-gradient-to-b from-slate-950/75 to-transparent" : "border-b border-cyan-300/25 bg-slate-950/85 shadow-[0_8px_30px_rgba(0,0,0,.35)] backdrop-blur-xl"}`}>
+        <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="h-10 w-10 shrink-0 rounded-full border border-cyan-300/55 bg-slate-950/65 text-white shadow-[0_0_14px_rgba(34,211,238,.25)] hover:bg-white/10 hover:text-white">
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <nav aria-label="SSC Reels sections" className="mx-auto flex min-w-0 items-center gap-0.5">
+        <nav aria-label="SSC Reels sections" className="mx-auto flex min-w-0 items-center gap-1 rounded-full border border-cyan-300/45 bg-slate-950/55 p-1 shadow-[0_0_18px_rgba(34,211,238,.28)] backdrop-blur-xl">
           {([
-            ["reels", "Reels", Clapperboard], ["friends", "Friend", Users], ["inbox", "Inbox", MessageCircle], ["profile", "Profile", UserRound],
+            ["reels", "Home", Clapperboard], ["friends", "Friend", Users], ["inbox", "Inbox", MessageCircle],
           ] as const).map(([key, label, Icon]) => (
-            <Button variant="ghost" key={key} type="button" aria-label={label} aria-current={tab === key ? "page" : undefined} onClick={() => changeTab(key)} className={`flex h-8 min-w-0 items-center justify-center gap-1 rounded-full px-2.5 text-[10px] font-semibold transition-colors duration-200 hover:bg-primary-foreground/10 hover:text-primary-foreground ${tab === key ? "bg-primary-foreground/20 text-primary-foreground" : "text-primary-foreground/70"}`}>
+            <Button variant="ghost" key={key} type="button" aria-label={label} aria-current={tab === key ? "page" : undefined} onClick={() => changeTab(key)} className={`flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-full border px-3 text-[11px] font-bold transition-all duration-200 hover:bg-cyan-300/15 hover:text-white ${tab === key ? "border-cyan-300/70 bg-gradient-to-b from-cyan-300/25 to-blue-500/20 text-white shadow-[0_0_14px_rgba(34,211,238,.32)]" : "border-transparent text-white/75"}`}>
               <Icon className="h-3.5 w-3.5" />
               <span>{label}</span>
             </Button>
           ))}
         </nav>
-        <span className="h-8 w-8 shrink-0" aria-hidden="true" />
+        <Button type="button" variant="ghost" size="icon" aria-label="Profile" onClick={() => changeTab("profile")} className="h-10 w-10 shrink-0 rounded-full border-2 border-cyan-300/70 bg-slate-950/70 p-0 shadow-[0_0_16px_rgba(34,211,238,.55)] hover:bg-white/10">
+          <Avatar src={profile?.avatar_path ? avatarUrls[user.id] : avatarUrls[user.id]} name={profile?.full_name ?? "Profile"} size="sm" />
+        </Button>
         </header>
 
         <div className="space-y-4 pb-4">
