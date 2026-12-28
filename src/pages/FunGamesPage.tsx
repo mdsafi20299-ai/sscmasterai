@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { ArrowLeft, Search, Gamepad2, Play, X, Trophy, RotateCcw, Sparkles, Star, GraduationCap, ChevronLeft, ChevronRight, Heart } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Search, Gamepad2, Play, X, Trophy, RotateCcw, Sparkles, Star, GraduationCap, ChevronLeft, ChevronRight, Heart, UserRound, Medal, History } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -43,6 +43,11 @@ const FunGamesPage = () => {
   const [lives, setLives] = useState(3);
   const [gameOver, setGameOver] = useState(false);
   const [duelMove, setDuelMove] = useState("");
+  const [bestScores, setBestScores] = useState<Record<string, number>>({});
+  const [gameHistory, setGameHistory] = useState<Array<{ title: string; score: number; playedAt: string }>>([]);
+  useEffect(() => { try { setBestScores(JSON.parse(localStorage.getItem("ssc-game-best-scores") || "{}")); setGameHistory(JSON.parse(localStorage.getItem("ssc-game-history") || "[]")); } catch { setBestScores({}); setGameHistory([]); } }, []);
+  useEffect(() => { localStorage.setItem("ssc-game-best-scores", JSON.stringify(bestScores)); }, [bestScores]);
+  useEffect(() => { localStorage.setItem("ssc-game-history", JSON.stringify(gameHistory.slice(0, 30))); }, [gameHistory]);
   const classGames = useMemo(() => buildClassEducationalGames(classLevel), [classLevel]);
   const classChallenge = selected && isClassGame(selected) ? selected.questions[(round - 1) % selected.questions.length] : null;
   const challenge = classChallenge ? { question: classChallenge.prompt, choices: classChallenge.choices, answer: classChallenge.answer, explanation: classChallenge.explanation } : selected && !isClassGame(selected) ? CHALLENGES[selected.kind] : null;
@@ -56,7 +61,7 @@ const FunGamesPage = () => {
     setSelected(game); setScore(0); setRound(1); setFeedback(""); setAnswer(""); setTapCount(0);
     setLane(1); setLives(3); setGameOver(false); setDuelMove("");
   };
-  const closeGame = () => { setSelected(null); setFeedback(""); setAnswer(""); setGameOver(false); };
+  const closeGame = () => { if (selected && score > 0) { setGameHistory((items) => [{ title: selected.title, score, playedAt: new Date().toISOString() }, ...items].slice(0, 30)); setBestScores((items) => ({ ...items, [selected.id]: Math.max(items[selected.id] ?? 0, score) })); } setSelected(null); setFeedback(""); setAnswer(""); setGameOver(false); };
   const submitAnswer = (value: string) => {
     if (!challenge || answer) return;
     setAnswer(value);
@@ -93,13 +98,19 @@ const FunGamesPage = () => {
   const resetArcade = () => { setScore(0); setRound(1); setFeedback(""); setTapCount(0); setLane(1); setLives(3); setGameOver(false); setDuelMove(""); setAnswer(""); };
 
   return <AppLayout wide>
-    <div className="min-h-screen px-3 pb-10 pt-4 sm:px-6">
-      <div className="mx-auto max-w-7xl">
-        <div className="flex items-center justify-between gap-3">
-          <Button variant="outline" onClick={() => navigate(-1)}><ArrowLeft className="mr-2 h-4 w-4" /> Back</Button>
-          <div className="flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-2 text-xs font-bold text-primary"><Gamepad2 className="h-4 w-4" /> {FUN_AND_OTHER_GAMES.length + 80}+ GAME MODES</div>
-        </div>
-        <div className="mt-5 overflow-hidden rounded-3xl border border-border bg-card p-5 shadow-lg sm:p-7">
+    <div className="min-h-screen px-3 pb-10 pt-3 sm:px-6">
+      <div className="mx-auto max-w-4xl">
+        <header className="sticky top-0 z-30 -mx-3 mb-4 flex items-center justify-between border-b border-white/10 bg-slate-950/90 px-4 py-3 text-white shadow-lg backdrop-blur-xl sm:mx-0 sm:rounded-2xl">
+          <Button variant="ghost" size="icon" aria-label="Back" onClick={() => navigate(-1)} className="rounded-full border border-white/15 bg-white/10 text-white hover:bg-white/20"><ArrowLeft className="h-5 w-5" /></Button>
+          <div className="text-center"><p className="text-[10px] font-semibold tracking-[0.22em] text-cyan-200">SSC MASTER AI</p><h1 className="text-sm font-black">FUN & GAME</h1></div>
+          <Button variant="ghost" size="icon" aria-label="Profile" onClick={() => navigate("/profile")} className="rounded-full border border-white/15 bg-white/10 text-white hover:bg-white/20"><UserRound className="h-5 w-5" /></Button>
+        </header>
+        <section className="mb-4 rounded-3xl border border-primary/20 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-4 text-white shadow-xl sm:p-5">
+          <div className="flex items-center gap-3"><div className="grid h-14 w-14 place-items-center rounded-2xl border border-cyan-200/30 bg-white/10 text-cyan-100"><Medal className="h-7 w-7" /></div><div className="min-w-0 flex-1"><p className="text-[10px] font-bold tracking-widest text-cyan-200">STUDENT GAME RANKING</p><h2 className="truncate text-lg font-black">Game Explorer</h2><p className="text-xs text-white/65">Class {classLevel} · Best score {Math.max(0, ...Object.values(bestScores))}</p></div><div className="rounded-xl border border-amber-200/30 bg-amber-300/10 px-3 py-2 text-center"><Trophy className="mx-auto h-4 w-4 text-amber-200" /><span className="text-xs font-black">#{gameHistory.length ? 1 : "—"}</span><p className="text-[9px] text-white/60">Your rank</p></div></div>
+          <div className="mt-4 grid grid-cols-2 gap-2"><div className="rounded-xl bg-white/10 p-3"><p className="text-[10px] text-white/60">Games played</p><p className="text-xl font-black">{gameHistory.length}</p></div><div className="rounded-xl bg-white/10 p-3"><p className="text-[10px] text-white/60">Personal best</p><p className="text-xl font-black">{Math.max(0, ...Object.values(bestScores))}</p></div></div>
+          <details className="mt-3 rounded-xl border border-white/10 bg-white/5 p-3"><summary className="flex cursor-pointer list-none items-center justify-between text-xs font-bold"><span className="flex items-center gap-2"><History className="h-4 w-4" /> Game score history</span><span className="text-cyan-200">View scores⌄</span></summary><div className="mt-3 space-y-2">{gameHistory.length ? gameHistory.slice(0,8).map((item,index)=><div key={item.playedAt+index} className="flex justify-between gap-3 border-t border-white/10 pt-2 text-xs"><span className="truncate">{item.title}</span><b>{item.score} pts</b></div>) : <p className="text-xs text-white/60">এখনো কোনো গেমের স্কোর নেই।</p>}</div></details>
+        </section>
+        <div className="mt-2 overflow-hidden rounded-3xl border border-border bg-card p-4 shadow-lg sm:p-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div><div className="mb-2 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary"><Sparkles className="h-3.5 w-3.5" /> PLAY • LEARN • EXPLORE</div><h1 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">Fun &amp; Game Zone</h1><p className="mt-2 max-w-xl text-sm text-muted-foreground">নিজের পছন্দের গেম খেলো, ক্লাস অনুযায়ী শেখো এবং স্কোর বাড়াও।</p></div>
             <div className="grid grid-cols-3 gap-2 sm:min-w-[270px]"><div className="rounded-2xl bg-muted/60 p-3 text-center"><div className="text-xl font-black text-foreground">{FUN_AND_OTHER_GAMES.length + 80}</div><div className="text-[10px] text-muted-foreground">Game modes</div></div><div className="rounded-2xl bg-muted/60 p-3 text-center"><div className="text-xl font-black text-foreground">10</div><div className="text-[10px] text-muted-foreground">Class levels</div></div><div className="rounded-2xl bg-muted/60 p-3 text-center"><div className="text-xl font-black text-foreground">3</div><div className="text-[10px] text-muted-foreground">Categories</div></div></div>
@@ -116,21 +127,21 @@ const FunGamesPage = () => {
           <div><h2 className="text-lg font-extrabold text-foreground">{category}</h2><p className="text-xs text-muted-foreground">{total} games available{category === "Educational Game" ? ` · Class ${classLevel}` : ""}</p></div>
           <div className="relative w-full sm:max-w-xs"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search games..." className="h-11 w-full rounded-xl border border-border bg-card pl-10 pr-3 text-sm text-foreground outline-none focus:border-primary" /></div>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {filtered.map((game) => <article key={game.id} className="group flex min-h-[190px] flex-col rounded-2xl border border-border bg-card p-3 shadow-sm transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg sm:p-4">
-            <div className="flex items-start justify-between"><div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-2xl">{game.emoji}</div><span className="rounded-full bg-muted px-2 py-1 text-[10px] font-bold text-muted-foreground">{isClassGame(game) ? `Class ${game.classLevel}` : `#${String(game.id).padStart(2, "0")}`}</span></div>
-            <h3 className="mt-3 line-clamp-2 text-sm font-extrabold text-foreground">{game.title}</h3><p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{game.description}</p>
-            <div className="mt-auto flex items-center justify-between gap-2 pt-3"><span className="text-[10px] font-semibold text-primary">{isClassGame(game) ? game.subject.toUpperCase() : kindLabel[game.kind] || "Mini Game"}</span><Button size="sm" onClick={() => startGame(game)} className="h-8 gap-1 px-3 text-xs"><Play className="h-3 w-3" /> Play</Button></div>
+        <div className="mt-4 flex flex-col gap-2">
+          {filtered.map((game) => <article key={game.id} className="group flex min-h-[82px] w-full items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm transition-all hover:border-primary/40 hover:bg-primary/[0.03] sm:p-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/15 to-cyan-500/10 text-3xl shadow-inner">{game.emoji}</div>
+            <div className="min-w-0 flex-1"><div className="flex items-center gap-2"><h3 className="line-clamp-1 text-sm font-extrabold text-foreground">{game.title}</h3><span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[9px] font-bold text-muted-foreground">{isClassGame(game) ? `Class ${game.classLevel}` : `#${String(game.id).padStart(2, "0")}`}</span></div><p className="mt-1 line-clamp-1 text-xs leading-relaxed text-muted-foreground">{game.description}</p><p className="mt-1 text-[10px] font-semibold text-primary">{isClassGame(game) ? game.subject.toUpperCase() : kindLabel[game.kind] || "Mini Game"}</p></div>
+            <Button size="sm" onClick={() => startGame(game)} className="h-9 shrink-0 gap-1 px-3 text-xs"><Play className="h-3 w-3" /> Play</Button>
           </article>)}
         </div>
         {filtered.length === 0 && <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">কোনো গেম পাওয়া যায়নি। অন্য নামে খুঁজে দেখো।</div>}
         <p className="mt-6 text-center text-xs text-muted-foreground">SSC Master AI • Class-wise learning • Mobile &amp; Desktop responsive</p>
       </div>
     </div>
-    {selected && challenge && <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/75 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={selected.title}>
-      <div className="my-auto w-full max-w-xl overflow-hidden rounded-3xl border border-white/10 bg-card shadow-2xl">
-        <div className="flex items-center justify-between border-b border-border p-4"><div className="flex items-center gap-3"><span className="text-3xl">{selected.emoji}</span><div><h2 className="font-extrabold text-foreground">{selected.title}</h2><p className="text-xs text-muted-foreground">{isClassGame(selected) ? `Class ${selected.classLevel} · ${selected.subject}` : `Round ${round} · ${kindLabel[selected.kind]}`}</p></div></div><Button variant="ghost" size="icon" onClick={closeGame} aria-label="Close game"><X className="h-5 w-5" /></Button></div>
-        <div className="p-5 sm:p-6">
+    {selected && challenge && <div className="fixed inset-0 z-[100] flex min-h-[100dvh] items-stretch justify-center overflow-y-auto bg-slate-950 p-0 text-white" role="dialog" aria-modal="true" aria-label={selected.title}>
+      <div className="flex min-h-[100dvh] w-full max-w-4xl flex-col overflow-hidden bg-card shadow-2xl">
+        <div className="sticky top-0 flex items-center justify-between border-b border-border bg-slate-950 px-4 py-3 text-white"><div className="flex items-center gap-3"><span className="text-3xl">{selected.emoji}</span><div><h2 className="font-extrabold text-foreground">{selected.title}</h2><p className="text-xs text-muted-foreground">{isClassGame(selected) ? `Class ${selected.classLevel} · ${selected.subject}` : `Round ${round} · ${kindLabel[selected.kind]}`}</p></div></div><Button variant="ghost" size="icon" onClick={closeGame} aria-label="Back to games"><X className="h-5 w-5" /></Button></div>
+        <div className="mx-auto w-full max-w-2xl flex-1 p-4 sm:p-6">
           <div className="mb-4 grid grid-cols-3 gap-2"><div className="rounded-xl bg-muted p-3 text-center"><Trophy className="mx-auto h-4 w-4 text-primary" /><div className="mt-1 text-lg font-black text-foreground">{score}</div><div className="text-[10px] text-muted-foreground">Score</div></div><div className="rounded-xl bg-muted p-3 text-center"><Star className="mx-auto h-4 w-4 text-primary" /><div className="mt-1 text-lg font-black text-foreground">{round}</div><div className="text-[10px] text-muted-foreground">Round</div></div><div className="rounded-xl bg-muted p-3 text-center"><Heart className="mx-auto h-4 w-4 text-primary" /><div className="mt-1 text-lg font-black text-foreground">{lives}</div><div className="text-[10px] text-muted-foreground">Lives</div></div></div>
           {selected && !isClassGame(selected) && ["runner", "jet"].includes(selected.kind) ? <div className="rounded-2xl border border-border bg-gradient-to-b from-sky-950 to-indigo-950 p-4 text-white">
             <div className="mb-3 flex items-center justify-between text-xs font-bold"><span>{selected.kind === "jet" ? "✈️ SKY FLIGHT" : "🏃 CITY RUN"}</span><span>Step {Math.min(tapCount + 1, 12)}/12</span></div>
