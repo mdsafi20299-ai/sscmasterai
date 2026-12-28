@@ -1,5 +1,5 @@
 export type GameCategory = "Fun Game" | "Educational Game" | "Others Game";
-export type GameKind = "word" | "math" | "quiz" | "memory" | "runner" | "jet" | "duel" | "collect" | "puzzle" | "creative" | "reaction" | "typing" | "geography";
+export type GameKind = "word" | "math" | "quiz" | "memory" | "runner" | "jet" | "duel" | "collect" | "puzzle" | "creative" | "reaction" | "typing" | "geography" | "movement";
 export type GameItem = { id: number; title: string; category: GameCategory; kind: GameKind; description: string; emoji: string };
 
 export const FUN_GAME_CATALOG: GameItem[] = [
@@ -115,6 +115,7 @@ export const FUN_GAME_CATALOG: GameItem[] = [
   { id: 110, title: "Fruit Catcher Rush", category: "Others Game", kind: "collect", description: "ঝুড়ি সরিয়ে ফল ধরো এবং স্কোর বাড়াও।", emoji: "🍎" },
   { id: 111, title: "Colorful Bubble Journey", category: "Others Game", kind: "reaction", description: "রঙিন বাবল মিলিয়ে নতুন লেভেল আনলক করো।", emoji: "🫧" },
   { id: 112, title: "Mini Planet Builder", category: "Others Game", kind: "creative", description: "গ্রহের পৃষ্ঠে গাছ, পাহাড় ও লেক সাজাও।", emoji: "🪐" },
+  { id: 113, title: "Move & Stretch Break Quest", category: "Others Game", kind: "movement", description: "পড়ার মাঝে স্বল্প, আরামদায়ক নড়াচড়া ও বিরতির মজার রিমাইন্ডার।", emoji: "🧘" },
 ]; 
 
 export const GAME_CATEGORIES: GameCategory[] = ["Fun Game", "Educational Game", "Others Game"];
