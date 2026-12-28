@@ -91,10 +91,7 @@ export default function CertificateExamPage() {
   );
   const subjects = useMemo(() => {
     const groups = type === "education"
-      ? [
-          { category: `Class ${profile.data?.student_class ?? "—"} · ${profile.data?.education_type === "madrasa" ? "Madrasa" : "School"}${profile.data?.student_group ? " · " + profile.data.student_group : ""} · Textbooks`, skills: books.map((book) => book.title) },
-          { category: "বিষয়ভিত্তিক পরীক্ষা · Subject Exams", skills: educationSubjects },
-        ]
+      ? [{ category: `Class ${profile.data?.student_class ?? "—"} · ${profile.data?.education_type === "madrasa" ? "Madrasa" : "School"}`, skills: educationSubjects }]
       : SKILL_CERTIFICATE_GROUPS;
     const q = filter.trim().toLowerCase();
     return groups.map((g) => ({ ...g, skills: g.skills.filter((s) => !q || s.toLowerCase().includes(q)) })).filter((g) => g.skills.length);
@@ -248,7 +245,7 @@ export default function CertificateExamPage() {
         <Input aria-label="বিষয় খুঁজো" placeholder="খুঁজো…" value={filter} onChange={(e) => setParam("q", e.target.value)} className="pl-9" />
       </div>
       {type === "education" && <p className="mt-3 text-xs leading-relaxed text-muted-foreground">প্রথমে তোমার Profile-এ নির্বাচিত Class ও School/Madrasa অনুযায়ী প্রকাশিত পাঠ্যবইগুলো দেখানো হচ্ছে। একটি বই বা বিষয় নির্বাচন করে পরীক্ষা শুরু করো।</p>}
-      <div className="mt-5 space-y-5">
+      <div className="mt-5 space-y-3">
         {subjects.map((group) => (
           <section key={group.category}>
             <h2 className="mb-2 text-sm font-bold text-primary">{group.category}</h2>
@@ -277,10 +274,10 @@ export default function CertificateExamPage() {
                   ))}
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                <div className="flex flex-col gap-2">
                   {group.skills.map((s) => (
                     <button key={s} type="button" aria-pressed={subject === s} onClick={() => setParam("subject", s)}
-                      className={`min-w-0 rounded-xl border px-3 py-3 text-left text-xs font-semibold transition ${subject === s ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-foreground hover:border-primary/50"}`}>{s}</button>
+                      className={`flex min-h-14 w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-semibold transition ${subject === s ? "border-primary bg-primary/10 text-primary" : "border-border bg-card text-foreground hover:border-primary/50"}`}><span>{s}</span><span aria-hidden="true" className="text-lg text-primary">›</span></button>
                   ))}
                 </div>
               )}
@@ -294,7 +291,7 @@ export default function CertificateExamPage() {
       {subject ? (
         <div className="sticky bottom-24 z-20 mt-6 rounded-2xl border border-border/70 bg-background/90 p-2 shadow-xl backdrop-blur-md">
           {type === "education" && !canStartSelectedExam && <p role="status" className="mb-2 text-center text-xs text-muted-foreground">{!subjectMatchesProfile ? "নির্বাচিত বিষয়টি তোমার Class ও শিক্ষাব্যবস্থার সঙ্গে মেলে না।" : "পরীক্ষা শুরু করতে Profile-এর Class, School/Madrasa ও প্রয়োজনীয় Academic Group সম্পূর্ণ করো।"}</p>}
-          <Button className="exam-generate-button w-full shadow-lg" size="lg" disabled={start.isPending || !canStartSelectedExam} onClick={() => start.mutate()}>
+          <Button className="w-full bg-[linear-gradient(100deg,#ff4d8d_0%,#a855f7_35%,#3b82f6_68%,#22c55e_100%)] text-white shadow-lg hover:opacity-95" size="lg" disabled={start.isPending || !canStartSelectedExam} onClick={() => start.mutate()}>
             {start.isPending ? <><Loader2 className="h-4 w-4 animate-spin" /> ৪০টি প্রশ্ন তৈরি হচ্ছে…</> : <><BookOpen className="h-4 w-4" /> তোমার ৪০টি প্রশ্ন তৈরি করো</>}
           </Button>
           {start.isError && <p role="alert" className="mt-2 text-center text-xs text-destructive">{(start.error as Error).message}</p>}
