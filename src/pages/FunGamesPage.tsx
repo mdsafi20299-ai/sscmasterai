@@ -19,8 +19,9 @@ const CHALLENGES: Record<string, Challenge> = {
   creative: { question: "Choose a balanced design.", choices: ["Use one color only", "Mix 2–3 matching colors", "Use every color randomly"], answer: "Mix 2–3 matching colors" },
   collect: { question: "Which item should you collect?", choices: ["🪙 Coin", "🪨 Rock", "☁️ Cloud"], answer: "🪙 Coin" },
   reaction: { question: "Tap the target when it appears.", choices: ["⚡ TAP!", "Wait", "Skip"], answer: "⚡ TAP!" },
+  movement: { question: "Choose a comfortable study-break activity.", choices: ["Gentle stretch and rest", "Keep sitting without a break", "Rush through many repetitions"], answer: "Gentle stretch and rest", explanation: "A short, comfortable break can help refresh your attention. Stop if anything feels uncomfortable." },
 };
-const kindLabel: Record<string, string> = { word: "Word Challenge", math: "Math Challenge", quiz: "Quiz", memory: "Memory", runner: "Runner", jet: "Flight Arcade", duel: "Arcade Duel", collect: "Collect", puzzle: "Puzzle", creative: "Creative", reaction: "Reflex", typing: "Typing", geography: "Explorer" };
+const kindLabel: Record<string, string> = { word: "Word Challenge", math: "Math Challenge", quiz: "Quiz", memory: "Memory", runner: "Runner", jet: "Flight Arcade", duel: "Arcade Duel", collect: "Collect", puzzle: "Puzzle", creative: "Creative", reaction: "Reflex", movement: "Movement Break", typing: "Typing", geography: "Explorer" };
 const FUN_AND_OTHER_GAMES = FUN_GAME_CATALOG.filter((game) => game.category !== "Educational Game");
 const LANES = [0, 1, 2];
 const isClassGame = (game: GameItem | ClassEducationalGame): game is ClassEducationalGame => "classLevel" in game;
