@@ -244,7 +244,7 @@ export default function CertificateExamPage() {
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input aria-label="বিষয় খুঁজো" placeholder="খুঁজো…" value={filter} onChange={(e) => setParam("q", e.target.value)} className="pl-9" />
       </div>
-      {type === "education" && <p className="mt-3 text-xs leading-relaxed text-muted-foreground">প্রথমে তোমার Profile-এ নির্বাচিত Class ও School/Madrasa অনুযায়ী প্রকাশিত পাঠ্যবইগুলো দেখানো হচ্ছে। একটি বই বা বিষয় নির্বাচন করে পরীক্ষা শুরু করো।</p>}
+      {type === "education" && <p className="mt-3 text-xs leading-relaxed text-muted-foreground">তোমার Profile-এ নির্বাচিত Class, School/Madrasa এবং Group অনুযায়ী বিষয়গুলো দেখানো হচ্ছে। একটি বিষয় বেছে প্রশ্ন তৈরি করো।</p>}
       <div className="mt-5 space-y-3">
         {subjects.map((group) => (
           <section key={group.category}>
@@ -284,8 +284,6 @@ export default function CertificateExamPage() {
             </div>
           </section>
         ))}
-        {type === "education" && booksLoading && <p className="py-3 text-center text-xs text-muted-foreground">তোমার Class-এর বইগুলো লোড হচ্ছে…</p>}
-        {type === "education" && booksError && <p role="alert" className="py-3 text-center text-xs text-destructive">{booksError}</p>}
         {subjects.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">{type === "education" && !canStartCertificateExam(type, profile.data?.student_class, profile.data?.education_type) ? "প্রথমে Profile থেকে Class, School/Madrasa এবং প্রয়োজন হলে Academic Group নির্বাচন করো।" : "এই Class-এর জন্য কোনো বিষয় বা প্রকাশিত বই পাওয়া যায়নি।"}</p>}
       </div>
       {subject ? (
