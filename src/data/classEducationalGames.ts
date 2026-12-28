@@ -45,6 +45,24 @@ const makeScienceQuestions = (grade: number): ClassGameQuestion[] => {
 };
 
 
+
+const makePhysicsQuestions = (grade: number): ClassGameQuestion[] => {
+  const bank = grade <= 8 ? [
+    { prompt: "বল প্রয়োগে বস্তুর কী পরিবর্তন হতে পারে?", choices: ["গতি বা আকৃতি", "শুধু রং", "শুধু গন্ধ"], answer: "গতি বা আকৃতি", explanation: "বল বস্তুর গতি বা আকৃতি বদলাতে পারে।" },
+    { prompt: "আলোর প্রতিফলনে কী ঘটে?", choices: ["আলো ফিরে আসে", "আলো শব্দ হয়", "আলো জমে যায়"], answer: "আলো ফিরে আসে", explanation: "প্রতিফলনে আলো পৃষ্ঠ থেকে ফিরে আসে।" },
+    { prompt: "শব্দ চলাচলের জন্য কী প্রয়োজন?", choices: ["মাধ্যম", "শুধু অন্ধকার", "কোনোটিই নয়"], answer: "মাধ্যম", explanation: "শব্দ চলাচলের জন্য বস্তুগত মাধ্যম প্রয়োজন।" },
+    { prompt: "তাপ পেলে বরফ কী হয়?", choices: ["গলে যায়", "পাথর হয়", "চুম্বক হয়"], answer: "গলে যায়", explanation: "বরফ গলে পানিতে পরিণত হয়।" },
+    { prompt: "বিদ্যুৎ বর্তনীতে সুইচের কাজ কী?", choices: ["প্রবাহ চালু বা বন্ধ", "পানি ঠান্ডা", "শব্দ বাড়ানো"], answer: "প্রবাহ চালু বা বন্ধ", explanation: "সুইচ বর্তনী খুলে বা বন্ধ করে।" },
+  ] : [
+    { prompt: "বেগের SI একক কোনটি?", choices: ["m/s", "kg", "N"], answer: "m/s", explanation: "বেগের SI একক মিটার প্রতি সেকেন্ড।" },
+    { prompt: "নিউটনের দ্বিতীয় সূত্র কোনটি?", choices: ["F = ma", "V = IR", "P = VI"], answer: "F = ma", explanation: "বল = ভর × ত্বরণ।" },
+    { prompt: "ওহমের সূত্র কোনটি?", choices: ["V = IR", "F = ma", "E = mc²"], answer: "V = IR", explanation: "বিভব পার্থক্য = প্রবাহ × রোধ।" },
+    { prompt: "ক্ষমতার SI একক কোনটি?", choices: ["Watt", "Joule", "Newton"], answer: "Watt", explanation: "ক্ষমতার SI একক ওয়াট।" },
+    { prompt: "আলোর বেগ সবচেয়ে বেশি কোথায়?", choices: ["শূন্যস্থানে", "পানিতে", "কাঁচে"], answer: "শূন্যস্থানে", explanation: "শূন্যস্থানে আলোর বেগ সর্বাধিক।" },
+  ];
+  return bank;
+};
+
 const makeChemistryQuestions = (grade: number): ClassGameQuestion[] => {
   const bank = grade <= 8 ? [
     { prompt: "পানির রাসায়নিক সংকেত কী?", choices: ["H₂O", "CO₂", "O₂"], answer: "H₂O", explanation: "পানিতে দুই হাইড্রোজেন ও এক অক্সিজেন থাকে।" },
@@ -153,7 +171,7 @@ export const buildClassEducationalGames = (classLevel: number): ClassEducational
     ["math", advanced ? "SSC Math Solver Arena" : "Math Mission Lab", "শ্রেণি অনুযায়ী গণিত ও সমস্যা সমাধান।", "➗", makeMathQuestions(grade)],
     ["bangla", "বাংলা ভাষা ও ব্যাকরণ", "শ্রেণির উপযোগী বাংলা ভাষা অনুশীলন।", "📘", makeBanglaQuestions(grade)],
     ["english", "English Grammar Quest", "Vocabulary, grammar ও sentence practice।", "📚", makeLanguageQuestions(grade)],
-    ["physics", "Physics Motion Lab", "গতি, বল, আলো ও বিদ্যুতের ধারণা অনুশীলন।", "⚙️", makeScienceQuestions(grade)],
+    ["physics", "Physics Motion Lab", "গতি, বল, আলো ও বিদ্যুতের ধারণা অনুশীলন।", "⚙️", makePhysicsQuestions(grade)],
     ["chemistry", "Chemistry Element Lab", "মৌল, যৌগ ও রাসায়নিক ধারণা শেখো।", "⚗️", makeChemistryQuestions(grade)],
     ["nature", advanced ? "Biology & Environment Lab" : "Biology Explorer", "জীববিজ্ঞান, পরিবেশ ও প্রকৃতি।", "🧬", makeNatureQuestions(grade)],
     ["digital", "ICT & Coding Quest", "ICT, ডিজিটাল নিরাপত্তা ও অ্যালগরিদম।", "💻", makeDigitalQuestions(grade)],
