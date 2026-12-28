@@ -64,8 +64,8 @@ describe("SSC Master AI voice characters", () => {
     expect(getVoicePersonaGreeting("mera", "bn-BD")).toBe("Hey! I am Mera. চলো শান্তভাবে কথা বলি। তোমার যেকোনো প্রশ্নের উত্তর খুঁজে বের করি!");
     expect(getVoicePersonaGreeting("jackson", "bn-BD")).toBe("Hey! I am Jackson. Ready? চলো আজ নতুন কিছু শিখি এবং দারুণ কিছু তৈরি করি!");
     expect(getVoicePersonaGreeting("zero", "bn-BD")).toBe("Hey! I am Zero. তোমার প্রশ্ন দাও, আমি বিশ্লেষণ করে সহজভাবে বুঝিয়ে দিচ্ছি!");
-    expect(getVoicePersonaGreeting("surovi", "bn-BD")).toContain("Surovi");
-    expect(getVoicePersonaGreeting("surovi", "en-US")).toContain("Surovi");
+    expect(getVoicePersonaGreeting("surovi", "bn-BD")).toContain("Cat");
+    expect(getVoicePersonaGreeting("surovi", "en-US")).toContain("Cat");
   });
 
   it("gives each of the five characters its own greeting and voice", () => {
