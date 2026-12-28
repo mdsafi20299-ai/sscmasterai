@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
 
   // Read as the student: row-level rules only return verified, published chapters of their own class and system.
   const { data: chapter } = await authClient.from("school_book_sections")
-    .select("id,book_id,title,section_type").eq("id", sectionId).eq("verified", true).eq("published", true).maybeSingle();
+    .select("id,book_id,title,section_type,lesson_text").eq("id", sectionId).eq("verified", true).eq("published", true).maybeSingle();
   if (!chapter || chapter.section_type !== "chapter") return json({ error: "chapter_not_available" }, 404);
 
   const serviceClient = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
@@ -39,13 +39,14 @@ Deno.serve(async (req) => {
 
   const [{ data: book }, { data: topics }, { data: profile }] = await Promise.all([
     authClient.from("school_books").select("title").eq("id", chapter.book_id).maybeSingle(),
-    authClient.from("school_book_sections").select("title").eq("parent_id", sectionId).eq("verified", true).eq("published", true).order("sort_order").limit(12),
+    authClient.from("school_book_sections").select("title,lesson_text").eq("parent_id", sectionId).eq("verified", true).eq("published", true).order("sort_order").limit(12),
     authClient.from("profiles").select("student_class,education_type").eq("user_id", userId).maybeSingle(),
   ]);
   if (!book) return json({ error: "chapter_not_available" }, 404);
 
   const prompt = buildChapterNotePrompt({
     bookTitle: book.title, chapterTitle: chapter.title, topics: (topics ?? []).map((topic) => topic.title),
+    sourceMaterial: [chapter.lesson_text ?? "", ...(topics ?? []).map((topic) => topic.lesson_text ?? "")].filter(Boolean).join("\\n"),
     studentClass: typeof profile?.student_class === "number" ? profile.student_class : null,
     educationType: typeof profile?.education_type === "string" ? profile.education_type : null,
   });
