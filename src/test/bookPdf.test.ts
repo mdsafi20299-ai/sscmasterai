@@ -51,6 +51,9 @@ describe("AI chapter notes", () => {
   it("tells the AI not to copy the textbook or claim pages, boards or years", () => {
     const prompt = buildChapterNotePrompt({ bookTitle: "গণিত", chapterTitle: "অনুপাত ও শতকরা", topics: ["অনুপাত"], studentClass: 6, educationType: "school" });
     expect(prompt.system).toContain("হুবহু লিখো না");
+    expect(prompt.system).toContain("## অধ্যায়ের সারাংশ");
+    expect(prompt.system).toContain("## পরীক্ষায় মনে রাখবে");
+    expect(prompt.system).toContain("২২০ শব্দের মধ্যে");
     expect(prompt.system).toContain("Class 6");
     expect(prompt.user).toContain("অনুপাত ও শতকরা");
   });
