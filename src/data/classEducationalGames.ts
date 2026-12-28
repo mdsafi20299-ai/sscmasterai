@@ -44,6 +44,24 @@ const makeScienceQuestions = (grade: number): ClassGameQuestion[] => {
   return bank.map(([prompt, choices, answer, explanation]) => ({ prompt, choices, answer, explanation }));
 };
 
+
+const makeChemistryQuestions = (grade: number): ClassGameQuestion[] => {
+  const bank = grade <= 8 ? [
+    { prompt: "পানির রাসায়নিক সংকেত কী?", choices: ["H₂O", "CO₂", "O₂"], answer: "H₂O", explanation: "পানিতে দুই হাইড্রোজেন ও এক অক্সিজেন থাকে।" },
+    { prompt: "নিচের কোনটি মৌল?", choices: ["অক্সিজেন", "পানি", "লবণ পানি"], answer: "অক্সিজেন", explanation: "অক্সিজেন একটি মৌল।" },
+    { prompt: "কঠিন পদার্থের কণাগুলো কেমন থাকে?", choices: ["ঘনভাবে সাজানো", "অনেক দূরে", "কোনো কণা নেই"], answer: "ঘনভাবে সাজানো", explanation: "কঠিন পদার্থে কণাগুলো কাছাকাছি থাকে।" },
+    { prompt: "সাধারণ খাবার লবণের নাম কী?", choices: ["সোডিয়াম ক্লোরাইড", "অক্সিজেন", "পানি"], answer: "সোডিয়াম ক্লোরাইড", explanation: "খাবার লবণের রাসায়নিক নাম সোডিয়াম ক্লোরাইড।" },
+    { prompt: "লোহায় মরিচা ধরতে কী প্রয়োজন?", choices: ["অক্সিজেন ও আর্দ্রতা", "শুধু আলো", "শুধু শব্দ"], answer: "অক্সিজেন ও আর্দ্রতা", explanation: "লোহা অক্সিজেন ও পানির উপস্থিতিতে মরিচা ধরে।" },
+  ] : [
+    { prompt: "পারমাণবিক সংখ্যা কী নির্দেশ করে?", choices: ["প্রোটন সংখ্যা", "নিউট্রন সংখ্যা", "অরবিট সংখ্যা"], answer: "প্রোটন সংখ্যা", explanation: "পারমাণবিক সংখ্যা নিউক্লিয়াসের প্রোটন সংখ্যা।" },
+    { prompt: "NaCl কোন ধরনের যৌগ?", choices: ["আয়নিক", "সমযোজী", "ধাতব"], answer: "আয়নিক", explanation: "সোডিয়াম ক্লোরাইড একটি আয়নিক যৌগ।" },
+    { prompt: "অম্লীয় দ্রবণের pH সাধারণত কত?", choices: ["৭-এর কম", "৭-এর বেশি", "ঠিক ১৪"], answer: "৭-এর কম", explanation: "pH ৭-এর কম হলে দ্রবণ অম্লীয়।" },
+    { prompt: "সমযোজী বন্ধনে কী ভাগাভাগি হয়?", choices: ["ইলেকট্রন জোড়া", "প্রোটন", "নিউট্রন"], answer: "ইলেকট্রন জোড়া", explanation: "সমযোজী বন্ধনে পরমাণু ইলেকট্রন জোড়া ভাগ করে।" },
+    { prompt: "একই গ্রুপের মৌলগুলোর কী মিল থাকে?", choices: ["যোজ্যতা ইলেকট্রন", "ভর সবসময় সমান", "নিউট্রন সবসময় সমান"], answer: "যোজ্যতা ইলেকট্রন", explanation: "একই গ্রুপের মৌলগুলোর যোজ্যতা ইলেকট্রন সাধারণত সমান।" },
+  ];
+  return bank;
+};
+
 const makeLanguageQuestions = (grade: number): ClassGameQuestion[] => {
   const bank = grade <= 3 ? [
     ["Which is a vowel?", ["A", "B", "C"], "A", "A is a vowel."],
@@ -135,8 +153,8 @@ export const buildClassEducationalGames = (classLevel: number): ClassEducational
     ["math", advanced ? "SSC Math Solver Arena" : "Math Mission Lab", "শ্রেণি অনুযায়ী গণিত ও সমস্যা সমাধান।", "➗", makeMathQuestions(grade)],
     ["bangla", "বাংলা ভাষা ও ব্যাকরণ", "শ্রেণির উপযোগী বাংলা ভাষা অনুশীলন।", "📘", makeBanglaQuestions(grade)],
     ["english", "English Grammar Quest", "Vocabulary, grammar ও sentence practice।", "📚", makeLanguageQuestions(grade)],
-    ["science", advanced ? "Physics & Chemistry Challenge" : "Science Discovery Lab", "বিজ্ঞান, পদার্থ ও রসায়নের মৌলিক ধারণা।", "🧪", makeScienceQuestions(grade)],
-    ["logic", "Logic & Problem Solver", "ধারা, যুক্তি ও বিশ্লেষণী চিন্তা।", "🧠", makeLogicQuestions(grade)],
+    ["physics", "Physics Motion Lab", "গতি, বল, আলো ও বিদ্যুতের ধারণা অনুশীলন।", "⚙️", makeScienceQuestions(grade)],
+    ["chemistry", "Chemistry Element Lab", "মৌল, যৌগ ও রাসায়নিক ধারণা শেখো।", "⚗️", makeChemistryQuestions(grade)],
     ["nature", advanced ? "Biology & Environment Lab" : "Biology Explorer", "জীববিজ্ঞান, পরিবেশ ও প্রকৃতি।", "🧬", makeNatureQuestions(grade)],
     ["digital", "ICT & Coding Quest", "ICT, ডিজিটাল নিরাপত্তা ও অ্যালগরিদম।", "💻", makeDigitalQuestions(grade)],
     ["geography", "Bangladesh & World Explorer", "বাংলাদেশ ও বিশ্বের সাধারণ জ্ঞান।", "🌍", makeNatureQuestions(grade)],
