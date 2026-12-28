@@ -140,6 +140,7 @@ export function speak(text: string, s: AiAssistantSettings, callbacks?: VoicePla
     const match = selectPersonaDeviceVoice(voices, s.voiceLanguage, s.voiceGender, s.voicePersonaId);
     // Android WebViews may expose an empty voice list while the platform default
     // speech engine is still able to speak. Leave utterance.voice unset in that case.
+    if (s.voicePersonaId && voices.length && !match) { callbacks?.onUnavailable?.(); return false; }
     if (match) u.voice = match;
     currentUtterance = u;
     u.onstart = () => callbacks?.onStart?.();
@@ -202,11 +203,12 @@ const selectPersonaDeviceVoice = (
 ): SpeechSynthesisVoice | undefined => {
   const languageVoices = voices.filter((voice) => voice.lang.toLowerCase().startsWith(language.split("-")[0].toLowerCase()));
   const genderPattern = gender === "female"
-    ? /female|woman|sara|shimmer|zira|heera|swara|nabanita/i
-    : /\bmale\b|\bman\b|david|george|ravi|bhashkar|pradeep/i;
-  const matchingVoices = languageVoices.filter((voice) => genderPattern.test(voice.name));
-  const pool = matchingVoices.length ? matchingVoices : languageVoices;
-  if (!pool.length) return voices[0];
+    ? /female|woman|sara|shimmer|zira|heera|swara|nabanita|coral|nova/i
+    : /male|man|david|george|ravi|bhashkar|pradeep|onyx|echo/i;
+  // Never silently substitute an opposite-gender voice.
+  const languageGenderVoices = languageVoices.filter((voice) => genderPattern.test(voice.name));
+  const pool = languageGenderVoices.length ? languageGenderVoices : voices.filter((voice) => genderPattern.test(voice.name));
+  if (!pool.length) return undefined;
   const preferredNames: Partial<Record<VoicePersonaId, RegExp>> = {
     surovi: /sara|zira|female|woman|shimmer/i,
     prova: /heera|swara|nabanita|female|woman/i,
@@ -336,7 +338,7 @@ async function waitForDeviceVoices(language: string, gender: VoiceGender, person
         window.clearTimeout(timeout);
         resolve();
       };
-      const timeout = window.setTimeout(finish, 1200);
+      const timeout = window.setTimeout(finish, 350);
       synthesis.addEventListener?.("voiceschanged", finish, { once: true });
       // Some WebViews expose onvoiceschanged but not EventTarget listeners.
       if (!synthesis.addEventListener) synthesis.onvoiceschanged = finish;
