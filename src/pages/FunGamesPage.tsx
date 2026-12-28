@@ -23,6 +23,7 @@ const CHALLENGES: Record<string, Challenge> = {
 const kindLabel: Record<string, string> = { word: "Word Challenge", math: "Math Challenge", quiz: "Quiz", memory: "Memory", runner: "Runner", jet: "Flight Arcade", duel: "Arcade Duel", collect: "Collect", puzzle: "Puzzle", creative: "Creative", reaction: "Reflex", typing: "Typing", geography: "Explorer" };
 const FUN_AND_OTHER_GAMES = FUN_GAME_CATALOG.filter((game) => game.category !== "Educational Game");
 const LANES = [0, 1, 2];
+const isClassGame = (game: GameItem | ClassEducationalGame): game is ClassEducationalGame => "classLevel" in game;
 const OBSTACLE_SEQUENCE = [1, 0, 2, 1, 2, 0, 1, 0, 2, 1, 0, 2];
 
 const FunGamesPage = () => {
@@ -42,7 +43,6 @@ const FunGamesPage = () => {
   const [gameOver, setGameOver] = useState(false);
   const [duelMove, setDuelMove] = useState("");
   const classGames = useMemo(() => buildClassEducationalGames(classLevel), [classLevel]);
-  const isClassGame = (game: GameItem | ClassEducationalGame): game is ClassEducationalGame => "classLevel" in game;
   const classChallenge = selected && isClassGame(selected) ? selected.questions[(round - 1) % selected.questions.length] : null;
   const challenge = classChallenge ? { question: classChallenge.prompt, choices: classChallenge.choices, answer: classChallenge.answer, explanation: classChallenge.explanation } : selected && !isClassGame(selected) ? CHALLENGES[selected.kind] : null;
   const filtered = useMemo(() => {
@@ -146,7 +146,7 @@ const FunGamesPage = () => {
             <div className="mb-3 text-center text-sm font-black">🤖 ARCADE LASER-TAG DUEL</div><div className="flex h-28 items-center justify-center gap-8 text-5xl"><span>🛡️</span><span>✨</span><span>🤖</span></div><p className="mb-3 text-center text-xs text-slate-200">নন-গ্রাফিক, কাল্পনিক টাইমিং গেম—সঠিক সময়ে Dodge, Block বা Wait বেছে নাও।</p><div className="grid grid-cols-3 gap-2">{["Dodge", "Block", "Wait"].map((move) => <Button key={move} variant="secondary" disabled={gameOver} onClick={() => playDuelMove(move)}>{move}</Button>)}</div>{duelMove && <p className="mt-2 text-center text-xs">তোমার চাল: {duelMove}</p>}{gameOver && <Button className="mt-3 w-full" onClick={resetArcade}><RotateCcw className="mr-2 h-4 w-4" /> Play Again</Button>}</div> : <div className="rounded-2xl border border-border bg-muted/40 p-4">
             <p className="text-sm font-bold leading-relaxed text-foreground">{challenge.question}</p>
             <div className="mt-4 grid gap-2">{challenge.choices.map((choice) => <button key={choice} disabled={Boolean(answer)} onClick={() => submitAnswer(choice)} className={`rounded-xl border px-3 py-3 text-left text-sm font-semibold transition ${answer === choice ? "border-primary bg-primary/10 text-foreground" : "border-border bg-card text-foreground hover:border-primary/50"} disabled:opacity-70`}>{choice}</button>)}</div>
-            {answer && <Button className="mt-3 w-full" onClick={nextRound}><ChevronRight className="mr-1 h-4 w-4" /> Next Question</Button>}
+            
           </div>}
           {feedback && <p className="mt-3 rounded-xl bg-primary/10 p-3 text-center text-sm font-bold text-foreground">{feedback}</p>}
           {!(selected && !isClassGame(selected) && ["runner", "jet", "duel"].includes(selected.kind)) && <div className="mt-4 flex gap-2"><Button variant="outline" className="flex-1" onClick={resetArcade}><RotateCcw className="mr-2 h-4 w-4" /> Retry</Button><Button className="flex-1" onClick={nextRound}>Next Round <ChevronRight className="ml-1 h-4 w-4" /></Button></div>}
