@@ -21,7 +21,7 @@ const GROUPS = [
     { label: "Exam & Model Test", to: "/exam", icon: ListChecks },
     { label: "Admin Model Tests", to: "/model-tests", icon: ClipboardList },
     { label: "All Books", to: "/all-books", icon: Library },
-    { label: "Guide Library", to: "/guide", icon: BookOpen },
+    { label: "Guide Library", to: "/all-books", icon: BookOpen },
     { label: "Test Paper", to: "/test-paper", icon: FileText },
     { label: "PDF Reader", to: "/pdf-reader", icon: FileText },
     { label: "3D Learning Lab", to: "/learning-lab/curriculum", icon: GraduationCap },
