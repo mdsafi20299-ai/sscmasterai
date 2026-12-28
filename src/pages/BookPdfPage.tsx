@@ -59,11 +59,9 @@ export default function BookPdfPage() {
   return <AppLayout wide>
     <header className="header-dark flex items-center gap-3 px-5 py-6"><Button variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="text-primary-foreground"><ArrowLeft /></Button><div className="min-w-0"><p className="text-[10px] font-semibold text-primary-foreground/70">SSC Master AI PDF</p><h1 className="truncate text-lg font-bold text-primary-foreground">{book?.title ?? "পাঠ্যবই"}</h1></div></header>
     <main className="mx-auto max-w-4xl space-y-4 px-4 py-5 pb-28">
-      {book && <div className="space-y-2 rounded-xl border border-border bg-card p-4">
-        <h2 className="font-semibold">আসল বই ও SSC Master AI নোট আলাদা</h2>
-        <p className="text-sm text-muted-foreground">মূল বই সরকারি সাইট থেকে পড়ো। নিচের সূচি ও AI নোট মূল বইয়ের PDF নয়।</p>
-        <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><a href={book.read_url || source?.readUrl || book.source_url} target="_blank" rel="noopener noreferrer">আসল সরকারি বই / PDF<ExternalLink className="h-4 w-4" /></a></Button>
-          {source?.backupUrl && <Button asChild variant="outline"><a href={source.backupUrl} target="_blank" rel="noopener noreferrer">বিকল্প সরকারি PDF</a></Button>}</div>
+      {book && <div className="rounded-xl border border-cyan-500/20 bg-card p-4">
+        <h2 className="font-semibold">SSC Master AI · নিজস্ব স্টাডি PDF</h2>
+        <p className="mt-1 text-sm text-muted-foreground">এই পাতায় SSC Master AI-এর তৈরি সূচি ও নিজস্ব AI study notes দেখানো হয়। মূল পাঠ্যবইয়ের সম্পূর্ণ কপি নয়; সরকারি বইয়ের লেখা ও ছবি অনুমতি ছাড়া পুনঃপ্রকাশ করা হয় না।</p>
       </div>}
       {loading || sections.isLoading ? <p role="status">PDF পাতা তৈরি হচ্ছে…</p>
         : !book ? <div className="space-y-3"><p className="text-muted-foreground">এই বইটি তোমার নির্বাচিত ক্লাসের তালিকায় নেই।</p><Button onClick={() => navigate("/all-books")}>নিজের ক্লাসের বই দেখো</Button></div>
@@ -74,7 +72,7 @@ export default function BookPdfPage() {
             <Button onClick={() => void run("download")} disabled={!!busy || chapterNotes.loading}>{busy === "download" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}PDF ডাউনলোড</Button>
             <Button variant="secondary" onClick={() => void run("share")} disabled={!!busy || chapterNotes.loading}>{busy === "share" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}শেয়ার</Button>
           </div>
-          <p className="text-xs leading-relaxed text-muted-foreground">মোট {bn(pages.length + 1 + noteChapters.length)} পৃষ্ঠা · {bn(chapterCount)}টি অধ্যায়{topicCount ? ` · ${bn(topicCount)}টি টপিক` : ""} · {bn(noteChapters.length)}টি AI নোট। এটি SSC Master AI-এর নিজের সাজানো পাতা; বইয়ের পূর্ণ পাঠ এখানে কপি করা হয়নি।</p>
+          <p className="text-xs leading-relaxed text-muted-foreground">মোট {bn(pages.length + 1 + noteChapters.length)} পৃষ্ঠা · {bn(chapterCount)}টি যাচাইকৃত অধ্যায় · {bn(noteChapters.length)}টি AI নোট। এটি SSC Master AI-এর নিজস্ব study PDF।</p>
           {chapterNotes.loading ? <p role="status" className="flex items-center gap-2 text-xs text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />AI নোট তৈরি হচ্ছে… {bn(chapterNotes.ready)}/{bn(chapters.length)}</p>
             : chapterNotes.failed > 0 && <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-destructive"><span>{bn(chapterNotes.failed)}টি অধ্যায়ের AI নোট এখন তৈরি করা যায়নি; সেগুলো PDF-এ নেই।</span><Button type="button" size="sm" variant="outline" onClick={chapterNotes.retry}>আবার চেষ্টা করো</Button></div>}
           <div ref={pagesRef} className="space-y-6" aria-label="PDF পৃষ্ঠাসমূহ">
