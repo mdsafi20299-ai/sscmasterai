@@ -5,6 +5,7 @@ import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { FUN_GAME_CATALOG, GAME_CATEGORIES, type GameCategory, type GameItem } from "@/data/funGamesCatalog";
 import { buildClassEducationalGames, type ClassEducationalGame, type ClassGameQuestion } from "@/data/classEducationalGames";
+import { CORE_GAME_COUNT, GAME_ART, getGameChallenge } from "@/data/gameplayEngine";
 import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
 
 type Challenge = { question: string; choices: string[]; answer: string; explanation?: string };
@@ -22,7 +23,8 @@ const CHALLENGES: Record<string, Challenge> = {
   movement: { question: "Choose a comfortable study-break activity.", choices: ["Gentle stretch and rest", "Keep sitting without a break", "Rush through many repetitions"], answer: "Gentle stretch and rest", explanation: "A short, comfortable break can help refresh your attention. Stop if anything feels uncomfortable." },
 };
 const kindLabel: Record<string, string> = { word: "Word Challenge", math: "Math Challenge", quiz: "Quiz", memory: "Memory", runner: "Runner", jet: "Flight Arcade", duel: "Arcade Duel", collect: "Collect", puzzle: "Puzzle", creative: "Creative", reaction: "Reflex", movement: "Movement Break", typing: "Typing", geography: "Explorer" };
-const FUN_AND_OTHER_GAMES = FUN_GAME_CATALOG.filter((game) => game.category !== "Educational Game");
+const CORE_GAME_CATALOG = FUN_GAME_CATALOG.slice(0, CORE_GAME_COUNT);
+const FUN_AND_OTHER_GAMES = CORE_GAME_CATALOG.filter((game) => game.category !== "Educational Game");
 const LANES = [0, 1, 2];
 const isClassGame = (game: GameItem | ClassEducationalGame): game is ClassEducationalGame => "classLevel" in game;
 const OBSTACLE_SEQUENCE = [1, 0, 2, 1, 2, 0, 1, 0, 2, 1, 0, 2];
@@ -49,13 +51,13 @@ const FunGamesPage = () => {
   useEffect(() => { localStorage.setItem("ssc-game-history", JSON.stringify(gameHistory.slice(0, 30))); }, [gameHistory]);
   const classGames = useMemo(() => buildClassEducationalGames(classLevel), [classLevel]);
   const classChallenge = selected && isClassGame(selected) ? selected.questions[(round - 1) % selected.questions.length] : null;
-  const challenge = classChallenge ? { question: classChallenge.prompt, choices: classChallenge.choices, answer: classChallenge.answer, explanation: classChallenge.explanation } : selected && !isClassGame(selected) ? CHALLENGES[selected.kind] : null;
+  const challenge = classChallenge ? { question: classChallenge.prompt, choices: classChallenge.choices, answer: classChallenge.answer, explanation: classChallenge.explanation } : selected && !isClassGame(selected) ? getGameChallenge(selected, round) : null;
   const filtered = useMemo(() => {
-    const source = category === "Educational Game" ? classGames : FUN_AND_OTHER_GAMES.filter((game) => game.category === category);
+    const source = category === "Educational Game" ? [...CORE_GAME_CATALOG.filter((game) => game.category === "Educational Game"), ...classGames] : FUN_AND_OTHER_GAMES.filter((game) => game.category === category);
     const term = search.trim().toLocaleLowerCase();
     return source.filter((game) => !term || `${game.title} ${game.description} ${"subject" in game ? game.subject : ""}`.toLocaleLowerCase().includes(term));
   }, [category, classGames, search]);
-  const total = category === "Educational Game" ? classGames.length : FUN_AND_OTHER_GAMES.filter((game) => game.category === category).length;
+  const total = category === "Educational Game" ? CORE_GAME_CATALOG.filter((game) => game.category === "Educational Game").length + classGames.length : FUN_AND_OTHER_GAMES.filter((game) => game.category === category).length;
   const startGame = (game: GameItem | ClassEducationalGame) => {
     setSelected(game); setScore(0); setRound(1); setFeedback(""); setAnswer(""); setTapCount(0);
     setLane(1); setLives(3); setGameOver(false); setDuelMove("");
@@ -104,7 +106,7 @@ const FunGamesPage = () => {
           <div className="text-center"><p className="text-[10px] font-semibold tracking-[0.22em] text-cyan-200">SSC MASTER AI</p><h1 className="text-sm font-black">FUN & GAME</h1></div>
           <Button variant="ghost" size="icon" aria-label="Profile" onClick={() => navigate("/profile")} className="rounded-full border border-white/15 bg-white/10 text-white hover:bg-white/20"><UserRound className="h-5 w-5" /></Button>
         </header>
-        <section className="mb-4 rounded-3xl border border-primary/20 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-4 text-white shadow-xl sm:p-5">
+        <section style={{ backgroundImage: `linear-gradient(110deg, rgba(2,6,23,.96), rgba(15,23,42,.76)), url(${GAME_ART.hub})`, backgroundSize: "cover", backgroundPosition: "center" }} className="mb-4 rounded-3xl border border-primary/20 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 p-4 text-white shadow-xl sm:p-5">
           <div className="flex items-center gap-3"><div className="grid h-14 w-14 place-items-center rounded-2xl border border-cyan-200/30 bg-white/10 text-cyan-100"><Medal className="h-7 w-7" /></div><div className="min-w-0 flex-1"><p className="text-[10px] font-bold tracking-widest text-cyan-200">STUDENT GAME RANKING</p><h2 className="truncate text-lg font-black">Game Explorer</h2><p className="text-xs text-white/65">Class {classLevel} · Best score {Math.max(0, ...Object.values(bestScores))}</p></div><div className="rounded-xl border border-amber-200/30 bg-amber-300/10 px-3 py-2 text-center"><Trophy className="mx-auto h-4 w-4 text-amber-200" /><span className="text-xs font-black">{gameHistory.length ? "ACTIVE" : "—"}</span><p className="text-[9px] text-white/60">Local rank</p></div></div>
           <div className="mt-4 grid grid-cols-2 gap-2"><div className="rounded-xl bg-white/10 p-3"><p className="text-[10px] text-white/60">Games played</p><p className="text-xl font-black">{gameHistory.length}</p></div><div className="rounded-xl bg-white/10 p-3"><p className="text-[10px] text-white/60">Personal best</p><p className="text-xl font-black">{Math.max(0, ...Object.values(bestScores))}</p></div></div>
           <details className="mt-3 rounded-xl border border-white/10 bg-white/5 p-3"><summary className="flex cursor-pointer list-none items-center justify-between text-xs font-bold"><span className="flex items-center gap-2"><History className="h-4 w-4" /> Game score history</span><span className="text-cyan-200">View scores⌄</span></summary><div className="mt-3 space-y-2">{gameHistory.length ? gameHistory.slice(0,8).map((item,index)=><div key={item.playedAt+index} className="flex justify-between gap-3 border-t border-white/10 pt-2 text-xs"><span className="truncate">{item.title}</span><b>{item.score} pts</b></div>) : <p className="text-xs text-white/60">এখনো কোনো গেমের স্কোর নেই।</p>}</div></details>
@@ -112,7 +114,7 @@ const FunGamesPage = () => {
         <div className="mt-2 overflow-hidden rounded-3xl border border-border bg-card p-4 shadow-lg sm:p-6">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div><div className="mb-2 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary"><Sparkles className="h-3.5 w-3.5" /> PLAY • LEARN • EXPLORE</div><h1 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">Fun &amp; Game Zone</h1><p className="mt-2 max-w-xl text-sm text-muted-foreground">নিজের পছন্দের গেম খেলো, ক্লাস অনুযায়ী শেখো এবং স্কোর বাড়াও।</p></div>
-            <div className="grid grid-cols-3 gap-2 sm:min-w-[270px]"><div className="rounded-2xl bg-muted/60 p-3 text-center"><div className="text-xl font-black text-foreground">{FUN_AND_OTHER_GAMES.length + 80}</div><div className="text-[10px] text-muted-foreground">Game modes</div></div><div className="rounded-2xl bg-muted/60 p-3 text-center"><div className="text-xl font-black text-foreground">10</div><div className="text-[10px] text-muted-foreground">Class levels</div></div><div className="rounded-2xl bg-muted/60 p-3 text-center"><div className="text-xl font-black text-foreground">3</div><div className="text-[10px] text-muted-foreground">Categories</div></div></div>
+            <div className="grid grid-cols-3 gap-2 sm:min-w-[270px]"><div className="rounded-2xl bg-muted/60 p-3 text-center"><div className="text-xl font-black text-foreground">{CORE_GAME_COUNT}</div><div className="text-[10px] text-muted-foreground">Game modes</div></div><div className="rounded-2xl bg-muted/60 p-3 text-center"><div className="text-xl font-black text-foreground">10</div><div className="text-[10px] text-muted-foreground">Class levels</div></div><div className="rounded-2xl bg-muted/60 p-3 text-center"><div className="text-xl font-black text-foreground">3</div><div className="text-[10px] text-muted-foreground">Categories</div></div></div>
           </div>
           <div className="mt-5 grid grid-cols-3 gap-2" role="tablist" aria-label="Game categories">
             {GAME_CATEGORIES.map((item, index) => <button key={item} role="tab" aria-selected={category === item} onClick={() => setCategory(item)} className={`min-h-[48px] rounded-xl border px-2 py-2 text-center text-[11px] font-extrabold transition-all sm:text-sm ${category === item ? "border-primary bg-primary text-primary-foreground shadow-md" : "border-border bg-background text-foreground hover:border-primary/50 hover:bg-primary/5"}`}>{["🎮 ", "📚 ", "🧩 "][index]}{item}</button>)}
