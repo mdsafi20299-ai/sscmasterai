@@ -5,7 +5,8 @@ import appLogo from "@/assets/ssc-master-ai-logo.svg";
 const GROUPS = [
   { title: "পড়াশোনা", items: [
     { label: "হোম", to: "/", icon: Home }, { label: "সব বই", to: "/all-books", icon: BookOpen },
-    { label: "পরীক্ষা ও প্রশ্ন", to: "/exam", icon: ListChecks }, { label: "Student Ranking", to: "/ranking", icon: Trophy },\n    { label: "Fun & Game", to: "/fun-games", icon: Gamepad2 }, { label: "Song Player", to: "/music", icon: Music2 },
+    { label: "পরীক্ষা ও প্রশ্ন", to: "/exam", icon: ListChecks }, { label: "Student Ranking", to: "/ranking", icon: Trophy },
+    { label: "Fun & Game", to: "/fun-games", icon: Gamepad2 }, { label: "Song Player", to: "/music", icon: Music2 },
     { label: "Certificate", to: "/certificates", icon: Award },
   ] },
   { title: "AI", items: [
