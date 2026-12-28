@@ -75,9 +75,9 @@ export default function GuideLibrary({ studentClass, educationType, books, loadi
             <h2 id="guide-company-heading" className="text-sm font-bold">গাইডের কোম্পানি বেছে নাও</h2>
             <p className="mt-1 text-[11px] text-muted-foreground">Class {studentClass}-এর জন্য যে কোম্পানির গাইড চাই, সেটাতে চাপ দাও।</p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3">
             {GUIDE_COMPANIES.map((item) => <Button key={item.id} type="button" variant="ghost" aria-label={`${item.name} গাইড`} onClick={() => chooseCompany(item.id)} className="h-auto min-h-24 w-full justify-start gap-3 whitespace-normal rounded-xl border border-border bg-card p-4 text-left shadow-card">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-black text-primary">{item.mark}</span>
+              <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl border border-primary/25 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white shadow-lg"><span className="text-lg font-black tracking-tight text-cyan-200">{item.mark}</span><span className="text-[7px] font-bold tracking-[0.16em] text-white/65">GUIDE</span></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-base font-bold text-foreground">{item.name}</span>
                 <span className="mt-1 block text-xs font-normal text-muted-foreground">এই কোম্পানির গাইডের বিষয় দেখো</span>
