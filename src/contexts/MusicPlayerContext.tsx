@@ -251,14 +251,16 @@ export const MusicPlayerProvider = ({ children }: { children: ReactNode }) => {
         <aside className="fixed right-2 top-[max(0.5rem,env(safe-area-inset-top))] z-[60] w-56 rounded-2xl border border-border bg-card/95 p-1.5 shadow-elevated backdrop-blur" aria-label="Background music player" data-testid="background-music-player">
           <div className="flex items-center gap-1.5">
             {apiFailed ? (
-              <a href={track.sourceUrl} target="_blank" rel="noopener noreferrer" className="grid h-[54px] w-24 shrink-0 place-items-center rounded-lg border border-border bg-muted text-[9px] font-semibold text-primary">YouTube</a>
+              <div className="grid h-[54px] w-24 shrink-0 place-items-center rounded-lg border border-border bg-muted px-2 text-center text-[9px] font-medium text-muted-foreground" role="status">
+                অ্যাপের ভেতরে প্লেয়ার লোড হয়নি
+              </div>
             ) : (
-              <div className="h-[54px] w-24 shrink-0 overflow-hidden rounded-lg bg-muted"><div ref={playerTargetRef} aria-label={`${track.title} YouTube video player`} /></div>
+              <div className="h-[54px] w-24 shrink-0 overflow-hidden rounded-lg bg-muted"><div ref={playerTargetRef} aria-label={`${track.title} in-app audio player`} /></div>
             )}
             <div className="min-w-0 flex-1"><p className="truncate text-[10px] font-bold text-foreground">{track.title}</p><p className="truncate text-[9px] text-muted-foreground">{track.artist}</p></div>
           </div>
           <div className="mt-1 flex items-center justify-end gap-1">
-            <Button type="button" variant="secondary" size="icon" aria-label={playing ? "Pause song" : "Play song"} onClick={togglePlayback} className="h-7 w-7 shrink-0 rounded-full">{playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}</Button>
+            <Button type="button" variant="secondary" size="icon" aria-label={playing ? "Pause song" : "Play song"} onClick={togglePlayback} disabled={apiFailed} className="h-7 w-7 shrink-0 rounded-full">{playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}</Button>
             <Button type="button" variant="ghost" size="icon" aria-label="Stop and close player" onClick={stopPlayback} className="h-7 w-7 shrink-0 rounded-full"><X className="h-3.5 w-3.5" /></Button>
           </div>
         </aside>
