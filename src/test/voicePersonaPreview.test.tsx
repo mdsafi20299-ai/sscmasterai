@@ -5,10 +5,10 @@ import VoicePersonaPreview from "@/components/VoicePersonaPreview";
 describe("explicit voice selection consent", () => {
   it("never speaks on preview opening or silent selection", () => {
     const select=vi.fn(), testVoice=vi.fn();
-    render(<VoicePersonaPreview personaId="surovi" language="bn-BD" onSelect={select} onTestVoice={testVoice} onClose={vi.fn()} />);
+    render(<VoicePersonaPreview personaId="cat" language="bn-BD" onSelect={select} onTestVoice={testVoice} onClose={vi.fn()} />);
     expect(testVoice).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button",{name:/^Select$/}));
-    expect(select).toHaveBeenCalledWith("surovi",false);
+    expect(select).toHaveBeenCalledWith("cat",false);
     expect(testVoice).not.toHaveBeenCalled();
   });
   it("passes explicit consent only after the learner opts into the introduction", () => {
