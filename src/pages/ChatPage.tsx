@@ -1300,6 +1300,7 @@ const ChatPage = () => {
     };
     const existing = parseAiMemories(preferences.aiMemories);
     const aiMemories = addAiMemoryEntry(existing, entry);
+    setAiMemoryContext(aiMemories.slice(0, 12).map((item) => "[" + item.category + "] " + item.content));
     const oldLogs = Array.isArray(preferences.memoryUpdateLogs) ? preferences.memoryUpdateLogs.filter((item) => typeof item === "object" && item !== null && !Array.isArray(item)) : [];
     const memoryUpdateLogs = [{ id: crypto.randomUUID(), action: "saved", category: entry.category, createdAt: now }, ...oldLogs].slice(0, 20);
     const { error: saveError } = await supabase.from("profiles").update({
