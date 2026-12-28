@@ -9,19 +9,6 @@ import { CORE_GAME_COUNT, GAME_ART, getGameChallenge } from "@/data/gameplayEngi
 import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
 
 type Challenge = { question: string; choices: string[]; answer: string; explanation?: string };
-const CHALLENGES: Record<string, Challenge> = {
-  word: { question: "Make a correct sentence using these words: every / learns / student / something", choices: ["Every student learns something.", "Learns every something student.", "Something student every learns."], answer: "Every student learns something." },
-  math: { question: "Solve this challenge: 18 × 7 = ?", choices: ["116", "126", "136"], answer: "126", explanation: "18 × 7 = 126." },
-  quiz: { question: "Which option is correct?", choices: ["Knowledge is power.", "Knowledge are power.", "Knowledge be power."], answer: "Knowledge is power." },
-  geography: { question: "What is the capital of Bangladesh?", choices: ["Dhaka", "Chattogram", "Rajshahi"], answer: "Dhaka" },
-  puzzle: { question: "Complete the pattern: 2, 4, 8, 16, ?", choices: ["24", "30", "32"], answer: "32" },
-  memory: { question: "Which symbol was second in this sequence: 🔵 ⭐ 🍀 🔶?", choices: ["🔵", "⭐", "🍀"], answer: "⭐" },
-  typing: { question: "Choose the correct phrase.", choices: ["Learn • Play • Grow", "Learn Play Grow", "Play • Learn • Grow"], answer: "Learn • Play • Grow" },
-  creative: { question: "Choose a balanced design.", choices: ["Use one color only", "Mix 2–3 matching colors", "Use every color randomly"], answer: "Mix 2–3 matching colors" },
-  collect: { question: "Which item should you collect?", choices: ["🪙 Coin", "🪨 Rock", "☁️ Cloud"], answer: "🪙 Coin" },
-  reaction: { question: "Tap the target when it appears.", choices: ["⚡ TAP!", "Wait", "Skip"], answer: "⚡ TAP!" },
-  movement: { question: "Choose a comfortable study-break activity.", choices: ["Gentle stretch and rest", "Keep sitting without a break", "Rush through many repetitions"], answer: "Gentle stretch and rest", explanation: "A short, comfortable break can help refresh your attention. Stop if anything feels uncomfortable." },
-};
 const kindLabel: Record<string, string> = { word: "Word Challenge", math: "Math Challenge", quiz: "Quiz", memory: "Memory", runner: "Runner", jet: "Flight Arcade", duel: "Arcade Duel", collect: "Collect", puzzle: "Puzzle", creative: "Creative", reaction: "Reflex", movement: "Movement Break", typing: "Typing", geography: "Explorer" };
 const CORE_GAME_CATALOG = FUN_GAME_CATALOG.slice(0, CORE_GAME_COUNT);
 const FUN_AND_OTHER_GAMES = CORE_GAME_CATALOG.filter((game) => game.category !== "Educational Game");
