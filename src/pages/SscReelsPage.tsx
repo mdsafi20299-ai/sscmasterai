@@ -1153,7 +1153,7 @@ const SscReelsPage = () => {
           ))}
         </nav>
         <Button type="button" variant="ghost" size="icon" aria-label="Profile" onClick={() => changeTab("profile")} className="h-10 w-10 shrink-0 rounded-full border-2 border-cyan-300/70 bg-slate-950/70 p-0 shadow-[0_0_16px_rgba(34,211,238,.55)] hover:bg-white/10">
-          <Avatar src={profile?.avatar_path ? avatarUrls[user.id] : avatarUrls[user.id]} name={profile?.full_name ?? "Profile"} size="sm" />
+          <Avatar src={avatarUrls[user.id]} name={profile?.full_name ?? "Profile"} size="sm" />
         </Button>
         </header>
 
