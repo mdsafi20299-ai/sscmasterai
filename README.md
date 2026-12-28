@@ -18,6 +18,10 @@ This repository supports a **GitHub + Lovable** workflow. GitHub stores the sour
 
 GitHub remains the review and CI record for changes made on feature branches. Lovable's in-editor preview is separate from GitHub Actions and may require its own project/backend configuration.
 
+## 100-game learning zone
+
+The `/fun-games` experience includes a curated 100-game core catalog, class-aware educational game modes, score history and a shared challenge engine that varies question prompts by game and round. The game hub uses generated visual artwork from Magnific; gameplay remains implemented in React/TypeScript so it works in the web app without depending on a live media-generation request. The feature branch also includes tests for the 100-entry catalog and challenge integrity.
+
 ## Run locally
 
 Install Node.js, then run:
