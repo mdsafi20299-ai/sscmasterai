@@ -1325,11 +1325,20 @@ const ChatPage = () => {
     await saveExplicitMemoryFromMessage(text);
     const suggestionMatch = text.trim().match(/^\/suggest(?:\s+([\s\S]+))?$/iu);
     const suggestionTopic = suggestionMatch?.[1]?.trim();
-    const requestText = suggestionMatch
+    let requestText = suggestionMatch
       ? suggestionTopic
         ? buildStudySuggestionPrompt({ topic: suggestionTopic })
         : "শিক্ষার্থীকে কোন বিষয় বা অধ্যায়ের জন্য অনুশীলনের পরামর্শ দরকার, তা একবার জিজ্ঞেস করো।"
       : resolveChatSlashCommand(text);
+    const recallRequested = shouldCheckSavedHistory(requestText, privacyMode, historyEnabled && historyPreferenceLoaded);
+    if (recallRequested && user?.id) {
+      try {
+        const [cloudChats, localChats] = await Promise.all([loadCloudChats(user.id), Promise.resolve(listChats({ includeArchived: true, includeDeleted: true }))]);
+        const byId = new Map([...cloudChats, ...localChats.filter((chat) => !chat.ownerId || chat.ownerId === user.id)].map((chat) => [chat.id, chat]));
+        const recalled = buildChatRecallContext(requestText, [...byId.values()], sessionId);
+        if (recalled) requestText = requestText + "\n\n[Relevant previous conversation context]\n" + recalled;
+      } catch { /* Current question still proceeds when history sync is unavailable. */ }
+    }
     const updateDraft = privacyMode === "normal" ? buildAiUpdateDraft(text) : null;
     if (updateDraft) {
       setPendingUpdateDraft(updateDraft);
@@ -1352,7 +1361,10 @@ const ChatPage = () => {
     const extras = imageData ? (options.extraImages ?? []) : pendingExtraImages;
     const restoreImages = () => { setPendingImage(img ?? null); setPendingExtraImages(extras); };
     const textAttachment = pendingTextAttachment;
-    const messageText = formatChatAttachmentPrompt(requestText, textAttachment);
+    const memoryPrompt = privacyMode === "normal" && historyEnabled && historyPreferenceLoaded && aiMemoryContext.length
+      ? "\n\n[Relevant opt-in study memory; use only if it helps answer the current question]\n" + aiMemoryContext.join("\n").slice(0, 2200)
+      : "";
+    const messageText = formatChatAttachmentPrompt(requestText + memoryPrompt, textAttachment);
     if ((!messageText && !img) || submittingRef.current) return;
     if (!user || !session?.access_token) {
       setInput(text);
