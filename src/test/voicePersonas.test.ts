@@ -8,6 +8,8 @@ import {
   saveSelectedVoicePersonaId,
 } from "@/data/voicePersonas";
 
+describe("first voice persona label", () => { it("is Cat", () => expect(getVoicePersona("surovi")?.name).toBe("Cat")); });
+
 describe("SSC Master AI voice characters", () => {
   beforeEach(() => localStorage.clear());
 
