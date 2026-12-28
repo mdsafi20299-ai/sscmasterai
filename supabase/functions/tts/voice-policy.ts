@@ -24,11 +24,12 @@ export const openAiVoice = (gender: "male" | "female", personaId?: string) => {
 };
 /** Distinct Lovable AI (Gemini) voice per character, so each persona sounds different. */
 export const GEMINI_PERSONA_VOICES: Record<string, string> = {
-  surovi: "Leda",
+  cat: "Leda",
   prova: "Aoede",
   mera: "Achernar",
   jackson: "Puck",
   zero: "Charon",
+  safi: "Fenrir",
 };
 
 export const geminiVoice = (gender: "male" | "female", personaId?: string) =>
