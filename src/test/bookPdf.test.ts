@@ -49,13 +49,14 @@ describe("SSC Master AI book PDF outline", () => {
 describe("AI chapter notes", () => {
   const good = "## সহজ কথায়\n" + "ভগ্নাংশ হলো পূর্ণ জিনিসের সমান অংশ। ".repeat(4).trim() + "\n## মূল ধারণা\n- লব ওপরে থাকে\n- হর নিচে থাকে\n## উদাহরণ\nএকটি রুটির ৩/৪ অংশ।\n## নিজে করো\n- ১/২ আঁকো";
   it("tells the AI not to copy the textbook or claim pages, boards or years", () => {
-    const prompt = buildChapterNotePrompt({ bookTitle: "গণিত", chapterTitle: "অনুপাত ও শতকরা", topics: ["অনুপাত"], studentClass: 6, educationType: "school" });
+    const prompt = buildChapterNotePrompt({ bookTitle: "গণিত", chapterTitle: "অনুপাত ও শতকরা", topics: ["অনুপাত"], sourceMaterial: "অনুপাতের সংজ্ঞা ও উদাহরণ", studentClass: 6, educationType: "school" });
     expect(prompt.system).toContain("হুবহু লিখো না");
     expect(prompt.system).toContain("## অধ্যায়ের সারাংশ");
     expect(prompt.system).toContain("## পরীক্ষায় মনে রাখবে");
     expect(prompt.system).toContain("২২০ শব্দের মধ্যে");
     expect(prompt.system).toContain("Class 6");
     expect(prompt.user).toContain("অনুপাত ও শতকরা");
+    expect(prompt.user).toContain("অনুপাতের সংজ্ঞা ও উদাহরণ");
   });
   it("keeps a well-formed note and strips Markdown marks the PDF cannot draw", () => {
     expect(cleanChapterNote("```\n" + good.replace("লব ওপরে", "**লব** ওপরে") + "\n```")).toBe(good);
