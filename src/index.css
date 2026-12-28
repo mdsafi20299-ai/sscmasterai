@@ -1168,3 +1168,13 @@
 @media (prefers-reduced-motion: reduce) {
   .exam-generate-button { animation: none; }
 }
+
+
+/* Unified desktop workspace: every non-home route shares the same collapsible navigation rail. */
+@media (min-width: 1024px) {
+  .app-has-desktop-nav { padding-left: 248px; }
+  .app-has-desktop-nav.desktop-nav-collapsed { padding-left: 92px; }
+  .app-has-desktop-nav .app-page-content { width: 100%; max-width: none; min-width: 0; }
+  .app-has-desktop-nav .desktop-side-nav { box-shadow: 8px 0 28px hsl(var(--foreground) / .035); }
+  .app-has-desktop-nav .desktop-side-nav nav a { min-height: 40px; }
+}
