@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Award, Bell, BookOpen, Home, ListChecks, History, MessageSquare, Mic, Image, Code, Menu, X, User, Search, ChevronLeft, Box, GraduationCap, Video, Megaphone, Link as LinkIcon, Gamepad2, Wand2, TrendingUp, AlertTriangle, Languages, Briefcase, Globe, Palette, Trophy, Layers, ListTree, CalendarDays, Landmark, FileQuestion, RefreshCw, Flame } from "lucide-react";
+import { Award, Bell, BookOpen, Home, ListChecks, History, MessageSquare, Mic, Image, Code, Menu, X, User, Search, ChevronLeft, Box, GraduationCap, Video, Megaphone, Link as LinkIcon, Gamepad2, Wand2, TrendingUp, AlertTriangle, Languages, Briefcase, Globe, Palette, Trophy, Layers, ListTree, CalendarDays, Landmark, FileQuestion, RefreshCw, Flame, Music2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { chooseStudyGoal, STUDY_TIMER_MINUTES } from "@/lib/studyTimer";
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,7 @@ const EXTRA_NAV = [
   { label: "Video Editing", path: "/skills/video-editing", icon: Video },
   { label: "Affiliate Marketing", path: "/skills/affiliate-marketing-professional-mastery", icon: LinkIcon },
   { label: "Online Marketing", path: "/skills/complete-online-marketing-mastery", icon: Megaphone },
+  { label: "Song Player", path: "/music", icon: Music2 },
 ];
 /** Reference desktop order: 12 main features, then 6 AI tools; every other feature stays below. */
 const MAIN_ORDER = [0, 1, 22, 3, 4, 5, 6, 6.1, 6.2, 8, 9, 7];
