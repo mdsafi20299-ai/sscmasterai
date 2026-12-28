@@ -62,7 +62,7 @@ export default function GuideLibrary({ studentClass, educationType, books, loadi
         <p className="text-[10px] font-semibold text-primary-foreground/70">Class {studentClass} · {educationLabel}</p>
         <h1 className="text-lg font-bold text-primary-foreground">{company ? `${company.name} গাইড` : "গাইড / Made Easy"}</h1>
       </div>
-      <LibraryBig className="ml-auto h-5 w-5 text-primary-foreground" />
+      <div className="ml-auto flex items-center gap-2">{studentClass === 10 && <Button type="button" size="sm" variant="secondary" onClick={() => navigate("/test-paper")}>Test Paper</Button>}<LibraryBig className="h-5 w-5 text-primary-foreground" /></div>
     </header>
 
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-5 pb-28 sm:px-6">
