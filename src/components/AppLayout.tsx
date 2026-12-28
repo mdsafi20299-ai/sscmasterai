@@ -35,7 +35,7 @@ const AppLayout = ({ children, wide = false, hideNav = false }: { children: Reac
         if (!active || error || !data) return;
         const preferences = typeof data.preferences === "object" && data.preferences !== null && !Array.isArray(data.preferences)
           ? data.preferences as Record<string, unknown> : {};
-        if (preferences.aiMemoryEnabled !== true || preferences.contextAwareness === false) return;
+        if (preferences.aiMemoryEnabled !== true) return;
         const now = new Date().toISOString();
         const label = pageLabel(pathname);
         const existing = parseAiMemories(preferences.aiMemories);
