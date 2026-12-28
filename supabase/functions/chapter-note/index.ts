@@ -8,6 +8,7 @@ import { openGatewayChatStream } from "../_shared/gateway-chat.ts";
 import { verifiedUserId } from "../_shared/verify-user.ts";
 
 const BodySchema = z.object({ sectionId: z.string().uuid() });
+const NOTE_VERSION = `${DEFAULT_SINGLE_MODEL_POLICY.id}:chapter-summary-v2`;
 const json = (body: Record<string, unknown>, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 Deno.serve(async (req) => {
@@ -33,8 +34,8 @@ Deno.serve(async (req) => {
   if (!chapter || chapter.section_type !== "chapter") return json({ error: "chapter_not_available" }, 404);
 
   const serviceClient = createClient(url, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
-  const { data: cached } = await serviceClient.from("book_chapter_notes").select("note").eq("section_id", sectionId).maybeSingle();
-  if (cached?.note) return json({ note: cached.note, cached: true });
+  const { data: cached } = await serviceClient.from("book_chapter_notes").select("note,model").eq("section_id", sectionId).maybeSingle();
+  if (cached?.note && cached.model === NOTE_VERSION) return json({ note: cached.note, cached: true });
 
   const [{ data: book }, { data: topics }, { data: profile }] = await Promise.all([
     authClient.from("school_books").select("title").eq("id", chapter.book_id).maybeSingle(),
@@ -64,7 +65,7 @@ Deno.serve(async (req) => {
   if (!note) return json({ error: "note_unavailable" }, 502);
 
   // Two students may ask at once: the first saved note wins and both get that same note.
-  await serviceClient.from("book_chapter_notes").upsert({ section_id: sectionId, note, model: DEFAULT_SINGLE_MODEL_POLICY.id }, { onConflict: "section_id", ignoreDuplicates: true });
+  await serviceClient.from("book_chapter_notes").upsert({ section_id: sectionId, note, model: NOTE_VERSION }, { onConflict: "section_id" });
   const { data: saved } = await serviceClient.from("book_chapter_notes").select("note").eq("section_id", sectionId).maybeSingle();
   return json({ note: saved?.note ?? note, cached: false });
 });
