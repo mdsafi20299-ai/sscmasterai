@@ -9,7 +9,7 @@ import HomeMenuDrawer from "@/components/HomeMenuDrawer";
 import { HomeFeatureIcon } from "@/components/HomeFeatureIcon";
 import HomeAdCarousel from "@/components/HomeAdCarousel";
 import StudyTimer from "@/components/StudyTimer";
-import appLogo from "@/assets/ssc-master-ai-logo.svg";
+import appLogo from "@/assets/app-logo.png";
 import { HOME_ICONS } from "@/data/homeIcons";
 import { getHomeFeatureImage } from "@/data/homeFeatureImages";
 import { useLang } from "@/contexts/LanguageContext";
