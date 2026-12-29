@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { FEATURE_GROUPS, PROMPT_SKILL_CATEGORIES, PROMPT_SKILL_PROGRAMS, SKILL_CATEGORIES } from "@/data/futureSkills";
 import { SKILL_TOPIC_SECTIONS } from "@/data/skillTopics";
 import { getSkillByName, getSkillResumeTarget, SKILL_PRIMARY_ACTIONS, SKILL_REGISTRY, skillPath } from "@/data/skillRegistry";
+import { MASTER_SKILL_ENTRIES } from "@/data/masterSkills";
+import { PROGRAMMING_STAGES } from "@/pages/ProgrammingMasterPage";
 
 describe("all-Skills learning and creation registry", () => {
   it("includes all 24 core Skills named in the upload", () => {
@@ -127,6 +129,24 @@ describe("all-Skills learning and creation registry", () => {
     ]);
     expect(skill?.workspaceKind).toBe("code");
     expect(skill?.workspaceLabel).toBe("Vibe Coding · Project Builder");
+  });
+
+
+  it("keeps exactly 25 Master Skills and registers the three future coding additions", () => {
+    expect(MASTER_SKILL_ENTRIES).toHaveLength(25);
+    expect(MASTER_SKILL_ENTRIES.slice(-3).map((item) => item.title)).toEqual([
+      "Programming Languages", "Database Development", "API Development",
+    ]);
+    expect(["Programming Languages", "Database Development", "API Development"].every((name) => getSkillByName(name))).toBe(true);
+  });
+
+  it("provides a ten-step self-guided coding path with frontend, backend, database and REST API coverage", () => {
+    expect(PROGRAMMING_STAGES).toHaveLength(10);
+    expect(PROGRAMMING_STAGES[0].topics.join(" ")).toMatch(/HTML.*CSS.*JavaScript.*Python/);
+    expect(PROGRAMMING_STAGES.slice(1, 4).every((stage) => stage.group.startsWith("FRONTEND"))).toBe(true);
+    expect(PROGRAMMING_STAGES.slice(4, 7).every((stage) => stage.group.startsWith("BACKEND"))).toBe(true);
+    expect(PROGRAMMING_STAGES.slice(7, 9).every((stage) => stage.group.startsWith("DATABASE"))).toBe(true);
+    expect(PROGRAMMING_STAGES[9].topics.join(" ")).toMatch(/REST API/);
   });
 
   it("restores the saved lesson and its level instead of resetting to Beginner", () => {
