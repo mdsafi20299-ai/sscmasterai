@@ -1,7 +1,7 @@
 import { VoiceRequestSchema, geminiVoice, openAiVoice, speechLanguageInstruction } from "./voice-policy.ts";
 import { VOICE_PERSONAS } from "../_shared/voice-personas.ts";
 
-Deno.test("Male and Female map to different real provider voices", () => {
+Deno.test("Male and Female fallback map to supported provider voices", () => {
   if (openAiVoice("male") !== "onyx") throw new Error("Male must use onyx");
   if (openAiVoice("female") !== "shimmer") throw new Error("Female must use shimmer");
 });
@@ -20,13 +20,17 @@ Deno.test("only approved locales select server-owned speech instructions", () =>
   }
 });
 
-Deno.test("Every character uses a distinct approved OpenAI voice and fixed gender", () => {
+Deno.test("Cat replaces Surovi and all six personas have unique provider voices", () => {
+  if (VOICE_PERSONAS.length !== 6) throw new Error("Expected six voice personalities");
+  if (VOICE_PERSONAS[0].id !== "cat" || VOICE_PERSONAS[0].name !== "Cat") throw new Error("Cat must replace Surovi");
   const voices = VOICE_PERSONAS.map((persona) => openAiVoice(persona.gender, persona.id));
   if (new Set(voices).size !== VOICE_PERSONAS.length) throw new Error("Persona voices must be distinct");
   if (VOICE_PERSONAS.slice(0, 3).some((persona) => persona.gender !== "female")) throw new Error("First three characters must be female");
   if (VOICE_PERSONAS.slice(3).some((persona) => persona.gender !== "male")) throw new Error("Last three characters must be male");
+  if (VoiceRequestSchema.safeParse({ text: "Hello", personaId: "surovi" }).success) throw new Error("Old Surovi ID must not be accepted by the API");
   if (VoiceRequestSchema.safeParse({ text: "Hello", personaId: "unknown" }).success) throw new Error("Unknown persona accepted");
 });
+
 Deno.test("Every character keeps a distinct Lovable AI backup voice", () => {
   const voices = VOICE_PERSONAS.map((persona) => geminiVoice(persona.gender, persona.id));
   if (new Set(voices).size !== VOICE_PERSONAS.length) throw new Error("Backup voices must be distinct");

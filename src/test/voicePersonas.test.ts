@@ -8,77 +8,62 @@ import {
   saveSelectedVoicePersonaId,
 } from "@/data/voicePersonas";
 
-describe("first voice persona label", () => { it("is Cat", () => expect(getVoicePersona("surovi")?.name).toBe("Cat")); });
-
-describe("SSC Master AI voice characters", () => {
+describe("SSC Master AI six voice personalities", () => {
   beforeEach(() => localStorage.clear());
 
-  it("keeps the requested names and gender groups in order", () => {
+  it("replaces Surovi with Cat and keeps all six personas in the requested order", () => {
+    expect(DEFAULT_VOICE_PERSONA_ID).toBe("cat");
     expect(VOICE_PERSONA_CARDS.map(({ name }) => name)).toEqual([
-      "Cat", "Prova", "Mera", "Jackson", "Zero",
+      "Cat", "Prova", "Mera", "Jackson", "Zero", "Safi",
     ]);
-    expect(VOICE_PERSONA_CARDS[0].id).toBe("surovi");
-    expect(VOICE_PERSONA_CARDS[0].description).toContain("সবচেয়ে বেশি কিউট");
+    expect(VOICE_PERSONA_CARDS.map(({ id }) => id)).toEqual([
+      "cat", "prova", "mera", "jackson", "zero", "safi",
+    ]);
     expect(VOICE_PERSONA_CARDS.slice(0, 3).map(({ gender }) => gender)).toEqual([
       "female", "female", "female",
     ]);
     expect(VOICE_PERSONA_CARDS.slice(3).map(({ gender }) => gender)).toEqual([
-      "male", "male",
+      "male", "male", "male",
     ]);
   });
 
-  it("maps each character to its own supplied orb image", () => {
-    expect(VOICE_PERSONA_CARDS.map(({ imageUrl }) => imageUrl.slice(imageUrl.lastIndexOf("/") + 1))).toEqual([
-      "voice_persona_surovi_refined.png",
-      "voice_persona_prova_refined.png",
-      "voice_persona_mera_refined.png",
-      "voice_persona_jackson_refined.png",
-      "voice_persona_zero_refined.png",
-    ]);
-    expect(new Set(VOICE_PERSONA_CARDS.map(({ imageUrl }) => imageUrl)).size).toBe(5);
+  it("assigns six unique real provider voice IDs and individual speech profiles", () => {
+    expect(new Set(VOICE_PERSONA_CARDS.map(({ ttsVoice }) => ttsVoice)).size).toBe(6);
+    expect(VOICE_PERSONA_CARDS.every(({ speed, energy, expression, formality }) =>
+      speed > 0 && energy >= 0 && expression >= 0 && formality >= 0)).toBe(true);
+    expect(getVoicePersona("cat")?.responseStyle).toContain("Bangladeshi Bengali");
+    expect(getVoicePersona("prova")?.responseStyle).toContain("teacher-like");
+    expect(getVoicePersona("mera")?.responseStyle).toContain("calm");
+    expect(getVoicePersona("jackson")?.responseStyle).toContain("energetic");
+    expect(getVoicePersona("zero")?.responseStyle).toContain("analytical");
+    expect(getVoicePersona("safi")?.responseStyle).toContain("leadership-oriented");
   });
 
-  it("assigns five distinct provider voices and keeps Surovi especially cute", () => {
-    expect(new Set(VOICE_PERSONA_CARDS.map(({ ttsVoice }) => ttsVoice)).size).toBe(5);
-    expect(getVoicePersona("surovi")?.responseStyle).toContain("especially cute");
-    expect(getVoicePersona("surovi")?.pitch).toBeGreaterThan(getVoicePersona("prova")?.pitch ?? 0);
+  it("maps each character to a distinct supplied orb image", () => {
+    expect(new Set(VOICE_PERSONA_CARDS.map(({ imageUrl }) => imageUrl)).size).toBe(6);
+    expect(VOICE_PERSONA_CARDS.find(({ id }) => id === "safi")?.imageUrl).toContain("voice_persona_safi_refined.png");
   });
 
-  it("gives each character a distinct bilingual speaking personality", () => {
-    expect(getVoicePersona("surovi")?.responseStyle).toContain("especially cute");
-    expect(getVoicePersona("surovi")?.ttsStyle).toContain("cutest");
-    expect(getVoicePersona("prova")?.responseStyle).toContain("mildly cute");
-    expect(getVoicePersona("mera")?.responseStyle).toContain("mildly cute");
-    expect(getVoicePersona("jackson")?.responseStyle).toContain("breezy, playful rhythm");
-    expect(getVoicePersona("zero")?.responseStyle).toContain("playfully lively");
-    for (const id of ["surovi", "prova", "mera", "jackson", "zero"] as const) {
-      expect(getVoicePersona(id)?.responseStyle).toContain("Bengali");
-      expect(getVoicePersona(id)?.responseStyle).toContain("English");
+  it("provides personalized Bangla and English greetings for every persona", () => {
+    for (const persona of VOICE_PERSONA_CARDS) {
+      expect(getVoicePersonaGreeting(persona.id, "bn-BD")).toBe(persona.greeting.bn);
+      expect(getVoicePersonaGreeting(persona.id, "en-US")).toBe(persona.greeting.en);
     }
+    expect(getVoicePersonaGreeting("cat", "bn-BD")).toContain("আমি Cat");
+    expect(getVoicePersonaGreeting("safi", "en-US")).toContain("Safi");
   });
 
-  it("provides a personalized greeting in Bangla or English", () => {
-    expect(getVoicePersonaGreeting("surovi", "bn-BD")).toBe("Hey! I am Cat. তোমার AI বন্ধু! বলো, আজ কী নিয়ে কথা বলবে? আমি কিন্তু তোমার সব প্রশ্নের উত্তর দিতে প্রস্তুত!");
-    expect(getVoicePersonaGreeting("surovi", "en-US")).toContain("Hey! I am Cat.");
-    expect(getVoicePersonaGreeting("prova", "bn-BD")).toBe("Hey! I am Prova. তোমার পড়াশোনা, নতুন কিছু শেখা কিংবা যেকোনো প্রশ্নে আমি তোমাকে সাহায্য করব!");
-    expect(getVoicePersonaGreeting("mera", "bn-BD")).toBe("Hey! I am Mera. চলো শান্তভাবে কথা বলি। তোমার যেকোনো প্রশ্নের উত্তর খুঁজে বের করি!");
-    expect(getVoicePersonaGreeting("jackson", "bn-BD")).toBe("Hey! I am Jackson. Ready? চলো আজ নতুন কিছু শিখি এবং দারুণ কিছু তৈরি করি!");
-    expect(getVoicePersonaGreeting("zero", "bn-BD")).toBe("Hey! I am Zero. তোমার প্রশ্ন দাও, আমি বিশ্লেষণ করে সহজভাবে বুঝিয়ে দিচ্ছি!");
-    expect(getVoicePersonaGreeting("surovi", "bn-BD")).toContain("Cat");
-    expect(getVoicePersonaGreeting("surovi", "en-US")).toContain("Cat");
+  it("migrates the previous Surovi identifier to Cat", () => {
+    localStorage.setItem("ssc-chat-voice-persona-v1:guest", "surovi");
+    expect(loadSelectedVoicePersonaId(null)).toBe("cat");
+    expect(localStorage.getItem("ssc-chat-voice-persona-v1:guest")).toBe("cat");
   });
 
-  it("gives each of the five characters its own greeting and voice", () => {
-    const ids = ["surovi", "prova", "mera", "jackson", "zero"] as const;
-    expect(new Set(ids.map((id) => getVoicePersonaGreeting(id, "bn-BD"))).size).toBe(5);
-    expect(new Set(ids.map((id) => getVoicePersona(id)?.ttsVoice)).size).toBe(5);
-  });
-
-  it("stores the selected character separately for each account", () => {
-    expect(loadSelectedVoicePersonaId("account-a")).toBe(DEFAULT_VOICE_PERSONA_ID);
+  it("stores the selected persona separately for each account", () => {
+    expect(loadSelectedVoicePersonaId("account-a")).toBe("cat");
     saveSelectedVoicePersonaId("account-a", "prova");
-    saveSelectedVoicePersonaId("account-b", "jackson");
+    saveSelectedVoicePersonaId("account-b", "safi");
     expect(loadSelectedVoicePersonaId("account-a")).toBe("prova");
-    expect(loadSelectedVoicePersonaId("account-b")).toBe("jackson");
+    expect(loadSelectedVoicePersonaId("account-b")).toBe("safi");
   });
 });
