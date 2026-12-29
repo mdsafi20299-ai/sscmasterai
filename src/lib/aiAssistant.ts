@@ -551,7 +551,6 @@ export async function askAssistant(
     headers: { ...(await authorizedHeaders()), "Content-Type": "application/json" },
     body: JSON.stringify({ messages, lang: opts?.lang || "বাংলা", screen: ctx?.slice(0, 120) }),
     signal: opts?.signal,
-    signal: opts?.signal,
   });
   if (!res.ok || !res.body) throw new Error(`assistant_failed_${res.status}`);
   return await readSSE(res, onDelta);
