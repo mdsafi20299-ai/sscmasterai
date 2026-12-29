@@ -3,7 +3,7 @@ import { ArrowLeft, Search, Gamepad2, Play, X, Trophy, RotateCcw, Sparkles, Star
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
-import { FUN_GAME_CATALOG, GAME_CATEGORIES, type GameCategory, type GameItem } from "@/data/funGamesCatalog";
+import { FUN_GAME_CATALOG, type GameCategory, type GameItem } from "@/data/funGamesCatalog";
 import { buildClassEducationalGames, type ClassEducationalGame, type ClassGameQuestion } from "@/data/classEducationalGames";
 import { CORE_GAME_COUNT, GAME_ART, getGameChallenge } from "@/data/gameplayEngine";
 import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
@@ -14,8 +14,6 @@ import { buildClassGameVariants, getClassGameTheme } from "@/data/classGameVaria
 
 type Challenge = { question: string; choices: string[]; answer: string; explanation?: string };
 const kindLabel: Record<string, string> = { word: "Word Challenge", math: "Math Challenge", quiz: "Quiz", memory: "Memory", runner: "Runner", jet: "Flight Arcade", duel: "Arcade Duel", collect: "Collect", puzzle: "Puzzle", creative: "Creative", reaction: "Reflex", movement: "Movement Break", typing: "Typing", geography: "Explorer" };
-const CORE_GAME_CATALOG = FUN_GAME_CATALOG.slice(0, CORE_GAME_COUNT);
-const FUN_AND_OTHER_GAMES = CORE_GAME_CATALOG.filter((game) => game.category !== "Educational Game");
 const LANES = [0, 1, 2];
 const isClassGame = (game: GameItem | ClassEducationalGame): game is ClassEducationalGame => "classLevel" in game;
 const OBSTACLE_SEQUENCE = [1, 0, 2, 1, 2, 0, 1, 0, 2, 1, 0, 2];
