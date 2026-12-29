@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, BookOpen, ChevronRight, Download, Eye, LibraryBig, Loader2, MessageSquare, Share2, Sparkles } from "lucide-react";
+import { ArrowLeft, BookOpen, Bookmark, BookmarkCheck, ChevronRight, Download, Eye, LibraryBig, Loader2, MessageSquare, Share2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import AppLayout from "@/components/AppLayout";
 import StudyPathBar from "@/components/StudyPathBar";
@@ -32,6 +32,23 @@ export default function GuideLibrary({ studentClass, educationType, books, loadi
   const educationLabel = educationType === "madrasa" ? "Madrasa" : "School";
   const pdfRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<"download" | "share" | null>(null);
+  const savedKey = `ssc_saved_guides_${studentClass}`;
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (!company) { setSaved(false); return; }
+    try { setSaved((JSON.parse(localStorage.getItem(savedKey) ?? "[]") as string[]).includes(company.id)); }
+    catch { setSaved(false); }
+  }, [company?.id, savedKey]);
+  const toggleSaved = () => {
+    if (!company) return;
+    try {
+      const stored = JSON.parse(localStorage.getItem(savedKey) ?? "[]") as string[];
+      const next = saved ? stored.filter((id) => id !== company.id) : [...new Set([...stored, company.id])];
+      localStorage.setItem(savedKey, JSON.stringify(next));
+      setSaved(!saved);
+      toast.success(saved ? "গাইডটি Saved তালিকা থেকে সরানো হয়েছে" : "গাইডটি Saved তালিকায় রাখা হয়েছে");
+    } catch { toast.error("গাইডটি Save করা যায়নি"); }
+  };
   const sectionsQuery = useQuery({
     queryKey: ["guide-book-contents", selectedBook?.id ?? ""],
     enabled: Boolean(selectedBook?.id),
@@ -105,7 +122,7 @@ export default function GuideLibrary({ studentClass, educationType, books, loadi
         <p className="text-[10px] font-semibold text-primary-foreground/70">Class {studentClass} · {educationLabel}</p>
         <h1 className="text-lg font-bold text-primary-foreground">{company ? `${company.name} গাইড` : "গাইড / Made Easy"}</h1>
       </div>
-      <div className="ml-auto flex items-center gap-2">{studentClass === 10 && <Button type="button" size="sm" variant="secondary" onClick={() => navigate("/test-paper")}>Test Paper</Button>}<LibraryBig className="h-5 w-5 text-primary-foreground" /></div>
+      <div className="ml-auto flex items-center gap-2"><Button type="button" size="sm" variant="secondary" onClick={() => navigate("/test-paper?view=paper")}>Test Paper</Button><LibraryBig className="h-5 w-5 text-primary-foreground" /></div>
     </header>
 
     <main className="mx-auto max-w-5xl space-y-6 px-4 py-5 pb-28 sm:px-6">
@@ -126,11 +143,11 @@ export default function GuideLibrary({ studentClass, educationType, books, loadi
           </div>
         </section> : !selectedBook ? <section className="space-y-5" aria-labelledby="guide-subject-heading">
           <StudyPathBar steps={[{ label: "গাইডের কোম্পানি", onClick: showCompanies }, { label: company.name }]} />
-          <div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-2 border-y border-border bg-background/95 px-4 py-2 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
+          <div className="sticky top-0 z-20 -mx-4 grid grid-cols-2 gap-2 border-y border-border bg-background/95 px-4 py-2 backdrop-blur sm:mx-0 sm:grid-cols-4 sm:rounded-xl sm:border">
             <Button type="button" size="sm" variant="outline" onClick={() => pdfRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}><Eye className="h-4 w-4" />Preview</Button>
+            <Button type="button" size="sm" variant={saved ? "secondary" : "outline"} onClick={toggleSaved}>{saved ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}{saved ? "Saved" : "Save"}</Button>
             <Button type="button" size="sm" disabled={!!busy} onClick={() => void runPdfAction("download")}>{busy === "download" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}Download</Button>
             <Button type="button" size="sm" variant="secondary" disabled={!!busy} onClick={() => void runPdfAction("share")}>{busy === "share" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}Share</Button>
-            <span className="ml-auto text-[10px] text-muted-foreground">SSC Master AI PDF</span>
           </div>
           <div ref={pdfRef} className="scroll-mt-20 space-y-5" aria-label="SSC Master AI branded guide preview">
             <BrandedPdfPage number={1}>
