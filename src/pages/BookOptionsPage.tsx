@@ -48,7 +48,7 @@ export default function BookOptionsPage() {
           {readUrl && <Button asChild><a href={readUrl} target="_blank" rel="noopener noreferrer"><BookOpen className="h-4 w-4" />বই পড়ো</a></Button>}
           {officialSource?.backupUrl && <Button asChild variant="outline"><a href={officialSource.backupUrl} target="_blank" rel="noopener noreferrer">বিকল্প সরকারি লিংক<ExternalLink className="h-4 w-4" /></a></Button>}
           <Button asChild variant="outline"><a href={book.source_url} target="_blank" rel="noopener noreferrer">অফিসিয়াল উৎস<ExternalLink className="h-4 w-4" /></a></Button>
-          {sections.some((section) => section.section_type === "chapter") && <Button variant="outline" onClick={() => navigate(`/book-pdf?bookId=${encodeURIComponent(book.id)}`)}><FileText className="h-4 w-4" />SSC Master AI PDF</Button>}
+          <Button variant="outline" onClick={() => navigate(`/book-pdf?bookId=${encodeURIComponent(book.id)}`)}><FileText className="h-4 w-4" />SSC Master AI PDF</Button>
         </div>{officialSource && <p className="text-xs leading-relaxed text-muted-foreground">এনসিটিবির ২০২৬ তালিকার সঙ্গে লিংক মিলেছে · ১৭ ডিসেম্বর ২০২৬। প্রথম লিংক ব্যস্ত থাকলে বিকল্প সরকারি লিংক চেষ্টা করো।</p>}</div></section>
         {pending && <p role="status">অধ্যায় ও প্রশ্ন লোড হচ্ছে…</p>}{error && <p role="alert" className="text-destructive">{error}</p>}
         <section className="space-y-3"><h2 className="text-base font-bold">অধ্যায়</h2>{!pending && !error && sections.length === 0 && <p className="text-sm text-muted-foreground">যাচাইকৃত অধ্যায়ের তালিকা এখনো যুক্ত হয়নি। আসল বইটি অফিসিয়াল উৎসে পড়তে পারো।</p>}
