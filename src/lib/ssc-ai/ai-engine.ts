@@ -24,7 +24,7 @@ export function askSscMasterAi(question: string, options: AiEngineOptions = {}):
     options.imageDataUrl,
   ).then((answer) => {
     const validation = validateAnswer(cleanedQuestion, answer);
-    if (!validation.valid) throw new Error(`assistant_${validation.reason}`);
+    if ("reason" in validation) throw new Error(`assistant_${validation.reason}`);
     return validation.answer;
   });
 }
