@@ -43,7 +43,7 @@ function Tree({ position, scale = 1 }: { position: [number, number, number]; sca
 
 function MovingVehicle({ mode, lane = 1, step = 0 }: { mode: ArcadeWorld3DProps["mode"]; lane: number; step: number }) {
   const vehicle = useRef<THREE.Group>(null);
-  const wing = useRef<THREE.Group>(null);
+  const wing = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
     if (vehicle.current) {
       vehicle.current.position.x = THREE.MathUtils.damp(vehicle.current.position.x, (lane - 1) * 2.05, 5, 1 / 60);
