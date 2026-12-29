@@ -101,7 +101,7 @@ export function getAiSettings(): AiAssistantSettings {
       saved.voiceSpeed = 1;
       localStorage.setItem(migrationKey, "1");
     }
-    const speedOptions = [0.5, 1, 1.5, 1.75, 2];
+    const speedOptions = [1, 1.25, 1.5, 1.75, 2, 2.5];
     if (typeof saved.voiceSpeed === "number" && !speedOptions.includes(saved.voiceSpeed)) {
       saved.voiceSpeed = speedOptions.reduce((nearest, option) =>
         Math.abs(option - saved.voiceSpeed!) < Math.abs(nearest - saved.voiceSpeed!) ? option : nearest,
@@ -389,7 +389,7 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
       if (!blob.size || /^(application\/json|text\/)/i.test(blob.type)) throw new Error("tts_response_not_audio");
       audioUrl = URL.createObjectURL(blob);
       const audio = new Audio(audioUrl);
-      audio.playbackRate = Math.min(2, Math.max(0.5, s.voiceSpeed));
+      audio.playbackRate = Math.min(2.5, Math.max(1, s.voiceSpeed));
       audio.volume = clampVoiceVolume(s.voiceVolume);
       currentAudio = audio;
       await connectOutputMeter(audio, callbacks?.onAmplitude);

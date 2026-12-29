@@ -55,11 +55,11 @@ export function getEducationCertificateSubjects(studentClass: unknown, education
 }
 
 export const SKILL_CERTIFICATE_GROUPS: Array<{ category: string; skills: string[] }> = [
-  { category: "Coding & AI", skills: ["Vibe Coding", "Web Development", "App Development", "Software Development", "AI Engineering", "AI Tools", "Prompt Engineering", "Programming", "Python", "JavaScript", "HTML & CSS", "React Development", "WordPress", "Data Analysis", "Cybersecurity Fundamentals", "Mobile App Development", "Game Development", "Data Science", "Robotics & IoT"] },
+  { category: "Coding & AI", skills: ["Vibe Coding", "Web Development", "App Development", "Software Development", "AI Engineering", "AI Tools", "Prompt Engineering", "Programming", "Python", "JavaScript", "HTML & CSS", "React Development", "WordPress", "Data Analysis", "Cybersecurity Fundamentals", "Mobile App Development", "Game Development", "Data Science", "Robotics & IoT", "Programming Languages", "Database Development", "API Development"] },
   { category: "Design & Media", skills: ["Video Editing", "Graphics Design", "UI/UX Design", "Motion Graphics", "Content Creation", "YouTube Automation", "3D Design & Animation", "Photography", "Audio Production"] },
   { category: "Marketing & Business", skills: ["Affiliate Marketing", "Online Marketing", "Digital Marketing", "Social Media Marketing", "SEO", "Facebook Marketing", "Instagram Marketing", "TikTok Marketing", "Email Marketing", "Copywriting", "Freelancing", "E-commerce"] },
   { category: "Communication & Professional Skills", skills: ["English Speaking", "Office & Productivity"] },
-];
+ ];
 
 export const isCertificateSubjectAllowed = (
   type: CertificateType,

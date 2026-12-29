@@ -4,7 +4,7 @@ import { SKILL_CERTIFICATE_GROUPS } from "@/data/certificateSubjects";
 import { getMasterSkillCertificatePath, getMasterSkillProgress, MASTER_SKILL_ENTRIES, resolveMasterSkills } from "@/data/masterSkills";
 
 describe("SSC Master AI curated Master Skills", () => {
-  it("keeps the approved 22 Skill choices in their requested order", () => {
+  it("keeps the approved 25 Skill choices in their requested order", () => {
     expect(MASTER_SKILL_ENTRIES.map((entry) => entry.title)).toEqual([
       "Graphics Design",
       "Video Editing",
@@ -28,13 +28,16 @@ describe("SSC Master AI curated Master Skills", () => {
       "Robotics & IoT",
       "AI Tools",
       "Vibe Coding",
+      "Programming Languages",
+      "Database Development",
+      "API Development",
     ]);
   });
 
-  it("routes all 22 choices to distinct existing registry entries", () => {
+  it("routes all 25 choices to distinct existing registry entries", () => {
     const resolved = resolveMasterSkills(SKILL_REGISTRY);
-    expect(resolved).toHaveLength(22);
-    expect(new Set(resolved.map((entry) => entry.skill.id)).size).toBe(22);
+    expect(resolved).toHaveLength(25);
+    expect(new Set(resolved.map((entry) => entry.skill.id)).size).toBe(25);
     expect(resolved.every((entry) => entry.skill.lessons.length > 0 && entry.skill.workspaceProfile.checklist.length > 0)).toBe(true);
   });
 
@@ -47,10 +50,10 @@ describe("SSC Master AI curated Master Skills", () => {
     ]);
   });
 
-  it("maps the 18 Skills to their appropriate shared Workspace types", () => {
+  it("maps all 25 Skills to their appropriate shared Workspace types", () => {
     expect(resolveMasterSkills(SKILL_REGISTRY).map((entry) => entry.skill.workspaceKind)).toEqual([
       "design", "media", "code", "code", "code", "prompt", "design", "research", "design", "media",
-      "planner", "content", "media", "media", "cyber", "research", "code", "planner", "planner", "research", "prompt", "code",
+      "planner", "content", "media", "media", "cyber", "research", "code", "planner", "planner", "research", "prompt", "code", "code", "code", "code",
     ]);
   });
 

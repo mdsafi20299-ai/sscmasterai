@@ -548,6 +548,9 @@ PROMPT_SKILL_CATEGORIES.forEach((group) => group.items.forEach((name) => sourceE
   { name: "Vibe Coding", category: "Coding Skills", categoryKey: "coding", icon: "⌨️" },
   { name: "Dropshipping", category: "Career Skills", categoryKey: "career", icon: "📦" },
   { name: "Trading Education", category: "Money Skills", categoryKey: "money", icon: "📈" },
+  { name: "Programming Languages", category: "Coding Skills", categoryKey: "coding", icon: "⌨️" },
+  { name: "Database Development", category: "Coding Skills", categoryKey: "coding", icon: "🗄️" },
+  { name: "API Development", category: "Coding Skills", categoryKey: "coding", icon: "🔌" },
 ].forEach((item) => sourceEntries.push({ ...item, source: "Core Skill Brief" }));
 [
   { name: "Languages Learning", category: "Home Skills", categoryKey: "home", icon: "🌐" },
