@@ -70,8 +70,6 @@ jobs:
     steps:
       - name: Enable and configure GitHub Pages
         uses: actions/configure-pages@v5
-        with:
-          enablement: true
 
       - name: Deploy GitHub Pages
         id: deployment
