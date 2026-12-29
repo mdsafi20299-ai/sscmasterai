@@ -101,7 +101,7 @@ export const GAME_WORLD_PROFILES: GameWorldProfile[] = FUN_GAME_CATALOG.map((gam
   const worldBase = pick(WORLD_BY_KIND[game.kind], id);
   const slug = identitySlug(game.title) || `game-${id}`;
   const city = `${game.title} City`;
-  const district = `${pick(DISTRICTS, id + 3)} · Zone ${String(id).padStart(2, "0")}`;
+  const district = `${pick(DISTRICTS, id + 3)} · ${slug} Zone`;
   const heroBase = pick(HERO_BY_KIND[game.kind], id + 2);
   const levelCount = 6 + (id % 7);
   const stageNames = Array.from({ length: levelCount }, (_, stage) => `${STAGE_PREFIX[(id + stage * 3) % STAGE_PREFIX.length]} ${String(stage + 1).padStart(2, "0")}`);
