@@ -47,6 +47,7 @@ import SkillChoicePage from "./pages/SkillChoicePage";
 import SkillLearnPage from "./pages/SkillLearnPage";
 import SkillCreatePage from "./pages/SkillCreatePage";
 import SkillPracticePage from "./pages/SkillPracticePage";
+import ProgrammingMasterPage from "./pages/ProgrammingMasterPage";
 import MasterCoinPage from "./pages/MasterCoinPage";
 import FeatureHubPage from "./pages/FeatureHubPage";
 import DropshippingPage from "./pages/DropshippingPage";
@@ -254,6 +255,7 @@ const AppRoutes = () => {
         <Route path="/trading" element={<TradingPage />} />
         <Route path="/coder" element={<AiCoderPage />} />
         <Route path="/skills-hub" element={<SkillsHubPage />} />
+        <Route path="/coding-master" element={<ProgrammingMasterPage />} />
         <Route path="/skills/:skillId" element={<SkillChoicePage />} />
         <Route path="/skills/:skillId/learn" element={<SkillLearnPage />} />
         <Route path="/skills/:skillId/practice-ai" element={<SkillPracticePage />} />
