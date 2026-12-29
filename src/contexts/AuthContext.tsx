@@ -34,19 +34,38 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [savingEducationType, setSavingEducationType] = useState(false);
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      setUser(session?.user ?? null);
+    let active = true;
+    // Embedded previews can occasionally leave the auth request pending. Never keep the whole app blank.
+    const timeout = window.setTimeout(() => {
+      if (active) setLoading(false);
+    }, 8000);
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      window.clearTimeout(timeout);
+      if (!active) return;
+      setSession(nextSession);
+      setUser(nextSession?.user ?? null);
       setLoading(false);
     });
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
+    void supabase.auth.getSession()
+      .then(({ data: { session: currentSession } }) => {
+        window.clearTimeout(timeout);
+        if (!active) return;
+        setSession(currentSession);
+        setUser(currentSession?.user ?? null);
+        setLoading(false);
+      })
+      .catch(() => {
+        window.clearTimeout(timeout);
+        if (active) setLoading(false);
+      });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      window.clearTimeout(timeout);
+      subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -57,6 +76,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!active || error || !data) return;
       const studentClass = needsEducationTypeSelection(data);
       if (studentClass) setEducationPrompt({ userId: user.id, studentClass });
+    }).catch(() => {
+      // Profile enrichment must not prevent the main application from rendering.
     });
     return () => { active = false; };
   }, [user?.id]);
