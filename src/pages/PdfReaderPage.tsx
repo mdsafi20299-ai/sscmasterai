@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Download, FileText, Loader2, Sparkles } from "lucide-react";
+import { ArrowLeft, Download, Eye, FileText, Loader2, Share2, Sparkles } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
 import { useChapterNotes } from "@/hooks/useChapterNotes";
@@ -16,6 +17,7 @@ export default function PdfReaderPage() {
   const [params] = useSearchParams();
   const documentId = params.get("documentId") ?? "";
   const { studentClass, books } = useSchoolLibrary();
+  const previewRef = useRef<HTMLDivElement>(null);
   const [selectedChapterId, setSelectedChapterId] = useState("");
   const [showSummary, setShowSummary] = useState(false);
   const documentQuery = useQuery({
@@ -44,11 +46,26 @@ export default function PdfReaderPage() {
   const notes = useChapterNotes(chapters.map((chapter) => chapter.id));
   const selected = chapters.find((chapter) => chapter.id === selectedChapterId) ?? chapters[0] ?? null;
   const selectedNote = selected ? notes.notes[selected.id] : undefined;
+  const shareDocument = async () => {
+    if (!document) return;
+    try {
+      if (navigator.share) await navigator.share({ title: document.title, url: document.signedUrl });
+      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(document.signedUrl); toast.success("PDF লিংক কপি হয়েছে"); }
+      else toast.error("এই ডিভাইসে Share সুবিধা নেই");
+    } catch (error) {
+      if ((error as Error).name !== "AbortError") toast.error("PDF Share করা যায়নি");
+    }
+  };
 
   return <AppLayout wide>
-    <header className="header-dark flex items-center gap-3 px-4 py-4">
+    <header className="header-dark flex flex-wrap items-center gap-2 px-3 py-3 sm:px-4">
       <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="text-primary-foreground"><ArrowLeft /></Button>
-      <div className="min-w-0"><p className="text-[10px] text-primary-foreground/70">SSC Master AI · In-app PDF</p><h1 className="truncate text-base font-bold text-primary-foreground">{document?.title ?? "PDF Reader"}</h1></div>
+      <div className="min-w-0 flex-1"><p className="text-[10px] text-primary-foreground/70">SSC Master AI · In-app PDF</p><h1 className="truncate text-base font-bold text-primary-foreground">{document?.title ?? "PDF Reader"}</h1></div>
+      {document && <div className="flex shrink-0 items-center gap-1.5">
+        <Button type="button" size="sm" variant="secondary" onClick={() => previewRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}><Eye className="h-4 w-4" />Preview</Button>
+        <Button asChild type="button" size="sm" variant="secondary"><a href={document.signedUrl} download={document.file_name}><Download className="h-4 w-4" />Download</a></Button>
+        <Button type="button" size="sm" variant="secondary" onClick={() => void shareDocument()}><Share2 className="h-4 w-4" />Share</Button>
+      </div>}
     </header>
     <main className="mx-auto max-w-6xl space-y-3 px-3 py-4 pb-28 sm:px-5">
       {documentQuery.isLoading ? <p role="status" className="flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin" />PDF খোলা হচ্ছে…</p>
@@ -56,9 +73,9 @@ export default function PdfReaderPage() {
       : <>
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card p-3">
           <div className="min-w-0"><p className="text-sm font-bold">{document.provider ?? document.board ?? "SSC Master AI"}</p><p className="text-xs text-muted-foreground">Class {studentClass ?? "—"} · {document.subject} {document.year ? "· " + document.year : ""}</p></div>
-          <Button asChild size="sm" variant="outline"><a href={document.signedUrl} download={document.file_name}><Download className="h-4 w-4" />PDF ডাউনলোড</a></Button>
+          <span className="text-[10px] text-muted-foreground">Preview · Download · Share</span>
         </div>
-        <div className="overflow-hidden rounded-xl border border-border bg-muted">
+        <div ref={previewRef} className="scroll-mt-20 overflow-hidden rounded-xl border border-border bg-muted">
           <iframe title={document.title} src={document.signedUrl + "#view=FitH"} className="h-[72vh] min-h-[520px] w-full bg-white" />
         </div>
         <section className="rounded-2xl border border-cyan-500/20 bg-card p-3 shadow-card">
