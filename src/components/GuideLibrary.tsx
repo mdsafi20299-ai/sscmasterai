@@ -1,10 +1,12 @@
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, BookOpen, ChevronRight, LibraryBig, MessageSquare, Sparkles } from "lucide-react";
 import AppLayout from "@/components/AppLayout";
 import StudyPathBar from "@/components/StudyPathBar";
 import PdfDocumentLibrary from "@/components/PdfDocumentLibrary";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 import type { SchoolBook } from "@/hooks/useSchoolLibrary";
 import { GUIDE_COMPANIES, getGuideCompany, guideChatPath } from "@/lib/guideCatalog";
 import type { EducationType, StudentClass } from "@/lib/studentClass";
@@ -25,6 +27,9 @@ export default function GuideLibrary({ studentClass, educationType, books, loadi
   const company = getGuideCompany(params.get("company"));
   const selectedBook = books.find((book) => book.id === params.get("subject")) ?? null;
   const educationLabel = educationType === "madrasa" ? "Madrasa" : "School";
+  const sectionsQuery = useQuery({ queryKey: ["guide-book-contents", selectedBook?.id ?? ""], enabled: Boolean(selectedBook?.id), queryFn: async () => { const { data, error } = await supabase.from("school_book_sections").select("id,title,section_type,sort_order").eq("book_id", selectedBook!.id).eq("published", true).eq("verified", true).order("sort_order"); if (error) throw error; return data ?? []; } });
+  const chapters = (sectionsQuery.data ?? []).filter((item) => item.section_type === "chapter");
+  const topics = (sectionsQuery.data ?? []).filter((item) => item.section_type === "topic");
 
   const chooseCompany = (id: string) => setParams((previous) => {
     const next = new URLSearchParams(previous);
@@ -106,11 +111,23 @@ export default function GuideLibrary({ studentClass, educationType, books, loadi
               <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><BookOpen className="h-7 w-7" /></span>
               <div className="min-w-0"><p className="text-xs font-semibold text-primary">{company.name} · Class {studentClass}</p><h2 id="selected-guide-heading" className="mt-1 text-xl font-bold leading-relaxed">{selectedBook.title} গাইড</h2><p className="mt-2 text-sm text-muted-foreground">{educationLabel} · {company.name} গাইডের জন্য বিষয় নির্বাচন সম্পূর্ণ</p></div>
             </div>
+            <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-border pt-4 text-xs">
+              <div><dt className="text-muted-foreground">শ্রেণি</dt><dd className="mt-1 font-semibold">Class {studentClass}</dd></div>
+              <div><dt className="text-muted-foreground">শিক্ষাধারা</dt><dd className="mt-1 font-semibold">{educationLabel}</dd></div>
+              <div><dt className="text-muted-foreground">সংস্করণ</dt><dd className="mt-1 font-semibold">{selectedBook.edition || "তথ্য দেওয়া হয়নি"}</dd></div>
+              <div><dt className="text-muted-foreground">মাধ্যম</dt><dd className="mt-1 font-semibold">{selectedBook.medium || "তথ্য দেওয়া হয়নি"}</dd></div>
+            </dl>
             <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
               <Button type="button" onClick={() => navigate(guideChatPath(company.name, selectedBook.title))}><MessageSquare className="h-4 w-4" />AI পাঠ-সহায়তা</Button>
+              {selectedBook.read_url && <Button type="button" variant="outline" onClick={() => window.open(selectedBook.read_url!, "_blank", "noopener,noreferrer")}>বই পড়ো</Button>}
               <Button type="button" variant="outline" onClick={showSubjects}>অন্য বিষয়</Button>
             </div>
           </div>
+          <section className="rounded-xl border border-border bg-card p-4" aria-labelledby="guide-contents-heading">
+            <h3 id="guide-contents-heading" className="text-sm font-bold">বইয়ের সূচিপত্র</h3>
+            {sectionsQuery.isLoading ? <p role="status" className="mt-3 text-xs text-muted-foreground">সূচিপত্র লোড হচ্ছে…</p> : sectionsQuery.isError ? <p role="alert" className="mt-3 text-xs text-destructive">সূচিপত্র আনা যায়নি। পরে আবার চেষ্টা করো।</p> : chapters.length === 0 ? <p className="mt-3 text-xs text-muted-foreground">যাচাইকৃত অধ্যায় এখনো প্রকাশিত হয়নি।</p> : <ol className="mt-3 space-y-2">{chapters.map((chapter, index) => <li key={chapter.id} className="rounded-lg border border-border px-3 py-2"><span className="mr-2 font-bold text-primary">{index + 1}.</span><span className="text-xs font-semibold">{chapter.title}</span></li>)}</ol>}
+            {topics.length > 0 && <p className="mt-3 text-[11px] text-muted-foreground">যাচাইকৃত Topic: {topics.length}টি</p>}
+          </section>
           <PdfDocumentLibrary kind="guide_paper" studentClass={studentClass} educationType={educationType} subject={selectedBook.title} provider={company.name} />
           <div className="space-y-2 border-l-2 border-primary pl-4 text-sm leading-relaxed text-muted-foreground">
             <p className="flex items-center gap-2 font-semibold text-foreground"><Sparkles className="h-4 w-4 text-primary" />স্বাধীন AI পাঠ-সহায়তা</p>
