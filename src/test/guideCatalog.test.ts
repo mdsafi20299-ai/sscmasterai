@@ -12,6 +12,8 @@ describe("Class 1–9 guide selection", () => {
   it("offers the named guide companies with stable unique ids", () => {
     expect(GUIDE_COMPANIES.map((company) => company.name)).toEqual(["Made Easy", "Panjeree", "Lecture", "Anupam"]);
     expect(new Set(GUIDE_COMPANIES.map((company) => company.id)).size).toBe(GUIDE_COMPANIES.length);
+    expect(GUIDE_COMPANIES.every((company) => company.logo.endsWith(".svg"))).toBe(true);
+    expect(new Set(GUIDE_COMPANIES.map((company) => company.logo)).size).toBe(4);
     expect(getGuideCompany("panjeree")?.name).toBe("Panjeree");
     expect(getGuideCompany("unknown")).toBeNull();
   });

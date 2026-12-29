@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Download, Loader2, Share2, Sparkles } from "lucide-react";
+import { ArrowLeft, Download, Eye, Loader2, Share2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -72,9 +72,30 @@ export default function BookPdfPage() {
       {loading || sections.isLoading ? <p role="status">PDF পাতা তৈরি হচ্ছে…</p>
         : !book ? <div className="space-y-3"><p className="text-muted-foreground">এই বইটি তোমার নির্বাচিত ক্লাসের তালিকায় নেই।</p><Button onClick={() => navigate("/all-books")}>নিজের ক্লাসের বই দেখো</Button></div>
         : sections.isError ? <p role="alert" className="text-destructive">অধ্যায়ের তালিকা আনা যায়নি।</p>
-        : rows.length === 0 ? <div className="space-y-3"><p className="text-sm leading-relaxed text-muted-foreground">এই বইয়ের অধ্যায় এখনো সরকারি বইয়ের সঙ্গে মিলিয়ে যাচাই করা হয়নি, তাই PDF পাতা তৈরি করা হয়নি। অনুমান করে কোনো অধ্যায় লেখা হয় না।</p><Button variant="outline" onClick={() => navigate(`/book-options?bookId=${encodeURIComponent(book.id)}`)}>বইয়ের পাতায় ফিরে যাও</Button></div>
+        : rows.length === 0 ? <section className="space-y-4">
+          <p className="text-sm leading-relaxed text-muted-foreground">এই বইয়ের যাচাইকৃত অধ্যায়সূচি এখনো পাওয়া যায়নি। তাই কোনো অধ্যায় বানিয়ে না লিখে SSC Master AI-এর নিজস্ব কভার PDF তৈরি করা হচ্ছে। যাচাইকৃত সূচি প্রকাশ হলে PDF-এ যোগ হবে।</p>
+          <div className="sticky top-0 z-10 -mx-4 grid grid-cols-3 gap-2 bg-background/90 px-4 py-2 backdrop-blur">
+            <Button type="button" variant="outline" onClick={() => pagesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}><Eye className="h-4 w-4" />Preview</Button>
+            <Button type="button" onClick={() => void run("download")} disabled={!!busy}>{busy === "download" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}Download</Button>
+            <Button type="button" variant="secondary" onClick={() => void run("share")} disabled={!!busy}>{busy === "share" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}Share</Button>
+          </div>
+          <div ref={pagesRef} className="scroll-mt-20">
+            <BrandedPdfPage number={1}><div style={{ textAlign: "center", paddingTop: 70 }}>
+              <img src={appLogo} alt="SSC Master AI" style={{ width: 120, height: 120, borderRadius: 28, margin: "0 auto" }} />
+              <p style={{ fontSize: 20, color: "#1d4ed8", marginTop: 34, fontWeight: 700 }}>Class {studentClass} · {system} · NCTB {book.edition}</p>
+              <h2 style={{ fontSize: 50, fontWeight: 800, marginTop: 12, lineHeight: 1.3 }}>{book.title}</h2>
+              <p style={{ fontSize: 24, color: "#334155", marginTop: 14 }}>SSC Master AI · Study PDF</p>
+              <div style={{ margin: "44px auto 0", maxWidth: 520, border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 18, padding: "18px 22px", fontSize: 17, lineHeight: 1.7, color: "#334155", textAlign: "left" }}>
+                <div><b>শিক্ষাধারা:</b> {system}</div><div><b>শ্রেণি:</b> Class {studentClass}</div><div><b>বই:</b> {book.title}</div><div><b>অধ্যায়:</b> যাচাই চলমান</div>
+              </div>
+              <p style={{ fontSize: 15, color: "#475569", marginTop: 30, lineHeight: 1.7 }}>এটি SSC Master AI-এর নিজস্ব কভার পৃষ্ঠা। যাচাইকৃত অধ্যায় ও নিজস্ব AI study notes পাওয়া গেলে যুক্ত হবে। সরকারি বইয়ের পূর্ণ লেখা বা ছবি অনুমতি ছাড়া পুনঃপ্রকাশ করা হয়নি।</p>
+            </div></BrandedPdfPage>
+          </div>
+          <Button variant="outline" onClick={() => navigate(`/book-options?bookId=${encodeURIComponent(book.id)}`)}>বইয়ের পাতায় ফিরে যাও</Button>
+        </section>
         : <>
-          <div className="sticky top-0 z-10 -mx-4 grid grid-cols-2 gap-2 bg-background/90 px-4 py-2 backdrop-blur">
+          <div className="sticky top-0 z-10 -mx-4 grid grid-cols-3 gap-2 bg-background/90 px-4 py-2 backdrop-blur">
+            <Button type="button" variant="outline" onClick={() => pagesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}><Eye className="h-4 w-4" />Preview</Button>
             <Button onClick={() => void run("download")} disabled={!!busy || chapterNotes.loading}>{busy === "download" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}PDF ডাউনলোড</Button>
             <Button variant="secondary" onClick={() => void run("share")} disabled={!!busy || chapterNotes.loading}>{busy === "share" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}শেয়ার</Button>
           </div>
