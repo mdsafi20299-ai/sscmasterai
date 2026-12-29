@@ -119,3 +119,7 @@ export const FUN_GAME_CATALOG: GameItem[] = [
 ]; 
 
 export const GAME_CATEGORIES: GameCategory[] = ["Fun Game", "Educational Game", "Others Game"];
+
+// The first 50 curated entries are the core catalogue used by the Fun & Game home.
+export const CORE_GAME_COUNT = Math.min(50, FUN_GAME_CATALOG.length);
+
