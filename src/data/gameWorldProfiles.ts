@@ -82,13 +82,6 @@ const MECHANIC_BY_KIND: Record<GameItem["kind"], string[]> = {
 
 const CAMERAS: GameWorldProfile["camera"][] = ["third-person", "top-down", "side-scroller", "first-person", "isometric"];
 const VISUALS = ["cinematic stylized realism", "bright handcrafted 3D", "neon sci-fi illustration", "storybook 3D diorama", "clean educational simulation"];
-const PALETTES: [string, string, string][] = [
-  ["#071a2d", "#22d3ee", "#fbbf24"], ["#172554", "#a78bfa", "#34d399"],
-  ["#052e2b", "#2dd4bf", "#fb923c"], ["#3b0764", "#e879f9", "#facc15"],
-  ["#1c1917", "#fb923c", "#67e8f9"], ["#082f49", "#38bdf8", "#f472b6"],
-  ["#312e81", "#818cf8", "#fda4af"], ["#14532d", "#86efac", "#fcd34d"],
-  ["#3f1d2e", "#fb7185", "#93c5fd"], ["#164e63", "#67e8f9", "#c4b5fd"],
-];
 const DISTRICTS = ["Old Town", "Skyline Ward", "River Quarter", "Garden Heights", "Market Loop", "Crystal Bay", "North Station", "Sunset Terrace", "Cloud Harbor", "Discovery Park"];
 const COMPANIONS = ["Pico the guide drone", "Luma the map sprite", "Tavi the helper fox", "Orbit the mini rover", "Miko the talking compass", "Ari the light sprite"];
 const ROLES = ["Explorer", "Puzzle specialist", "Route captain", "Researcher", "Builder", "Navigator", "Champion", "Story keeper"];
@@ -99,18 +92,21 @@ const HAZARDS = ["moving gates", "foggy turns", "timed bridges", "shifting tiles
 const STAGE_PREFIX = ["First Steps", "Hidden Route", "Skill Workshop", "The Great Crossing", "Mastery Trial", "Secret District", "Final Discovery", "Bonus Horizon", "Champion's Return", "New Frontier", "Starlight Challenge", "Legend Route"];
 
 function pick<T>(items: T[], seed: number): T { return items[((seed * 7 + Math.floor(seed / 3)) % items.length + items.length) % items.length]; }
+function colorFromSeed(seed: number): string { const value = (Math.imul(seed, 2654435761) >>> 0) & 0xffffff; return `#${value.toString(16).padStart(6, "0")}`; }
+function identitySlug(value: string): string { return value.normalize("NFKD").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase(); }
 
 export const GAME_WORLD_PROFILES: GameWorldProfile[] = FUN_GAME_CATALOG.map((game) => {
   const id = game.id;
   const index = id - 1;
   const worldBase = pick(WORLD_BY_KIND[game.kind], id);
-  const city = `${worldBase} City ${String(id).padStart(3, "0")}`;
-  const district = `${pick(DISTRICTS, id + 3)} · Zone ${String(id).padStart(2, "0")}`;
+  const slug = identitySlug(game.title) || `game-${id}`;
+  const city = `${game.title} City`;
+  const district = `${pick(DISTRICTS, id + 3)} · ${slug} Zone`;
   const heroBase = pick(HERO_BY_KIND[game.kind], id + 2);
   const levelCount = 6 + (id % 7);
   const stageNames = Array.from({ length: levelCount }, (_, stage) => `${STAGE_PREFIX[(id + stage * 3) % STAGE_PREFIX.length]} ${String(stage + 1).padStart(2, "0")}`);
   const mechanic = pick(MECHANIC_BY_KIND[game.kind], id + 4);
-  const palette = PALETTES[(index * 7 + Math.floor(index / 4)) % PALETTES.length];
+  const palette: [string, string, string] = [colorFromSeed(id * 17 + 11), colorFromSeed(id * 31 + 29), colorFromSeed(id * 47 + 53)];
   const equipment = [pick(EQUIPMENT, id), pick(EQUIPMENT, id + 5), pick(EQUIPMENT, id + 9)];
   const collectibles = [pick(COLLECTIBLES, id), pick(COLLECTIBLES, id + 4)];
   const hazards = [pick(HAZARDS, id + 1), pick(HAZARDS, id + 6)];
@@ -124,21 +120,21 @@ export const GAME_WORLD_PROFILES: GameWorldProfile[] = FUN_GAME_CATALOG.map((gam
   return {
     gameId: id,
     title: game.title,
-    world: `${worldBase} · Sector ${String(id).padStart(2, "0")}`,
+    world: `${game.title} · ${worldBase} Universe`,
     city,
     district,
     biome: `${worldBase} biome · climate zone ${(id % 9) + 1}`,
-    hero: `${heroBase} · Unit ${String(id).padStart(2, "0")}`,
+    hero: `${heroBase} · ${game.title} Hero`,
     heroRole: pick(ROLES, id + 1),
-    companion: pick(COMPANIONS, id + 2),
-    gameplay: `${mechanic}; unique game identity #${id}, checkpoint order, scoring curve and unlock rules.`,
-    signatureAbility: pick(ABILITIES, id + 7),
+    companion: `${pick(COMPANIONS, id + 2)} · ${game.title} Companion`,
+    gameplay: `${mechanic}; ${game.title}-specific rule: ${game.description} Checkpoints, score targets and unlock progression are tracked for this game ID.`,
+    signatureAbility: `${pick(ABILITIES, id + 7)} · ${game.title}`,
     objective: `Complete the ${game.title} campaign, discover ${city}, and earn its mastery badge.`,
     equipment,
     collectibles,
     hazards,
     missionArc,
-    stageNames,
+    stageNames: stageNames.map((stage) => `${stage} · ${slug}`),
     progression: `A ${levelCount}-stage campaign with a tutorial, skill trials, world chapters, mastery challenge and bonus route.`,
     gameMode: pick(["Solo Story", "Time Trial", "Exploration", "Puzzle Expedition", "Score Attack"], id + 4),
     controls: game.kind === "runner" ? "Three-lane touch / arrow controls" : game.kind === "jet" ? "Steer, rise and descend; keyboard or touch" : game.kind === "duel" ? "Choose a defensive timing response" : "Tap, select, drag or type according to the challenge",
