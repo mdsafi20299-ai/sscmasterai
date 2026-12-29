@@ -40,13 +40,14 @@ export default function GameMechanicPanel({ game, round, onComplete }: Props) {
   const [palette, setPalette] = useState(COLORS[(seed * 3) % COLORS.length]);
   const complete = (message: string, points = 20) => { if (done) return; setDone(true); onComplete(points, message); };
   const words = WORD_SETS[seed % WORD_SETS.length];
+  const wordOptions = [...words].reverse();
   const math = useMemo(() => ({ a: 4 + seed % 8, b: 2 + (seed * 3) % 7 }), [seed]);
   const capital = CAPITALS[seed % CAPITALS.length];
   const memory = useMemo(() => Array.from({ length: 4 }, (_, i) => SYMBOLS[(seed + i * 2) % SYMBOLS.length]), [seed]);
   const target = memory[2];
   const memoryChoices = [target, ...SYMBOLS.filter((symbol) => symbol !== target)].slice(0, 3);
 
-  if (game.kind === "word") return <PanelShell title="Word Forge" instruction="শব্দগুলো সঠিক ক্রমে সাজিয়ে একটি learning sequence তৈরি করো।"><div className="flex flex-wrap gap-2">{words.map((word) => <button key={word} disabled={done || sequence.includes(word)} onClick={() => { const next = [...sequence, word]; setSequence(next); if (next.length === words.length) { if (next.every((word, index) => word === words[index])) complete("Word sequence completed! +20"); else setSequence([]); } }} className="rounded-xl border border-cyan-200/20 bg-white/10 px-4 py-3 text-sm font-black disabled:opacity-40">{word}</button>)}</div><p className="mt-2 text-[10px] text-cyan-100/70">Sequence: {sequence.join(" → ") || "Start selecting"}</p></PanelShell>;
+  if (game.kind === "word") return <PanelShell title="Word Forge" instruction="শব্দগুলো সঠিক ক্রমে সাজিয়ে একটি learning sequence তৈরি করো।"><div className="flex flex-wrap gap-2">{wordOptions.map((word) => <button key={word} disabled={done || sequence.includes(word)} onClick={() => { const next = [...sequence, word]; setSequence(next); if (next.length === words.length) { if (next.every((word, index) => word === words[index])) complete("Word sequence completed! +20"); else setSequence([]); } }} className="rounded-xl border border-cyan-200/20 bg-white/10 px-4 py-3 text-sm font-black disabled:opacity-40">{word}</button>)}</div><p className="mt-2 text-[10px] text-cyan-100/70">Sequence: {sequence.join(" → ") || "Start selecting"}</p></PanelShell>;
 
   if (game.kind === "math") return <PanelShell title="Number Reactor" instruction="সমীকরণটি মাথায় সমাধান করে সঠিক ফল নির্বাচন করো।"><p className="mb-3 text-center text-2xl font-black">{math.a} × {math.b} = ?</p><div className="grid grid-cols-3 gap-2">{[math.a * math.b, math.a * math.b + 2, math.a * math.b - 3].sort((a, b) => (a + seed) % 3 - (b + seed) % 3).map((value) => <button key={value} disabled={done} onClick={() => value === math.a * math.b ? complete("Calculation cleared! +20") : setSelected(String(value))} className="rounded-xl border border-cyan-200/20 bg-white/10 p-3 text-lg font-black disabled:opacity-50">{value}</button>)}</div>{selected && !done && <p className="mt-2 text-xs text-amber-200">Try another result.</p>}</PanelShell>;
 
