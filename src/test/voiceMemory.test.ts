@@ -4,7 +4,7 @@ import { VOICE_PERSONAS } from "../../supabase/functions/_shared/voice-personas"
 
 describe("voice persona gender and bilingual contracts", () => {
   it("keeps the three female and two male personas explicit", () => {
-    expect(VOICE_PERSONAS.filter((persona) => persona.gender === "female").map((persona) => persona.id)).toEqual(["surovi", "prova", "mera"]);
+    expect(VOICE_PERSONAS.filter((persona) => persona.gender === "female").map((persona) => persona.id)).toEqual(["cat", "prova", "mera"]);
     expect(VOICE_PERSONAS.filter((persona) => persona.gender === "male").map((persona) => persona.id)).toEqual(["jackson", "zero"]);
   });
 
