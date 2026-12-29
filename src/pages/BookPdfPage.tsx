@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Download, Eye, Loader2, Share2, Sparkles } from "lucide-react";
+import { ArrowLeft, Bookmark, BookmarkCheck, Download, Eye, Loader2, Share2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,25 @@ export default function BookPdfPage() {
   const book = books.find((item) => item.id === params.get("bookId"));
   const pagesRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<"download" | "share" | null>(null);
+  const [saved, setSaved] = useState(false);
+  const savedKey = book ? `ssc_saved_books_${studentClass ?? "x"}` : "";
+  useEffect(() => {
+    if (!book || !savedKey) { setSaved(false); return; }
+    try {
+      const stored = JSON.parse(localStorage.getItem(savedKey) ?? "[]") as string[];
+      setSaved(stored.includes(book.id));
+    } catch { setSaved(false); }
+  }, [book?.id, savedKey]);
+  const toggleSaved = () => {
+    if (!book || !savedKey) return;
+    try {
+      const stored = JSON.parse(localStorage.getItem(savedKey) ?? "[]") as string[];
+      const next = saved ? stored.filter((id) => id !== book.id) : [...new Set([...stored, book.id])];
+      localStorage.setItem(savedKey, JSON.stringify(next));
+      setSaved(!saved);
+      toast.success(saved ? "বইটি Saved তালিকা থেকে সরানো হয়েছে" : "বইটি Saved তালিকায় রাখা হয়েছে");
+    } catch { toast.error("বইটি Save করা যায়নি"); }
+  };
   const [selectedChapterId, setSelectedChapterId] = useState("");
   const [showSummary, setShowSummary] = useState(false);
   const chapterRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -74,10 +93,11 @@ export default function BookPdfPage() {
         : sections.isError ? <p role="alert" className="text-destructive">অধ্যায়ের তালিকা আনা যায়নি।</p>
         : rows.length === 0 ? <section className="space-y-4">
           <p className="text-sm leading-relaxed text-muted-foreground">এই বইয়ের যাচাইকৃত অধ্যায়সূচি এখনো পাওয়া যায়নি। তাই কোনো অধ্যায় বানিয়ে না লিখে SSC Master AI-এর নিজস্ব কভার PDF তৈরি করা হচ্ছে। যাচাইকৃত সূচি প্রকাশ হলে PDF-এ যোগ হবে।</p>
-          <div className="sticky top-0 z-10 -mx-4 grid grid-cols-3 gap-2 bg-background/90 px-4 py-2 backdrop-blur">
-            <Button type="button" variant="outline" onClick={() => pagesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}><Eye className="h-4 w-4" />Preview</Button>
-            <Button type="button" onClick={() => void run("download")} disabled={!!busy}>{busy === "download" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}Download</Button>
-            <Button type="button" variant="secondary" onClick={() => void run("share")} disabled={!!busy}>{busy === "share" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}Share</Button>
+          <div className="sticky top-0 z-20 -mx-4 grid grid-cols-2 gap-2 border-b border-border bg-background/95 px-4 py-2 backdrop-blur sm:grid-cols-4">
+            <Button type="button" variant="outline" size="sm" onClick={() => pagesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}><Eye className="h-4 w-4" />Preview</Button>
+            <Button type="button" variant={saved ? "secondary" : "outline"} size="sm" onClick={toggleSaved}>{saved ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}{saved ? "Saved" : "Save"}</Button>
+            <Button type="button" size="sm" onClick={() => void run("download")} disabled={!!busy}>{busy === "download" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}Download</Button>
+            <Button type="button" variant="secondary" size="sm" onClick={() => void run("share")} disabled={!!busy}>{busy === "share" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}Share</Button>
           </div>
           <div ref={pagesRef} className="scroll-mt-20">
             <BrandedPdfPage number={1}><div style={{ textAlign: "center", paddingTop: 70 }}>
@@ -94,10 +114,11 @@ export default function BookPdfPage() {
           <Button variant="outline" onClick={() => navigate(`/book-options?bookId=${encodeURIComponent(book.id)}`)}>বইয়ের পাতায় ফিরে যাও</Button>
         </section>
         : <>
-          <div className="sticky top-0 z-10 -mx-4 grid grid-cols-3 gap-2 bg-background/90 px-4 py-2 backdrop-blur">
-            <Button type="button" variant="outline" onClick={() => pagesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}><Eye className="h-4 w-4" />Preview</Button>
-            <Button onClick={() => void run("download")} disabled={!!busy || chapterNotes.loading}>{busy === "download" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}PDF ডাউনলোড</Button>
-            <Button variant="secondary" onClick={() => void run("share")} disabled={!!busy || chapterNotes.loading}>{busy === "share" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}শেয়ার</Button>
+          <div className="sticky top-0 z-20 -mx-4 grid grid-cols-2 gap-2 border-b border-border bg-background/95 px-4 py-2 backdrop-blur sm:grid-cols-4">
+            <Button type="button" variant="outline" size="sm" onClick={() => pagesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}><Eye className="h-4 w-4" />Preview</Button>
+            <Button type="button" variant={saved ? "secondary" : "outline"} size="sm" onClick={toggleSaved}>{saved ? <BookmarkCheck className="h-4 w-4" /> : <Bookmark className="h-4 w-4" />}{saved ? "Saved" : "Save"}</Button>
+            <Button type="button" size="sm" onClick={() => void run("download")} disabled={!!busy || chapterNotes.loading}>{busy === "download" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}Download</Button>
+            <Button type="button" variant="secondary" size="sm" onClick={() => void run("share")} disabled={!!busy || chapterNotes.loading}>{busy === "share" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}Share</Button>
           </div>
           <div className="rounded-2xl border border-cyan-500/20 bg-card p-3 shadow-card">
             <div className="flex items-center justify-between gap-2"><div><p className="text-sm font-bold">অধ্যায় নেভিগেশন</p><p className="text-[10px] text-muted-foreground">নম্বর স্ক্রল বা চাপ দিয়ে অধ্যায় বদলাও</p></div><span className="rounded-full bg-primary/10 px-2 py-1 text-[10px] font-bold text-primary">{bn(chapters.length)} অধ্যায়</span></div>
