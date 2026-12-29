@@ -100,7 +100,7 @@ const STAGE_PREFIX = ["First Steps", "Hidden Route", "Skill Workshop", "The Grea
 
 function pick<T>(items: T[], seed: number): T { return items[((seed * 7 + Math.floor(seed / 3)) % items.length + items.length) % items.length]; }
 
-export const GAME_WORLD_PROFILES: GameWorldProfile[] = FUN_GAME_CATALOG.slice(0, 100).map((game) => {
+export const GAME_WORLD_PROFILES: GameWorldProfile[] = FUN_GAME_CATALOG.map((game) => {
   const id = game.id;
   const index = id - 1;
   const worldBase = pick(WORLD_BY_KIND[game.kind], id);
