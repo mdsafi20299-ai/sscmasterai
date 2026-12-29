@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, BookOpen, Braces, CheckCircle2, Download, Layers3, Play, TerminalSquare } from "lucide-react";
 
 type Stage = { id: number; group: string; title: string; description: string; topics: string[]; starter: string; output: string };
-const STAGES: Stage[] = [
+export const PROGRAMMING_STAGES: Stage[] = [
   { id: 1, group: "LANGUAGE FOUNDATIONS", title: "Programming Languages ও Web-এর ভিত্তি", description: "জনপ্রিয় ভাষা, তাদের কাজ এবং কোন কাজে কোন ভাষা বেছে নেবে তা বোঝো।", topics: ["HTML — পেজের structure", "CSS — design ও layout", "JavaScript / TypeScript — browser logic", "Python — general programming ও automation", "Java, C, C++, C# ও Go — software/backend ecosystem"], starter: "// প্রথমে ভাষা বাছাইয়ের কারণ লিখো\n// Project: একটি ছোট learning website\n// Frontend: HTML + CSS + JavaScript", output: "একটি project-এর জন্য উপযুক্ত language stack বেছে নেওয়া।" },
   { id: 2, group: "FRONTEND · 1/3", title: "HTML ও Semantic Page Structure", description: "একটি accessible web page-এর অর্থপূর্ণ কাঠামো তৈরি করো।", topics: ["HTML document structure", "Semantic elements: header, main, section, footer", "Forms, labels ও validation basics", "Accessible links ও images"], starter: "<main>\n  <h1>আমার প্রথম ওয়েব পেজ</h1>\n  <p>নিজের পরিচিতি লিখো।</p>\n</main>", output: "Semantic HTML দিয়ে একটি পরিচিতি পেজ।" },
   { id: 3, group: "FRONTEND · 2/3", title: "CSS, Responsive Design ও Layout", description: "নিজে CSS লিখে mobile ও desktop-এ মানানসই interface বানাও।", topics: ["Selectors, box model ও units", "Flexbox ও CSS Grid", "Responsive breakpoints", "Typography, color ও focus states"], starter: "body {\n  font-family: system-ui, sans-serif;\n  margin: 0;\n  padding: 1rem;\n}\n\nmain {\n  max-width: 60rem;\n  margin: auto;\n}", output: "Mobile-first responsive layout।" },
@@ -27,8 +27,8 @@ export default function ProgrammingMasterPage() {
   const navigate = useNavigate();
   const [active, setActive] = useState(1);
   const [method, setMethod] = useState("guide");
-  const [draft, setDraft] = useState(STAGES[0].starter);
-  const stage = useMemo(() => STAGES.find((item) => item.id === active) ?? STAGES[0], [active]);
+  const [draft, setDraft] = useState(PROGRAMMING_STAGES[0].starter);
+  const stage = useMemo(() => PROGRAMMING_STAGES.find((item) => item.id === active) ?? PROGRAMMING_STAGES[0], [active]);
   const downloadDraft = () => {
     const blob = new Blob([draft], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -53,7 +53,7 @@ export default function ProgrammingMasterPage() {
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${active * 10}%` }} /></div>
           </div>
           <nav aria-label="Coding learning steps" className="grid grid-cols-2 gap-2 lg:grid-cols-1">
-            {STAGES.map((item) => <button key={item.id} type="button" onClick={() => { setActive(item.id); setMethod("guide"); setDraft(item.starter); }} aria-current={active === item.id ? "step" : undefined} className={`flex min-w-0 items-center gap-2 rounded-lg border p-2.5 text-left transition-colors ${active === item.id ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted/60"}`}>
+            {PROGRAMMING_STAGES.map((item) => <button key={item.id} type="button" onClick={() => { setActive(item.id); setMethod("guide"); setDraft(item.starter); }} aria-current={active === item.id ? "step" : undefined} className={`flex min-w-0 items-center gap-2 rounded-lg border p-2.5 text-left transition-colors ${active === item.id ? "border-primary bg-primary/10" : "border-border bg-card hover:bg-muted/60"}`}>
               <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted text-[11px] font-bold tabular-nums">{String(item.id).padStart(2, "0")}</span>
               <span className="min-w-0"><span className="block text-[9px] font-bold text-primary">{item.group}</span><span className="block truncate text-[11px] font-semibold">{item.title}</span></span>
             </button>)}
@@ -75,7 +75,7 @@ export default function ProgrammingMasterPage() {
             {method === "editor" && <><div className="flex items-center gap-2"><TerminalSquare className="h-4 w-4 text-primary" /><h3 className="text-sm font-bold">নিজের Code Notebook</h3></div><p className="mt-2 text-xs text-muted-foreground">এখানে নিজের code বা notes লিখে রাখো। এই notebook code execute করে না; নিরাপদে draft তৈরি ও export করতে দেয়।</p><textarea value={draft} onChange={(event) => setDraft(event.target.value)} spellCheck={false} aria-label="নিজের code লিখো" className="mt-3 min-h-64 w-full resize-y rounded-xl border border-border bg-zinc-950 p-4 font-mono text-xs leading-relaxed text-emerald-100 outline-none focus-visible:ring-2 focus-visible:ring-primary" /><button type="button" onClick={downloadDraft} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"><Download className="h-4 w-4" /> Draft Export</button></>}
             {method === "practice" && <><div className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-primary" /><h3 className="text-sm font-bold">নিজে Practice করো</h3></div><p className="mt-3 text-sm font-semibold">{stage.output}</p><p className="mt-2 text-xs leading-relaxed text-muted-foreground">নিজে একটি ছোট deliverable তৈরি করো। তারপর নিচের checklist দিয়ে যাচাই করো।</p><ul className="mt-3 space-y-2 text-xs">{["কাজের উদ্দেশ্য নিজের ভাষায় লিখেছি", "প্রতিটি topic-এর একটি উদাহরণ তৈরি করেছি", "ভুল বা অসম্পূর্ণ অংশ নিজে সংশোধন করেছি", "পরের ধাপে যাওয়ার আগে ফলাফল review করেছি"].map((item) => <li key={item} className="flex items-start gap-2"><CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />{item}</li>)}</ul></>}
           </div>
-          <div className="flex flex-wrap justify-between gap-2"><button type="button" disabled={active === 1} onClick={() => { setActive((value) => value - 1); setMethod("guide"); }} className="rounded-lg border border-border px-4 py-2 text-xs font-semibold disabled:opacity-40">আগের ধাপ</button><button type="button" disabled={active === 10} onClick={() => { setActive((value) => value + 1); setMethod("guide"); setDraft(STAGES[active].starter); }} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground disabled:opacity-40">পরের ধাপ <Play className="h-3.5 w-3.5" /></button></div>
+          <div className="flex flex-wrap justify-between gap-2"><button type="button" disabled={active === 1} onClick={() => { setActive((value) => value - 1); setMethod("guide"); }} className="rounded-lg border border-border px-4 py-2 text-xs font-semibold disabled:opacity-40">আগের ধাপ</button><button type="button" disabled={active === 10} onClick={() => { setActive((value) => value + 1); setMethod("guide"); setDraft(PROGRAMMING_STAGES[active].starter); }} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground disabled:opacity-40">পরের ধাপ <Play className="h-3.5 w-3.5" /></button></div>
         </section>
       </main>
     </div>
