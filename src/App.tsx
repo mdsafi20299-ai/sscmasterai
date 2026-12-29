@@ -328,7 +328,7 @@ const App = () => {
         <Toaster />
         <Sonner />
         <AnimatePresence>{showSplash && <SplashScreen />}</AnimatePresence>
-        <BrowserRouter>
+        <BrowserRouter basename={import.meta.env.BASE_URL}>
           <MusicPlayerProvider>
             <LanguageProvider>
               <AuthProvider>
