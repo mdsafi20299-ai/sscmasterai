@@ -21,7 +21,7 @@ export const GUIDE_COMPANIES: readonly GuideCompany[] = [
 
 export function isGuideClass(value: unknown): value is StudentClass {
   const studentClass = parseStudentClass(value);
-  return studentClass !== null && studentClass < 10;
+  return studentClass !== null && studentClass <= 10;
 }
 
 export function getGuideCompany(id: string | null | undefined): GuideCompany | null {
