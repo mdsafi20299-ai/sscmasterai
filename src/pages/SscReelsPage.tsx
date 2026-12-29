@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft, Bell, Bookmark, Copy, Grid3X3, Play, UserPlus, Camera, Check, ChevronRight, Clapperboard, Eye, FileVideo2,
   Flame, Heart, ImagePlus, Loader2, MessageCircle, MoreHorizontal, Music2,
-  Plus, RefreshCw, Search, Send, Share2, ShieldAlert, Sparkles, Upload, UserRound,
+  Plus, RefreshCw, Search, Scissors, Send, Share2, ShieldAlert, Sparkles, Upload, UserRound,
   UserRoundPlus, Users, X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -136,6 +136,10 @@ const SscReelsPage = () => {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [videoDialogOpen, setVideoDialogOpen] = useState(false);
+  const [createMenuOpen, setCreateMenuOpen] = useState(false);
+  const [trimStart, setTrimStart] = useState(0);
+  const [trimEnd, setTrimEnd] = useState(0);
+  const [trimBusy, setTrimBusy] = useState(false);
   const [postMediaType, setPostMediaType] = useState<"video" | "image">("video");
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [videoPreview, setVideoPreview] = useState<string | null>(null);
@@ -576,7 +580,66 @@ const SscReelsPage = () => {
       return;
     }
     setVideoFile(file);
+    setTrimStart(0);
+    setTrimEnd(0);
     setImageFile(null);
+  };
+
+  const exportTrimmedVideo = async () => {
+    if (!videoFile) return;
+    setTrimBusy(true);
+    let sourceUrl: string | null = null;
+    try {
+      const video = document.createElement("video");
+      sourceUrl = URL.createObjectURL(videoFile);
+      video.src = sourceUrl;
+      video.preload = "auto";
+      await new Promise<void>((resolve, reject) => {
+        video.onloadedmetadata = () => resolve();
+        video.onerror = () => reject(new Error("ভিডিওটি পড়া যায়নি"));
+      });
+      const duration = video.duration;
+      const start = Math.max(0, Math.min(trimStart, duration));
+      const end = trimEnd > start ? Math.min(trimEnd, duration) : duration;
+      if (!Number.isFinite(duration) || end - start < 0.5) throw new Error("কমপক্ষে ০.৫ সেকেন্ডের অংশ বেছে নাও");
+      const capture = video as HTMLVideoElement & { captureStream?: () => MediaStream; mozCaptureStream?: () => MediaStream };
+      const stream = capture.captureStream?.() ?? capture.mozCaptureStream?.();
+      if (!stream || typeof MediaRecorder === "undefined") throw new Error("এই Browser-এ ভিডিও Trim Export সমর্থিত নয়");
+      const mimeType = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"].find((type) => MediaRecorder.isTypeSupported(type));
+      if (!mimeType) throw new Error("এই Browser-এ ভিডিও Export ফরম্যাট পাওয়া যায়নি");
+      const recorder = new MediaRecorder(stream, { mimeType });
+      const chunks: BlobPart[] = [];
+      recorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+      const stopped = new Promise<Blob>((resolve, reject) => {
+        recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
+        recorder.onerror = () => reject(new Error("ভিডিও Export ব্যর্থ হয়েছে"));
+      });
+      const seeked = new Promise<void>((resolve) => { video.onseeked = () => resolve(); });
+      video.currentTime = start;
+      if (Math.abs(video.currentTime - start) < 0.01 && video.readyState >= 2) {
+        await Promise.race([seeked, new Promise<void>((resolve) => setTimeout(resolve, 250))]);
+      } else {
+        await seeked;
+      }
+      recorder.start(200);
+      await video.play();
+      await new Promise<void>((resolve) => {
+        video.ontimeupdate = () => { if (video.currentTime >= end) { video.pause(); if (recorder.state !== "inactive") recorder.stop(); resolve(); } };
+        video.onended = () => { if (recorder.state !== "inactive") recorder.stop(); resolve(); };
+      });
+      const blob = await stopped;
+      if (!blob.size) throw new Error("খালি ভিডিও Export হয়েছে");
+      const edited = new File([blob], videoFile.name.replace(/\.[^.]+$/, "") + "-edited.webm", { type: mimeType });
+      setVideoFile(edited);
+      setTrimStart(0);
+      setTrimEnd(0);
+      toast.success("Trim করা ভিডিও প্রস্তুত; এখন Publish করতে পারো");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "ভিডিও Edit করা যায়নি");
+    } finally {
+      if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+      setTrimBusy(false);
+    }
   };
 
   const chooseImage = (event: ChangeEvent<HTMLInputElement>) => {
@@ -1142,6 +1205,19 @@ const SscReelsPage = () => {
         <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={() => navigate(-1)} className="h-10 w-10 shrink-0 rounded-full border border-cyan-300/55 bg-slate-950/65 text-white shadow-[0_0_14px_rgba(34,211,238,.25)] hover:bg-white/10 hover:text-white">
           <ArrowLeft className="h-4 w-4" />
         </Button>
+        {tab === "reels" && <div className="relative shrink-0">
+          <Button type="button" variant="ghost" size="icon" aria-label="Create Reel, Post or Story" aria-expanded={createMenuOpen} onClick={() => setCreateMenuOpen((open) => !open)} className="h-10 w-10 rounded-full border border-white/35 bg-white/10 text-white shadow-[inset_0_1px_0_rgba(255,255,255,.25),0_8px_24px_rgba(0,0,0,.28)] backdrop-blur-2xl hover:bg-white/20 hover:text-white">
+            <Plus className={`h-5 w-5 transition-transform ${createMenuOpen ? "rotate-45" : ""}`} />
+          </Button>
+          {createMenuOpen && <div className="absolute left-0 top-12 z-[70] w-48 overflow-hidden rounded-2xl border border-white/20 bg-slate-950/85 p-1.5 text-white shadow-2xl backdrop-blur-2xl">
+            <button type="button" onClick={() => { setCreateMenuOpen(false); setPostMediaType("video"); setVideoDialogOpen(true); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs hover:bg-white/10"><Clapperboard className="h-4 w-4 text-cyan-300" />Reels / Video</button>
+            <button type="button" onClick={() => { setCreateMenuOpen(false); setPostMediaType("image"); setVideoDialogOpen(true); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs hover:bg-white/10"><ImagePlus className="h-4 w-4 text-cyan-300" />Photo Post</button>
+            <button type="button" onClick={() => { setCreateMenuOpen(false); storyInputRef.current?.click(); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs hover:bg-white/10"><Sparkles className="h-4 w-4 text-cyan-300" />Story</button>
+            <button type="button" onClick={() => { setCreateMenuOpen(false); videoInputRef.current?.click(); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs hover:bg-white/10"><Camera className="h-4 w-4 text-cyan-300" />Camera / Record</button>
+            <button type="button" onClick={() => { setCreateMenuOpen(false); videoInputRef.current?.click(); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs hover:bg-white/10"><Upload className="h-4 w-4 text-cyan-300" />Choose Video</button>
+            <button type="button" onClick={() => { setCreateMenuOpen(false); setPostMediaType("video"); setVideoDialogOpen(true); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs hover:bg-white/10"><Scissors className="h-4 w-4 text-cyan-300" />Video Editing</button>
+          </div>}
+        </div>}
         <nav aria-label="SSC Reels sections" className="mx-auto flex min-w-0 items-center gap-1 rounded-full border border-cyan-300/45 bg-slate-950/55 p-1 shadow-[0_0_18px_rgba(34,211,238,.28)] backdrop-blur-xl">
           {([
             ["reels", "Home", Clapperboard], ["friends", "Friend", Users], ["inbox", "Inbox", MessageCircle],
@@ -1167,9 +1243,9 @@ const SscReelsPage = () => {
               {loading ? <LoadingLine /> : feedLoadError ? (
                 <EmptyState icon={<FileVideo2 className="h-8 w-8" />} title="Reels আনা যায়নি" description="সংযোগ ঠিক করে আবার চেষ্টা করো।" action={<Button type="button" variant="outline" onClick={() => void loadWorkspace()} className="gap-2"><RefreshCw className="h-4 w-4" />আবার চেষ্টা</Button>} />
               ) : displayedVideos.length ? (
-                <div ref={reelsFeedRef} onScroll={handleReelsFeedScroll} className="fixed inset-0 z-40 h-[100dvh] w-full snap-y snap-mandatory overflow-y-auto bg-foreground scrollbar-hide" data-testid="reels-feed">
+                <div ref={reelsFeedRef} onScroll={handleReelsFeedScroll} className="fixed inset-0 z-40 h-[100dvh] w-full snap-y snap-mandatory overflow-y-auto bg-foreground scrollbar-hide sm:px-3" data-testid="reels-feed">
                   {displayedVideos.map((video) => (
-                    <article key={video.id} className="relative mx-auto h-[100dvh] w-full snap-start snap-always sm:max-w-[calc(100dvh*0.5625)]" aria-label={`Reel by ${video.creator?.full_name ?? "SSC creator"}`}>
+                    <article key={video.id} className="relative mx-auto h-[100dvh] w-[min(100%,calc(100dvh*0.5625))] snap-start snap-always overflow-hidden sm:rounded-xl" aria-label={`Reel by ${video.creator?.full_name ?? "SSC creator"}`}>
                       {video.signedUrl ? video.media_type === "image" ? <FeedImage src={video.signedUrl} onFirstView={() => void registerVideoView(video.id)} label={`Photo by ${video.creator?.full_name ?? "SSC creator"}`} /> : <FeedVideo src={video.signedUrl} poster={video.thumbnailUrl ?? undefined} onFirstPlay={() => void registerVideoView(video.id)} label={`Video by ${video.creator?.full_name ?? "SSC creator"}`} /> : <div className="grid h-full place-items-center text-center text-sm text-background/70"><FileVideo2 className="mb-2 h-8 w-8" /><span>এই post-টি এখন দেখা যাচ্ছে না</span></div>}
                       <div className="pointer-events-none absolute inset-x-0 bottom-0 space-y-2 bg-gradient-to-t from-slate-950/95 via-slate-950/55 to-transparent px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-24 pr-20 text-white">
                         <div className="flex items-center gap-2.5">
@@ -1199,7 +1275,6 @@ const SscReelsPage = () => {
               ) : (
                 hasMoreVideos ? <EmptyState icon={<Clapperboard className="h-8 w-8" />} title="আরও Reel আছে" description="আরও প্রকাশিত Reel দেখতে চালিয়ে যাও।" action={<Button type="button" disabled={loadingMoreVideos} onClick={() => void loadMoreVideos()} className="gap-2">{loadingMoreVideos ? <Loader2 className="h-4 w-4 animate-spin" /> : <ChevronRight className="h-4 w-4" />}আরও Reel দেখো</Button>} /> : <EmptyState icon={<Clapperboard className="h-8 w-8" />} title="এখনো কোনো Reel নেই" description="নিজের শেখা, গল্প বা সৃজনশীল ভিডিও দিয়ে শুরু করো।" action={<Button type="button" onClick={() => setVideoDialogOpen(true)} className="gap-2"><Upload className="h-4 w-4" />প্রথম Reel প্রকাশ করো</Button>} />
               )}
-              <Button type="button" size="icon" aria-label="Create a Reel" onClick={() => setVideoDialogOpen(true)} className="fixed left-3 top-[calc(max(0.25rem,env(safe-area-inset-top))+2.5rem)] z-50 h-9 w-9 rounded-full shadow-elevated"><Plus className="h-5 w-5" /></Button>
             </section>
           )}
 
@@ -1292,8 +1367,16 @@ const SscReelsPage = () => {
             <div className="grid grid-cols-2 gap-2" role="group" aria-label="Post media type"><Button type="button" variant={postMediaType === "image" ? "default" : "outline"} aria-pressed={postMediaType === "image"} onClick={() => { setPostMediaType("image"); setVideoFile(null); setThumbnailFile(null); }} className="gap-2"><ImagePlus className="h-4 w-4" />Photo Post</Button><Button type="button" variant={postMediaType === "video" ? "default" : "outline"} aria-pressed={postMediaType === "video"} onClick={() => { setPostMediaType("video"); setImageFile(null); }} className="gap-2"><Clapperboard className="h-4 w-4" />Video Reel</Button></div>
             {postMediaType === "image" ? imagePreview ? <img src={imagePreview} alt="Photo post preview" className="max-h-[45dvh] w-full border border-border bg-muted object-contain" /> : <Button type="button" variant="outline" onClick={() => imageInputRef.current?.click()} className="h-24 w-full flex-col gap-2 border-dashed"><ImagePlus className="h-5 w-5" />ছবি বেছে নাও · সর্বোচ্চ ৮ MB</Button> : videoPreview ? <video src={videoPreview} poster={thumbnailPreview ?? undefined} controls playsInline className="aspect-[9/14] max-h-[35dvh] w-full bg-muted object-contain" /> : <Button type="button" variant="outline" onClick={() => videoInputRef.current?.click()} className="h-24 w-full flex-col gap-2 border-dashed"><Upload className="h-5 w-5" />MP4, WebM বা QuickTime বেছে নাও</Button>}
             <input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" onChange={chooseImage} />
-            <input ref={videoInputRef} type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden" onChange={chooseVideo} />
-            {postMediaType === "video" && videoFile && <p className="flex items-center gap-2 truncate text-xs text-muted-foreground"><FileVideo2 className="h-4 w-4 shrink-0" />{videoFile.name}<Button type="button" variant="ghost" size="icon" aria-label="Remove video" onClick={() => setVideoFile(null)} className="ml-auto h-7 w-7"><X className="h-3.5 w-3.5" /></Button></p>}
+            <input ref={videoInputRef} type="file" accept="video/mp4,video/webm,video/quicktime" capture="environment" className="hidden" onChange={chooseVideo} />
+            {postMediaType === "video" && videoFile && <div className="space-y-3 rounded-xl border border-border bg-muted/30 p-3">
+              <p className="flex items-center gap-2 truncate text-xs text-muted-foreground"><FileVideo2 className="h-4 w-4 shrink-0" />{videoFile.name}<Button type="button" variant="ghost" size="icon" aria-label="Remove video" onClick={() => { setVideoFile(null); setTrimStart(0); setTrimEnd(0); }} className="ml-auto h-7 w-7"><X className="h-3.5 w-3.5" /></Button></p>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="space-y-1 text-[11px] text-muted-foreground">Trim শুরু (সেকেন্ড)<input type="number" min="0" step="0.1" value={trimStart} onChange={(event) => setTrimStart(Math.max(0, Number(event.target.value) || 0))} className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground" /></label>
+                <label className="space-y-1 text-[11px] text-muted-foreground">Trim শেষ (সেকেন্ড, ০ = শেষ পর্যন্ত)<input type="number" min="0" step="0.1" value={trimEnd} onChange={(event) => setTrimEnd(Math.max(0, Number(event.target.value) || 0))} className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground" /></label>
+              </div>
+              <Button type="button" variant="outline" disabled={trimBusy} onClick={() => void exportTrimmedVideo()} className="w-full gap-2"><Scissors className="h-4 w-4" />{trimBusy ? "ভিডিও Trim হচ্ছে…" : "Trim করে নতুন ভিডিও তৈরি করো"}</Button>
+              <p className="text-[10px] leading-relaxed text-muted-foreground">Browser-এর MediaRecorder দিয়ে নির্বাচিত অংশ আলাদা WebM ভিডিও হিসেবে তৈরি হবে। Export সমর্থিত না হলে মূল ভিডিও অক্ষত থাকবে।</p>
+            </div>}
             {postMediaType === "image" && imageFile && <p className="flex items-center gap-2 truncate text-xs text-muted-foreground"><ImagePlus className="h-4 w-4 shrink-0" />{imageFile.name}<Button type="button" variant="ghost" size="icon" aria-label="Remove photo" onClick={() => setImageFile(null)} className="ml-auto h-7 w-7"><X className="h-3.5 w-3.5" /></Button></p>}
             {postMediaType === "video" && <label className="flex cursor-pointer items-center gap-3 border border-dashed border-border p-3 text-xs text-muted-foreground hover:bg-muted/40">{thumbnailPreview ? <img src={thumbnailPreview} alt="Thumbnail preview" className="h-12 w-12 object-cover" /> : <span className="grid h-12 w-12 place-items-center bg-muted text-primary"><ImagePlus className="h-5 w-5" /></span>}<span className="min-w-0 flex-1 truncate">{thumbnailFile?.name ?? "Thumbnail বেছে নাও · ঐচ্ছিক"}</span><input ref={thumbnailInputRef} type="file" accept="image/*" className="sr-only" onChange={chooseThumbnail} /></label>}
             <Textarea value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={2200} rows={3} placeholder="Caption লিখো, #হ্যাশট্যাগ যোগ করো" aria-label="Reel caption" />
