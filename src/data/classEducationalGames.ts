@@ -1,4 +1,5 @@
 export type ClassGameQuestion = { prompt: string; choices: string[]; answer: string; explanation: string };
+type QuestionTuple = [prompt: string, choices: string[], answer: string, explanation: string];
 export type ClassEducationalGame = {
   id: string;
   classLevel: number;
@@ -22,7 +23,7 @@ const makeMathQuestions = (grade: number): ClassGameQuestion[] => {
 const makeScienceQuestions = (grade: number): ClassGameQuestion[] => {
   const early = grade <= 5;
   const middle = grade <= 8;
-  const bank = early ? [
+  const bank: QuestionTuple[] = early ? [
     ["গাছের কোন অংশ মাটি থেকে পানি নেয়?", ["মূল", "ফুল", "ফল"], "মূল", "মূল মাটি থেকে পানি শোষণ করে।"],
     ["দিনে আলো ও তাপের প্রধান উৎস কোনটি?", ["সূর্য", "চাঁদ", "তারা"], "সূর্য", "সূর্য পৃথিবীর আলো ও তাপের প্রধান উৎস।"],
     ["কোন প্রাণী দুধ দেয়?", ["গরু", "কাক", "মাছ"], "গরু", "গরু একটি স্তন্যপায়ী প্রাণী।"],
@@ -81,7 +82,7 @@ const makeChemistryQuestions = (grade: number): ClassGameQuestion[] => {
 };
 
 const makeLanguageQuestions = (grade: number): ClassGameQuestion[] => {
-  const bank = grade <= 3 ? [
+  const bank: QuestionTuple[] = grade <= 3 ? [
     ["Which is a vowel?", ["A", "B", "C"], "A", "A is a vowel."],
     ["Choose the plural of cat.", ["cats", "cates", "cat"], "cats", "Most nouns form a plural by adding s."],
     ["Which word names an animal?", ["tiger", "table", "blue"], "tiger", "Tiger is an animal."],
@@ -121,7 +122,7 @@ const makeLogicQuestions = (grade: number): ClassGameQuestion[] => Array.from({ 
 });
 
 const makeDigitalQuestions = (grade: number): ClassGameQuestion[] => {
-  const bank = grade <= 5 ? [
+  const bank: QuestionTuple[] = grade <= 5 ? [
     ["কম্পিউটারে লেখা টাইপ করতে কোনটি কাজে লাগে?", ["Keyboard", "Speaker", "Monitor"], "Keyboard", "Keyboard দিয়ে লেখা টাইপ করা হয়।"],
     ["কম্পিউটারের পর্দাকে কী বলে?", ["Monitor", "Mouse", "Printer"], "Monitor", "Monitor-এ ছবি ও লেখা দেখা যায়।"],
     ["অনলাইনে নিজের পাসওয়ার্ড কাকে বলা উচিত?", ["কাউকে নয়", "অচেনা বন্ধুকে", "সবাইকে"], "কাউকে নয়", "পাসওয়ার্ড ব্যক্তিগত ও গোপন রাখতে হয়।"],
