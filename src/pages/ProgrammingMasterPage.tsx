@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, BookOpen, Braces, CheckCircle2, ChevronDown, Code2, Database, Download, Globe2, Layers3, Play, Server, TerminalSquare } from "lucide-react";
+import { ArrowLeft, BookOpen, Braces, CheckCircle2, Download, Layers3, Play, TerminalSquare } from "lucide-react";
 
 type Stage = { id: number; group: string; title: string; description: string; topics: string[]; starter: string; output: string };
 const STAGES: Stage[] = [
