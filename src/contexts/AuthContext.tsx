@@ -72,7 +72,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     let active = true;
     setEducationPrompt(null);
     if (!user?.id) return () => { active = false; };
-    void supabase.from("profiles").select("student_class,education_type").eq("user_id", user.id).maybeSingle().then(({ data, error }) => {
+    void Promise.resolve(supabase.from("profiles").select("student_class,education_type").eq("user_id", user.id).maybeSingle()).then(({ data, error }) => {
       if (!active || error || !data) return;
       const studentClass = needsEducationTypeSelection(data);
       if (studentClass) setEducationPrompt({ userId: user.id, studentClass });
