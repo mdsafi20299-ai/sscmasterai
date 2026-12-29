@@ -11,7 +11,7 @@ export type GuideCompany = {
   logo: string;
 };
 
-/** Guide publishers offered for Class 1–9; Class 10 keeps the board Test Paper. */
+/** Guide publishers offered consistently for Class 1–10. */
 export const GUIDE_COMPANIES: readonly GuideCompany[] = [
   { id: "made-easy", name: "Made Easy", mark: "ME", logo: madeEasyLogo },
   { id: "panjeree", name: "Panjeree", mark: "P", logo: panjereeLogo },
