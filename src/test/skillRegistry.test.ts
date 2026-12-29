@@ -143,9 +143,9 @@ describe("all-Skills learning and creation registry", () => {
   it("provides a ten-step self-guided coding path with frontend, backend, database and REST API coverage", () => {
     expect(PROGRAMMING_STAGES).toHaveLength(10);
     expect(PROGRAMMING_STAGES[0].topics.join(" ")).toMatch(/HTML.*CSS.*JavaScript.*Python/);
-    expect(PROGRAMMING_STAGES.slice(1, 4).every((stage) => stage.group.startsWith("FRONTEND"))).toBe(true);
-    expect(PROGRAMMING_STAGES.slice(4, 7).every((stage) => stage.group.startsWith("BACKEND"))).toBe(true);
-    expect(PROGRAMMING_STAGES.slice(7, 9).every((stage) => stage.group.startsWith("DATABASE"))).toBe(true);
+    expect(PROGRAMMING_STAGES.slice(0, 3).every((stage) => stage.group.startsWith("FRONTEND"))).toBe(true);
+    expect(PROGRAMMING_STAGES.slice(3, 6).every((stage) => stage.group.startsWith("BACKEND"))).toBe(true);
+    expect(PROGRAMMING_STAGES.slice(6, 9).every((stage) => stage.group.startsWith("DATABASE"))).toBe(true);
     expect(PROGRAMMING_STAGES[9].topics.join(" ")).toMatch(/REST API/);
   });
 
