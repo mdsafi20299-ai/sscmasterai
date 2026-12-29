@@ -49,9 +49,9 @@ export default function TestPaperPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { studentClass, educationType, educationTypeChosen, books, loading: libraryLoading, error: libraryError } = useSchoolLibrary();
+  const [params, setParams] = useSearchParams();
   const guideClass = isGuideClass(studentClass);
   const paperView = params.get("view") === "paper";
-  const [params, setParams] = useSearchParams();
   const guideView = params.get("view") === "guide";
   const selectedBookId = params.get("book") ?? "";
   const setSelectedBookId = (id: string) => setParams((previous) => { const next = new URLSearchParams(previous); if (id) next.set("book", id); else next.delete("book"); return next; });
