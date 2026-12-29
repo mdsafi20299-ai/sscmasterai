@@ -23,6 +23,9 @@ export const MASTER_SKILL_ENTRIES = [
   { title: "Robotics & IoT", skillId: "robotics", certificateSubject: "Robotics & IoT", category: "Coding, Tech & AI", icon: "🦾" },
   { title: "AI Tools", skillId: "ai-tools", certificateSubject: "AI Tools", category: "Coding, Tech & AI", icon: "🧰" },
   { title: "Vibe Coding", skillId: "vibe-coding-mastery", certificateSubject: "Vibe Coding", category: "Coding, Tech & AI", icon: "⚡" },
+  { title: "Programming Languages", skillId: "programming-languages", certificateSubject: "Programming Languages", category: "Coding, Tech & AI", icon: "⌨️" },
+  { title: "Database Development", skillId: "database-development", certificateSubject: "Database Development", category: "Coding, Tech & AI", icon: "🗄️" },
+  { title: "API Development", skillId: "api-development", certificateSubject: "API Development", category: "Coding, Tech & AI", icon: "🔌" },
 ] as const;
 
 export type MasterSkillCard = (typeof MASTER_SKILL_ENTRIES)[number] & { skill: SkillDefinition };
