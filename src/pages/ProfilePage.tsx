@@ -346,7 +346,7 @@ const ProfilePage = () => {
         ssc_batch: editBatch.trim() || null,
         student_class: selectedClass,
         education_type: selectedEducation,
-        student_group: needsStudentGroup ? editGroup : null,
+        student_group: needsStudentGroup && editGroup ? editGroup : null,
         student_roll: selectedRoll,
         phone: editPhone.trim() || null,
         age: selectedAge,
@@ -799,6 +799,7 @@ const ProfilePage = () => {
           <MenuItem
             icon={Link2}
             label="লিঙ্কড অ্যাকাউন্ট"
+            onClick={() => navigate("/profile/linked-accounts")}
             rightContent={<span className="text-xs text-muted-foreground">Google</span>}
           />
           <MenuItem icon={LogOut} label="লগআউট" onClick={handleLogout} iconColor="text-destructive" />
