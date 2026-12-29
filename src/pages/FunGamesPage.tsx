@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Search, Gamepad2, Play, X, Trophy, RotateCcw, Sparkles, Star, GraduationCap, ChevronLeft, ChevronRight, Heart, UserRound, Medal, History } from "lucide-react";
+import { ArrowLeft, Search, Gamepad2, Play, X, Trophy, RotateCcw, Star, ChevronLeft, ChevronRight, Heart, UserRound, Medal, History } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { type GameCategory, type GameItem } from "@/data/funGamesCatalog";
 import { buildClassEducationalGames, type ClassEducationalGame, type ClassGameQuestion } from "@/data/classEducationalGames";
-import { CORE_GAME_COUNT, GAME_ART, getGameChallenge } from "@/data/gameplayEngine";
+import { GAME_ART, getGameChallenge } from "@/data/gameplayEngine";
 import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
 import ArcadeWorld3D from "@/components/game/ArcadeWorld3D";
 import { GameLogo } from "@/components/game/GameLogo";
@@ -118,18 +118,13 @@ const FunGamesPage = () => {
             <div className="rounded-xl border border-white/10 bg-slate-950/30 p-2"><b className="text-lg">{classGames.length + classFunGames.length + classOtherGames.length}</b><p className="text-[9px] text-white/65">Class games</p></div>
           </div>
         </section>
-        <div className="mt-2 overflow-hidden rounded-3xl border border-border bg-card p-4 shadow-lg sm:p-6">
-          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <div><div className="mb-2 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary"><Sparkles className="h-3.5 w-3.5" /> PLAY • LEARN • EXPLORE</div><h1 className="text-2xl font-black tracking-tight text-foreground sm:text-3xl">Fun &amp; Game Zone</h1><p className="mt-2 max-w-xl text-sm text-muted-foreground">নিজের পছন্দের গেম খেলো, ক্লাস অনুযায়ী শেখো এবং স্কোর বাড়াও।</p></div>
-            <div className="grid grid-cols-3 gap-2 sm:min-w-[270px]"><div className="rounded-2xl bg-muted/60 p-3 text-center"><div className="text-xl font-black text-foreground">{CORE_GAME_COUNT}</div><div className="text-[10px] text-muted-foreground">Game modes</div></div><div className="rounded-2xl bg-muted/60 p-3 text-center"><div className="text-xl font-black text-foreground">10</div><div className="text-[10px] text-muted-foreground">Class levels</div></div><div className="rounded-2xl bg-muted/60 p-3 text-center"><div className="text-xl font-black text-foreground">3</div><div className="text-[10px] text-muted-foreground">Categories</div></div></div>
-          </div>
-          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist" aria-label="Game categories">
-            {(["Home", "Educational Game", "Fun Game", "Others Game"] as const).map((item) => <button key={item} role="tab" aria-selected={category === item} onClick={() => setCategory(item)} className={`min-h-[48px] rounded-xl border px-2 py-2 text-center text-[11px] font-extrabold transition-all sm:text-sm ${category === item ? "border-cyan-300 bg-gradient-to-r from-cyan-600 to-indigo-600 text-white shadow-lg" : "border-border bg-background text-foreground hover:border-primary/50 hover:bg-primary/5"}`}>{item === "Home" ? "🏠 Home" : item === "Educational Game" ? "📚 Educational" : item === "Fun Game" ? "🎮 Fun Games" : "🧩 Others"}</button>)}
-          </div>
-          {<div className="mt-5 rounded-2xl border border-primary/20 bg-primary/5 p-4">
-            <div className="flex flex-wrap items-center gap-2"><GraduationCap className="h-5 w-5 text-primary" /><label htmlFor="game-class" className="text-sm font-extrabold text-foreground">তোমার ক্লাস নির্বাচন করো</label><select id="game-class" value={classLevel} onChange={(event) => { setClassLevel(Number(event.target.value)); setSelected(null); }} className="ml-auto h-10 rounded-xl border border-border bg-card px-3 text-sm font-bold text-foreground">{Array.from({ length: 10 }, (_, index) => index + 1).map((grade) => <option key={grade} value={grade}>Class {grade}</option>)}</select></div>
-            <p className="mt-2 text-xs text-muted-foreground">Class {classLevel} · {classTheme.name} · প্রতিটি ক্যাটাগরিতে এই ক্লাসের জন্য আলাদা গেম ভ্যারিয়েন্ট।</p>
-          </div>}
+        <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist" aria-label="Game categories">
+          {(["Home", "Educational Game", "Fun Game", "Others Game"] as const).map((item) => <button key={item} role="tab" aria-selected={category === item} onClick={() => setCategory(item)} className={`min-h-[48px] rounded-xl border px-2 py-2 text-center text-[11px] font-extrabold transition-all sm:text-sm ${category === item ? "border-cyan-300 bg-gradient-to-r from-cyan-600 to-indigo-600 text-white shadow-lg" : "border-border bg-background text-foreground hover:border-primary/50 hover:bg-primary/5"}`}>{item === "Home" ? "🏠 Home" : item === "Educational Game" ? "📚 Educational" : item === "Fun Game" ? "🎮 Fun Games" : "🧩 Others"}</button>)}
+        </div>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/20 bg-primary/5 px-3 py-2">
+          <p className="text-xs font-semibold text-foreground">Class {classLevel} · {classTheme.name}</p>
+          <label htmlFor="game-class" className="sr-only">Select class</label>
+          <select id="game-class" value={classLevel} onChange={(event) => { setClassLevel(Number(event.target.value)); setSelected(null); }} className="h-9 rounded-xl border border-border bg-card px-3 text-xs font-bold text-foreground">{Array.from({ length: 10 }, (_, index) => index + 1).map((grade) => <option key={grade} value={grade}>Class {grade}</option>)}</select>
         </div>
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div><h2 className="text-lg font-extrabold text-foreground">{category === "Home" ? "All Class Games" : category}</h2><p className="text-xs text-muted-foreground">{total} games available{` · Class ${classLevel}`}</p></div>
