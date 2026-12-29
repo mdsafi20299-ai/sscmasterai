@@ -1599,7 +1599,7 @@ const ChatPage = () => {
     if (liveSpeech) {
       // Sentences already started during streaming; say the rest (nothing more after a failure), then listen again.
       if (streamFailure || !validatedAnswer.valid) liveSpeech.cancel();
-      if (!validatedAnswer.valid && validatedAnswer.reason === "answer_too_long") {
+      if ("reason" in validatedAnswer && validatedAnswer.reason === "answer_too_long") {
         toast({ title: "উত্তরটি খুব বড়", description: "শোনানোর সীমার মধ্যে ছোট করে আবার উত্তর চাইতে পারো।", variant: "destructive" });
       }
       lastSpokenRef.current = spokenAnswer;
