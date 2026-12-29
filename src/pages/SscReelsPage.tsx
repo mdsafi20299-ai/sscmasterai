@@ -614,8 +614,13 @@ const SscReelsPage = () => {
         recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
         recorder.onerror = () => reject(new Error("ভিডিও Export ব্যর্থ হয়েছে"));
       });
+      const seeked = new Promise<void>((resolve) => { video.onseeked = () => resolve(); });
       video.currentTime = start;
-      await new Promise<void>((resolve) => { video.onseeked = () => resolve(); });
+      if (Math.abs(video.currentTime - start) < 0.01 && video.readyState >= 2) {
+        await Promise.race([seeked, new Promise<void>((resolve) => setTimeout(resolve, 250))]);
+      } else {
+        await seeked;
+      }
       recorder.start(200);
       await video.play();
       await new Promise<void>((resolve) => {
