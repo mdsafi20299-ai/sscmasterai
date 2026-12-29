@@ -1376,7 +1376,7 @@ const SscReelsPage = () => {
               </div>
               <Button type="button" variant="outline" disabled={trimBusy} onClick={() => void exportTrimmedVideo()} className="w-full gap-2"><Scissors className="h-4 w-4" />{trimBusy ? "ভিডিও Trim হচ্ছে…" : "Trim করে নতুন ভিডিও তৈরি করো"}</Button>
               <p className="text-[10px] leading-relaxed text-muted-foreground">Browser-এর MediaRecorder দিয়ে নির্বাচিত অংশ আলাদা WebM ভিডিও হিসেবে তৈরি হবে। Export সমর্থিত না হলে মূল ভিডিও অক্ষত থাকবে।</p>
-            </div>
+            </div>}
             {postMediaType === "image" && imageFile && <p className="flex items-center gap-2 truncate text-xs text-muted-foreground"><ImagePlus className="h-4 w-4 shrink-0" />{imageFile.name}<Button type="button" variant="ghost" size="icon" aria-label="Remove photo" onClick={() => setImageFile(null)} className="ml-auto h-7 w-7"><X className="h-3.5 w-3.5" /></Button></p>}
             {postMediaType === "video" && <label className="flex cursor-pointer items-center gap-3 border border-dashed border-border p-3 text-xs text-muted-foreground hover:bg-muted/40">{thumbnailPreview ? <img src={thumbnailPreview} alt="Thumbnail preview" className="h-12 w-12 object-cover" /> : <span className="grid h-12 w-12 place-items-center bg-muted text-primary"><ImagePlus className="h-5 w-5" /></span>}<span className="min-w-0 flex-1 truncate">{thumbnailFile?.name ?? "Thumbnail বেছে নাও · ঐচ্ছিক"}</span><input ref={thumbnailInputRef} type="file" accept="image/*" className="sr-only" onChange={chooseThumbnail} /></label>}
             <Textarea value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={2200} rows={3} placeholder="Caption লিখো, #হ্যাশট্যাগ যোগ করো" aria-label="Reel caption" />
