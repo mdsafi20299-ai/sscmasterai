@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import BottomNav from "./BottomNav";
 import DesktopSideNav from "./DesktopSideNav";
@@ -21,6 +21,12 @@ const pageLabel = (pathname: string) => {
 
 const AppLayout = ({ children, wide = false, hideNav = false }: { children: ReactNode; wide?: boolean; hideNav?: boolean }) => {
   const { track } = useMusicPlayer();
+  const [desktopNavCollapsed, setDesktopNavCollapsed] = useState(() => window.localStorage.getItem("ssc_desktop_nav_collapsed") === "1");
+  const toggleDesktopNav = () => setDesktopNavCollapsed((value) => {
+    const next = !value;
+    window.localStorage.setItem("ssc_desktop_nav_collapsed", next ? "1" : "0");
+    return next;
+  });
   const { pathname } = useLocation();
   const { user } = useAuth();
   const lastTracked = useRef("");
@@ -50,9 +56,9 @@ const AppLayout = ({ children, wide = false, hideNav = false }: { children: Reac
   // Home draws its own desktop sidebar; every other page gets the shared one on large screens.
   const sideNav = !hideNav && pathname !== "/";
   return (
-    <div className={`app-shell min-h-screen w-full ${wide ? "max-w-7xl" : "max-w-md md:max-w-5xl xl:max-w-7xl"} mx-auto relative ${sideNav ? "app-has-desktop-nav lg:max-w-none lg:pl-[248px] lg:pr-6" : ""}`}>
-      {sideNav && <DesktopSideNav />}
-      <div className={track ? "pb-36 lg:pb-44" : "pb-20 lg:pb-28"}>{children}</div>
+    <div className={`app-shell min-h-screen w-full ${wide ? "max-w-7xl" : "max-w-md md:max-w-5xl xl:max-w-7xl"} mx-auto relative ${sideNav ? `app-has-desktop-nav ${desktopNavCollapsed ? "desktop-nav-collapsed" : ""} lg:max-w-none lg:pr-6` : ""}`}>
+      {sideNav && <DesktopSideNav collapsed={desktopNavCollapsed} onToggle={toggleDesktopNav} />}
+      <div className={`app-page-content ${track ? "pb-36 lg:pb-44" : "pb-20 lg:pb-28"}`}>{children}</div>
       {!hideNav && <BottomNav />}
     </div>
   );
