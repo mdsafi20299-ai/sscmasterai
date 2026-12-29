@@ -1,5 +1,5 @@
 import { ChangeEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, BarChart3, Brain, Clapperboard, Clock3, FileVideo2, Loader2, Play, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowLeft, Plus, X, BarChart3, Brain, Clapperboard, Clock3, FileVideo2, Loader2, Play, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -53,6 +53,8 @@ const ReelsPage = () => {
   const [mapBranches, setMapBranches] = useState("");
   const [loading, setLoading] = useState(false);
   const [savingMap, setSavingMap] = useState(false);
+  const [showCreateMenu, setShowCreateMenu] = useState(false);
+  const [createMode, setCreateMode] = useState<"reel" | "post" | "story">("reel");
 
   const selectedReel = reels.find((reel) => reel.id === selectedId) ?? null;
   const orderedReels = useMemo(() => [...reels].sort((a, b) => a.playlist_order - b.playlist_order || b.created_at.localeCompare(a.created_at)), [reels]);
@@ -223,8 +225,8 @@ const ReelsPage = () => {
           </div>
         ) : (
           <>
-            <section aria-label="ভিডিও আপলোড" className="space-y-3 border-y border-border py-4">
-              <div className="flex items-center gap-2 text-sm font-semibold text-foreground"><Upload className="h-4 w-4" /> নতুন ভিডিও</div>
+            <section aria-label="ভিডিও আপলোড" className={`space-y-3 rounded-2xl border border-border bg-card p-4 ${createMode === "reel" ? "" : "border-primary/30"}`}>
+              <div className="flex items-center gap-2 text-sm font-semibold text-foreground"><Upload className="h-4 w-4" /> {createMode === "reel" ? "নতুন Reel ভিডিও" : createMode === "post" ? "নতুন Post draft" : "নতুন Story draft"}</div>
               <label className="flex cursor-pointer items-center justify-between gap-3 border border-dashed border-border p-3 text-sm text-muted-foreground hover:bg-muted/40">
                 <span className="min-w-0 truncate">{file?.name ?? "ভিডিও ফাইল বেছে নাও · সর্বোচ্চ ১০০ MB"}</span>
                 <Upload className="h-4 w-4 shrink-0" />
@@ -248,7 +250,7 @@ const ReelsPage = () => {
               <TabsContent value="mindmap" className="space-y-4 pt-3">
                 {selectedReel ? (
                   <>
-                    {selectedReel.signedUrl && <video className="aspect-video w-full bg-muted object-contain" controls preload="metadata" src={selectedReel.signedUrl} onLoadedMetadata={(event) => void saveDuration(selectedReel.id, event.currentTarget.duration)} />}
+                    {selectedReel.signedUrl && <video className="mx-auto aspect-[9/16] max-h-[72dvh] w-full max-w-[420px] rounded-2xl bg-black object-contain shadow-xl" controls playsInline preload="metadata" src={selectedReel.signedUrl} onLoadedMetadata={(event) => void saveDuration(selectedReel.id, event.currentTarget.duration)} />}
                     <div className="space-y-3">
                       <Input value={mapRoot} onChange={(event) => setMapRoot(event.target.value)} maxLength={100} aria-label="Mind map-এর মূল বিষয়" />
                       <Textarea value={mapBranches} onChange={(event) => setMapBranches(event.target.value)} maxLength={1200} rows={5} placeholder="প্রতি লাইনে একটি বিষয়" aria-label="Mind map-এর শাখা" />
