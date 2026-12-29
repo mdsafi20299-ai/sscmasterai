@@ -98,7 +98,7 @@ export default function TestPaperPage() {
   const summaryPapers = sourcePapers.filter((row) => textValue(row.payload.year) === summaryYear);
 
   useEffect(() => {
-    if (!selectedBook || guideClass) {
+    if (!selectedBook || (guideClass && !paperView)) {
       setPaperRows([]);
       setSelectedSourceKey("");
       setSelectedYear("");
@@ -140,7 +140,7 @@ export default function TestPaperPage() {
       }
     })();
     return () => { active = false; };
-  }, [selectedBook?.id, guideClass]);
+  }, [selectedBook?.id, guideClass, paperView]);
 
   const chooseSource = (value: string) => {
     const first = verifiedPapers.find((row) => sourceKey(row) === value);
