@@ -3,7 +3,7 @@ import { ArrowLeft, Search, Gamepad2, Play, X, Trophy, RotateCcw, Star, ChevronL
 import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
-import { type GameCategory, type GameItem } from "@/data/funGamesCatalog";
+import { FUN_GAME_CATALOG, CORE_GAME_COUNT, type GameCategory, type GameItem } from "@/data/funGamesCatalog";
 import { buildClassEducationalGames, type ClassEducationalGame, type ClassGameQuestion } from "@/data/classEducationalGames";
 import { GAME_ART, getGameChallenge } from "@/data/gameplayEngine";
 import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
