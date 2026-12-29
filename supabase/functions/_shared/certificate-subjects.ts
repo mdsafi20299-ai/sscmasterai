@@ -59,6 +59,9 @@ export const SKILL_CERTIFICATE_GROUPS: Array<{ category: string; skills: string[
   { category: "Design & Media", skills: ["Video Editing", "Graphics Design", "UI/UX Design", "Motion Graphics", "Content Creation", "YouTube Automation", "3D Design & Animation", "Photography", "Audio Production"] },
   { category: "Marketing & Business", skills: ["Affiliate Marketing", "Online Marketing", "Digital Marketing", "Social Media Marketing", "SEO", "Facebook Marketing", "Instagram Marketing", "TikTok Marketing", "Email Marketing", "Copywriting", "Freelancing", "E-commerce"] },
   { category: "Communication & Professional Skills", skills: ["English Speaking", "Office & Productivity"] },
+  "Programming Languages",
+  "Database Development",
+  "API Development",
 ];
 
 export const isCertificateSubjectAllowed = (
