@@ -26,6 +26,10 @@ const SkillChoicePage = () => {
 
   const open = (action: SkillAction) => {
     if (!skill || trialLoading || !requireAccess()) return;
+    if (action === "learn" && ["programming", "programming-languages"].includes(skill.id)) {
+      navigate("/coding-master");
+      return;
+    }
     navigate(skillPath(skill, action));
   };
 
