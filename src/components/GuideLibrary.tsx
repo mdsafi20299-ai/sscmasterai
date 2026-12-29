@@ -1,14 +1,18 @@
+import { useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, BookOpen, ChevronRight, LibraryBig, MessageSquare, Sparkles } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronRight, Download, Eye, LibraryBig, Loader2, MessageSquare, Share2, Sparkles } from "lucide-react";
+import { toast } from "sonner";
 import AppLayout from "@/components/AppLayout";
 import StudyPathBar from "@/components/StudyPathBar";
 import PdfDocumentLibrary from "@/components/PdfDocumentLibrary";
+import { BrandedPdfPage, buildBrandedPdf } from "@/components/pdf/BrandedPdfPage";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import type { SchoolBook } from "@/hooks/useSchoolLibrary";
 import { GUIDE_COMPANIES, getGuideCompany, guideChatPath } from "@/lib/guideCatalog";
+import { downloadBlob } from "@/lib/certificateRender";
 import type { EducationType, StudentClass } from "@/lib/studentClass";
 
 type GuideLibraryProps = {
@@ -19,7 +23,6 @@ type GuideLibraryProps = {
   error: string;
 };
 
-/** Class 1–9 guide picker: company → subject → independent AI study help. */
 export default function GuideLibrary({ studentClass, educationType, books, loading, error }: GuideLibraryProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -27,9 +30,24 @@ export default function GuideLibrary({ studentClass, educationType, books, loadi
   const company = getGuideCompany(params.get("company"));
   const selectedBook = books.find((book) => book.id === params.get("subject")) ?? null;
   const educationLabel = educationType === "madrasa" ? "Madrasa" : "School";
-  const sectionsQuery = useQuery({ queryKey: ["guide-book-contents", selectedBook?.id ?? ""], enabled: Boolean(selectedBook?.id), queryFn: async () => { const { data, error } = await supabase.from("school_book_sections").select("id,title,section_type,sort_order").eq("book_id", selectedBook!.id).eq("published", true).eq("verified", true).order("sort_order"); if (error) throw error; return data ?? []; } });
+  const pdfRef = useRef<HTMLDivElement>(null);
+  const [busy, setBusy] = useState<"download" | "share" | null>(null);
+  const sectionsQuery = useQuery({
+    queryKey: ["guide-book-contents", selectedBook?.id ?? ""],
+    enabled: Boolean(selectedBook?.id),
+    queryFn: async () => {
+      const { data, error } = await supabase.from("school_book_sections").select("id,title,section_type,sort_order").eq("book_id", selectedBook!.id).eq("published", true).eq("verified", true).order("sort_order");
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
   const chapters = (sectionsQuery.data ?? []).filter((item) => item.section_type === "chapter");
   const topics = (sectionsQuery.data ?? []).filter((item) => item.section_type === "topic");
+  const subjectPages = useMemo(() => {
+    const pages: SchoolBook[][] = [];
+    for (let index = 0; index < books.length; index += 12) pages.push(books.slice(index, index + 12));
+    return pages;
+  }, [books]);
 
   const chooseCompany = (id: string) => setParams((previous) => {
     const next = new URLSearchParams(previous);
@@ -60,6 +78,26 @@ export default function GuideLibrary({ studentClass, educationType, books, loadi
     else navigate(-1);
   };
 
+  const runPdfAction = async (kind: "download" | "share") => {
+    if (!company) return;
+    setBusy(kind);
+    try {
+      const blob = await buildBrandedPdf(pdfRef.current);
+      const fileName = `SSC-Master-AI-${company.id}-Class-${studentClass}-${educationType}-Guide.pdf`;
+      const file = new File([blob], fileName, { type: "application/pdf" });
+      if (kind === "share" && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: `${company.name} · SSC Master AI` });
+      } else {
+        downloadBlob(blob, fileName);
+        toast.success(kind === "share" ? "এই ডিভাইসে PDF Share নেই, তাই ডাউনলোড হয়েছে" : "SSC Master AI PDF ডাউনলোড হয়েছে");
+      }
+    } catch (actionError) {
+      if ((actionError as Error).name !== "AbortError") toast.error("PDF তৈরি করা যায়নি। আবার চেষ্টা করো।");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   return <AppLayout wide>
     <header className="header-dark flex items-center gap-3 border-b border-border px-4 py-5 sm:px-6">
       <Button type="button" variant="ghost" size="icon" aria-label="ফিরে যাও" onClick={goBack} className="text-primary-foreground"><ArrowLeft className="h-4 w-4" /></Button>
@@ -75,31 +113,56 @@ export default function GuideLibrary({ studentClass, educationType, books, loadi
         <p className="text-sm font-semibold">গাইড দেখতে Sign in করো।</p>
         <Button type="button" onClick={() => navigate("/auth")}>Sign in</Button>
       </section> : loading ? <p role="status" className="border-y border-border py-4 text-sm text-muted-foreground">গাইডের বিষয় লোড হচ্ছে…</p> : error ? <p role="alert" className="border-y border-border py-4 text-sm text-destructive">{error}</p> : <>
-        {!company ? <section className="space-y-4" aria-labelledby="guide-company-heading">
+        {!company ? <section className="space-y-3" aria-labelledby="guide-company-heading">
           <div className="border-b border-border pb-3">
-            <h2 id="guide-company-heading" className="text-sm font-bold">গাইডের কোম্পানি বেছে নাও</h2>
-            <p className="mt-1 text-[11px] text-muted-foreground">Class {studentClass}-এর জন্য যে কোম্পানির গাইড চাই, সেটাতে চাপ দাও।</p>
+            <h2 id="guide-company-heading" className="text-sm font-bold">গাইডের প্রকাশক বেছে নাও</h2>
           </div>
           <div className="flex flex-col gap-2">
-            {GUIDE_COMPANIES.map((item) => <Button key={item.id} type="button" variant="ghost" aria-label={`${item.name} গাইড`} onClick={() => chooseCompany(item.id)} className="h-auto min-h-24 w-full justify-start gap-3 whitespace-normal rounded-xl border border-border bg-card p-4 text-left shadow-card">
-              <span className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl border border-primary/25 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white shadow-lg"><span className="text-lg font-black tracking-tight text-cyan-200">{item.mark}</span><span className="text-[7px] font-bold tracking-[0.16em] text-white/65">GUIDE</span></span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-base font-bold text-foreground">{item.name}</span>
-                <span className="mt-1 block text-xs font-normal text-muted-foreground">এই কোম্পানির গাইডের বিষয় দেখো</span>
-              </span>
+            {GUIDE_COMPANIES.map((item) => <Button key={item.id} type="button" variant="ghost" aria-label={`${item.name} গাইড`} onClick={() => chooseCompany(item.id)} className="h-auto min-h-20 w-full justify-start gap-4 whitespace-normal rounded-xl border border-border bg-card px-4 py-3 text-left shadow-card">
+              <img src={item.logo} alt={`${item.name} logo`} className="h-14 w-14 shrink-0 rounded-2xl object-contain" />
+              <span className="min-w-0 flex-1 text-base font-bold text-foreground">{item.name}</span>
               <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground" />
             </Button>)}
           </div>
-          <p className="border-l-2 border-primary pl-3 text-xs leading-relaxed text-muted-foreground">কোম্পানি বেছে নিলে তোমার Class {studentClass} ও {educationLabel}-এর বিষয়গুলো দেখাবে।</p>
-        </section> : !selectedBook ? <section className="space-y-4" aria-labelledby="guide-subject-heading">
+        </section> : !selectedBook ? <section className="space-y-5" aria-labelledby="guide-subject-heading">
           <StudyPathBar steps={[{ label: "গাইডের কোম্পানি", onClick: showCompanies }, { label: company.name }]} />
+          <div className="sticky top-0 z-20 -mx-4 flex flex-wrap items-center gap-2 border-y border-border bg-background/95 px-4 py-2 backdrop-blur sm:mx-0 sm:rounded-xl sm:border">
+            <Button type="button" size="sm" variant="outline" onClick={() => pdfRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}><Eye className="h-4 w-4" />Preview</Button>
+            <Button type="button" size="sm" disabled={!!busy} onClick={() => void runPdfAction("download")}>{busy === "download" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}Download</Button>
+            <Button type="button" size="sm" variant="secondary" disabled={!!busy} onClick={() => void runPdfAction("share")}>{busy === "share" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}Share</Button>
+            <span className="ml-auto text-[10px] text-muted-foreground">SSC Master AI PDF</span>
+          </div>
+          <div ref={pdfRef} className="scroll-mt-20 space-y-5" aria-label="SSC Master AI branded guide preview">
+            <BrandedPdfPage number={1}>
+              <div style={{ textAlign: "center", paddingTop: 42 }}>
+                <img src={company.logo} alt={company.name} style={{ width: 150, height: 150, objectFit: "contain", margin: "0 auto", borderRadius: 28 }} />
+                <p style={{ fontSize: 18, color: "#1d4ed8", marginTop: 26, fontWeight: 700 }}>SSC MASTER AI · ORIGINAL STUDY GUIDE</p>
+                <h2 style={{ fontSize: 42, fontWeight: 800, marginTop: 24, lineHeight: 1.25 }}>{company.name}</h2>
+                <p style={{ fontSize: 25, marginTop: 16 }}>Class {studentClass} · {educationLabel}</p>
+                <div style={{ margin: "44px auto 0", maxWidth: 520, border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 18, padding: "22px", fontSize: 17, lineHeight: 1.8, color: "#334155", textAlign: "left" }}>
+                  <div><b>শিক্ষাধারা:</b> {educationLabel}</div>
+                  <div><b>শ্রেণি:</b> Class {studentClass}</div>
+                  <div><b>বিষয়:</b> {books.length}টি নির্বাচিত বই</div>
+                  <div><b>প্রস্তুতকারক:</b> SSC Master AI</div>
+                </div>
+                <p style={{ fontSize: 14, color: "#475569", marginTop: 34, lineHeight: 1.7 }}>এটি SSC Master AI-এর নিজস্ব study companion ও বিষয়সূচি। প্রকাশকের মূল বই বা গাইডের কপি নয়।</p>
+              </div>
+            </BrandedPdfPage>
+            {subjectPages.map((page, pageIndex) => <BrandedPdfPage key={pageIndex} number={pageIndex + 2}>
+              <h2 style={{ fontSize: 27, fontWeight: 800, borderBottom: "3px solid #1d4ed8", paddingBottom: 12 }}>{company.name} · বিষয়সূচি</h2>
+              <p style={{ fontSize: 14, color: "#475569", marginTop: 8 }}>Class {studentClass} · {educationLabel}</p>
+              <div style={{ marginTop: 18 }}>{page.map((book, index) => <div key={book.id} style={{ display: "flex", gap: 12, alignItems: "baseline", borderBottom: "1px dashed #cbd5e1", padding: "10px 0", fontSize: 18, lineHeight: 1.5 }}>
+                <b style={{ minWidth: 32, color: "#1d4ed8" }}>{pageIndex * 12 + index + 1}.</b><span style={{ flex: 1 }}>{book.title}</span><span style={{ fontSize: 12, color: "#64748b" }}>{book.edition || ""}</span>
+              </div>)}</div>
+            </BrandedPdfPage>)}
+          </div>
           <div className="border-b border-border pb-3">
             <h2 id="guide-subject-heading" className="text-sm font-bold">{company.name} · বিষয় বেছে নাও</h2>
-            <p className="mt-1 text-[11px] text-muted-foreground">এই কোম্পানির গাইডের জন্য Class {studentClass}-এর একটি বিষয় নির্বাচন করো।</p>
+            <p className="mt-1 text-[11px] text-muted-foreground">Class {studentClass} · {educationLabel}</p>
           </div>
           {books.length === 0 ? <p className="border-y border-border py-5 text-sm text-muted-foreground">এই Class ও {educationLabel}-এর জন্য এখনো বিষয়ের তালিকা নেই।</p> : <div className="flex flex-col gap-2">
             {books.map((book) => <Button key={book.id} type="button" variant="ghost" aria-label={`${company.name} ${book.title} গাইড`} onClick={() => chooseSubject(book.id)} className="h-auto min-h-16 w-full justify-start gap-3 whitespace-normal rounded-xl border border-border bg-card px-4 py-3 text-left shadow-card">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary"><BookOpen className="h-5 w-5" /></span>
+              <BookOpen className="h-5 w-5 shrink-0 text-primary" />
               <span className="min-w-0 flex-1"><span className="block text-sm font-bold leading-relaxed text-foreground">{book.title}</span><span className="mt-1 block text-[10px] font-normal text-muted-foreground">Class {studentClass} · {company.name}</span></span>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
             </Button>)}
@@ -108,8 +171,8 @@ export default function GuideLibrary({ studentClass, educationType, books, loadi
           <StudyPathBar steps={[{ label: "গাইডের কোম্পানি", onClick: showCompanies }, { label: company.name, onClick: showSubjects }, { label: selectedBook.title }]} />
           <div className="rounded-xl border border-border bg-card p-5 shadow-card sm:p-6">
             <div className="flex items-start gap-4">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><BookOpen className="h-7 w-7" /></span>
-              <div className="min-w-0"><p className="text-xs font-semibold text-primary">{company.name} · Class {studentClass}</p><h2 id="selected-guide-heading" className="mt-1 text-xl font-bold leading-relaxed">{selectedBook.title} গাইড</h2><p className="mt-2 text-sm text-muted-foreground">{educationLabel} · {company.name} গাইডের জন্য বিষয় নির্বাচন সম্পূর্ণ</p></div>
+              <img src={company.logo} alt={company.name} className="h-14 w-14 shrink-0 rounded-xl object-contain" />
+              <div className="min-w-0"><p className="text-xs font-semibold text-primary">{company.name} · Class {studentClass}</p><h2 id="selected-guide-heading" className="mt-1 text-xl font-bold leading-relaxed">{selectedBook.title} গাইড</h2><p className="mt-2 text-sm text-muted-foreground">{educationLabel} · SSC Master AI original study companion</p></div>
             </div>
             <dl className="mt-5 grid grid-cols-2 gap-3 border-t border-border pt-4 text-xs">
               <div><dt className="text-muted-foreground">শ্রেণি</dt><dd className="mt-1 font-semibold">Class {studentClass}</dd></div>
