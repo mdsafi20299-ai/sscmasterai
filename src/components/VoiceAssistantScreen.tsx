@@ -257,7 +257,7 @@ const VoiceAssistantScreen = ({
               <div className="mt-2 rounded-xl border border-border/70 bg-muted/30 p-3">
                 <label className="block space-y-2 text-xs font-semibold">
                   <span className="flex items-center justify-between gap-2"><span>Speech Speed</span><span className="tabular-nums text-primary">{settings.voiceSpeed.toFixed(2)}×</span></span>
-                  <Slider value={[settings.voiceSpeed]} min={0.5} max={2} step={0.05} aria-label="Speech speed" onValueChange={(values) => { const value = values[0]; if (typeof value === "number") updateSettings({ voiceSpeed: value }); }} />
+                  <Slider value={[settings.voiceSpeed]} min={1} max={2.5} step={0.05} aria-label="Speech speed" onValueChange={(values) => { const value = values[0]; if (typeof value === "number") updateSettings({ voiceSpeed: value }); }} />
                   <span className="flex justify-between text-[10px] font-normal text-muted-foreground"><span>ধীরে</span><span>দ্রুত</span></span>
                 </label>
               </div>
@@ -321,15 +321,17 @@ const VoiceAssistantScreen = ({
               <legend className="text-xs font-semibold">কথার গতি</legend>
               <Select value={String(settings.voiceSpeed)} onValueChange={(value) => {
                 const speed = Number(value);
-                if ([0.5, 1, 1.5, 1.75, 2].includes(speed)) updateSettings({ voiceSpeed: speed });
+                if ([1, 1.25, 1.5, 1.75, 2, 2.5].includes(speed)) updateSettings({ voiceSpeed: speed });
               }}>
                 <SelectTrigger aria-label="কথার গতি" className="h-9 text-xs"><SelectValue placeholder="1×" /></SelectTrigger>
                 <SelectContent className="z-[150]">
                   <SelectItem value="0.5">0.5× · ধীরে</SelectItem>
                   <SelectItem value="1">1× · স্বাভাবিক</SelectItem>
+                  <SelectItem value="1.25">1.25×</SelectItem>
                   <SelectItem value="1.5">1.5×</SelectItem>
                   <SelectItem value="1.75">1.75×</SelectItem>
                   <SelectItem value="2">2× · দ্রুত</SelectItem>
+                  <SelectItem value="2.5">2.5× · খুব দ্রুত</SelectItem>
                 </SelectContent>
               </Select>
             </fieldset>
