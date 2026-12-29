@@ -82,13 +82,6 @@ const MECHANIC_BY_KIND: Record<GameItem["kind"], string[]> = {
 
 const CAMERAS: GameWorldProfile["camera"][] = ["third-person", "top-down", "side-scroller", "first-person", "isometric"];
 const VISUALS = ["cinematic stylized realism", "bright handcrafted 3D", "neon sci-fi illustration", "storybook 3D diorama", "clean educational simulation"];
-const PALETTES: [string, string, string][] = [
-  ["#071a2d", "#22d3ee", "#fbbf24"], ["#172554", "#a78bfa", "#34d399"],
-  ["#052e2b", "#2dd4bf", "#fb923c"], ["#3b0764", "#e879f9", "#facc15"],
-  ["#1c1917", "#fb923c", "#67e8f9"], ["#082f49", "#38bdf8", "#f472b6"],
-  ["#312e81", "#818cf8", "#fda4af"], ["#14532d", "#86efac", "#fcd34d"],
-  ["#3f1d2e", "#fb7185", "#93c5fd"], ["#164e63", "#67e8f9", "#c4b5fd"],
-];
 const DISTRICTS = ["Old Town", "Skyline Ward", "River Quarter", "Garden Heights", "Market Loop", "Crystal Bay", "North Station", "Sunset Terrace", "Cloud Harbor", "Discovery Park"];
 const COMPANIONS = ["Pico the guide drone", "Luma the map sprite", "Tavi the helper fox", "Orbit the mini rover", "Miko the talking compass", "Ari the light sprite"];
 const ROLES = ["Explorer", "Puzzle specialist", "Route captain", "Researcher", "Builder", "Navigator", "Champion", "Story keeper"];
