@@ -13,6 +13,7 @@ const SkillChoicePage = () => {
   const { requireAccess, trialLoading } = useTrial();
   const { skill, loading } = useSkillById(skillId);
   const isVibeCoding = Boolean(skill && /vibe coding/i.test(skill.name));
+  const isProgrammingSelfStudy = Boolean(skill && ["programming", "programming-languages"].includes(skill.id));
   const certificatePath = skill ? getMasterSkillCertificatePath(skill.id) : null;
   const actionIcons: Record<SkillAction, LucideIcon> = {
     learn: BookOpen,
@@ -57,7 +58,8 @@ const SkillChoicePage = () => {
       <main className="space-y-3 px-5 pb-24 pt-5">
         {skill ? actions.map((action) => {
           const Icon = actionIcons[action.key];
-          const label = isVibeCoding && action.key === "learn" ? "Learn"
+          const label = isProgrammingSelfStudy && action.key === "learn" ? "নিজে শিখো"
+            : isVibeCoding && action.key === "learn" ? "Learn"
             : isVibeCoding && action.key === "create" ? "Create Yourself"
               : action.label;
           return (
@@ -74,8 +76,8 @@ const SkillChoicePage = () => {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold text-foreground">{label}</span>
-                <span className="mt-1 block text-[11px] font-normal leading-relaxed text-muted-foreground">{action.description}</span>
-                <span className="mt-2 block text-[10px] font-medium text-primary">{action.key === "learn" ? `${skill.lessons.length}টি পাঠ · ${skill.id === "vibe-coding" ? "১০টি স্তর" : "৩টি স্তর"}` : action.key === "create" ? (skill.id === "video-editing" ? "Video Studio" : skill.id === "vibe-coding" ? "AI project builder" : skill.workspaceLabel) : action.key === "practice-ai" ? "Challenge ও feedback" : "নিজস্ব history ও file"}</span>
+                <span className="mt-1 block text-[11px] font-normal leading-relaxed text-muted-foreground">{isProgrammingSelfStudy && action.key === "learn" ? "AI ছাড়া ১০টি ধাপে Programming Languages, Frontend, Backend, Database ও REST API নিজে শেখো" : action.description}</span>
+                <span className="mt-2 block text-[10px] font-medium text-primary">{action.key === "learn" ? (isProgrammingSelfStudy ? "১০টি ধাপ · AI ছাড়া শেখা" : `${skill.lessons.length}টি পাঠ · ${skill.id === "vibe-coding" ? "১০টি স্তর" : "৩টি স্তর"}`) : action.key === "create" ? (skill.id === "video-editing" ? "Video Studio" : skill.id === "vibe-coding" ? "AI project builder" : skill.workspaceLabel) : action.key === "practice-ai" ? "Challenge ও feedback" : "নিজস্ব history ও file"}</span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
             </Button>
