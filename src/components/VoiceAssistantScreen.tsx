@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useRef, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import {
   Check,
   Image as ImageIcon,
@@ -25,7 +25,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { loadCloudChats } from "@/lib/chatCloudHistory";
 import { getAiSettings, setAiSettings, subscribeAiSettings, updateVoicePlayback, type AiAssistantSettings } from "@/lib/aiAssistant";
 import { listChats, type ChatSession } from "@/lib/chatHistory";
-import { recentVoiceConversations, shouldMinimizeVoice, voiceMicAction } from "@/lib/voiceAssistantChat";
+import { recentVoiceConversations, voiceMicAction } from "@/lib/voiceAssistantChat";
 import { isVoicePersonaId, VOICE_PERSONA_CARDS, type VoicePersonaId } from "@/data/voicePersonas";
 import CloudVoiceOrb from "@/components/CloudVoiceOrb";
 import VoiceHeartbeat from "@/components/voice/VoiceHeartbeat";
@@ -59,7 +59,6 @@ type Props = {
   historyEnabled: boolean;
   isPrivateChat: boolean;
   onClose: () => void;
-  onMinimize: () => void;
   onSendMessage: (text: string) => void;
   onListen: (language: string, interrupt?: boolean) => void | Promise<void>;
   onStopListening: () => void;
@@ -112,7 +111,6 @@ const VoiceAssistantScreen = ({
   historyEnabled,
   isPrivateChat,
   onClose,
-  onMinimize,
   onSendMessage,
   onListen,
   onStopListening,
@@ -136,7 +134,6 @@ const VoiceAssistantScreen = ({
   const [loadingRecent, setLoadingRecent] = useState(false);
   const [draft, setDraft] = useState("");
   const [personaPickerOpen, setPersonaPickerOpen] = useState(false);
-  const gestureStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => subscribeAiSettings(setSettings), []);
 
@@ -257,16 +254,16 @@ const VoiceAssistantScreen = ({
               <div className="mt-2 rounded-xl border border-border/70 bg-muted/30 p-3">
                 <label className="block space-y-2 text-xs font-semibold">
                   <span className="flex items-center justify-between gap-2"><span>Speech Speed</span><span className="tabular-nums text-primary">{settings.voiceSpeed.toFixed(2)}×</span></span>
-                  <Slider value={[settings.voiceSpeed]} min={1} max={2.5} step={0.05} aria-label="Speech speed" onValueChange={(values) => { const value = values[0]; if (typeof value === "number") updateSettings({ voiceSpeed: value }); }} />
+                  <Slider value={[settings.voiceSpeed]} min={1} max={2} step={0.25} aria-label="Speech speed" onValueChange={(values) => { const value = values[0]; if (typeof value === "number") updateSettings({ voiceSpeed: value }); }} />
                   <span className="flex justify-between text-[10px] font-normal text-muted-foreground"><span>ধীরে</span><span>দ্রুত</span></span>
                 </label>
               </div>
               <div className="mt-2 rounded-xl border border-border/70 bg-muted/30 p-3">
                 <label className="block space-y-2 text-xs font-semibold">
-                  <span className="flex items-center justify-between gap-2"><span>Smoke Speed</span><span className="tabular-nums text-primary">{(settings.smokeSpeed ?? 1).toFixed(1)}×</span></span>
-                  <Slider value={[settings.smokeSpeed ?? 1]} min={0.5} max={3} step={0.1} aria-label="Smoke speed" onValueChange={(values) => { const value = values[0]; if (typeof value === "number") updateSettings({ smokeSpeed: value }); }} />
+                  <span className="flex items-center justify-between gap-2"><span>Smoke Speed</span><span className="tabular-nums text-primary">{(settings.smokeSpeed ?? 1).toFixed(0)}×</span></span>
+                  <Slider value={[settings.smokeSpeed ?? 1]} min={1} max={8} step={1} aria-label="Orb smoke speed" onValueChange={(values) => { const value = values[0]; if (typeof value === "number") updateSettings({ smokeSpeed: value }); }} />
                   <span className="flex flex-wrap gap-1.5">
-                    {[0.5, 1, 1.5, 2, 3].map((speed) => <Button key={speed} type="button" size="sm" variant={(settings.smokeSpeed ?? 1) === speed ? "default" : "outline"} className="h-7 min-w-10 px-2 text-[10px]" onClick={() => updateSettings({ smokeSpeed: speed })}>{speed}x</Button>)}
+                    {[1, 2, 4, 8].map((speed) => <Button key={speed} type="button" size="sm" variant={(settings.smokeSpeed ?? 1) === speed ? "default" : "outline"} className="h-7 min-w-10 px-2 text-[10px]" onClick={() => updateSettings({ smokeSpeed: speed })}>{speed}x</Button>)}
                   </span>
                 </label>
               </div>
@@ -330,17 +327,15 @@ const VoiceAssistantScreen = ({
               <legend className="text-xs font-semibold">কথার গতি</legend>
               <Select value={String(settings.voiceSpeed)} onValueChange={(value) => {
                 const speed = Number(value);
-                if ([1, 1.25, 1.5, 1.75, 2, 2.5].includes(speed)) updateSettings({ voiceSpeed: speed });
+                if ([1, 1.25, 1.5, 1.75, 2].includes(speed)) updateSettings({ voiceSpeed: speed });
               }}>
                 <SelectTrigger aria-label="কথার গতি" className="h-9 text-xs"><SelectValue placeholder="1×" /></SelectTrigger>
                 <SelectContent className="z-[150]">
-                  <SelectItem value="0.5">0.5× · ধীরে</SelectItem>
                   <SelectItem value="1">1× · স্বাভাবিক</SelectItem>
                   <SelectItem value="1.25">1.25×</SelectItem>
                   <SelectItem value="1.5">1.5×</SelectItem>
                   <SelectItem value="1.75">1.75×</SelectItem>
                   <SelectItem value="2">2× · দ্রুত</SelectItem>
-                  <SelectItem value="2.5">2.5× · খুব দ্রুত</SelectItem>
                 </SelectContent>
               </Select>
             </fieldset>
@@ -409,7 +404,7 @@ const VoiceAssistantScreen = ({
         </div>
       )}
 
-      <main className={`voice-assistant-stage${messages.length || transcript ? " voice-assistant-stage--conversation" : ""}`} onPointerDown={(event) => { if (event.target instanceof Element && event.target.closest("button,textarea,input")) return; gestureStart.current = { x: event.clientX, y: event.clientY }; event.currentTarget.setPointerCapture(event.pointerId); }} onPointerUp={(event) => { const start = gestureStart.current; gestureStart.current = null; if (start && shouldMinimizeVoice(event.clientX - start.x, event.clientY - start.y)) onMinimize(); }} onPointerCancel={() => { gestureStart.current = null; }}>
+      <main className={`voice-assistant-stage${messages.length || transcript ? " voice-assistant-stage--conversation" : ""}`}>
         <div
           className={`voice-assistant-orb voice-orb--${status}`}
           style={{
