@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import {
   Activity, Award, BookOpen, Brain, Calculator, CarFront, Compass, Crown,
-  Gamepad2, Gem, Globe, Keyboard, Leaf, Lightbulb, Map, Mountain, Music2,
+  Gamepad2, Gem, Globe, Keyboard, Leaf, Lightbulb, Map, Mountain, Music2, Bike, Plane, Swords, GraduationCap,
   Puzzle, Rocket, Shield, Sparkles, Star, Target, Telescope, Timer, Trophy, Zap,
   type LucideIcon,
 } from "lucide-react";
@@ -31,18 +31,30 @@ type LogoGame = Pick<GameItem, "id" | "title" | "emoji"> | Pick<ClassEducational
 
 export function GameLogo({ game, size = "md" }: { game: LogoGame; size?: "sm" | "md" | "lg" }) {
   const numericId = typeof game.id === "number" ? game.id : game.id.split("").reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  const palette = LOGO_PALETTES[(numericId * 7 + Math.floor(numericId / 3)) % LOGO_PALETTES.length];
-  const Icon = LOGO_ICONS[(numericId * 11 + Math.floor(numericId / 5)) % LOGO_ICONS.length];
+  const premiumPalettes = [
+    ["#240b20", "#fb7185", "#38bdf8"],
+    ["#061a36", "#38bdf8", "#e0f2fe"],
+    ["#071b2b", "#22d3ee", "#f97316"],
+    ["#220b13", "#fb3b4b", "#f8fafc"],
+    ["#1d1245", "#fbbf24", "#67e8f9"],
+  ];
+  const premiumIcons: LucideIcon[] = [Swords, Plane, Bike, CarFront, GraduationCap];
+  const palette = numericId >= 1 && numericId <= 5
+    ? premiumPalettes[numericId - 1]
+    : LOGO_PALETTES[(numericId * 7 + Math.floor(numericId / 3)) % LOGO_PALETTES.length];
+  const Icon = numericId >= 1 && numericId <= 5
+    ? premiumIcons[numericId - 1]
+    : LOGO_ICONS[(numericId * 11 + Math.floor(numericId / 5)) % LOGO_ICONS.length];
   const initials = game.title.split(/[^A-Za-z0-9\u0980-\u09FF]+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
   const dimension = size === "sm" ? "h-12 w-12 rounded-xl" : size === "lg" ? "h-24 w-24 rounded-2xl" : "h-16 w-16 rounded-lg";
   const style = { "--logo-a": palette[0], "--logo-b": palette[1], "--logo-c": palette[2], "--logo-tilt": `${(numericId * 17) % 36 - 18}deg` } as CSSProperties;
 
-  return <div aria-label={`${game.title} game logo`} role="img" title={game.title} style={style} className={`relative isolate grid shrink-0 place-items-center overflow-hidden border border-white/20 bg-[linear-gradient(145deg,var(--logo-a),#020617_92%)] shadow-sm ${dimension}`}>
+  return <div aria-label={`${game.title} game logo`} role="img" title={game.title} style={style} className={`relative isolate grid shrink-0 place-items-center overflow-hidden border border-white/25 bg-[linear-gradient(145deg,var(--logo-a),#020617_92%)] shadow-[0_8px_24px_rgba(2,8,23,.38)] ${dimension}`}>
     <span className="pointer-events-none absolute inset-0 opacity-70" style={{ background: "radial-gradient(circle at 28% 18%, var(--logo-b), transparent 58%)" }} />
     <span className="pointer-events-none absolute -right-3 -top-3 h-10 w-10 rotate-[var(--logo-tilt)] rounded-full border border-white/25" />
     <span className="pointer-events-none absolute -bottom-4 -left-4 h-12 w-12 rounded-full border border-white/15" />
     <span className="relative grid place-items-center">
-      <Icon className="h-7 w-7 text-white/90 drop-shadow-[0_2px_5px_rgba(0,0,0,.5)]" strokeWidth={1.8} />
+      <Icon className={`${size === "lg" ? "h-12 w-12" : size === "sm" ? "h-6 w-6" : "h-8 w-8"} text-white drop-shadow-[0_2px_8px_rgba(0,0,0,.65)]`} strokeWidth={1.9} />
       <span className="absolute -bottom-3 -right-4 text-[11px] drop-shadow">{game.emoji}</span>
     </span>
     <span className="absolute bottom-1 left-1 rounded bg-black/45 px-1 py-0.5 text-[7px] font-black tracking-wider text-white/90">{initials || String(numericId).padStart(2, "0")}</span>

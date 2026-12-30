@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { CORE_GAME_COUNT } from "@/data/funGamesCatalog";
 import { GAME_WORLD_PROFILES } from "@/data/gameWorldProfiles";
 
-describe("100-game procedural world registry", () => {
-  it("keeps the curated hub at exactly 100 games", () => {
-    expect(CORE_GAME_COUNT).toBe(100);
+describe("five-game 3D world registry", () => {
+  it("keeps the curated hub at exactly five games", () => {
+    expect(CORE_GAME_COUNT).toBe(5);
   });
 
   it("provides one individually named world profile for every core game", () => {
@@ -17,6 +17,10 @@ describe("100-game procedural world registry", () => {
     const palettes = GAME_WORLD_PROFILES.map((profile) => profile.palette.join("|"));
     expect(new Set(palettes).size).toBe(CORE_GAME_COUNT);
     expect(GAME_WORLD_PROFILES.every((profile) => Boolean(profile.camera && profile.visualStyle && profile.hero))).toBe(true);
+  });
+
+  it("uses the Three.js world engine for all five flagship games", () => {
+    expect(GAME_WORLD_PROFILES.every((profile) => profile.engine === "three-dimensional")).toBe(true);
   });
 
   it("keeps every game profile playable with a staged progression plan", () => {

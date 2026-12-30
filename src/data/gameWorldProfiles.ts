@@ -143,7 +143,7 @@ export const GAME_WORLD_PROFILES: GameWorldProfile[] = FUN_GAME_CATALOG.slice(0,
     soundscape: pick(["Ambient city pulse and soft synth", "Forest ambience and discovery chimes", "Ocean currents and crystal tones", "Orchestral adventure and map cues", "Clean UI percussion and learning cues"], id + 6),
     palette,
     levelCount,
-    engine: ["runner", "jet", "duel", "collect", "creative"].includes(game.kind) ? "three-dimensional" : game.kind === "movement" ? "interactive-learning" : "canvas-arcade",
+    engine: "three-dimensional",
   };
 });
 

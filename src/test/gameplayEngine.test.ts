@@ -19,8 +19,8 @@ describe("SSC Master AI core game pack", () => {
   });
 
 
-  it("exposes 100 core games and keeps the full catalog IDs unique", () => {
-    expect(CORE_GAME_COUNT).toBe(100);
+  it("exposes exactly five curated games and keeps the full catalog IDs unique", () => {
+    expect(CORE_GAME_COUNT).toBe(5);
     expect(CORE_GAME_COUNT).toBeLessThanOrEqual(FUN_GAME_CATALOG.length);
     expect(new Set(FUN_GAME_CATALOG.map((game) => game.id)).size).toBe(FUN_GAME_CATALOG.length);
   });

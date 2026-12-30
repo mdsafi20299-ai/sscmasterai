@@ -1,35 +1,40 @@
-# 100-Game Distinct 3D World Production Plan
+# Five Flagship 3D Games — Production Roadmap
 
-## Reference direction
+## Approved game lineup
 
-The supplied 15-second vertical reference shows a racing-game presentation that moves from a simple traffic prototype to a cinematic night-racing look. The visual target for this first environment is the latter: low road-level chase camera, traffic silhouettes, a deep city skyline, warm street lights, reflective vehicle paint, bright tail lamps, atmospheric fog, and a clear day/night lighting treatment. The reference is a visual direction, not a request to copy its exact assets or layout.
+The Game Hub is curated to exactly five experiences:
 
-## Production rule
+1. **NEON CLASH** — non-graphic 3D fighting/timing arena.
+2. **SKYFORGE** — 3D fighter-jet flight and checkpoint challenge.
+3. **NIGHTRIDE GP** — 3D motorcycle racing through a night city.
+4. **APEX CITY RACING** — 3D supercar racing through a cinematic city.
+5. **QUEST OF KNOWLEDGE** — 3D educational exploration with class-aware learning challenges.
 
-The catalog currently contains 113 games. This roadmap targets the first 100 catalog entries, not every educational class variant. Every game must receive its own reviewed environment identity and asset set; shared rendering utilities are allowed, but the city geometry, architecture language, props, vehicles/characters, signage, palette, camera, lighting and sound identity must not be recycled as a generic template.
+The former 100+ catalogue is no longer shown in the Game Hub. Class-based generated mini-game lists are also removed from that screen.
 
-## Delivery stages
+## Visual direction
 
-1. **City 001 — Neon Metropolis Racing:** establish a vertical-friendly cinematic street scene with multi-storey towers, road markings, street lamps, traffic vehicles, emissive windows, fog, PBR vehicle materials and a day/night switch.
-2. **World data:** create an explicit world manifest for each of the 100 games with unique city, biome, building silhouettes, road layout, signage language, landmarks, hero/character identity, vehicle/prop set, camera, weather, lighting and audio brief.
-3. **Asset production:** produce original concept sheets and approved 3D GLB assets per game. Use image-to-3D for suitable single-object assets and review topology, materials, scale, licensing and performance before integration.
-4. **Gameplay physics:** implement game-specific collision, movement, acceleration, gravity and interaction rules using a selected Three.js-compatible physics layer; validate deterministic input and mobile performance.
-5. **Presentation:** provide consistent Back and Game Profile actions while keeping each game's HUD, camera, controls and visual language bespoke.
-6. **Quality gates:** run unit tests, lint, production build, Android build, accessibility checks and visual smoke tests. A game is not marked complete until its scene and controls are actually verified.
+The supplied video references guide the racing art direction: road-level chase camera, distinct traffic, city skyline, warm street lighting, reflective vehicle surfaces, emissive lamps, atmospheric fog and day/night lighting. The bike and car player models must remain visually distinct. Other games use their own arena, flight and educational environments rather than reusing the racing city as a generic world.
 
-## City 001 acceptance checklist
+## Current implementation
 
-- [x] Dedicated Three.js / React Three Fiber scene.
-- [x] Distinct city skyline and road scene for the runner/racing mode.
-- [x] Multi-storey building silhouettes and emissive window treatment.
-- [x] Street lights, lane markings and multiple traffic cars.
-- [x] PBR-style vehicle materials and cinematic fog/lighting.
-- [x] Day/night toggle.
-- [ ] Dedicated physics/collision implementation and gameplay verification.
-- [ ] Original reviewed GLB assets and final art pass.
-- [ ] CI and Android build verification for this branch.
-- [ ] Production deployment verification.
+- The five-game catalogue and category filters are curated in `src/data/funGamesCatalog.ts` and `src/pages/FunGamesPage.tsx`.
+- Each flagship game has a dedicated logo treatment in `src/components/game/GameLogo.tsx`.
+- The racing world uses a Three.js / React Three Fiber city scene with a separate motorcycle player model and a car player model.
+- Fighter jet and fighting experiences use the existing 3D arcade scene.
+- The educational experience uses the existing 3D learning-world preview with question challenges.
+- Game-world profiles are limited to the five selected titles and declare the Three.js engine.
+
+## Remaining production gates
+
+1. Replace procedural placeholder meshes with reviewed original GLB assets where they materially improve the experience.
+2. Add and validate game-specific physics, collisions, vehicle steering, braking, camera behavior, and level progression.
+3. Complete touch, keyboard, accessibility, low-memory Android and frame-rate testing.
+4. Add original sound effects and music with appropriate rights.
+5. Verify all five game flows on actual supported devices.
+6. Pass unit tests, lint, production build and Android debug build.
+7. Verify deployment from the intended hosting provider.
 
 ## Honest status
 
-This is a staged production roadmap. A first scene is not evidence that 100 unique cities, characters, cars, towers, models, cinematics or physics simulations are complete. Those are delivered and checked in batches.
+The five-game hub and 3D prototype scenes are implemented in source. This does not yet mean five finished AAA games, authored asset packs, advanced vehicle physics, multiplayer, or production runtime validation. Each remaining gate must be completed and verified before a game is called production-ready.
