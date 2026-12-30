@@ -14,6 +14,7 @@ export function loadChatSpeechGender(): ChatSpeechGender | null {
 export function saveChatSpeechGender(gender: ChatSpeechGender): void {
   try {
     localStorage.setItem(CHAT_SPEECH_GENDER_KEY, gender);
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("ssc-chat-speech-gender-changed"));
   } catch {
     // Private browsing may disable storage; the current selection still works.
   }
