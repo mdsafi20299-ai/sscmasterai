@@ -28,7 +28,7 @@ const FunGamesPage = () => {
   const [classLevel, setClassLevel] = useState<number>(studentClass ?? 1);
   const [search, setSearch] = useState("");
   const [playerName, setPlayerName] = useState(() => localStorage.getItem("ssc-game-player-name") || "Game Explorer");
-  const [editingName, setEditingName] = useState(false);
+  const [editingName, setEditingName] = useState(false);\n  const [gameProfileOpen, setGameProfileOpen] = useState(false);
   const [selected, setSelected] = useState<GameItem | ClassEducationalGame | null>(null);
   const [score, setScore] = useState(0);
   const [round, setRound] = useState(1);
@@ -102,7 +102,7 @@ const FunGamesPage = () => {
         <header className="sticky top-0 z-30 -mx-3 mb-4 flex items-center justify-between border-b border-white/10 bg-slate-950/90 px-4 py-3 text-white shadow-lg backdrop-blur-xl sm:mx-0 sm:rounded-2xl">
           <Button variant="ghost" size="icon" aria-label="Back" onClick={() => navigate(-1)} className="rounded-full border border-white/15 bg-white/10 text-white hover:bg-white/20"><ArrowLeft className="h-5 w-5" /></Button>
           <div className="text-center"><p className="text-[10px] font-semibold tracking-[0.22em] text-cyan-200">SSC MASTER AI</p><h1 className="text-sm font-black">FUN & GAME</h1></div>
-          <Button variant="ghost" size="icon" aria-label="Profile" onClick={() => navigate("/profile")} className="rounded-full border border-white/15 bg-white/10 text-white hover:bg-white/20"><UserRound className="h-5 w-5" /></Button>
+          <Button variant="ghost" size="icon" aria-label="Profile" onClick={() => setGameProfileOpen(true)} className="rounded-full border border-white/15 bg-white/10 text-white hover:bg-white/20"><UserRound className="h-5 w-5" /></Button>
         </header>
         <section style={{ backgroundImage: `linear-gradient(110deg, rgba(8,20,45,.90), rgba(40,18,68,.82)), url(${GAME_ART.hub})`, backgroundSize: "cover", backgroundPosition: "center" }} className="mb-4 overflow-hidden rounded-3xl border border-cyan-300/30 p-4 text-white shadow-xl sm:p-5">
           <div className="flex items-center gap-3">
@@ -143,6 +143,27 @@ const FunGamesPage = () => {
         <p className="mt-6 text-center text-xs text-muted-foreground">SSC Master AI • Class-wise learning • Mobile &amp; Desktop responsive</p>
       </div>
     </div>
+    {gameProfileOpen && <div className="fixed inset-0 z-[120] grid place-items-center bg-slate-950/80 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="Game profile" onClick={() => setGameProfileOpen(false)}>
+      <section className="w-full max-w-lg rounded-3xl border border-cyan-200/20 bg-slate-900 p-5 text-white shadow-2xl" onClick={(event) => event.stopPropagation()}>
+        <div className="flex items-center justify-between gap-3">
+          <div><p className="text-[9px] font-black tracking-[.2em] text-cyan-300">PLAYER IDENTITY</p><h2 className="mt-1 text-xl font-black">Game Profile</h2></div>
+          <Button variant="ghost" size="icon" aria-label="Close game profile" onClick={() => setGameProfileOpen(false)} className="rounded-full text-white hover:bg-white/10"><X className="h-5 w-5" /></Button>
+        </div>
+        <div className="mt-4 rounded-2xl border border-white/10 bg-gradient-to-br from-cyan-950/70 to-indigo-950/70 p-4">
+          <p className="text-[9px] font-bold tracking-widest text-cyan-200">PLAYER NAME</p>
+          {editingName ? <input aria-label="Edit game player name" value={playerName} maxLength={28} onChange={(event) => setPlayerName(event.target.value)} onBlur={() => setEditingName(false)} onKeyDown={(event) => { if (event.key === "Enter") setEditingName(false); }} className="mt-2 h-10 w-full rounded-xl border border-cyan-200/30 bg-slate-950/70 px-3 text-sm font-bold text-white outline-none" autoFocus /> : <div className="mt-1 flex items-center justify-between gap-2"><h3 className="truncate text-lg font-black">{playerName}</h3><Button size="sm" variant="outline" onClick={() => setEditingName(true)} className="border-white/20 bg-white/5 text-white hover:bg-white/10">Edit</Button></div>}
+          <p className="mt-1 text-xs text-white/60">Class {classLevel} · {classTheme.name}</p>
+        </div>
+        <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+          <div className="rounded-xl border border-white/10 bg-white/5 p-3"><Trophy className="mx-auto h-4 w-4 text-amber-300" /><b className="mt-1 block text-lg">{gameHistory.length}</b><span className="text-[9px] text-white/55">Played</span></div>
+          <div className="rounded-xl border border-white/10 bg-white/5 p-3"><Star className="mx-auto h-4 w-4 text-cyan-300" /><b className="mt-1 block text-lg">{Math.max(0, ...Object.values(bestScores))}</b><span className="text-[9px] text-white/55">Best score</span></div>
+          <div className="rounded-xl border border-white/10 bg-white/5 p-3"><Gamepad2 className="mx-auto h-4 w-4 text-violet-300" /><b className="mt-1 block text-lg">{Object.keys(bestScores).length}</b><span className="text-[9px] text-white/55">Unlocked</span></div>
+        </div>
+        <div className="mt-4"><h3 className="text-xs font-black tracking-wider text-cyan-200">RECENT MATCHES</h3>
+          {gameHistory.length ? <ul className="mt-2 space-y-2">{gameHistory.slice(0, 5).map((entry, index) => <li key={`${entry.title}-${entry.playedAt}-${index}`} className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2"><span className="min-w-0 truncate text-xs font-semibold">{entry.title}</span><span className="shrink-0 text-xs font-black text-cyan-200">{entry.score} pts</span></li>)}</ul> : <p className="mt-2 rounded-xl border border-dashed border-white/15 p-4 text-center text-xs text-white/55">এখনো কোনো ম্যাচ খেলা হয়নি। একটি গেম শুরু করো!</p>}
+        </div>
+      </section>
+    </div>}
     {selected && challenge && <div className="fixed inset-0 z-[100] flex min-h-[100dvh] items-stretch justify-center overflow-y-auto bg-slate-950 p-0 text-white" role="dialog" aria-modal="true" aria-label={selected.title}>
       <div className="relative flex min-h-[100dvh] w-full max-w-none flex-col overflow-hidden bg-slate-950 shadow-2xl">
         <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-white/10 bg-slate-950/85 px-4 py-3 text-white backdrop-blur-xl"><Button variant="ghost" size="icon" onClick={closeGame} aria-label="Back to games" className="h-10 w-10 shrink-0 rounded-full border border-white/20 bg-white/10 text-white shadow-lg backdrop-blur-xl hover:bg-white/20"><ArrowLeft className="h-5 w-5" /></Button>{!isClassGame(selected) ? <GameLogo game={selected} size="sm" /> : <span className="text-2xl">{selected.emoji}</span>}<div className="min-w-0"><h2 className="truncate font-extrabold text-white">{selected.title}</h2><p className="text-xs text-white/65">{isClassGame(selected) ? `Class ${selected.classLevel} · ${selected.subject}` : `Round ${round} · ${kindLabel[selected.kind]}`}</p></div><div className="ml-auto hidden items-center gap-2 rounded-xl border border-cyan-200/20 bg-white/5 px-3 py-2 text-right sm:flex"><div><p className="text-[9px] font-bold text-cyan-200">GAME PROFILE</p><p className="text-xs font-black">{score} PTS · {lives} lives</p><p className="text-[9px] text-white/60">Players: 1 · Solo</p></div><span className="text-xl">🏆</span></div></div>
