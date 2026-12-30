@@ -19,6 +19,10 @@ describe("five-game 3D world registry", () => {
     expect(GAME_WORLD_PROFILES.every((profile) => Boolean(profile.camera && profile.visualStyle && profile.hero))).toBe(true);
   });
 
+  it("uses the Three.js world engine for all five flagship games", () => {
+    expect(GAME_WORLD_PROFILES.every((profile) => profile.engine === "three-dimensional")).toBe(true);
+  });
+
   it("keeps every game profile playable with a staged progression plan", () => {
     expect(GAME_WORLD_PROFILES.every((profile) =>
       profile.levelCount >= 6 &&
