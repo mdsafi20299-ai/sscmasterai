@@ -23,7 +23,7 @@ export function BrandedPdfPage({ children, number, brandLabel = "SSC Master AI",
       {topicName && <div data-pdf-topic style={{ position: "absolute", top: 86, left: 145, right: 110, height: 34, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", fontSize: 17, fontWeight: 800, color: "#0b3d91", lineHeight: "34px" }}>{topicName}</div>}
       <div style={{ position: "absolute", top: 165, left: 70, right: 70, bottom: 200, overflow: "hidden" }}>{children}</div>
       <div style={{ position: "absolute", bottom: 160, left: 0, right: 0, textAlign: "center", fontSize: 13, color: "#475569" }}>{brandLabel} · sscmasterai.lovable.app · Page {number}</div>
-      <div data-pdf-page-number style={{ position: "absolute", bottom: 24, left: 255, width: 290, textAlign: "center", fontSize: 17, fontWeight: 800, color: "#0b3d91" }}>Page No: {number}</div>
+      <div data-pdf-page-number style={{ position: "absolute", bottom: 62, left: 255, width: 290, textAlign: "center", fontSize: 17, fontWeight: 800, color: "#0b3d91" }}>Page No: {number}</div>
     </div>
   </div>;
 }
