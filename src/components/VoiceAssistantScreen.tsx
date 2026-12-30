@@ -260,7 +260,7 @@ const VoiceAssistantScreen = ({
               </div>
               <div className="mt-2 rounded-xl border border-border/70 bg-muted/30 p-3">
                 <label className="block space-y-2 text-xs font-semibold">
-                  <span className="flex items-center justify-between gap-2"><span>Smoke Speed</span><span className="tabular-nums text-primary">{(settings.smokeSpeed ?? 1).toFixed(0)}×</span></span>
+                  <span className="flex items-center justify-between gap-2"><span>Orb Smoke Speed</span><span className="tabular-nums text-primary">{(settings.smokeSpeed ?? 1).toFixed(0)}×</span></span>
                   <Slider value={[settings.smokeSpeed ?? 1]} min={1} max={8} step={1} aria-label="Orb smoke speed" onValueChange={(values) => { const value = values[0]; if (typeof value === "number") updateSettings({ smokeSpeed: value }); }} />
                   <span className="flex flex-wrap gap-1.5">
                     {[1, 2, 4, 8].map((speed) => <Button key={speed} type="button" size="sm" variant={(settings.smokeSpeed ?? 1) === speed ? "default" : "outline"} className="h-7 min-w-10 px-2 text-[10px]" onClick={() => updateSettings({ smokeSpeed: speed })}>{speed}x</Button>)}
