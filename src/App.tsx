@@ -284,6 +284,7 @@ const AppRoutes = () => {
         <Route path="/certificates/exam" element={<CertificateExamPage />} />
         <Route path="/certificates/view/:code" element={<CertificateViewPage />} />
         <Route path="/certificates/guide" element={<AppGuidePage />} />
+        <Route path="/certificates/guide/:sectionId" element={<AppGuidePage />} />
         <Route path="/solve-question" element={<QuestionSolverPage />} />
         <Route path="/ssc-reels" element={<SscReelsPage />} />
         <Route path="/reels" element={<ReelsPage />} />
