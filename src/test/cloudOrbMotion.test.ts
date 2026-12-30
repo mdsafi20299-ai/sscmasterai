@@ -20,6 +20,13 @@ describe("real voice orb activity", () => {
     expect(cloudOrbMotion("error", 1, 1).amplitude).toBe(0);
     expect(cloudOrbMotion("paused", 0, 0).speed).toBeLessThan(cloudOrbMotion("idle", 0, 0).speed);
   });
+  it("scales smoke speed from 0.5x to 3x and clamps invalid extremes", () => {
+    const normal = cloudOrbMotion("idle", 0, 0, 1).speed;
+    expect(cloudOrbMotion("idle", 0, 0, 0.5).speed).toBeCloseTo(normal * 0.5);
+    expect(cloudOrbMotion("idle", 0, 0, 3).speed).toBeCloseTo(normal * 3);
+    expect(cloudOrbMotion("idle", 0, 0, 9).speed).toBeCloseTo(normal * 3);
+    expect(cloudOrbMotion("idle", 0, 0, Number.NaN).speed).toBeCloseTo(normal);
+  });
   it("keeps the idle clouds drifting on their own and speeds up with real voice", () => {
     expect(cloudOrbMotion("idle", 0, 0).speed).toBeGreaterThanOrEqual(0.3);
     expect(cloudOrbMotion("speaking", 0, 0.8).speed).toBeGreaterThan(cloudOrbMotion("speaking", 0, 0.2).speed);
