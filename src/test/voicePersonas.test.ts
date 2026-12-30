@@ -29,6 +29,8 @@ describe("SSC Master AI six voice personalities", () => {
 
   it("assigns six unique real provider voice IDs and individual speech profiles", () => {
     expect(new Set(VOICE_PERSONA_CARDS.map(({ ttsVoice }) => ttsVoice)).size).toBe(6);
+    expect(new Set(VOICE_PERSONA_CARDS.map(({ elevenLabsVoiceId }) => elevenLabsVoiceId)).size).toBe(6);
+    expect(VOICE_PERSONA_CARDS.every(({ elevenLabsVoiceId }) => Boolean(elevenLabsVoiceId))).toBe(true);
     expect(VOICE_PERSONA_CARDS.every(({ speed, energy, expression, formality }) =>
       speed > 0 && energy >= 0 && expression >= 0 && formality >= 0)).toBe(true);
     expect(getVoicePersona("cat")?.responseStyle).toContain("Bangladeshi Bengali");
