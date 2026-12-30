@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bookmark, CheckCircle2, Copy, Download, GitCompare, Heart, MoreHorizontal, Plus, Share2, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,8 @@ import { addToAnswerCollection, answerTitle, removeAnswerByContent } from "@/lib
 import { CREDITS_PER_MESSAGE, parseChatCreditStatus, type ChatCreditStatus } from "@/lib/chatCredits";
 import { downloadNote } from "@/lib/notes";
 import { REVIEW_ACTIONS } from "@/data/codePrompts";
+import { getAiSettings, speakSmart, stopSpeaking } from "@/lib/ssc-ai/text-to-speech";
+import { loadChatSpeechGender, saveChatSpeechGender, splitChatSpeechSegments, type ChatSpeechGender } from "@/lib/chatSpeech";
 
 /** Like, Save, Download, Copy, Share and a three-dot menu with AI Answer Credits for one finished AI answer. */
 const AnswerActions = ({ content, source, question, subject, questionType, onReview, onCompare, creditStatus, chargesCredits = true, onSaved }: {
@@ -29,6 +31,15 @@ const AnswerActions = ({ content, source, question, subject, questionType, onRev
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState(false);
   const [reviewMenu, setReviewMenu] = useState(false);
+  const [speechGender, setSpeechGender] = useState<ChatSpeechGender | null>(() => loadChatSpeechGender());
+  const [genderChooserOpen, setGenderChooserOpen] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const speechGeneration = useRef(0);
+  useEffect(() => {
+    const syncSpeakerGender = () => setSpeechGender(loadChatSpeechGender());
+    window.addEventListener("ssc-chat-speech-gender-changed", syncSpeakerGender);
+    return () => window.removeEventListener("ssc-chat-speech-gender-changed", syncSpeakerGender);
+  }, []);
   const [loadedStatus, setLoadedStatus] = useState<ChatCreditStatus | null>(null);
   const status = creditStatus ?? loadedStatus;
   useEffect(() => {
@@ -86,11 +97,60 @@ const AnswerActions = ({ content, source, question, subject, questionType, onRev
     }
     await handleCopy();
   };
-  const handleSpeak = () => {
+  const stopAnswerSpeech = () => {
+    speechGeneration.current += 1;
+    stopSpeaking();
+    setIsSpeaking(false);
+  };
+  const startAnswerSpeech = async (gender: ChatSpeechGender) => {
+    const token = ++speechGeneration.current;
+    stopSpeaking();
+    setIsSpeaking(true);
+    setGenderChooserOpen(false);
+    const segments = splitChatSpeechSegments(content);
     try {
-      const u = new SpeechSynthesisUtterance(content.replace(/[#*`>_~]/g, "").slice(0, 800));
-      u.lang = "bn-BD"; window.speechSynthesis.speak(u);
-    } catch {}
+      for (const segment of segments) {
+        if (token !== speechGeneration.current) return;
+        const baseSettings = getAiSettings();
+        const settings = {
+          ...baseSettings,
+          voiceGender: gender,
+          voiceLanguage: segment.language,
+          voicePersonaId: undefined,
+          voiceSpeed: Math.min(1.2, Math.max(0.85, baseSettings.voiceSpeed)),
+          voicePitch: gender === "female" ? 1.08 : 0.96,
+        };
+        await new Promise<void>((resolve) => {
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            resolve();
+          };
+          void speakSmart(segment.text, settings, { onEnd: finish, onUnavailable: finish })
+            .then((provider) => { if (provider === "off") finish(); })
+            .catch(finish);
+        });
+      }
+    } finally {
+      if (token === speechGeneration.current) setIsSpeaking(false);
+    }
+  };
+  const handleSpeak = () => {
+    if (isSpeaking) {
+      stopAnswerSpeech();
+      return;
+    }
+    if (!speechGender) {
+      setGenderChooserOpen(true);
+      return;
+    }
+    void startAnswerSpeech(speechGender);
+  };
+  const chooseSpeechGender = (gender: ChatSpeechGender) => {
+    setSpeechGender(gender);
+    saveChatSpeechGender(gender);
+    void startAnswerSpeech(gender);
   };
   return (
     <div className="mt-1.5 flex items-center gap-1.5 relative flex-nowrap">
@@ -105,6 +165,19 @@ const AnswerActions = ({ content, source, question, subject, questionType, onRev
           onClick={onCompare} className="h-7 w-7 shrink-0 rounded-full p-0">
           <GitCompare className="h-3.5 w-3.5" />
         </Button>
+      )}
+      {genderChooserOpen && (
+        <div role="dialog" aria-label="Speaker Mode" className="absolute bottom-10 right-0 z-40 w-56 rounded-2xl border border-border bg-card p-3 shadow-elevated">
+          <div className="mb-2 flex items-center justify-between">
+            <p className="text-xs font-bold text-foreground">Speaker Mode</p>
+            <button type="button" aria-label="Close speaker selection" onClick={() => setGenderChooserOpen(false)} className="rounded-full p-1 text-muted-foreground hover:bg-muted">×</button>
+          </div>
+          <p className="mb-3 text-[11px] leading-5 text-muted-foreground">বাংলা ও English—দুই ভাষাই মূল ভাষায় পড়ে শোনাবে। কণ্ঠ বেছে নাও।</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" size="sm" variant={speechGender === "male" ? "default" : "outline"} onClick={() => chooseSpeechGender("male")}>♂ Male</Button>
+            <Button type="button" size="sm" variant={speechGender === "female" ? "default" : "outline"} onClick={() => chooseSpeechGender("female")}>♀ Female</Button>
+          </div>
+        </div>
       )}
       {reviewMenu && onReview && (
         <div className="absolute left-0 bottom-9 z-30 bg-card border border-border rounded-xl shadow-elevated py-1.5 min-w-[190px]">
@@ -136,6 +209,10 @@ const AnswerActions = ({ content, source, question, subject, questionType, onRev
         onClick={() => void handleShare()} className="h-7 w-7 shrink-0 rounded-full p-0">
         <Share2 className="h-3.5 w-3.5" />
       </Button>
+      <Button type="button" size="icon-sm" variant="secondary" title={isSpeaking ? "Stop reading" : "Read answer aloud"} aria-label={isSpeaking ? "পড়া বন্ধ করো" : "উত্তর পড়ে শোনাও"}
+        aria-pressed={isSpeaking} onClick={handleSpeak} className={`h-7 w-7 shrink-0 rounded-full p-0 ${isSpeaking ? "bg-primary/15 text-primary" : ""}`}>
+        <Volume2 className="h-3.5 w-3.5" />
+      </Button>
       <DropdownMenu open={menu} onOpenChange={setMenu}>
         <DropdownMenuTrigger asChild>
           <Button type="button" size="icon-sm" variant="secondary" title="More actions" aria-label="More actions" className="h-7 w-7 shrink-0 rounded-full p-0">
@@ -160,7 +237,7 @@ const AnswerActions = ({ content, source, question, subject, questionType, onRev
           </section>
           <DropdownMenuItem className="flex items-center gap-2 text-xs" onSelect={() => navigate("/subscription?tab=ai-credits#credit-packages")}><Plus className="h-3.5 w-3.5" /> Credit কেনো</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem className="flex items-center gap-2 text-xs" onSelect={handleSpeak}><Volume2 className="h-3.5 w-3.5" /> Speak</DropdownMenuItem>
+          <DropdownMenuItem className="flex items-center gap-2 text-xs" onSelect={() => setGenderChooserOpen(true)}><Volume2 className="h-3.5 w-3.5" /> Speaker Mode · {speechGender === "male" ? "Male" : speechGender === "female" ? "Female" : "Choose voice"}</DropdownMenuItem>
           <DropdownMenuItem className="flex items-center gap-2 text-xs" onSelect={() => void handleCopy()}><Copy className="h-3.5 w-3.5" /> Copy</DropdownMenuItem>
           <DropdownMenuItem className="flex items-center gap-2 text-xs" onSelect={() => void handleShare()}><Share2 className="h-3.5 w-3.5" /> Share</DropdownMenuItem>
           <DropdownMenuItem className="flex items-center gap-2 text-xs" onSelect={handleDownload}><Download className="h-3.5 w-3.5" /> Download</DropdownMenuItem>

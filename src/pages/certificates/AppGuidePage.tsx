@@ -1,50 +1,92 @@
-import { useRef, useState } from "react";
-import { Award, BookOpen, Bot, ClipboardList, Code2, Download, Eye, Info, LibraryBig, ListOrdered, Loader2, Plug, Share2, Sparkles, UserRound } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { ArrowUpRight, Download, Eye, FileText, Share2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import CertificateShell from "@/components/certificates/CertificateShell";
 import { Button } from "@/components/ui/button";
 import appLogo from "@/assets/app-logo.png";
-import { APP_GUIDE_SECTIONS, type GuideSection } from "@/data/appGuideSections";
+import { APP_SCREEN_GUIDE } from "@/data/appScreenGuide";
 import { downloadBlob } from "@/lib/certificateRender";
-import { BrandedPdfPage as GuidePage, buildBrandedPdf } from "@/components/pdf/BrandedPdfPage";
-
-const GUIDE_ICONS: Record<GuideSection["icon"], LucideIcon> = {
-  info: Info, books: BookOpen, guide: LibraryBig, board: ClipboardList,
-  ai: Bot, mcp: Plug, skills: Sparkles, certificate: Award,
-  student: UserRound, steps: ListOrdered, founder: UserRound, projects: Code2,
-};
+import { BrandedPdfPage, buildBrandedPdf } from "@/components/pdf/BrandedPdfPage";
 
 export default function AppGuidePage() {
+  const { sectionId } = useParams<{ sectionId?: string }>();
+  const navigate = useNavigate();
   const [busy, setBusy] = useState<"download" | "share" | null>(null);
   const pagesRef = useRef<HTMLDivElement>(null);
-  const buildPdf = () => buildBrandedPdf(pagesRef.current);
+  const section = useMemo(() => APP_SCREEN_GUIDE.find((item) => item.id === sectionId), [sectionId]);
+
   const run = async (kind: "download" | "share") => {
     setBusy(kind);
     try {
-      const blob = await buildPdf();
-      const file = new File([blob], "SSC-Master-AI-Guide.pdf", { type: "application/pdf" });
-      if (kind === "share" && navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: "SSC Master AI Guide" });
-      else { downloadBlob(blob, file.name); if (kind === "share") toast.success("এই ডিভাইসে Share নেই, তাই PDF ডাউনলোড হয়েছে"); }
+      const blob = await buildBrandedPdf(pagesRef.current);
+      const safeName = (section?.id ?? "SSC-Master-AI-App-Guide").replace(/[^a-z0-9-]/gi, "-");
+      const file = new File([blob], `SSC-Master-AI-${safeName}.pdf`, { type: "application/pdf" });
+      if (kind === "share" && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: section?.title ?? "SSC Master AI App Guide" });
+      } else {
+        downloadBlob(blob, file.name);
+        if (kind === "share") toast.success("এই ডিভাইসে Share নেই, তাই PDF ডাউনলোড হয়েছে");
+      }
     } catch (error) {
       if ((error as Error).name !== "AbortError") toast.error("PDF তৈরি করা যায়নি");
-    } finally { setBusy(null); }
+    } finally {
+      setBusy(null);
+    }
   };
-  const toc = [{ id: "cover", icon: "info" as const, title: "Cover" }, ...APP_GUIDE_SECTIONS];
-  return <CertificateShell title="SSC Master AI Guide" subtitle="প্রতিটি option-এর icon ও বিস্তারিত — PDF" back="/certificates">
+
+  if (sectionId && !section) {
+    return <CertificateShell title="Guide not found" subtitle="এই গাইডটি পাওয়া যায়নি" back="/certificates/guide"><Button onClick={() => navigate("/certificates/guide")}>গাইড তালিকায় ফিরে যাও</Button></CertificateShell>;
+  }
+
+  if (!section) {
+    return <CertificateShell title="SSC Master AI — App Guide" subtitle="স্ক্রিন অনুযায়ী বিস্তারিত PDF নির্বাচন করো" back="/certificates">
+      <div className="mb-5 rounded-2xl border border-primary/20 bg-card p-4 shadow-card">
+        <div className="flex items-center gap-3"><img src={appLogo} alt="SSC Master AI" className="h-12 w-12 rounded-xl" /><div><h2 className="font-bold">সম্পূর্ণ অ্যাপ গাইড</h2><p className="text-xs text-muted-foreground">Login থেকে Owner / Founder Details পর্যন্ত ধারাবাহিক তালিকা</p></div></div>
+        <p className="mt-3 text-sm leading-7 text-muted-foreground">প্রতিটি আইটেমে চাপ দিলে সেই screen বা feature-এর আলাদা বিস্তারিত PDF preview, Download এবং Share অপশন খুলবে। প্রতিটি PDF-এ Topic Name ও Page No থাকবে এবং SSC Master AI-এর নীল letterhead ব্যবহার হবে।</p>
+      </div>
+      <div className="space-y-3">
+        {APP_SCREEN_GUIDE.map((item, index) => {
+          const Icon = item.icon;
+          return <button key={item.id} type="button" onClick={() => navigate(`/certificates/guide/${item.id}`)} className="flex w-full items-center gap-3 rounded-2xl border border-border bg-card p-3 text-left shadow-card transition-colors hover:border-primary/50 hover:bg-accent/40">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary"><Icon className="h-5 w-5" /></span>
+            <span className="min-w-0 flex-1"><span className="block text-[10px] font-bold text-primary">SECTION {String(index + 1).padStart(2, "0")}</span><span className="block text-sm font-bold text-foreground">{item.title}</span><span className="mt-1 block text-xs leading-5 text-muted-foreground">{item.summary}</span></span>
+            <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+          </button>;
+        })}
+      </div>
+    </CertificateShell>;
+  }
+
+  const Icon = section.icon;
+  return <CertificateShell title={section.title} subtitle="বিস্তারিত Screen Guide PDF" back="/certificates/guide">
     <div className="sticky top-0 z-10 -mx-4 mb-4 grid grid-cols-3 gap-2 bg-background/90 px-4 py-2 backdrop-blur">
       <Button variant="outline" onClick={() => pagesRef.current?.scrollIntoView({ behavior: "smooth" })}><Eye className="h-4 w-4" /> Preview</Button>
       <Button onClick={() => run("download")} disabled={!!busy}>{busy === "download" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Download</Button>
       <Button variant="secondary" onClick={() => run("share")} disabled={!!busy}>{busy === "share" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />} Share</Button>
     </div>
-    <div ref={pagesRef} className="space-y-6" aria-label="PDF পৃষ্ঠাসমূহ">
-      <GuidePage number={1}><div style={{ textAlign: "center", paddingTop: 120 }}><img src={appLogo} alt="SSC Master AI" style={{ width: 150, height: 150, borderRadius: 32, margin: "0 auto", boxShadow: "0 12px 30px rgba(11,42,107,.25)" }} /><h2 style={{ fontSize: 52, fontWeight: 800, marginTop: 40 }}>SSC Master AI</h2><p style={{ fontSize: 24, color: "#1d4ed8", marginTop: 8 }}>সম্পূর্ণ অ্যাপ গাইড</p><p style={{ fontSize: 18, color: "#334155", marginTop: 40, lineHeight: 1.7 }}>কীভাবে কাজ করে · কী কী আছে · কী শিখতে পারবে</p><div style={{ margin: "60px auto 0", width: 420, padding: "18px 24px", borderRadius: 18, background: "linear-gradient(135deg,#1d4ed8,#0891b2)", color: "#fff", fontSize: 18, fontWeight: 700 }}>Learn Smarter · Achieve Higher</div></div></GuidePage>
-      <GuidePage number={2}><h2 style={{ fontSize: 34, fontWeight: 800, borderBottom: "3px solid #1d4ed8", paddingBottom: 10 }}>সূচিপত্র</h2><ol style={{ marginTop: 18, fontSize: 17, lineHeight: 1.9 }}>{toc.map((section, index) => { const Icon = GUIDE_ICONS[section.icon]; return <li key={section.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, borderBottom: "1px dashed #cbd5e1" }}><span style={{ display: "flex", alignItems: "center", gap: 10 }}><Icon size={22} color="#1d4ed8" /><span>{section.title}</span></span><span>{index === 0 ? 1 : index + 2}</span></li>; })}</ol></GuidePage>
-      {APP_GUIDE_SECTIONS.map((section, index) => { const Icon = GUIDE_ICONS[section.icon]; return <GuidePage key={section.id} number={index + 3}>
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}><span data-guide-icon={section.icon} style={{ width: 64, height: 64, borderRadius: 18, background: "linear-gradient(135deg,#1d4ed8,#06b6d4)", color: "#fff", display: "grid", placeItems: "center" }}><Icon size={34} /></span><h2 style={{ fontSize: 32, fontWeight: 800 }}>{section.title}</h2></div>
-        <p style={{ marginTop: 20, fontSize: 18, lineHeight: 1.65, color: "#334155" }}>{section.intro}</p>
-        <div style={{ marginTop: 20, display: "grid", gap: 10 }}>{section.items.map((item) => <div key={item.name} style={{ border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 16, padding: "12px 16px" }}><div style={{ fontSize: 18, fontWeight: 700 }}>{item.name}</div><div style={{ fontSize: 15, color: "#334155", marginTop: 4, lineHeight: 1.55 }}>{item.detail}</div></div>)}</div>
-      </GuidePage>; })}
+    <div ref={pagesRef} className="space-y-5" aria-label="Selected guide PDF preview">
+      {Array.from({ length: Math.ceil(section.details.length / 3) }, (_, pageIndex) => {
+        const pageDetails = section.details.slice(pageIndex * 3, pageIndex * 3 + 3);
+        return <BrandedPdfPage key={pageIndex} number={pageIndex + 1} topicName={section.title}>
+          <div style={{ display: "flex", alignItems: "center", gap: 18, borderBottom: "3px solid #1d4ed8", paddingBottom: 16 }}>
+            <div style={{ width: 62, height: 62, borderRadius: 16, background: "linear-gradient(135deg,#1d4ed8,#06b6d4)", color: "#fff", display: "grid", placeItems: "center" }}><Icon size={34} /></div>
+            <div><p style={{ fontSize: 13, color: "#2563eb", fontWeight: 700 }}>SSC MASTER AI · APP SCREEN GUIDE</p><h1 style={{ fontSize: 27, fontWeight: 800, lineHeight: 1.25, marginTop: 5 }}>{section.title}</h1></div>
+          </div>
+          {pageIndex === 0 && <p style={{ marginTop: 24, fontSize: 18, lineHeight: 1.75, color: "#334155" }}>{section.summary}</p>}
+          <div style={{ marginTop: 28, display: "grid", gap: 16 }}>
+            {pageDetails.map((detail, index) => <section key={detail.heading} style={{ border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 14, padding: "15px 17px" }}>
+              <h2 style={{ fontSize: 18, fontWeight: 800, color: "#123b8a" }}>{pageIndex * 3 + index + 1}. {detail.heading}</h2>
+              <p style={{ marginTop: 7, fontSize: 15, lineHeight: 1.7, color: "#334155" }}>{detail.body}</p>
+            </section>)}
+          </div>
+          <p style={{ marginTop: 24, fontSize: 12, color: "#64748b" }}>Screen guide · {section.title} · SSC Master AI</p>
+        </BrandedPdfPage>;
+      })}
+    </div>
+    <div className="mt-4 grid grid-cols-2 gap-2">
+      <Button type="button" variant="outline" onClick={() => navigate(section.route)}><ArrowUpRight className="h-4 w-4" />Screen খুলুন</Button>
+      <Button type="button" variant="ghost" onClick={() => navigate("/certificates/guide")}><FileText className="h-4 w-4" />সব গাইড</Button>
     </div>
   </CertificateShell>;
 }
