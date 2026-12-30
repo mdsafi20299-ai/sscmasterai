@@ -3,6 +3,7 @@ export const DEFAULT_VOICE_PERSONA_ID = "cat";
 export const VOICE_PERSONAS = [
   {
     id: "cat",
+    elevenLabsVoiceId: "qnyWNS4pVQMSNsNO73mH",
     name: "Cat",
     gender: "female",
     ttsVoice: "shimmer",
@@ -22,6 +23,7 @@ export const VOICE_PERSONAS = [
   },
   {
     id: "prova",
+    elevenLabsVoiceId: "pDooiQ9wKIe8k6NdwYPz",
     name: "Prova",
     gender: "female",
     ttsVoice: "coral",
@@ -41,6 +43,7 @@ export const VOICE_PERSONAS = [
   },
   {
     id: "mera",
+    elevenLabsVoiceId: "Dsv7xciwtYFhz0QmcuQl",
     name: "Mera",
     gender: "female",
     ttsVoice: "nova",
@@ -60,6 +63,7 @@ export const VOICE_PERSONAS = [
   },
   {
     id: "jackson",
+    elevenLabsVoiceId: "DILxRymqpFvk807E7A8C",
     name: "Jackson",
     gender: "male",
     ttsVoice: "onyx",
@@ -79,6 +83,7 @@ export const VOICE_PERSONAS = [
   },
   {
     id: "zero",
+    elevenLabsVoiceId: "1JOQMQINvsOLiEu2pZFd",
     name: "Zero",
     gender: "male",
     ttsVoice: "echo",
@@ -98,6 +103,7 @@ export const VOICE_PERSONAS = [
   },
   {
     id: "safi",
+    elevenLabsVoiceId: "d532cgnzlrx7AWL3CD9i",
     name: "Safi",
     gender: "male",
     ttsVoice: "ash",

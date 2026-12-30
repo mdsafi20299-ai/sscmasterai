@@ -1810,6 +1810,7 @@ const ChatPage = () => {
                       {!streaming && canShowAssistantResponseActions(msg) && (
                         <AnswerActions
                           content={msg.content}
+                          sessionId={sessionId}
                           source={subject ? `${subject}${chapter ? " · " + chapter : ""}` : "AI Chat"}
                           question={[...messages.slice(0, i)].reverse().find((entry) => entry.role === "user")?.content}
                           subject={subject || undefined}

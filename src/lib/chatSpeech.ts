@@ -1,20 +1,21 @@
 export type ChatSpeechGender = "male" | "female";
 
 const CHAT_SPEECH_GENDER_KEY = "ssc-chat-speech-gender-v1";
+const preferenceKey = (sessionId?: string) => sessionId ? `${CHAT_SPEECH_GENDER_KEY}:${sessionId}` : CHAT_SPEECH_GENDER_KEY;
 
-export function loadChatSpeechGender(): ChatSpeechGender | null {
+export function loadChatSpeechGender(sessionId?: string): ChatSpeechGender | null {
   try {
-    const value = localStorage.getItem(CHAT_SPEECH_GENDER_KEY);
+    const value = localStorage.getItem(preferenceKey(sessionId));
     return value === "male" || value === "female" ? value : null;
   } catch {
     return null;
   }
 }
 
-export function saveChatSpeechGender(gender: ChatSpeechGender): void {
+export function saveChatSpeechGender(gender: ChatSpeechGender, sessionId?: string): void {
   try {
-    localStorage.setItem(CHAT_SPEECH_GENDER_KEY, gender);
-    if (typeof window !== "undefined") window.dispatchEvent(new Event("ssc-chat-speech-gender-changed"));
+    localStorage.setItem(preferenceKey(sessionId), gender);
+    if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent("ssc-chat-speech-gender-changed", { detail: { sessionId: sessionId ?? null } }));
   } catch {
     // Private browsing may disable storage; the current selection still works.
   }
