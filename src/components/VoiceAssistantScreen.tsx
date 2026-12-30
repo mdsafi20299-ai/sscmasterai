@@ -29,6 +29,7 @@ import { recentVoiceConversations, voiceMicAction } from "@/lib/voiceAssistantCh
 import { isVoicePersonaId, VOICE_PERSONA_CARDS, type VoicePersonaId } from "@/data/voicePersonas";
 import CloudVoiceOrb from "@/components/CloudVoiceOrb";
 import VoiceHeartbeat from "@/components/voice/VoiceHeartbeat";
+import ElevenLabsLiveAgent from "@/components/ElevenLabsLiveAgent";
 
 export type VoiceAssistantStatus = "idle" | "listening" | "thinking" | "speaking" | "paused" | "blocked" | "error";
 export type MicrophonePermission = "unknown" | "granted" | "denied" | "unsupported";
@@ -134,6 +135,7 @@ const VoiceAssistantScreen = ({
   const [loadingRecent, setLoadingRecent] = useState(false);
   const [draft, setDraft] = useState("");
   const [personaPickerOpen, setPersonaPickerOpen] = useState(false);
+  const [liveAgentOpen, setLiveAgentOpen] = useState(false);
   const selectedPersona = VOICE_PERSONA_CARDS.find((persona) => persona.id === voicePersonaId);
 
   useEffect(() => subscribeAiSettings(setSettings), []);
@@ -142,7 +144,8 @@ const VoiceAssistantScreen = ({
     if (!open) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        if (settingsOpen) setSettingsOpen(false);
+        if (liveAgentOpen) setLiveAgentOpen(false);
+        else if (settingsOpen) setSettingsOpen(false);
         else if (menuOpen) setMenuOpen(false);
         else if (attachOpen) setAttachOpen(false);
         else if (personaPickerOpen) setPersonaPickerOpen(false);
@@ -151,7 +154,7 @@ const VoiceAssistantScreen = ({
     };
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open, settingsOpen, menuOpen, attachOpen, personaPickerOpen, onClose]);
+  }, [open, liveAgentOpen, settingsOpen, menuOpen, attachOpen, personaPickerOpen, onClose]);
 
   const refreshRecent = useCallback(async () => {
     if (!historyEnabled || isPrivateChat) {
@@ -287,6 +290,9 @@ const VoiceAssistantScreen = ({
           <p className="text-[10px] text-muted-foreground">SSC MASTER AI · VOICE</p>
         </div>
 
+        <Button type="button" variant="ghost" size="icon" aria-label="ElevenLabs Live API Agent চালু করো" title="Live API Agent" onClick={() => setLiveAgentOpen(true)} className="voice-control h-10 w-10 rounded-full">
+          <Mic className="h-5 w-5" />
+        </Button>
         <Button type="button" variant="ghost" size="icon" aria-label="কণ্ঠের সেটিংস" aria-expanded={settingsOpen} onClick={() => { setSettingsOpen((value) => !value); setMenuOpen(false); }} className="voice-control h-10 w-10 rounded-full">
           <Settings2 className="h-5 w-5" />
         </Button>
@@ -501,6 +507,7 @@ const VoiceAssistantScreen = ({
             </Button>
         </form>
       </footer>
+      {liveAgentOpen && <ElevenLabsLiveAgent onClose={() => setLiveAgentOpen(false)} />}
     </div>
   );
 };
