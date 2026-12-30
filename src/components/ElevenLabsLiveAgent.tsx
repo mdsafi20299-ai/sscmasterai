@@ -33,6 +33,7 @@ const ensureWidgetScript = async () => {
 const errorText = (code: string) => {
   switch (code) {
     case "login_required": return "Live API Agent ব্যবহার করতে প্রথমে account-এ sign in করো।";
+    case "owner_only": return "এই Live API Agent এখন শুধু Super Admin পরীক্ষার জন্য খোলা। শিক্ষার্থীদের জন্য আলাদা নিরাপদ usage limit যোগ করতে হবে।";
     case "elevenlabs_api_key_not_configured": return "Supabase Edge Function Secrets-এ ELEVENLABS_API_KEY সেট করা নেই।";
     case "elevenlabs_api_key_rejected": return "ElevenLabs API key গ্রহণ করা হয়নি। Secret ও key permission যাচাই করতে হবে।";
     case "elevenlabs_rate_limited": return "ElevenLabs rate limit হয়েছে। কিছুক্ষণ পরে আবার চেষ্টা করো।";
@@ -46,6 +47,7 @@ export default function ElevenLabsLiveAgent({ onClose }: { onClose: () => void }
   const widgetRef = useRef<ConvaiElement | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -95,7 +97,7 @@ export default function ElevenLabsLiveAgent({ onClose }: { onClose: () => void }
       widgetRef.current = null;
       hostRef.current?.replaceChildren();
     };
-  }, []);
+  }, [attempt]);
 
   return (
     <div className="fixed inset-0 z-[300] flex flex-col bg-[#05080d] text-white" role="dialog" aria-modal="true" aria-label="ElevenLabs Live Voice Agent">
@@ -123,13 +125,13 @@ export default function ElevenLabsLiveAgent({ onClose }: { onClose: () => void }
             <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-white/5 p-5 text-center">
               <AlertCircle className="mx-auto mb-3 h-7 w-7 text-amber-300" />
               <p className="text-sm leading-relaxed">{error}</p>
-              <Button type="button" onClick={() => window.location.reload()} className="mt-4">অ্যাপ রিফ্রেশ করো</Button>
+              <Button type="button" onClick={() => setAttempt((value) => value + 1)} className="mt-4">আবার চেষ্টা করো</Button>
             </div>
           </div>
         )}
       </div>
       <p className="shrink-0 border-t border-white/10 px-4 py-2 text-center text-[10px] text-white/50">
-        এই Live API mode SSC Master AI-এর দৈনিক credits ব্যবহার করে না; ElevenLabs account-এর নিজস্ব usage/plan প্রযোজ্য।
+        Super Admin preview · SSC Master AI daily credits নয়; ElevenLabs account usage/plan প্রযোজ্য।
       </p>
     </div>
   );
