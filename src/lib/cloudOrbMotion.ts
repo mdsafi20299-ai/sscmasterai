@@ -11,8 +11,9 @@ export function voiceOnsetStrength(fastLevel: number, slowLevel: number) {
  * Per-state motion for the cloud orb: idle floats gently, listening follows the
  * microphone level, thinking swirls slowly, speaking pulses with the voice.
  */
-export function cloudOrbMotion(state: CloudOrbState, input: number, output: number) {
+export function cloudOrbMotion(state: CloudOrbState, input: number, output: number, smokeSpeed = 1) {
   const clamp = (value: number) => Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
+  const speedMultiplier = Number.isFinite(smokeSpeed) ? Math.min(3, Math.max(0.5, smokeSpeed)) : 1;
   const amplitude = state === "listening" ? clamp(input) : state === "speaking" ? clamp(output) : 0;
   const smokeBase = state === "thinking" ? 0.5 : state === "listening" || state === "speaking" ? 0.42 : state === "idle" ? 0.38 : 0.16;
   // Idle clouds keep drifting on their own; real audio only adds energy on top.
@@ -20,7 +21,7 @@ export function cloudOrbMotion(state: CloudOrbState, input: number, output: numb
   return {
     amplitude,
     smokeDensity: Math.min(0.92, smokeBase + amplitude * 0.5),
-    speed: base + amplitude * 1.1,
+    speed: (base + amplitude * 1.1) * speedMultiplier,
     swirl: state === "thinking" ? 0.35 : state === "paused" || state === "blocked" || state === "error" ? 0.04 : 0.12 + amplitude * 0.3,
     pulse: state === "speaking" ? amplitude * 0.06 : state === "listening" ? amplitude * 0.03 : 0,
     float: state === "idle" ? 0.015 : state === "paused" ? 0.006 : 0,
