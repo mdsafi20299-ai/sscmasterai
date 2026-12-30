@@ -20,7 +20,7 @@ export function cloudOrbMotion(state: CloudOrbState, input: number, output: numb
   const base = state === "thinking" ? 0.95 : state === "paused" ? 0.22 : state === "blocked" || state === "error" ? 0.16 : 0.62;
   return {
     amplitude,
-    smokeDensity: Math.min(3.5, (smokeBase + amplitude * 0.5) * speedMultiplier),
+    smokeDensity: Math.min(8, (smokeBase + amplitude * 0.5) * speedMultiplier),
     speed: (base + amplitude * 1.1) * speedMultiplier,
     swirl: state === "thinking" ? 0.35 : state === "paused" || state === "blocked" || state === "error" ? 0.04 : 0.12 + amplitude * 0.3,
     pulse: state === "speaking" ? amplitude * 0.06 : state === "listening" ? amplitude * 0.03 : 0,
