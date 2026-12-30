@@ -82,15 +82,6 @@ function SignatureObjects({ game, profile }: Props) {
 
 function Scene({ game, profile }: Props) {
   const [base, accent, highlight] = profile.palette;
-  const camera = useMemo(() => {
-    switch (profile.camera) {
-      case "top-down": return [0, 9, 7] as [number, number, number];
-      case "side-scroller": return [0, 3.2, 9] as [number, number, number];
-      case "first-person": return [0, 2.8, 8] as [number, number, number];
-      case "isometric": return [7, 7, 8] as [number, number, number];
-      default: return [0, 4.5, 9] as [number, number, number];
-    }
-  }, [profile.camera]);
   const stars = useMemo(() => Array.from({ length: 28 }, (_, i) => ({
     x: Math.sin(i * 17.1 + game.id) * 7,
     y: 1.6 + (i % 5) * 0.55,
