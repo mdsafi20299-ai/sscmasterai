@@ -22,11 +22,19 @@ describe("bilingual chat speech", () => {
     ]);
   });
 
-  it("stores and restores the selected speaker gender", () => {
-    expect(loadChatSpeechGender()).toBeNull();
-    saveChatSpeechGender("male");
-    expect(loadChatSpeechGender()).toBe("male");
-    saveChatSpeechGender("female");
-    expect(loadChatSpeechGender()).toBe("female");
+  it("stores the speaker gender independently for each chat", () => {
+    expect(loadChatSpeechGender("chat-a")).toBeNull();
+    expect(loadChatSpeechGender("chat-b")).toBeNull();
+    saveChatSpeechGender("male", "chat-a");
+    expect(loadChatSpeechGender("chat-a")).toBe("male");
+    expect(loadChatSpeechGender("chat-b")).toBeNull();
+    saveChatSpeechGender("female", "chat-b");
+    expect(loadChatSpeechGender("chat-a")).toBe("male");
+    expect(loadChatSpeechGender("chat-b")).toBe("female");
+  });
+
+  it("does not carry a previous chat's selection into a new chat", () => {
+    saveChatSpeechGender("female", "old-chat");
+    expect(loadChatSpeechGender("new-chat")).toBeNull();
   });
 });
