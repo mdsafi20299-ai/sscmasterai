@@ -8,6 +8,7 @@ import { buildClassEducationalGames, type ClassEducationalGame, type ClassGameQu
 import { GAME_ART, getGameChallenge } from "@/data/gameplayEngine";
 import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
 import ArcadeWorld3D from "@/components/game/ArcadeWorld3D";
+import CityRacingWorld3D from "@/components/game/CityRacingWorld3D";
 import { GameLogo } from "@/components/game/GameLogo";
 import { getGameWorldProfile } from "@/data/gameWorldProfiles";
 import { buildClassGameVariants, getClassGameTheme } from "@/data/classGameVariants";
@@ -152,7 +153,7 @@ const FunGamesPage = () => {
           {selected && !isClassGame(selected) && !["runner", "jet", "duel"].includes(selected.kind) && <GameMechanicPanel key={`${selected.id}-${round}`} game={selected} round={round} onComplete={(points, message) => { setScore((current) => current + points); setFeedback(message); }} />}
           {selected && !isClassGame(selected) && ["runner", "jet"].includes(selected.kind) ? <div className="rounded-2xl border border-border bg-gradient-to-b from-sky-950 to-indigo-950 p-4 text-white">
             <div className="mb-3 flex items-center justify-between text-xs font-bold"><span>{selected.kind === "jet" ? "✈️ SKY FLIGHT" : "🏃 CITY RUN"}</span><span>Step {Math.min(tapCount + 1, 12)}/12</span></div>
-            <ArcadeWorld3D mode={selected.kind === "jet" ? "jet" : "runner"} lane={lane} step={tapCount} title={selected.title} />
+            {selected.kind === "runner" ? <CityRacingWorld3D lane={lane} step={tapCount} title={selected.title} /> : <ArcadeWorld3D mode="jet" lane={lane} step={tapCount} title={selected.title} /> }
             <div className="mt-2 grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-slate-900/80 p-2 text-center text-[10px] font-semibold text-cyan-100"><span>🏘️ 3D City</span><span>🌳 Scenic Area</span><span>{selected.kind === "jet" ? "✈️ Jet Model" : "🏃 Player Model"}</span></div>
             <p className="my-3 text-center text-xs text-sky-100">বাধার লেন এড়িয়ে বাম, মাঝ বা ডান লেন বেছে নাও।</p>
             <div className="grid grid-cols-3 gap-2">{LANES.map((laneIndex) => <Button key={laneIndex} disabled={gameOver} variant="secondary" onClick={() => arcadeStep(laneIndex)}>{["← Left", "↑ Center", "Right →"][laneIndex]}</Button>)}</div>
