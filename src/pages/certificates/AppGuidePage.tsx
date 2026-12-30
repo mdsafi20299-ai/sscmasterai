@@ -66,20 +66,23 @@ export default function AppGuidePage() {
       <Button variant="secondary" onClick={() => run("share")} disabled={!!busy}>{busy === "share" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />} Share</Button>
     </div>
     <div ref={pagesRef} className="space-y-5" aria-label="Selected guide PDF preview">
-      <BrandedPdfPage number={1} topicName={section.title}>
-        <div style={{ display: "flex", alignItems: "center", gap: 18, borderBottom: "3px solid #1d4ed8", paddingBottom: 16 }}>
-          <div style={{ width: 62, height: 62, borderRadius: 16, background: "linear-gradient(135deg,#1d4ed8,#06b6d4)", color: "#fff", display: "grid", placeItems: "center" }}><Icon size={34} /></div>
-          <div><p style={{ fontSize: 13, color: "#2563eb", fontWeight: 700 }}>SSC MASTER AI · APP SCREEN GUIDE</p><h1 style={{ fontSize: 27, fontWeight: 800, lineHeight: 1.25, marginTop: 5 }}>{section.title}</h1></div>
-        </div>
-        <p style={{ marginTop: 24, fontSize: 18, lineHeight: 1.75, color: "#334155" }}>{section.summary}</p>
-        <div style={{ marginTop: 28, display: "grid", gap: 16 }}>
-          {section.details.map((detail, index) => <section key={detail.heading} style={{ border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 14, padding: "15px 17px" }}>
-            <h2 style={{ fontSize: 18, fontWeight: 800, color: "#123b8a" }}>{index + 1}. {detail.heading}</h2>
-            <p style={{ marginTop: 7, fontSize: 15, lineHeight: 1.7, color: "#334155" }}>{detail.body}</p>
-          </section>)}
-        </div>
-        <p style={{ marginTop: 24, fontSize: 12, color: "#64748b" }}>Screen guide · {section.title} · SSC Master AI</p>
-      </BrandedPdfPage>
+      {Array.from({ length: Math.ceil(section.details.length / 3) }, (_, pageIndex) => {
+        const pageDetails = section.details.slice(pageIndex * 3, pageIndex * 3 + 3);
+        return <BrandedPdfPage key={pageIndex} number={pageIndex + 1} topicName={section.title}>
+          <div style={{ display: "flex", alignItems: "center", gap: 18, borderBottom: "3px solid #1d4ed8", paddingBottom: 16 }}>
+            <div style={{ width: 62, height: 62, borderRadius: 16, background: "linear-gradient(135deg,#1d4ed8,#06b6d4)", color: "#fff", display: "grid", placeItems: "center" }}><Icon size={34} /></div>
+            <div><p style={{ fontSize: 13, color: "#2563eb", fontWeight: 700 }}>SSC MASTER AI · APP SCREEN GUIDE</p><h1 style={{ fontSize: 27, fontWeight: 800, lineHeight: 1.25, marginTop: 5 }}>{section.title}</h1></div>
+          </div>
+          {pageIndex === 0 && <p style={{ marginTop: 24, fontSize: 18, lineHeight: 1.75, color: "#334155" }}>{section.summary}</p>}
+          <div style={{ marginTop: 28, display: "grid", gap: 16 }}>
+            {pageDetails.map((detail, index) => <section key={detail.heading} style={{ border: "1px solid #bfdbfe", background: "#eff6ff", borderRadius: 14, padding: "15px 17px" }}>
+              <h2 style={{ fontSize: 18, fontWeight: 800, color: "#123b8a" }}>{pageIndex * 3 + index + 1}. {detail.heading}</h2>
+              <p style={{ marginTop: 7, fontSize: 15, lineHeight: 1.7, color: "#334155" }}>{detail.body}</p>
+            </section>)}
+          </div>
+          <p style={{ marginTop: 24, fontSize: 12, color: "#64748b" }}>Screen guide · {section.title} · SSC Master AI</p>
+        </BrandedPdfPage>;
+      })}
     </div>
     <div className="mt-4 grid grid-cols-2 gap-2">
       <Button type="button" variant="outline" onClick={() => navigate(section.route)}><ArrowUpRight className="h-4 w-4" />Screen খুলুন</Button>
