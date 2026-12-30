@@ -25,7 +25,7 @@ export function splitChatSpeechSegments(input: string): Array<{ text: string; la
   const clean = input
     .replace(/```[\s\S]*?```/g, " কোড ব্লক ")
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/[#*_\`~>]/g, " ")
+    .replace(/[#*_`~>]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 4000);
