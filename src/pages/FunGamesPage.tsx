@@ -4,21 +4,20 @@ import { useNavigate } from "react-router-dom";
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { FUN_GAME_CATALOG, CORE_GAME_COUNT, type GameCategory, type GameItem } from "@/data/funGamesCatalog";
-import { buildClassEducationalGames, type ClassEducationalGame, type ClassGameQuestion } from "@/data/classEducationalGames";
+import type { ClassEducationalGame } from "@/data/classEducationalGames";
 import { GAME_ART, getGameChallenge } from "@/data/gameplayEngine";
 import { useSchoolLibrary } from "@/hooks/useSchoolLibrary";
 import ArcadeWorld3D from "@/components/game/ArcadeWorld3D";
 import CityRacingWorld3D from "@/components/game/CityRacingWorld3D";
 import { GameLogo } from "@/components/game/GameLogo";
 import { getGameWorldProfile } from "@/data/gameWorldProfiles";
-import { buildClassGameVariants, getClassGameTheme } from "@/data/classGameVariants";
+import { getClassGameTheme } from "@/data/classGameVariants";
 import GameMechanicPanel from "@/components/game/GameMechanicPanel";
 import GameWorldPreview3D from "@/components/game/GameWorldPreview3D";
 
 type Challenge = { question: string; choices: string[]; answer: string; explanation?: string };
 const kindLabel: Record<string, string> = { word: "Word Challenge", math: "Math Challenge", quiz: "Quiz", memory: "Memory", runner: "Runner", jet: "Flight Arcade", duel: "Arcade Duel", collect: "Collect", puzzle: "Puzzle", creative: "Creative", reaction: "Reflex", movement: "Movement Break", typing: "Typing", geography: "Explorer" };
 const CORE_GAME_CATALOG = FUN_GAME_CATALOG.slice(0, CORE_GAME_COUNT);
-const FUN_AND_OTHER_GAMES = CORE_GAME_CATALOG.filter((game) => game.category !== "Educational Game");
 const LANES = [0, 1, 2];
 const isClassGame = (game: GameItem | ClassEducationalGame): game is ClassEducationalGame => "classLevel" in game;
 const OBSTACLE_SEQUENCE = [1, 0, 2, 1, 2, 0, 1, 0, 2, 1, 0, 2];
@@ -47,18 +46,19 @@ const FunGamesPage = () => {
   useEffect(() => { localStorage.setItem("ssc-game-best-scores", JSON.stringify(bestScores)); }, [bestScores]);
   useEffect(() => { localStorage.setItem("ssc-game-history", JSON.stringify(gameHistory.slice(0, 30))); }, [gameHistory]);
   useEffect(() => { localStorage.setItem("ssc-game-player-name", playerName); }, [playerName]);
-  const classGames = useMemo(() => buildClassEducationalGames(classLevel), [classLevel]);
-  const classFunGames = useMemo(() => buildClassGameVariants(classLevel, "Fun Game"), [classLevel]);
-  const classOtherGames = useMemo(() => buildClassGameVariants(classLevel, "Others Game"), [classLevel]);
   const classTheme = getClassGameTheme(classLevel);
   const classChallenge = selected && isClassGame(selected) ? selected.questions[(round - 1) % selected.questions.length] : null;
   const challenge = classChallenge ? { question: classChallenge.prompt, choices: classChallenge.choices, answer: classChallenge.answer, explanation: classChallenge.explanation } : selected && !isClassGame(selected) ? getGameChallenge(selected, round) : null;
   const filtered = useMemo(() => {
-    const source = category === "Educational Game" ? classGames : category === "Fun Game" ? classFunGames : category === "Others Game" ? classOtherGames : [...classGames, ...classFunGames, ...classOtherGames];
+    const source = category === "Educational Game"
+      ? CORE_GAME_CATALOG.filter((game) => game.category === "Educational Game")
+      : category === "Fun Game"
+        ? CORE_GAME_CATALOG.filter((game) => game.category === "Fun Game")
+        : category === "Others Game" ? [] : CORE_GAME_CATALOG;
     const term = search.trim().toLocaleLowerCase();
-    return source.filter((game) => !term || `${game.title} ${game.description} ${"subject" in game ? game.subject : ""}`.toLocaleLowerCase().includes(term));
-  }, [category, classGames, classFunGames, classOtherGames, search]);
-  const total = category === "Educational Game" ? classGames.length : category === "Fun Game" ? classFunGames.length : category === "Others Game" ? classOtherGames.length : classGames.length + classFunGames.length + classOtherGames.length;
+    return source.filter((game) => `${game.title} ${game.description}`.toLocaleLowerCase().includes(term));
+  }, [category, search]);
+  const total = filtered.length;
   const startGame = (game: GameItem | ClassEducationalGame) => {
     setSelected(game); setGameProfileOpen(false); setScore(0); setRound(1); setFeedback(""); setAnswer(""); setTapCount(0);
     setLane(1); setLives(3); setGameOver(false); setDuelMove("");
@@ -120,11 +120,11 @@ const FunGamesPage = () => {
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-xl border border-white/10 bg-slate-950/30 p-2"><b className="text-lg">{gameHistory.length}</b><p className="text-[9px] text-white/65">Played</p></div>
             <div className="rounded-xl border border-white/10 bg-slate-950/30 p-2"><b className="text-lg">{Math.max(0, ...Object.values(bestScores))}</b><p className="text-[9px] text-white/65">Best score</p></div>
-            <div className="rounded-xl border border-white/10 bg-slate-950/30 p-2"><b className="text-lg">{classGames.length + classFunGames.length + classOtherGames.length}</b><p className="text-[9px] text-white/65">Class games</p></div>
+            <div className="rounded-xl border border-white/10 bg-slate-950/30 p-2"><b className="text-lg">{CORE_GAME_COUNT}</b><p className="text-[9px] text-white/65">Available games</p></div>
           </div>
         </section>
-        <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist" aria-label="Game categories">
-          {(["Home", "Educational Game", "Fun Game", "Others Game"] as const).map((item) => <button key={item} role="tab" aria-selected={category === item} onClick={() => setCategory(item)} className={`min-h-[48px] rounded-xl border px-2 py-2 text-center text-[11px] font-extrabold transition-all sm:text-sm ${category === item ? "border-cyan-300 bg-gradient-to-r from-cyan-600 to-indigo-600 text-white shadow-lg" : "border-border bg-background text-foreground hover:border-primary/50 hover:bg-primary/5"}`}>{item === "Home" ? "🏠 Home" : item === "Educational Game" ? "📚 Educational" : item === "Fun Game" ? "🎮 Fun Games" : "🧩 Others"}</button>)}
+        <div className="mb-4 grid grid-cols-3 gap-2" role="tablist" aria-label="Game categories">
+          {(["Home", "Educational Game", "Fun Game"] as const).map((item) => <button key={item} role="tab" aria-selected={category === item} onClick={() => setCategory(item)} className={`min-h-[48px] rounded-xl border px-2 py-2 text-center text-[11px] font-extrabold transition-all sm:text-sm ${category === item ? "border-cyan-300 bg-gradient-to-r from-cyan-600 to-indigo-600 text-white shadow-lg" : "border-border bg-background text-foreground hover:border-primary/50 hover:bg-primary/5"}`}>{item === "Home" ? "🏠 Home" : item === "Educational Game" ? "📚 Educational" : item === "Fun Game" ? "🎮 Fun Games" : "🧩 Others"}</button>)}
         </div>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/20 bg-primary/5 px-3 py-2">
           <p className="text-xs font-semibold text-foreground">Class {classLevel} · {classTheme.name}</p>
