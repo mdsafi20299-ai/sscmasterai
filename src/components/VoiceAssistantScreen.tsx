@@ -507,7 +507,7 @@ const VoiceAssistantScreen = ({
             </Button>
         </form>
       </footer>
-      {liveAgentOpen && <ElevenLabsLiveAgent onClose={() => setLiveAgentOpen(false)} />}
+      {liveAgentOpen && <ElevenLabsLiveAgent voiceId={selectedPersona?.elevenLabsVoiceId} language={settings.voiceLanguage} onClose={() => setLiveAgentOpen(false)} />}
     </div>
   );
 };
