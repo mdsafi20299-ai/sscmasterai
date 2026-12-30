@@ -98,7 +98,13 @@ export default function TestPaperPage() {
     const pages: typeof filteredQuestions[] = [];
     for (let index = 0; index < filteredQuestions.length; index += PAGE_SIZE) pages.push(filteredQuestions.slice(index, index + PAGE_SIZE));
     return pages;
-  }, [filteredQuestions]);
+  }, [filteredQuestions]);  const brandedPaperPages = useMemo(() => {
+    const questions = selectedPaper ? safeQuestions(selectedPaper) : [];
+    const pages: typeof questions[] = [];
+    const brandedPageSize = 4;
+    for (let index = 0; index < questions.length; index += brandedPageSize) pages.push(questions.slice(index, index + brandedPageSize));
+    return pages;
+  }, [selectedPaper]);
   const summaryPapers = sourcePapers.filter((row) => textValue(row.payload.year) === summaryYear);
 
   useEffect(() => {
@@ -244,7 +250,7 @@ export default function TestPaperPage() {
               </div>
               {brandedPreviewOpen && <section className="space-y-3" aria-label="SSC Master AI branded PDF preview">
                 <div ref={brandedPdfRef} className="mx-auto w-full max-w-[800px] space-y-4">
-                  {paperPages.map((questionsOnPage, pageIndex) => <BrandedPdfPage key={`${selectedPaper.id}-branded-${pageIndex}`} number={pageIndex + 1}>
+                  {brandedPaperPages.map((questionsOnPage, pageIndex) => <BrandedPdfPage key={`${selectedPaper.id}-branded-${pageIndex}`} number={pageIndex + 1}>
                     <div style={{ borderBottom: "3px solid #1d4ed8", paddingBottom: 12, marginBottom: 18 }}>
                       <p style={{ color: "#1d4ed8", fontSize: 13, fontWeight: 800 }}>যাচাইকৃত প্রকাশিত প্রশ্নপত্র · {selectedYear}</p>
                       <h2 style={{ fontSize: 27, fontWeight: 800, marginTop: 8, lineHeight: 1.35 }}>{selectedPaper.title}</h2>
@@ -252,7 +258,7 @@ export default function TestPaperPage() {
                     </div>
                     <div style={{ fontSize: 17, lineHeight: 1.65, color: "#1e293b" }}>
                       {questionsOnPage.map((question, index) => <section key={index} style={{ borderBottom: "1px dashed #cbd5e1", padding: "9px 0" }}>
-                        <p style={{ fontWeight: 700 }}>{pageIndex * PAGE_SIZE + index + 1}. {question.question}</p>
+                        <p style={{ fontWeight: 700 }}>{pageIndex * 4 + index + 1}. {question.question}</p>
                         {question.answer && <p style={{ marginTop: 5 }}><b>উত্তর:</b> {question.answer}</p>}
                         {question.explanation && <p style={{ marginTop: 5, color: "#475569" }}><b>ব্যাখ্যা:</b> {question.explanation}</p>}
                       </section>)}
