@@ -7,9 +7,10 @@ import { GatewayError, generateSpeech } from "npm:@lovable.dev/ai-gateway";
 import type {} from "../_shared/ai-gateway/models.d.ts";
 const audioCorsHeaders = { ...corsHeaders, "Access-Control-Expose-Headers": "X-TTS-Provider" };
 
-// ElevenLabs voices
-const EL_FEMALE = "EXAVITQu4vr4xnSDxMaL"; // Sarah
-const EL_MALE = "JBFqnCBsd6RMkjVDRZzb";   // George
+// Bengali-first ElevenLabs voices. Mixed-language answers are split into
+// language-matched segments by the client before reaching this function.
+const EL_FEMALE = "qnyWNS4pVQMSNsNO73mH"; // Snigdha — Bangladeshi Bengali
+const EL_MALE = "DILxRymqpFvk807E7A8C"; // Mehedi — Bangla/English
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -36,11 +37,10 @@ serve(async (req) => {
     const elevenKey = Deno.env.get("ELEVENLABS_API_KEY");
 
     /* ---------- 1) ElevenLabs (preferred, most natural) ---------- */
-    // Persona requests use Gemini's dedicated six-voice map. The configured
-    // ElevenLabs fallback has only one voice per gender and would collapse the
-    // five distinct character voices into two, so reserve it for generic TTS.
-    if (elevenKey && !personaId) {
-      const voiceId = gender === "male" ? EL_MALE : EL_FEMALE;
+    // Each assistant persona has its own verified workspace voice. Generic
+    // chat playback uses the selected Male/Female Bengali voice.
+    if (elevenKey) {
+      const voiceId = persona?.elevenLabsVoiceId ?? (gender === "male" ? EL_MALE : EL_FEMALE);
       console.log("tts:elevenlabs", { lang, gender, chars: text.length });
       const res = await fetch(
         `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`,
@@ -49,7 +49,7 @@ serve(async (req) => {
           headers: { "xi-api-key": elevenKey, "Content-Type": "application/json" },
           body: JSON.stringify({
             text,
-            model_id: "eleven_v3",
+            model_id: "eleven_multilingual_v2",
             voice_settings: {
               stability: 0.5,
               similarity_boost: 0.75,
