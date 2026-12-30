@@ -3,12 +3,12 @@ export type GameKind = "word" | "math" | "quiz" | "memory" | "runner" | "jet" | 
 export type GameItem = { id: number; title: string; category: GameCategory; kind: GameKind; description: string; emoji: string };
 
 export const FUN_GAME_CATALOG: GameItem[] = [
-  { id: 1, title: "NEON CLASH · 3D Fighting Arena", category: "Fun Game", kind: "duel", description: "একটি কাল্পনিক sci-fi arena-তে timing, guard ও dodge challenge খেলো।", emoji: "🥊" },
-  { id: 2, title: "SKYFORGE · Fighter Jet 3D", category: "Fun Game", kind: "jet", description: "Futuristic আকাশপথে jet steer করে checkpoint ও flight challenge সম্পন্ন করো।", emoji: "✈️" },
-  { id: 3, title: "NIGHTRIDE GP · Bike Racing 3D", category: "Fun Game", kind: "runner", description: "রাতের neon city circuit-এ বাইক চালিয়ে lane ও traffic challenge পার করো।", emoji: "🏍️" },
-  { id: 4, title: "APEX CITY RACING · Car 3D", category: "Fun Game", kind: "runner", description: "Cinematic city highway-এ supercar নিয়ে traffic ও checkpoint challenge সম্পন্ন করো।", emoji: "🏎️" },
-  { id: 5, title: "QUEST OF KNOWLEDGE · 3D Learning", category: "Educational Game", kind: "quiz", description: "3D learning world ঘুরে Science, Math, English ও Bangladesh knowledge challenge সমাধান করো।", emoji: "🎓" },
+  { id: 1, title: "STREET FIGHTER · Arena", category: "Fun Game", kind: "duel", description: "A non-graphic competitive arena game built around timing, blocking and dodging.", emoji: "🥊" },
+  { id: 2, title: "AIR COMBAT · Flight School", category: "Fun Game", kind: "jet", description: "Pilot a training jet through scenic flight routes, checkpoints and weather gates.", emoji: "✈️" },
+  { id: 3, title: "URBAN RIDER · Motorcycle Racing", category: "Fun Game", kind: "runner", description: "Ride a motorcycle through a cinematic night city circuit and navigate traffic safely.", emoji: "🏍️" },
+  { id: 4, title: "CITY GRAND PRIX · Car Racing", category: "Fun Game", kind: "runner", description: "Race a sports car through a detailed city route, checkpoints and changing traffic.", emoji: "🏎️" },
+  { id: 5, title: "THE LEARNING TRAIL · Adventure", category: "Educational Game", kind: "quiz", description: "Explore a 3D learning world and solve Science, Math, English and Bangladesh knowledge challenges.", emoji: "🎓" },
 ];
 
-export const GAME_CATEGORIES: GameCategory[] = ["Fun Game", "Educational Game", "Others Game"];
+export const GAME_CATEGORIES: GameCategory[] = ["Fun Game", "Educational Game"];
 export const CORE_GAME_COUNT = 5;
