@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Download, FileSearch, Loader2, Search, Sparkles, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeft, Download, Eye, FileSearch, Loader2, Search, Sparkles, ZoomIn, ZoomOut } from "lucide-react";
 import BookLogoGrid from "@/components/BookLogoGrid";
 import GuideLibrary from "@/components/GuideLibrary";
 import SchoolBookLogo from "@/components/SchoolBookLogo";
@@ -9,6 +9,8 @@ import AppLayout from "@/components/AppLayout";
 import SafeMarkdown from "@/components/SafeMarkdown";
 import PdfDocumentLibrary from "@/components/PdfDocumentLibrary";
 import AnswerActions from "@/components/AnswerActions";
+import { BrandedPdfPage, buildBrandedPdf } from "@/components/pdf/BrandedPdfPage";
+import { downloadBlob } from "@/lib/certificateRender";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -68,6 +70,8 @@ export default function TestPaperPage() {
   const [summary, setSummary] = useState("");
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [summaryError, setSummaryError] = useState("");
+  const [brandedPreviewOpen, setBrandedPreviewOpen] = useState(false);
+  const brandedPdfRef = useRef<HTMLDivElement>(null);
 
   const selectedBook = books.find((book) => book.id === selectedBookId);
   const verifiedPapers = useMemo(() => paperRows.filter((row) => {
@@ -153,15 +157,18 @@ export default function TestPaperPage() {
     setSummaryError("");
   };
 
-  const downloadPaper = () => {
+  const downloadPaper = async () => {
     if (!selectedPaper || selectedPaper.payload.downloadAllowed !== true) return;
-    const content = safeQuestions(selectedPaper).map((item, index) => `${index + 1}. ${item.question}${item.answer ? `\nউত্তর: ${item.answer}` : ""}`).join("\n\n");
-    const blobUrl = URL.createObjectURL(new Blob([`${selectedPaper.title}\n${content}`], { type: "text/plain;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = blobUrl;
-    link.download = `${selectedPaper.title}.txt`;
-    link.click();
-    URL.revokeObjectURL(blobUrl);
+    setBrandedPreviewOpen(true);
+    try {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      const blob = await buildBrandedPdf(brandedPdfRef.current);
+      const safeTitle = selectedPaper.title.replace(/[^a-zA-Z0-9_-]+/g, "-").slice(0, 90) || "Test-Paper";
+      downloadBlob(blob, `SSC-Master-AI-${safeTitle}-${selectedYear}.pdf`);
+    } catch {
+      setBrandedPreviewOpen(false);
+      setPaperError("ব্র্যান্ডেড PDF তৈরি করা যায়নি। আবার চেষ্টা করো।");
+    }
   };
 
   const generateSummary = async () => {
@@ -232,8 +239,28 @@ export default function TestPaperPage() {
                 <label className="flex min-w-40 flex-1 items-center gap-2"><Search className="h-4 w-4 text-muted-foreground" /><Input aria-label="প্রশ্নপত্রে খুঁজো" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="প্রশ্ন খুঁজো…" /></label>
                 <Button type="button" size="icon" variant="outline" aria-label="ছোট করে দেখো" title="ছোট করে দেখো" disabled={zoom === 0} onClick={() => setZoom((value) => Math.max(0, value - 1))}><ZoomOut className="h-4 w-4" /></Button>
                 <Button type="button" size="icon" variant="outline" aria-label="বড় করে দেখো" title="বড় করে দেখো" disabled={zoom === 2} onClick={() => setZoom((value) => Math.min(2, value + 1))}><ZoomIn className="h-4 w-4" /></Button>
-                {selectedPaper.payload.downloadAllowed === true && <Button type="button" size="icon" variant="outline" aria-label="অনুমোদিত প্রশ্নপত্র ডাউনলোড" title="ডাউনলোড" onClick={downloadPaper}><Download className="h-4 w-4" /></Button>}
+                <Button type="button" size="sm" variant="outline" onClick={() => setBrandedPreviewOpen((value) => !value)}><Eye className="h-4 w-4" />{brandedPreviewOpen ? "PDF Preview বন্ধ" : "Preview PDF"}</Button>
+                {selectedPaper.payload.downloadAllowed === true && <Button type="button" size="sm" variant="outline" aria-label="অনুমোদিত প্রশ্নপত্র PDF ডাউনলোড" title="Download PDF" onClick={() => void downloadPaper()}><Download className="h-4 w-4" />Download PDF</Button>}
               </div>
+              {brandedPreviewOpen && <section className="space-y-3" aria-label="SSC Master AI branded PDF preview">
+                <div ref={brandedPdfRef} className="mx-auto w-full max-w-[800px] space-y-4">
+                  {paperPages.map((questionsOnPage, pageIndex) => <BrandedPdfPage key={`${selectedPaper.id}-branded-${pageIndex}`} number={pageIndex + 1}>
+                    <div style={{ borderBottom: "3px solid #1d4ed8", paddingBottom: 12, marginBottom: 18 }}>
+                      <p style={{ color: "#1d4ed8", fontSize: 13, fontWeight: 800 }}>যাচাইকৃত প্রকাশিত প্রশ্নপত্র · {selectedYear}</p>
+                      <h2 style={{ fontSize: 27, fontWeight: 800, marginTop: 8, lineHeight: 1.35 }}>{selectedPaper.title}</h2>
+                      <p style={{ fontSize: 15, color: "#475569", marginTop: 6 }}>{selectedBook.title} · {sourceLabel(selectedPaper)} · Class {studentClass}</p>
+                    </div>
+                    <div style={{ fontSize: 17, lineHeight: 1.65, color: "#1e293b" }}>
+                      {questionsOnPage.map((question, index) => <section key={index} style={{ borderBottom: "1px dashed #cbd5e1", padding: "9px 0" }}>
+                        <p style={{ fontWeight: 700 }}>{pageIndex * PAGE_SIZE + index + 1}. {question.question}</p>
+                        {question.answer && <p style={{ marginTop: 5 }}><b>উত্তর:</b> {question.answer}</p>}
+                        {question.explanation && <p style={{ marginTop: 5, color: "#475569" }}><b>ব্যাখ্যা:</b> {question.explanation}</p>}
+                      </section>)}
+                    </div>
+                  </BrandedPdfPage>)}
+                </div>
+                <p className="text-center text-xs text-muted-foreground">SSC Master AI-এর লেটারহেডে সাজানো যাচাইকৃত প্রশ্নপত্র। Download কেবল Admin অনুমোদিত পেপারের জন্য সক্রিয়।</p>
+              </section>}
               <div className="space-y-5" aria-label="প্রশ্নপত্রের সব পৃষ্ঠা">
                 {paperPages.length === 0 && <p className="py-6 text-center text-xs text-muted-foreground">এই শব্দে কোনো প্রশ্ন মেলেনি।</p>}
                 {paperPages.map((questionsOnPage, pageIndex) => <article key={`${selectedPaper.id}-${pageIndex}`} aria-label={`পৃষ্ঠা ${pageIndex + 1}`} className="paper-sheet mx-auto flex w-full max-w-3xl flex-col border border-border px-5 py-6 shadow-card sm:px-10 sm:py-9">
