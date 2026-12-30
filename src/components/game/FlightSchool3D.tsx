@@ -38,7 +38,7 @@ function Aircraft({ input }: { input: FlightInput }) {
   </group>;
 }
 
-function FlightWorld({ input, onCheckpoint }: { input: FlightInput; onCheckpoint: () => void }) {
+function FlightWorld({ input, onCheckpoint, paused }: { input: FlightInput; onCheckpoint: () => void; paused: boolean }) {
   const route = useRef<THREE.Group>(null);
   const gateRefs = useRef<THREE.Group[]>([]);
   const passed = useRef(new Set<number>());
@@ -49,6 +49,7 @@ function FlightWorld({ input, onCheckpoint }: { input: FlightInput; onCheckpoint
   })), []);
 
   useFrame(({ clock }, delta) => {
+    if (paused) return;
     const dt = Math.min(delta, 0.04);
     if (route.current) route.current.position.z = (clock.elapsedTime * (2.2 + input.throttle * 4.2)) % 9;
     gateRefs.current.forEach((gate, index) => {
@@ -143,8 +144,7 @@ export default function FlightSchool3D({ onScore }: FlightSchool3DProps) {
     </div>
     <div className="relative h-[min(54vh,500px)] min-h-[300px] w-full">
       <Canvas shadows dpr={[1, 1.5]} camera={{ position: [0, 4.8, 11], fov: 48 }} gl={{ antialias: true, alpha: false }}>
-        {!paused && <FlightWorld input={input} onCheckpoint={checkpoint} />}
-        {paused && <color attach="background" args={["#071426"]} />}
+        <FlightWorld input={input} onCheckpoint={checkpoint} paused={paused} />
       </Canvas>
       <div className="pointer-events-none absolute left-3 top-3 rounded-full border border-cyan-200/25 bg-slate-950/70 px-3 py-1 text-[10px] font-black tracking-widest text-cyan-100 backdrop-blur">FLIGHT SCHOOL · REALTIME 3D</div>
       <div className="pointer-events-none absolute bottom-3 left-3 rounded-xl border border-white/10 bg-slate-950/70 px-3 py-2 text-[10px] text-cyan-100 backdrop-blur">ALT {Math.round(1200 + input.pitch * 280)} m · SPD {Math.round(280 + input.throttle * 220)} km/h</div>
