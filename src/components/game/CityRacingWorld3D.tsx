@@ -3,7 +3,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { ContactShadows, Float, PerspectiveCamera } from "@react-three/drei";
 import * as THREE from "three";
 
-type Props = { lane?: number; step?: number; title?: string };
+type Props = { lane?: number; step?: number; title?: string; vehicle?: "car" | "bike" };
 
 const towers = [
   { x: -10, z: -8, w: 3.4, h: 14, d: 3.2, color: "#27364c" },
@@ -50,6 +50,30 @@ function Car({ position, color, player = false, lane = 1, step = 0 }: { position
   </group>;
 }
 
+function Bike({ lane, step }: { lane: number; step: number }) {
+  const ref = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (!ref.current) return;
+    ref.current.position.x = THREE.MathUtils.damp(ref.current.position.x, (lane - 1) * 2.15, 7, 1 / 60);
+    ref.current.position.y = 0.08 + Math.sin(clock.elapsedTime * 7) * 0.018;
+    ref.current.rotation.z = THREE.MathUtils.damp(ref.current.rotation.z, (lane - 1) * -0.09, 5, 1 / 60);
+    ref.current.rotation.y = Math.sin(clock.elapsedTime * 1.2 + step) * 0.018;
+  });
+  return <group ref={ref} position={[0, 0.35, 7]}>
+    {[-0.92, 0.92].map((z) => <group key={z} position={[0, 0.42, z]}>
+      <mesh rotation={[0, 0, Math.PI / 2]} castShadow><torusGeometry args={[0.39, 0.095, 12, 24]} /><meshStandardMaterial color="#111827" roughness={0.86} /></mesh>
+      <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.11, 0.11, 0.16, 16]} /><meshStandardMaterial color="#94a3b8" metalness={0.85} /></mesh>
+    </group>)}
+    <mesh position={[0, 0.83, 0]} rotation={[0, 0, -0.08]} castShadow><capsuleGeometry args={[0.16, 1.12, 5, 10]} /><meshPhysicalMaterial color="#06b6d4" metalness={0.72} roughness={0.25} clearcoat={0.95} /></mesh>
+    <mesh position={[0, 1.05, -0.1]} castShadow><boxGeometry args={[0.42, 0.2, 0.52]} /><meshPhysicalMaterial color="#0f172a" metalness={0.65} roughness={0.25} /></mesh>
+    <mesh position={[0, 1.19, 0.02]} castShadow><sphereGeometry args={[0.23, 18, 14]} /><meshPhysicalMaterial color="#e2e8f0" metalness={0.65} roughness={0.18} /></mesh>
+    <mesh position={[0, 1.4, -0.28]} castShadow><capsuleGeometry args={[0.2, 0.5, 4, 8]} /><meshStandardMaterial color="#172554" roughness={0.55} /></mesh>
+    <mesh position={[0, 1.63, -0.3]}><sphereGeometry args={[0.17, 16, 12]} /><meshStandardMaterial color="#cbd5e1" metalness={0.45} /></mesh>
+    <mesh position={[0, 1.65, -0.45]}><boxGeometry args={[0.25, 0.06, 0.04]} /><meshStandardMaterial color="#22d3ee" emissive="#06b6d4" emissiveIntensity={1.8} /></mesh>
+    <mesh position={[0, 0.9, 1.0]}><boxGeometry args={[0.32, 0.12, 0.05]} /><meshStandardMaterial color="#fb334f" emissive="#fb334f" emissiveIntensity={2.2} /></mesh>
+  </group>;
+}
+
 function StreetLamp({ x, z, night }: { x: number; z: number; night: boolean }) {
   return <group position={[x, 0, z]}>
     <mesh position={[0, 3.1, 0]}><cylinderGeometry args={[0.07, 0.1, 6.2, 8]} /><meshStandardMaterial color="#526273" metalness={0.8} /></mesh>
@@ -59,7 +83,7 @@ function StreetLamp({ x, z, night }: { x: number; z: number; night: boolean }) {
   </group>;
 }
 
-function CityScene({ lane, step, night }: { lane: number; step: number; night: boolean }) {
+function CityScene({ lane, step, night, vehicle }: { lane: number; step: number; night: boolean; vehicle: "car" | "bike" }) {
   const roadRef = useRef<THREE.Group>(null);
   useFrame(({ clock }) => { if (roadRef.current) roadRef.current.position.z = (clock.elapsedTime * 4.5) % 8; });
   return <>
@@ -83,18 +107,18 @@ function CityScene({ lane, step, night }: { lane: number; step: number; night: b
     <Car position={[-2.1, 0, -17]} color="#f59e0b" step={step + 1} />
     <Car position={[2.1, 0, -29]} color="#2563eb" step={step + 2} />
     <Car position={[0, 0, -43]} color="#16a34a" step={step + 3} />
-    <Car position={[0, 0.35, 7]} color="#e11d48" player lane={lane} step={step} />
+    {vehicle === "bike" ? <Bike lane={lane} step={step} /> : <Car position={[0, 0.35, 7]} color="#e11d48" player lane={lane} step={step} />}
     <ContactShadows position={[0, -0.08, 4]} opacity={night ? 0.42 : 0.22} scale={18} blur={2.4} far={8} />
     {night && <pointLight position={[0, 4, 7]} color="#ef4444" intensity={8} distance={12} />}
   </>;
 }
 
-export default function CityRacingWorld3D({ lane = 1, step = 0, title }: Props) {
+export default function CityRacingWorld3D({ lane = 1, step = 0, title, vehicle = "car" }: Props) {
   const [night, setNight] = useState(true);
   return <div className="relative h-[min(58vh,520px)] min-h-[320px] w-full overflow-hidden rounded-2xl border border-cyan-200/20 bg-slate-950 shadow-[0_24px_70px_rgba(2,8,23,.55)]" aria-label={title ?? "Cinematic 3D city racing world"}>
     <Canvas shadows dpr={[1, 1.6]} gl={{ antialias: true, alpha: false }} camera={{ position: [0, 6.1, 13.5], fov: 47 }}>
       <PerspectiveCamera makeDefault position={[0, 6.1, 13.5]} fov={47} />
-      <CityScene lane={lane} step={step} night={night} />
+      <CityScene lane={lane} step={step} night={night} vehicle={vehicle} />
     </Canvas>
     <div className="pointer-events-none absolute left-3 top-3 rounded-full border border-cyan-200/25 bg-slate-950/75 px-3 py-1 text-[9px] font-black tracking-[.18em] text-cyan-100 backdrop-blur">NEON METROPOLIS · REALTIME 3D</div>
     <button type="button" onClick={() => setNight((value) => !value)} className="absolute right-3 top-3 rounded-full border border-white/20 bg-slate-950/80 px-3 py-2 text-[10px] font-bold text-white backdrop-blur hover:bg-slate-800" aria-label="Toggle day and night mode">{night ? "☀ Day Mode" : "☾ Night Mode"}</button>
