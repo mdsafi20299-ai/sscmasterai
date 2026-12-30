@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { CORE_GAME_COUNT } from "@/data/funGamesCatalog";
 import { GAME_WORLD_PROFILES } from "@/data/gameWorldProfiles";
 
-describe("100-game procedural world registry", () => {
-  it("keeps the curated hub at exactly 100 games", () => {
-    expect(CORE_GAME_COUNT).toBe(100);
+describe("five-game 3D world registry", () => {
+  it("keeps the curated hub at exactly five games", () => {
+    expect(CORE_GAME_COUNT).toBe(5);
   });
 
   it("provides one individually named world profile for every core game", () => {
