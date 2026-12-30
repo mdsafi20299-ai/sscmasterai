@@ -8,7 +8,7 @@ export const PDF_PAGE_H = 1200;
 const FONT = "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif";
 
 /** SSC Master AI letterhead page with topic and page labels. */
-export function BrandedPdfPage({ children, number, brandLabel = "SSC Master AI", topicName }: { children: ReactNode; number: number; brandLabel?: string; topicName?: string }) {
+export function BrandedPdfPage({ children, number, topicName }: { children: ReactNode; number: number; brandLabel?: string; topicName?: string }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   useEffect(() => {
