@@ -6,10 +6,10 @@ import pdfIcon from "@/assets/home-icons/pdf-guide.png";
 export default function CertificateHubPage() {
   const navigate = useNavigate();
   return (
-    <CertificateShell title="Certificate" subtitle="সার্টিফিকেট ও অ্যাপ গাইড" back="/">
+    <CertificateShell title="Certificate" subtitle="সার্টিফিকেট ও Screen-wise PDF Guide" back="/">
       <div className="grid gap-4 md:grid-cols-2">
         <CertificateOptionCard image={certificateIcon} title="Certificate" description="৪০টি Hard MCQ পরীক্ষায় পাস করে Educational বা Skill সার্টিফিকেট নাও" onClick={() => navigate("/certificates/center")} />
-        <CertificateOptionCard image={pdfIcon} title="PDF" description="SSC Master AI কীভাবে কাজ করে, কী কী আছে ও কী শিখতে পারবে — PDF গাইড" onClick={() => navigate("/certificates/guide")} />
+        <CertificateOptionCard image={pdfIcon} title="PDF" description="Login, Home, Chat, Voice Assistant থেকে Owner / Founder Details — প্রতিটি Screen-এর আলাদা বিস্তারিত PDF" onClick={() => navigate("/certificates/guide")} />
       </div>
     </CertificateShell>
   );
