@@ -20,10 +20,9 @@ export function BrandedPdfPage({ children, number, brandLabel = "SSC Master AI",
   }, []);
   return <div ref={wrapRef} className="mx-auto w-full max-w-[800px] overflow-hidden rounded-xl border border-border shadow-card" style={{ height: PDF_PAGE_H * scale }}>
     <div data-guide-page style={{ width: PDF_PAGE_W, height: PDF_PAGE_H, transform: `scale(${scale})`, transformOrigin: "top left", position: "relative", fontFamily: FONT, color: "#0b2a6b", backgroundImage: `url(${letterhead.url})`, backgroundSize: "100% 100%", backgroundColor: "#fff" }}>
-      {topicName && <div data-pdf-topic style={{ position: "absolute", top: 86, left: 145, right: 110, height: 34, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", fontSize: 17, fontWeight: 800, color: "#0b3d91", lineHeight: "34px" }}>{topicName}</div>}
+      {topicName && <div data-pdf-topic style={{ position: "absolute", top: 84, left: 278, right: 110, height: 34, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", fontSize: 17, fontWeight: 800, color: "#0b3d91", lineHeight: "34px" }}>{topicName}</div>}
       <div style={{ position: "absolute", top: 165, left: 70, right: 70, bottom: 200, overflow: "hidden" }}>{children}</div>
-      <div style={{ position: "absolute", bottom: 160, left: 0, right: 0, textAlign: "center", fontSize: 13, color: "#475569" }}>{brandLabel} · sscmasterai.lovable.app · Page {number}</div>
-      <div data-pdf-page-number style={{ position: "absolute", bottom: 62, left: 255, width: 290, textAlign: "center", fontSize: 17, fontWeight: 800, color: "#0b3d91" }}>Page No: {number}</div>
+      <div data-pdf-page-number style={{ position: "absolute", bottom: 72, left: 398, width: 120, height: 30, display: "flex", alignItems: "center", justifyContent: "flex-start", fontSize: 17, fontWeight: 800, color: "#0b3d91" }}>{number}</div>
     </div>
   </div>;
 }
