@@ -25,6 +25,8 @@ Deno.serve(async (req) => {
   });
   const { data, error } = await authClient.auth.getUser(authorization.slice(7).trim());
   if (error || !data.user) return jsonResponse({ error: "login_required" }, 401);
+  const { data: isSuperAdmin, error: adminError } = await authClient.rpc("is_super_admin");
+  if (adminError || isSuperAdmin !== true) return jsonResponse({ error: "owner_only" }, 403);
   if (!elevenLabsKey) return jsonResponse({ error: "elevenlabs_api_key_not_configured" }, 503);
 
   try {
