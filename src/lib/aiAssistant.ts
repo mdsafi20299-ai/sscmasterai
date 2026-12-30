@@ -104,7 +104,7 @@ export function getAiSettings(): AiAssistantSettings {
       saved.voiceSpeed = 1;
       localStorage.setItem(migrationKey, "1");
     }
-    saved.smokeSpeed = typeof saved.smokeSpeed === "number" && Number.isFinite(saved.smokeSpeed) ? Math.min(8, Math.max(1, Math.round(saved.smokeSpeed))) : 1;
+    saved.smokeSpeed = typeof saved.smokeSpeed === "number" && Number.isFinite(saved.smokeSpeed) ? 2 ** Math.round(Math.log2(Math.min(8, Math.max(1, saved.smokeSpeed)))) : 1;
     const speedOptions = [1, 1.25, 1.5, 1.75, 2];
     if (typeof saved.voiceSpeed === "number" && !speedOptions.includes(saved.voiceSpeed)) {
       saved.voiceSpeed = speedOptions.reduce((nearest, option) =>
@@ -121,7 +121,7 @@ export function getAiSettings(): AiAssistantSettings {
 export function setAiSettings(patch: Partial<AiAssistantSettings>) {
   const next = { ...getAiSettings(), ...patch };
   if (typeof next.smokeSpeed !== "number" || !Number.isFinite(next.smokeSpeed)) next.smokeSpeed = 1;
-  next.smokeSpeed = Math.min(8, Math.max(1, Math.round(next.smokeSpeed)));
+  next.smokeSpeed = 2 ** Math.round(Math.log2(Math.min(8, Math.max(1, next.smokeSpeed))));
   localStorage.setItem(KEY, JSON.stringify(next));
   window.dispatchEvent(new CustomEvent("ssc-ai-settings", { detail: next }));
   return next;
