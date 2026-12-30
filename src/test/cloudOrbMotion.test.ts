@@ -20,12 +20,19 @@ describe("real voice orb activity", () => {
     expect(cloudOrbMotion("error", 1, 1).amplitude).toBe(0);
     expect(cloudOrbMotion("paused", 0, 0).speed).toBeLessThan(cloudOrbMotion("idle", 0, 0).speed);
   });
-  it("scales smoke speed from 0.5x to 3x and clamps invalid extremes", () => {
+  it("scales orb smoke speed from 1x to 8x and clamps invalid extremes", () => {
     const normal = cloudOrbMotion("idle", 0, 0, 1).speed;
-    expect(cloudOrbMotion("idle", 0, 0, 0.5).speed).toBeCloseTo(normal * 0.5);
-    expect(cloudOrbMotion("idle", 0, 0, 3).speed).toBeCloseTo(normal * 3);
-    expect(cloudOrbMotion("idle", 0, 0, 9).speed).toBeCloseTo(normal * 3);
+    expect(cloudOrbMotion("idle", 0, 0, 2).speed).toBeCloseTo(normal * 2);
+    expect(cloudOrbMotion("idle", 0, 0, 4).speed).toBeCloseTo(normal * 4);
+    expect(cloudOrbMotion("idle", 0, 0, 8).speed).toBeCloseTo(normal * 8);
+    expect(cloudOrbMotion("idle", 0, 0, 9).speed).toBeCloseTo(normal * 8);
     expect(cloudOrbMotion("idle", 0, 0, Number.NaN).speed).toBeCloseTo(normal);
+  });
+  it("doubles the orb smoke density at each 1x, 2x, 4x and 8x setting", () => {
+    const density1x = cloudOrbMotion("idle", 0, 0, 1).smokeDensity;
+    expect(cloudOrbMotion("idle", 0, 0, 2).smokeDensity).toBeCloseTo(density1x * 2);
+    expect(cloudOrbMotion("idle", 0, 0, 4).smokeDensity).toBeCloseTo(density1x * 4);
+    expect(cloudOrbMotion("idle", 0, 0, 8).smokeDensity).toBeCloseTo(density1x * 8);
   });
   it("keeps the idle clouds drifting on their own and speeds up with real voice", () => {
     expect(cloudOrbMotion("idle", 0, 0).speed).toBeGreaterThanOrEqual(0.3);
