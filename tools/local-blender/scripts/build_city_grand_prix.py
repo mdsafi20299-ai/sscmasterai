@@ -7,7 +7,7 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
-BASE = Path(__file__).resolve().parent.parent
+BASE = Path(__file__).resolve().parent
 ASSET = BASE / "assets" / "city_grand_prix.glb"
 OUTPUT = BASE / "output"
 OUTPUT.mkdir(parents=True, exist_ok=True)
