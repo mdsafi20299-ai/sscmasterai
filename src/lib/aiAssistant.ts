@@ -27,6 +27,7 @@ export interface AiAssistantSettings {
   voiceLanguage: string;
 
   voiceSpeed: number; // 0.5 - 2
+  smokeSpeed: number; // 0.5 - 3
   voicePitch: number; // 0 - 2
   voiceVolume: number; // 0 - 1
   voiceResponseLength: 1 | 2 | 3;
@@ -69,6 +70,7 @@ const DEFAULTS: AiAssistantSettings = {
   wakeWord: "Hey Master",
   voiceLanguage: "bn-BD",
   voiceSpeed: 1,
+  smokeSpeed: 1,
   voicePitch: 1,
   voiceVolume: 1,
   voiceResponseLength: 1,
@@ -102,6 +104,7 @@ export function getAiSettings(): AiAssistantSettings {
       saved.voiceSpeed = 1;
       localStorage.setItem(migrationKey, "1");
     }
+    saved.smokeSpeed = typeof saved.smokeSpeed === "number" && Number.isFinite(saved.smokeSpeed) ? Math.min(3, Math.max(0.5, saved.smokeSpeed)) : 1;
     const speedOptions = [1, 1.25, 1.5, 1.75, 2, 2.5];
     if (typeof saved.voiceSpeed === "number" && !speedOptions.includes(saved.voiceSpeed)) {
       saved.voiceSpeed = speedOptions.reduce((nearest, option) =>
@@ -117,6 +120,8 @@ export function getAiSettings(): AiAssistantSettings {
 
 export function setAiSettings(patch: Partial<AiAssistantSettings>) {
   const next = { ...getAiSettings(), ...patch };
+  if (typeof next.smokeSpeed !== "number" || !Number.isFinite(next.smokeSpeed)) next.smokeSpeed = 1;
+  next.smokeSpeed = Math.min(3, Math.max(0.5, next.smokeSpeed));
   localStorage.setItem(KEY, JSON.stringify(next));
   window.dispatchEvent(new CustomEvent("ssc-ai-settings", { detail: next }));
   return next;
