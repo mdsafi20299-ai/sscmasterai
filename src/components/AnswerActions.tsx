@@ -35,6 +35,11 @@ const AnswerActions = ({ content, source, question, subject, questionType, onRev
   const [genderChooserOpen, setGenderChooserOpen] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const speechGeneration = useRef(0);
+  useEffect(() => {
+    const syncSpeakerGender = () => setSpeechGender(loadChatSpeechGender());
+    window.addEventListener("ssc-chat-speech-gender-changed", syncSpeakerGender);
+    return () => window.removeEventListener("ssc-chat-speech-gender-changed", syncSpeakerGender);
+  }, []);
   const [loadedStatus, setLoadedStatus] = useState<ChatCreditStatus | null>(null);
   const status = creditStatus ?? loadedStatus;
   useEffect(() => {
