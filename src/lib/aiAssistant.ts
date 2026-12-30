@@ -97,6 +97,8 @@ export function getAiSettings(): AiAssistantSettings {
     if (!raw) return { ...DEFAULTS };
     const saved = JSON.parse(raw) as Partial<AiAssistantSettings>;
     if ((saved.voicePersonaId as string | undefined) === "surovi") saved.voicePersonaId = "cat";
+    if ((saved.voicePersonaId as string | undefined) === "jackson") saved.voicePersonaId = "alex";
+    if ((saved.voicePersonaId as string | undefined) === "safi") saved.voicePersonaId = "zero";
     // Older builds defaulted the voice to 0.5×. Migrate that legacy default
     // to normal 1× once, while preserving any speed the student chooses later.
     const migrationKey = `${KEY}-normal-speed-migrated`;
@@ -223,13 +225,12 @@ const selectPersonaDeviceVoice = (
     cat: /sara|zira|female|woman|shimmer/i,
     prova: /heera|swara|nabanita|female|woman/i,
     mera: /calm|soft|female|woman/i,
-    jackson: /george|david|male|man/i,
+    alex: /george|david|male|man/i,
     zero: /ravi|bhashkar|pradeep|male|man/i,
-    safi: /ash|male|man/i,
   };
   const preferred = personaId ? pool.find((voice) => preferredNames[personaId]?.test(voice.name)) : undefined;
   if (preferred) return preferred;
-  const order: VoicePersonaId[] = ["cat", "prova", "mera", "jackson", "zero", "safi"];
+  const order: VoicePersonaId[] = ["cat", "prova", "mera", "alex", "zero"];
   const index = personaId ? order.indexOf(personaId) : 0;
   return pool[index >= 0 ? index % pool.length : 0] ?? selectDeviceVoice(voices, language, gender);
 };
