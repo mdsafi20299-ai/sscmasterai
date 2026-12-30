@@ -3,6 +3,10 @@ import { CORE_GAME_COUNT } from "@/data/funGamesCatalog";
 import { GAME_WORLD_PROFILES } from "@/data/gameWorldProfiles";
 
 describe("100-game procedural world registry", () => {
+  it("keeps the curated hub at exactly 100 games", () => {
+    expect(CORE_GAME_COUNT).toBe(100);
+  });
+
   it("provides one individually named world profile for every core game", () => {
     expect(GAME_WORLD_PROFILES).toHaveLength(CORE_GAME_COUNT);
     expect(new Set(GAME_WORLD_PROFILES.map((profile) => profile.gameId)).size).toBe(CORE_GAME_COUNT);
