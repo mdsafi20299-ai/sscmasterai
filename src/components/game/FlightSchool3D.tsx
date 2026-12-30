@@ -51,7 +51,7 @@ function FlightWorld({ input, onCheckpoint, paused }: { input: FlightInput; onCh
   useFrame(({ clock }, delta) => {
     if (paused) return;
     const dt = Math.min(delta, 0.04);
-    if (route.current) route.current.position.z = (clock.elapsedTime * (2.2 + input.throttle * 4.2)) % 9;
+    if (route.current) route.current.position.z += dt * (2.2 + input.throttle * 4.2);
     gateRefs.current.forEach((gate, index) => {
       if (!gate || passed.current.has(index)) return;
       const z = gate.position.z + (route.current?.position.z ?? 0);
