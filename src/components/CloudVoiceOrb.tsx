@@ -62,8 +62,8 @@ void main() {
   gl_FragColor=vec4(color,1.0-smoothstep(0.985,1.0,r));
 }`;
 
-function CloudSurface({ texture, state, inputLevel, outputLevel, reduced }: {
-  texture: Texture; state: CloudOrbState; inputLevel: number; outputLevel: number; reduced: boolean;
+function CloudSurface({ texture, state, inputLevel, outputLevel, smokeSpeed, reduced }: {
+  texture: Texture; state: CloudOrbState; inputLevel: number; outputLevel: number; smokeSpeed: number; reduced: boolean;
 }) {
   const viewport = useThree((value) => value.viewport);
   const fastLevel = useRef(0);
@@ -83,7 +83,7 @@ function CloudSurface({ texture, state, inputLevel, outputLevel, reduced }: {
   useEffect(() => () => surface.geometry.dispose(), [surface]);
   useEffect(() => () => material.dispose(), [material]);
   useFrame((_, delta) => {
-    const motion = cloudOrbMotion(state, inputLevel, outputLevel);
+    const motion = cloudOrbMotion(state, inputLevel, outputLevel, smokeSpeed);
     fastLevel.current += (motion.amplitude - fastLevel.current) * Math.min(1, delta * 24);
     slowLevel.current += (fastLevel.current - slowLevel.current) * Math.min(1, delta * 3.5);
     const onset = voiceOnsetStrength(fastLevel.current, slowLevel.current);
@@ -106,8 +106,8 @@ function CloudSurface({ texture, state, inputLevel, outputLevel, reduced }: {
   return createElement("primitive", { object: surface });
 }
 
-export default function CloudVoiceOrb({ personaId, state = "idle", inputLevel = 0, outputLevel = 0, className = "", still = false }: {
-  personaId: VoicePersonaId; state?: CloudOrbState; inputLevel?: number; outputLevel?: number; className?: string;
+export default function CloudVoiceOrb({ personaId, state = "idle", inputLevel = 0, outputLevel = 0, smokeSpeed = 1, className = "", still = false }: {
+  personaId: VoicePersonaId; state?: CloudOrbState; inputLevel?: number; outputLevel?: number; smokeSpeed?: number; className?: string;
   /** Show the clean artwork without any animation (menu thumbnails). */
   still?: boolean;
 }) {
@@ -117,11 +117,11 @@ export default function CloudVoiceOrb({ personaId, state = "idle", inputLevel = 
       <img src={persona?.imageUrl} alt="" loading="lazy" decoding="async" className="cloud-voice-orb-fallback" />
     </span>;
   }
-  return <AnimatedCloudVoiceOrb personaId={personaId} state={state} inputLevel={inputLevel} outputLevel={outputLevel} className={className} />;
+  return <AnimatedCloudVoiceOrb personaId={personaId} state={state} inputLevel={inputLevel} outputLevel={outputLevel} smokeSpeed={smokeSpeed} className={className} />;
 }
 
-function AnimatedCloudVoiceOrb({ personaId, state, inputLevel, outputLevel, className }: {
-  personaId: VoicePersonaId; state: CloudOrbState; inputLevel: number; outputLevel: number; className: string;
+function AnimatedCloudVoiceOrb({ personaId, state, inputLevel, outputLevel, smokeSpeed, className }: {
+  personaId: VoicePersonaId; state: CloudOrbState; inputLevel: number; outputLevel: number; smokeSpeed: number; className: string;
 }) {
   const persona = getVoicePersonaCard(personaId);
   const [texture, setTexture] = useState<Texture | null>(null);
@@ -172,7 +172,7 @@ function AnimatedCloudVoiceOrb({ personaId, state, inputLevel, outputLevel, clas
     {/* Drifting cloud for phones where 3D graphics are unavailable; the canvas covers it when it runs. */}
     <span className="cloud-voice-orb-drift" aria-hidden="true" />
     {texture && <Canvas orthographic camera={{ position: [0, 0, 2], zoom: 1 }} dpr={[1, 1.5]} frameloop={visible ? "always" : "demand"} gl={{ alpha: true, antialias: true }} resize={{ debounce: 100 }}>
-      <CloudSurface texture={texture} state={state} inputLevel={inputLevel} outputLevel={outputLevel} reduced={reduced} />
+      <CloudSurface texture={texture} state={state} inputLevel={inputLevel} outputLevel={outputLevel} smokeSpeed={smokeSpeed} reduced={reduced} />
     </Canvas>}
   </span>;
 }
