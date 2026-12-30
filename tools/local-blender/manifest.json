@@ -1,0 +1,37 @@
+{
+  "project": "SSC Master AI — Five Game Worlds",
+  "pipeline": "local-blender",
+  "status": "starter_pipeline_only_not_runtime_integrated",
+  "games": {
+    "street_fighter_arena": {
+      "title": "Street Fighter Arena",
+      "glb": "street_fighter_arena.glb",
+      "script": "scripts/build_street_fighter_arena.py",
+      "description": "Non-graphic arcade timing, block and dodge training arena."
+    },
+    "flight_school": {
+      "title": "Flight School",
+      "glb": "flight_school.glb",
+      "script": "scripts/build_flight_school.py",
+      "description": "Fictional non-combat flight navigation training world."
+    },
+    "urban_rider": {
+      "title": "Urban Rider",
+      "glb": "urban_rider.glb",
+      "script": "scripts/build_urban_rider.py",
+      "description": "Motorcycle racing environment with safe checkpoint routes."
+    },
+    "city_grand_prix": {
+      "title": "City Grand Prix",
+      "glb": "city_grand_prix.glb",
+      "script": "scripts/build_city_grand_prix.py",
+      "description": "Car racing circuit with pit lane and track-side environment."
+    },
+    "learning_trail": {
+      "title": "The Learning Trail",
+      "glb": "learning_trail.glb",
+      "script": "scripts/build_learning_trail.py",
+      "description": "Educational exploration path with quiz stations."
+    }
+  }
+}
