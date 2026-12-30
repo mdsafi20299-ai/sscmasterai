@@ -124,7 +124,7 @@ const FunGamesPage = () => {
           </div>
         </section>
         <div className="mb-4 grid grid-cols-3 gap-2" role="tablist" aria-label="Game categories">
-          {(["Home", "Educational Game", "Fun Game"] as const).map((item) => <button key={item} role="tab" aria-selected={category === item} onClick={() => setCategory(item)} className={`min-h-[48px] rounded-xl border px-2 py-2 text-center text-[11px] font-extrabold transition-all sm:text-sm ${category === item ? "border-cyan-300 bg-gradient-to-r from-cyan-600 to-indigo-600 text-white shadow-lg" : "border-border bg-background text-foreground hover:border-primary/50 hover:bg-primary/5"}`}>{item === "Home" ? "🏠 Home" : item === "Educational Game" ? "📚 Educational" : item === "Fun Game" ? "🎮 Fun Games" : "🧩 Others"}</button>)}
+          {(["Home", "Educational Game", "Fun Game"] as const).map((item) => <button key={item} role="tab" aria-selected={category === item} onClick={() => setCategory(item)} className={`min-h-[48px] rounded-xl border px-2 py-2 text-center text-[11px] font-extrabold transition-all sm:text-sm ${category === item ? "border-cyan-300 bg-gradient-to-r from-cyan-600 to-indigo-600 text-white shadow-lg" : "border-border bg-background text-foreground hover:border-primary/50 hover:bg-primary/5"}`}>{item === "Home" ? "🏠 Home" : item === "Educational Game" ? "📚 Educational" : item === "Fun Game" ? "🎮 Fun Games" : ""}</button>)}
         </div>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/20 bg-primary/5 px-3 py-2">
           <p className="text-xs font-semibold text-foreground">Class {classLevel} · {classTheme.name}</p>
@@ -167,7 +167,7 @@ const FunGamesPage = () => {
           {selected && !isClassGame(selected) && !["runner", "jet", "duel"].includes(selected.kind) && <GameMechanicPanel key={`${selected.id}-${round}`} game={selected} round={round} onComplete={(points, message) => { setScore((current) => current + points); setFeedback(message); }} />}
           {selected && !isClassGame(selected) && ["runner", "jet"].includes(selected.kind) ? <div className="rounded-2xl border border-border bg-gradient-to-b from-sky-950 to-indigo-950 p-4 text-white">
             <div className="mb-3 flex items-center justify-between text-xs font-bold"><span>{selected.kind === "jet" ? "✈️ SKY FLIGHT" : "🏃 CITY RUN"}</span><span>Step {Math.min(tapCount + 1, 12)}/12</span></div>
-            {selected.kind === "runner" ? <CityRacingWorld3D lane={lane} step={tapCount} title={selected.title} /> : <ArcadeWorld3D mode="jet" lane={lane} step={tapCount} title={selected.title} />}
+            {selected.kind === "runner" ? <CityRacingWorld3D lane={lane} step={tapCount} title={selected.title} vehicle={selected.id === 3 ? "bike" : "car"} /> : <ArcadeWorld3D mode="jet" lane={lane} step={tapCount} title={selected.title} />}
             <div className="mt-2 grid grid-cols-3 gap-2 rounded-xl border border-white/10 bg-slate-900/80 p-2 text-center text-[10px] font-semibold text-cyan-100"><span>🏘️ 3D City</span><span>🌳 Scenic Area</span><span>{selected.kind === "jet" ? "✈️ Jet Model" : "🏃 Player Model"}</span></div>
             <p className="my-3 text-center text-xs text-sky-100">বাধার লেন এড়িয়ে বাম, মাঝ বা ডান লেন বেছে নাও।</p>
             <div className="grid grid-cols-3 gap-2">{LANES.map((laneIndex) => <Button key={laneIndex} disabled={gameOver} variant="secondary" onClick={() => arcadeStep(laneIndex)}>{["← Left", "↑ Center", "Right →"][laneIndex]}</Button>)}</div>
