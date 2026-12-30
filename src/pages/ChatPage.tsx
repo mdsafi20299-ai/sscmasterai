@@ -54,6 +54,7 @@ import { shouldCheckSavedHistory } from "@/lib/chatActivity";
 import { buildChatRecallContext } from "@/lib/chatRecall";
 import type { Json } from "@/integrations/supabase/types";
 import { LiveSpeech } from "@/lib/speechSegments";
+import { splitChatSpeechSegments } from "@/lib/chatSpeech";
 import { ServerSpeechRecognition, canRecordAudio, prefersServerTranscription } from "@/lib/ssc-ai/speech-recognition";
 import { MINIMUM_THINKING_MS, showsThinking } from "@/lib/chatThinking";
 
@@ -170,6 +171,7 @@ const ChatPage = () => {
   const [voicePanel, setVoicePanel] = useState(false);
   const [voiceMinimized, setVoiceMinimized] = useState(false);
   const voiceVisibleRef = useRef(false);
+  const speechRunRef = useRef(0);
   const [voiceSessionActive, setVoiceSessionActive] = useState(false);
   const [voiceControllerState, setVoiceControllerState] = useState<VoiceAssistantState>("idle");
   const [chatActivityStatus, setChatActivityStatus] = useState("");
@@ -655,6 +657,7 @@ const ChatPage = () => {
   };
 
   const stopSpeaking = () => {
+    speechRunRef.current += 1;
     // An interruption also drops the sentences of a live reply that were waiting to be spoken.
     liveSpeechRef.current?.cancel();
     stopAiSpeaking();
@@ -678,33 +681,42 @@ const ChatPage = () => {
   const speak = useCallback((text: string, onEnd?: () => void, voiceSettings?: ReturnType<typeof getActiveVoiceSettings>) => {
     const clean = stripMd(text);
     if (!clean) { onEnd?.(); return; }
+    const segments = splitChatSpeechSegments(clean);
+    if (!segments.length) { onEnd?.(); return; }
+    const sequence = ++speechRunRef.current;
+    const baseSettings = voiceSettings ?? getActiveVoiceSettings();
+    let segmentIndex = 0;
     let finished = false;
     const finish = () => {
-      if (finished) return;
+      if (finished || speechRunRef.current !== sequence) return;
       finished = true;
       setIsSpeaking(false);
       setOutputLevel(0);
       onEnd?.();
     };
-    void speakSmart(clean, voiceSettings ?? getActiveVoiceSettings(), {
-      onStart: () => setIsSpeaking(true),
-      onAmplitude: setOutputLevel,
-      onEnd: finish,
-      onUnavailable: () => {
-        setIsSpeaking(false);
-        setOutputLevel(0);
-      },
-    }).then((provider) => {
-      if (provider === "off") finish();
-    }).catch(() => finish());
+    const speakNextSegment = () => {
+      if (speechRunRef.current !== sequence) return;
+      const segment = segments[segmentIndex++];
+      if (!segment) { finish(); return; }
+      void speakSmart(segment.text, { ...baseSettings, voiceLanguage: segment.language }, {
+        onStart: () => { if (speechRunRef.current === sequence) setIsSpeaking(true); },
+        onAmplitude: (level) => { if (speechRunRef.current === sequence) setOutputLevel(level); },
+        onEnd: speakNextSegment,
+        onUnavailable: () => {
+          if (speechRunRef.current === sequence) {
+            setIsSpeaking(false);
+            setOutputLevel(0);
+          }
+        },
+      }).catch(() => speakNextSegment());
+    };
+    speakNextSegment();
   }, [getActiveVoiceSettings]);
 
   const selectVoicePersona = (id: VoicePersonaId) => {
     const persona = getVoicePersona(id);
     if (!persona) return;
-    stopAiSpeaking();
-    setIsSpeaking(false);
-    setOutputLevel(0);
+    stopSpeaking();
     setSelectedVoicePersonaId(id);
     saveSelectedVoicePersonaId(user?.id ?? null, id);
   };
@@ -1063,6 +1075,7 @@ const ChatPage = () => {
     if (inputAudioContextRef.current && inputAudioContextRef.current.state !== "closed") {
       void inputAudioContextRef.current.close().catch(() => undefined);
     }
+    speechRunRef.current += 1;
     stopAiSpeaking();
   }, []);
 
@@ -2118,7 +2131,6 @@ const ChatPage = () => {
         historyEnabled={historyEnabled}
         isPrivateChat={isPrivateChat}
         onClose={closeVoiceAssistant}
-        onMinimize={() => { setVoicePanel(false); setVoiceMinimized(true); }}
         onSendMessage={sendVoiceAssistantMessage}
         onListen={(language, interrupt) => {
           if (interrupt) {
