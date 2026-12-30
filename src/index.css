@@ -763,12 +763,10 @@
   radial-gradient(circle at 52% 18%, hsl(var(--orb-cloud-highlight) / 0.32) 0, transparent 22%);
   animation: cloud-orb-drift 16s ease-in-out infinite alternate; }
 @keyframes cloud-orb-drift { 0% { transform: translate(-9%, -4%) rotate(0deg); } 50% { transform: translate(7%, 6%) rotate(42deg); } 100% { transform: translate(-3%, 9%) rotate(-28deg); } }
-.voice-assistant-stage--conversation { justify-content: flex-end; }
-.voice-assistant-stage--conversation .voice-assistant-orb { width: min(22vw, 12dvh, 5rem); order: 2; margin-top: 0.75rem; }
-.voice-assistant-stage--conversation .voice-assistant-transcript { order: 0; flex: 1; max-height: none; margin-top: 0; }
-.voice-assistant-stage--conversation .voice-persona-selected { order: 3; }
-.voice-assistant-stage--conversation .voice-assistant-status { order: 4; margin-top: 0.25rem; }
-.voice-assistant-stage--conversation .voice-assistant-hint { order: 5; }
+.voice-assistant-stage--conversation { position: relative; justify-content: center; }
+.voice-assistant-stage--conversation .voice-assistant-orb { width: min(58vw, 34dvh, 22.5rem); flex: 0 0 auto; }
+.voice-assistant-stage--conversation .voice-assistant-transcript { position: absolute; z-index: 2; left: 1rem; right: 1rem; bottom: 0.5rem; width: min(calc(100% - 2rem), 48rem); max-height: min(20dvh, 10rem); margin: 0 auto; padding: 0.5rem; border: 1px solid hsl(var(--voice-border) / 0.72); border-radius: 1rem; background: hsl(var(--voice-surface) / 0.82); backdrop-filter: blur(12px); touch-action: pan-y; }
+.voice-assistant-stage--conversation .voice-assistant-hint { position: relative; z-index: 1; }
 .voice-persona-strip { scrollbar-width: thin; scrollbar-color: hsl(var(--border)) transparent; overscroll-behavior-x: contain; }
 .voice-persona-avatar { display: grid; overflow: hidden; place-items: center; isolation: isolate; }
 .voice-persona-image { display: block; width: 100%; height: 100%; object-fit: contain; animation: voice-persona-image-breathe 6s ease-in-out infinite alternate; }
@@ -980,11 +978,10 @@
   .voice-assistant-status { margin-top: 0.25rem; gap: 0.375rem; }
   .voice-assistant-hint { display: none; }
   .voice-assistant-transcript { max-height: min(20dvh, 7rem); margin-top: 0.375rem; }
-  .voice-assistant-stage--conversation .voice-assistant-orb { width: min(28vw, 15vh, 6rem); }
   .voice-assistant-stage--conversation .voice-persona-selected { margin-top: 0; gap: 0.125rem; }
   .voice-assistant-stage--conversation .voice-persona-selected h2 { font-size: 0.875rem; }
   .voice-assistant-stage--conversation .voice-persona-selected button { height: 1.75rem; }
-  .voice-assistant-stage--conversation .voice-assistant-transcript { flex: 1 1 0; min-height: 3rem; max-height: none; }
+  .voice-assistant-stage--conversation .voice-assistant-transcript { bottom: 0.25rem; max-height: min(18dvh, 5rem); }
   .voice-assistant-footer { padding-block: 0.375rem max(env(safe-area-inset-bottom), 0.5rem); }
   .voice-assistant-composer { min-height: 2.75rem; }
   .voice-assistant-composer .voice-control,
