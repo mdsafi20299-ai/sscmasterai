@@ -8,7 +8,7 @@ describe("bilingual chat speech", () => {
 
   it("splits Bengali and English into language-matched segments without translating", () => {
     expect(splitChatSpeechSegments("হ্যালো, welcome to SSC Master AI!")).toEqual([
-      { text: "হ্যালো, ", language: "bn-BD" },
+      { text: "হ্যালো,", language: "bn-BD" },
       { text: "welcome to SSC Master AI!", language: "en-US" },
     ]);
   });
