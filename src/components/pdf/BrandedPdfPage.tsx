@@ -8,7 +8,7 @@ export const PDF_PAGE_H = 1200;
 const FONT = "'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif";
 
 /** One SSC Master AI letterhead page, scaled to fit the screen and captured at full size for the PDF. */
-export function BrandedPdfPage({ children, number }: { children: ReactNode; number: number }) {
+export function BrandedPdfPage({ children, number, brandLabel = "SSC Master AI" }: { children: ReactNode; number: number; brandLabel?: string }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   useEffect(() => {
@@ -21,7 +21,7 @@ export function BrandedPdfPage({ children, number }: { children: ReactNode; numb
   return <div ref={wrapRef} className="mx-auto w-full max-w-[800px] overflow-hidden rounded-xl border border-border shadow-card" style={{ height: PDF_PAGE_H * scale }}>
     <div data-guide-page style={{ width: PDF_PAGE_W, height: PDF_PAGE_H, transform: `scale(${scale})`, transformOrigin: "top left", position: "relative", fontFamily: FONT, color: "#0b2a6b", backgroundImage: `url(${letterhead.url})`, backgroundSize: "100% 100%", backgroundColor: "#fff" }}>
       <div style={{ position: "absolute", top: 165, left: 70, right: 70, bottom: 200, overflow: "hidden" }}>{children}</div>
-      <div style={{ position: "absolute", bottom: 160, left: 0, right: 0, textAlign: "center", fontSize: 13, color: "#475569" }}>SSC Master AI · sscmasterai.lovable.app · Page {number}</div>
+      <div style={{ position: "absolute", bottom: 160, left: 0, right: 0, textAlign: "center", fontSize: 13, color: "#475569" }}>{brandLabel} · sscmasterai.lovable.app · Page {number}</div>
     </div>
   </div>;
 }
