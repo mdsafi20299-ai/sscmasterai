@@ -8,16 +8,16 @@ import {
   saveSelectedVoicePersonaId,
 } from "@/data/voicePersonas";
 
-describe("SSC Master AI six voice personalities", () => {
+describe("SSC Master AI five voice personalities", () => {
   beforeEach(() => localStorage.clear());
 
-  it("replaces Surovi with Cat and keeps all six personas in the requested order", () => {
+  it("replaces Surovi with Cat and keeps the five requested personas in the requested order", () => {
     expect(DEFAULT_VOICE_PERSONA_ID).toBe("cat");
     expect(VOICE_PERSONA_CARDS.map(({ name }) => name)).toEqual([
-      "Cat", "Prova", "Mera", "Jackson", "Zero", "Safi",
+      "Cat", "Prova", "Mera", "Alex", "Zero",
     ]);
     expect(VOICE_PERSONA_CARDS.map(({ id }) => id)).toEqual([
-      "cat", "prova", "mera", "jackson", "zero", "safi",
+      "cat", "prova", "mera", "alex", "zero",
     ]);
     expect(VOICE_PERSONA_CARDS.slice(0, 3).map(({ gender }) => gender)).toEqual([
       "female", "female", "female",
@@ -27,8 +27,8 @@ describe("SSC Master AI six voice personalities", () => {
     ]);
   });
 
-  it("assigns six unique real provider voice IDs and individual speech profiles", () => {
-    expect(new Set(VOICE_PERSONA_CARDS.map(({ ttsVoice }) => ttsVoice)).size).toBe(6);
+  it("assigns five unique real provider voice IDs and individual speech profiles", () => {
+    expect(new Set(VOICE_PERSONA_CARDS.map(({ ttsVoice }) => ttsVoice)).size).toBe(5);
     expect(new Set(VOICE_PERSONA_CARDS.map(({ elevenLabsVoiceId }) => elevenLabsVoiceId)).size).toBe(6);
     expect(VOICE_PERSONA_CARDS.every(({ elevenLabsVoiceId }) => Boolean(elevenLabsVoiceId))).toBe(true);
     expect(VOICE_PERSONA_CARDS.every(({ speed, energy, expression, formality }) =>
@@ -41,9 +41,9 @@ describe("SSC Master AI six voice personalities", () => {
     expect(getVoicePersona("safi")?.responseStyle).toContain("leadership-oriented");
   });
 
-  it("maps each character to a distinct supplied orb image", () => {
+  it("maps each persona to a distinct supplied orb image", () => {
     expect(new Set(VOICE_PERSONA_CARDS.map(({ imageUrl }) => imageUrl)).size).toBe(6);
-    expect(VOICE_PERSONA_CARDS.find(({ id }) => id === "safi")?.imageUrl).toContain("voice_persona_safi_refined.png");
+    expect(VOICE_PERSONA_CARDS.find(({ id }) => id === "alex")?.imageUrl).toContain("voice_persona_jackson_refined.png");
   });
 
   it("provides personalized Bangla and English greetings for every persona", () => {
@@ -52,7 +52,7 @@ describe("SSC Master AI six voice personalities", () => {
       expect(getVoicePersonaGreeting(persona.id, "en-US")).toBe(persona.greeting.en);
     }
     expect(getVoicePersonaGreeting("cat", "bn-BD")).toContain("আমি Cat");
-    expect(getVoicePersonaGreeting("safi", "en-US")).toContain("Safi");
+    expect(getVoicePersonaGreeting("alex", "en-US")).toContain("Alex");
   });
 
   it("migrates the previous Surovi identifier to Cat", () => {
@@ -64,8 +64,8 @@ describe("SSC Master AI six voice personalities", () => {
   it("stores the selected persona separately for each account", () => {
     expect(loadSelectedVoicePersonaId("account-a")).toBe("cat");
     saveSelectedVoicePersonaId("account-a", "prova");
-    saveSelectedVoicePersonaId("account-b", "safi");
+    saveSelectedVoicePersonaId("account-b", "zero");
     expect(loadSelectedVoicePersonaId("account-a")).toBe("prova");
-    expect(loadSelectedVoicePersonaId("account-b")).toBe("safi");
+    expect(loadSelectedVoicePersonaId("account-b")).toBe("zero");
   });
 });
