@@ -72,8 +72,10 @@ jobs:
       # Settings > Pages > Build and deployment > Source > GitHub Actions.
       # Do not try to create/enable the Pages site from this workflow because
       # the repository's installed GitHub App does not have administration permission.
-      - name: Configure existing GitHub Pages site
+      - name: Enable or configure GitHub Pages site
         uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - name: Deploy GitHub Pages
         id: deployment
