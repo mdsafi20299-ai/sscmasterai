@@ -42,7 +42,7 @@ const errorText = (code: string) => {
   }
 };
 
-export default function ElevenLabsLiveAgent({ onClose }: { onClose: () => void }) {
+export default function ElevenLabsLiveAgent({ onClose, voiceId, language }: { onClose: () => void; voiceId?: string; language?: string }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const widgetRef = useRef<ConvaiElement | null>(null);
   const [loading, setLoading] = useState(true);
@@ -61,6 +61,8 @@ export default function ElevenLabsLiveAgent({ onClose }: { onClose: () => void }
 
         const widget = document.createElement("elevenlabs-convai") as ConvaiElement;
         widget.setAttribute("signed-url", signedUrl);
+        if (voiceId) widget.setAttribute("override-voice-id", voiceId);
+        if (language) widget.setAttribute("override-language", language.startsWith("en") ? "en" : "bn");
         widget.setAttribute("variant", "expanded");
         widget.setAttribute("mobile-fullscreen", "true");
         widget.setAttribute("avatar-orb-color-1", "#2563eb");
@@ -97,7 +99,7 @@ export default function ElevenLabsLiveAgent({ onClose }: { onClose: () => void }
       widgetRef.current = null;
       hostRef.current?.replaceChildren();
     };
-  }, [attempt]);
+  }, [attempt, voiceId, language]);
 
   return (
     <div className="fixed inset-0 z-[300] flex flex-col bg-[#05080d] text-white" role="dialog" aria-modal="true" aria-label="ElevenLabs Live Voice Agent">
