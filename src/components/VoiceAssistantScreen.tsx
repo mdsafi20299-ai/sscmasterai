@@ -261,6 +261,15 @@ const VoiceAssistantScreen = ({
                   <span className="flex justify-between text-[10px] font-normal text-muted-foreground"><span>ধীরে</span><span>দ্রুত</span></span>
                 </label>
               </div>
+              <div className="mt-2 rounded-xl border border-border/70 bg-muted/30 p-3">
+                <label className="block space-y-2 text-xs font-semibold">
+                  <span className="flex items-center justify-between gap-2"><span>Smoke Speed</span><span className="tabular-nums text-primary">{(settings.smokeSpeed ?? 1).toFixed(1)}×</span></span>
+                  <Slider value={[settings.smokeSpeed ?? 1]} min={0.5} max={3} step={0.1} aria-label="Smoke speed" onValueChange={(values) => { const value = values[0]; if (typeof value === "number") updateSettings({ smokeSpeed: value }); }} />
+                  <span className="flex flex-wrap gap-1.5">
+                    {[0.5, 1, 1.5, 2, 3].map((speed) => <Button key={speed} type="button" size="sm" variant={(settings.smokeSpeed ?? 1) === speed ? "default" : "outline"} className="h-7 min-w-10 px-2 text-[10px]" onClick={() => updateSettings({ smokeSpeed: speed })}>{speed}x</Button>)}
+                  </span>
+                </label>
+              </div>
               <div className="mt-2 border-t border-border/70 pt-2">
                 <Button type="button" variant="ghost" onClick={() => { setMenuOpen(false); onOpenHistory(); }} className="voice-control h-10 w-full justify-start gap-2 px-2 text-sm">
                   <History className="h-4 w-4" /> Conversation History
@@ -411,7 +420,7 @@ const VoiceAssistantScreen = ({
           aria-label={`${assistantName} voice assistant: ${status}`}
         >
           <div className="voice-orb-core">
-            <CloudVoiceOrb key={voicePersonaId} personaId={voicePersonaId} state={status} inputLevel={inputLevel} outputLevel={outputLevel} />
+            <CloudVoiceOrb key={voicePersonaId} personaId={voicePersonaId} state={status} inputLevel={inputLevel} outputLevel={outputLevel} smokeSpeed={settings.smokeSpeed ?? 1} />
           </div>
         </div>
 
