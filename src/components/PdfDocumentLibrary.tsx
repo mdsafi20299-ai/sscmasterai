@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Bookmark, BookmarkCheck, Download, FileText, Loader2, Share2 } from "lucide-react";
@@ -26,6 +26,10 @@ export default function PdfDocumentLibrary({ kind, studentClass, educationType, 
     try { return JSON.parse(localStorage.getItem(savedKey) ?? "[]") as string[]; }
     catch { return []; }
   });
+  useEffect(() => {
+    try { setSavedIds(JSON.parse(localStorage.getItem(savedKey) ?? "[]") as string[]); }
+    catch { setSavedIds([]); }
+  }, [savedKey]);
   const toggleSaved = (id: string) => {
     const next = savedIds.includes(id) ? savedIds.filter((item) => item !== id) : [...savedIds, id];
     setSavedIds(next);
