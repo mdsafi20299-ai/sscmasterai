@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bookmark, CheckCircle2, Copy, Download, GitCompare, Heart, MoreHorizontal, Plus, Share2, Volume2 } from "lucide-react";
+import { Bookmark, CheckCircle2, ChevronDown, Copy, Download, GitCompare, Heart, MoreHorizontal, Plus, Share2, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
@@ -13,8 +13,8 @@ import { getAiSettings, speakSmart, stopSpeaking } from "@/lib/ssc-ai/text-to-sp
 import { loadChatSpeechGender, saveChatSpeechGender, splitChatSpeechSegments, type ChatSpeechGender } from "@/lib/chatSpeech";
 
 /** Like, Save, Download, Copy, Share and a three-dot menu with AI Answer Credits for one finished AI answer. */
-const AnswerActions = ({ content, source, question, subject, questionType, onReview, onCompare, creditStatus, chargesCredits = true, onSaved }: {
-  content: string; source: string; question?: string; subject?: string; questionType?: string;
+const AnswerActions = ({ content, source, question, subject, questionType, sessionId, onReview, onCompare, creditStatus, chargesCredits = true, onSaved }: {
+  content: string; source: string; question?: string; subject?: string; questionType?: string; sessionId: string;
   onReview?: (content: string, actionKey: string) => void;
   onCompare?: () => void;
   /** Server credit status from the page; when omitted, the menu loads it on open. */
@@ -31,15 +31,20 @@ const AnswerActions = ({ content, source, question, subject, questionType, onRev
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState(false);
   const [reviewMenu, setReviewMenu] = useState(false);
-  const [speechGender, setSpeechGender] = useState<ChatSpeechGender | null>(() => loadChatSpeechGender());
+  const [speechGender, setSpeechGender] = useState<ChatSpeechGender | null>(() => loadChatSpeechGender(sessionId));
   const [genderChooserOpen, setGenderChooserOpen] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const speechGeneration = useRef(0);
   useEffect(() => {
-    const syncSpeakerGender = () => setSpeechGender(loadChatSpeechGender());
+    setSpeechGender(loadChatSpeechGender(sessionId));
+    setGenderChooserOpen(false);
+    const syncSpeakerGender = (event: Event) => {
+      const detail = (event as CustomEvent<{ sessionId?: string | null }>).detail;
+      if (!detail || detail.sessionId === sessionId) setSpeechGender(loadChatSpeechGender(sessionId));
+    };
     window.addEventListener("ssc-chat-speech-gender-changed", syncSpeakerGender);
     return () => window.removeEventListener("ssc-chat-speech-gender-changed", syncSpeakerGender);
-  }, []);
+  }, [sessionId]);
   const [loadedStatus, setLoadedStatus] = useState<ChatCreditStatus | null>(null);
   const status = creditStatus ?? loadedStatus;
   useEffect(() => {
@@ -149,7 +154,7 @@ const AnswerActions = ({ content, source, question, subject, questionType, onRev
   };
   const chooseSpeechGender = (gender: ChatSpeechGender) => {
     setSpeechGender(gender);
-    saveChatSpeechGender(gender);
+    saveChatSpeechGender(gender, sessionId);
     void startAnswerSpeech(gender);
   };
   return (
@@ -209,10 +214,16 @@ const AnswerActions = ({ content, source, question, subject, questionType, onRev
         onClick={() => void handleShare()} className="h-7 w-7 shrink-0 rounded-full p-0">
         <Share2 className="h-3.5 w-3.5" />
       </Button>
-      <Button type="button" size="icon-sm" variant="secondary" title={isSpeaking ? "Stop reading" : "Read answer aloud"} aria-label={isSpeaking ? "পড়া বন্ধ করো" : "উত্তর পড়ে শোনাও"}
-        aria-pressed={isSpeaking} onClick={handleSpeak} className={`h-7 w-7 shrink-0 rounded-full p-0 ${isSpeaking ? "bg-primary/15 text-primary" : ""}`}>
-        <Volume2 className="h-3.5 w-3.5" />
-      </Button>
+      <div className="flex shrink-0 items-center gap-0.5">
+        <Button type="button" size="icon-sm" variant="secondary" title={isSpeaking ? "Stop reading" : "Read answer aloud"} aria-label={isSpeaking ? "পড়া বন্ধ করো" : "উত্তর পড়ে শোনাও"}
+          aria-pressed={isSpeaking} onClick={handleSpeak} className={`h-7 w-7 rounded-full p-0 ${isSpeaking ? "bg-primary/15 text-primary" : ""}`}>
+          <Volume2 className="h-3.5 w-3.5" />
+        </Button>
+        <Button type="button" size="icon-sm" variant="ghost" title="কণ্ঠ পরিবর্তন: Male / Female" aria-label="কণ্ঠ পরিবর্তন করো" aria-expanded={genderChooserOpen}
+          onClick={() => setGenderChooserOpen((open) => !open)} className="h-6 w-5 rounded-full p-0">
+          <ChevronDown className="h-3 w-3" />
+        </Button>
+      </div>
       <DropdownMenu open={menu} onOpenChange={setMenu}>
         <DropdownMenuTrigger asChild>
           <Button type="button" size="icon-sm" variant="secondary" title="More actions" aria-label="More actions" className="h-7 w-7 shrink-0 rounded-full p-0">
