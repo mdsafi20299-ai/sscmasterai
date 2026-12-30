@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowUpRight, Download, Eye, FileText, Share2, Loader2 } from "lucide-react";
+import { ArrowUpRight, Download, Eye, FileText, Share2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import CertificateShell from "@/components/certificates/CertificateShell";
 import { Button } from "@/components/ui/button";
