@@ -98,7 +98,8 @@ export default function TestPaperPage() {
     const pages: typeof filteredQuestions[] = [];
     for (let index = 0; index < filteredQuestions.length; index += PAGE_SIZE) pages.push(filteredQuestions.slice(index, index + PAGE_SIZE));
     return pages;
-  }, [filteredQuestions]);  const brandedPaperPages = useMemo(() => {
+  }, [filteredQuestions]);
+  const brandedPaperPages = useMemo(() => {
     const questions = selectedPaper ? safeQuestions(selectedPaper) : [];
     const pages: typeof questions[] = [];
     const brandedPageSize = 4;
