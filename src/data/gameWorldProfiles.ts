@@ -1,4 +1,4 @@
-import { FUN_GAME_CATALOG, type GameItem } from "@/data/funGamesCatalog";
+import { FUN_GAME_CATALOG, CORE_GAME_COUNT, type GameItem } from "@/data/funGamesCatalog";
 
 export type GameWorldProfile = {
   gameId: number;
@@ -95,7 +95,7 @@ function pick<T>(items: T[], seed: number): T { return items[((seed * 7 + Math.f
 function colorFromSeed(seed: number): string { const value = (Math.imul(seed, 2654435761) >>> 0) & 0xffffff; return `#${value.toString(16).padStart(6, "0")}`; }
 function identitySlug(value: string): string { return value.normalize("NFKD").replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase(); }
 
-export const GAME_WORLD_PROFILES: GameWorldProfile[] = FUN_GAME_CATALOG.map((game) => {
+export const GAME_WORLD_PROFILES: GameWorldProfile[] = FUN_GAME_CATALOG.slice(0, CORE_GAME_COUNT).map((game) => {
   const id = game.id;
   const index = id - 1;
   const worldBase = pick(WORLD_BY_KIND[game.kind], id);

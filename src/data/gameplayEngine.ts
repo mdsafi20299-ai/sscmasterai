@@ -1,4 +1,5 @@
-import { FUN_GAME_CATALOG, type GameItem } from "@/data/funGamesCatalog";
+import { CORE_GAME_COUNT, FUN_GAME_CATALOG, type GameItem } from "@/data/funGamesCatalog";
+export { CORE_GAME_COUNT };
 
 export type GameChallenge = { question: string; choices: string[]; answer: string; explanation?: string };
 
@@ -90,7 +91,6 @@ export function getGameChallenge(game: GameItem, round: number): GameChallenge {
   return { question: `${game.title}: ${variants[(game.id + round) % variants.length]}`, choices, answer: choices[answerIndex], explanation };
 }
 
-export const CORE_GAME_COUNT = FUN_GAME_CATALOG.length;
 export const GAME_ART = {
   hub: "https://pikaso.cdnpk.net/private/production/6505588356/render.png?token=exp=1798848000~hmac=da87fa7a9fc5b25e349723d5cb510f9e4833b538abaca7941fa5e5909351ce11",
   preview: "https://pikaso.cdnpk.net/private/production/6505588356/conversions/render-preview.png?token=exp=1798848000~hmac=e028f7b2d40e6dbf6214483e9e5e175476b157981f6c7dc14df0d552b301317e",
