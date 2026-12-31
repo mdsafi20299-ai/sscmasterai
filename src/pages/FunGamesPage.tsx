@@ -102,7 +102,7 @@ const FunGamesPage = () => {
 
   return <AppLayout wide>
     <div className="min-h-screen px-3 pb-10 pt-3 sm:px-6">
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-7xl">
         <header className="sticky top-0 z-30 -mx-3 mb-4 flex items-center justify-between border-b border-white/10 bg-slate-950/90 px-4 py-3 text-white shadow-lg backdrop-blur-xl sm:mx-0 sm:rounded-2xl">
           <Button variant="ghost" size="icon" aria-label="Back" onClick={() => navigate(-1)} className="rounded-full border border-white/15 bg-white/10 text-white hover:bg-white/20"><ArrowLeft className="h-5 w-5" /></Button>
           <div className="text-center"><p className="text-[10px] font-semibold tracking-[0.22em] text-cyan-200">SSC MASTER AI</p><h1 className="text-sm font-black">FUN & GAME</h1></div>
@@ -136,11 +136,15 @@ const FunGamesPage = () => {
           <div><h2 className="text-lg font-extrabold text-foreground">{category}</h2><p className="text-xs text-muted-foreground">{total} games available{category === "Educational Game" ? ` · Class ${classLevel}` : ""}</p></div>
           <div className="relative w-full sm:max-w-xs"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search games..." className="h-11 w-full rounded-xl border border-border bg-card pl-10 pr-3 text-sm text-foreground outline-none focus:border-primary" /></div>
         </div>
-        <div className="mt-4 flex flex-col gap-2">
-          {filtered.map((game) => <article key={game.id} className="group flex min-h-[82px] w-full items-center gap-3 rounded-2xl border border-border bg-card p-3 shadow-sm transition-all hover:border-primary/40 hover:bg-primary/[0.03] sm:p-4">
-            <GameLogo game={game} size="md" />
-            <div className="min-w-0 flex-1"><div className="flex items-center gap-2"><h3 className="line-clamp-1 text-sm font-extrabold text-foreground">{game.title}</h3><span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[9px] font-bold text-muted-foreground">{isClassGame(game) ? `Class ${game.classLevel}` : `#${String(game.id).padStart(2, "0")}`}</span></div><p className="mt-1 line-clamp-1 text-xs leading-relaxed text-muted-foreground">{game.description}</p><p className="mt-1 text-[10px] font-semibold text-primary">{isClassGame(game) ? game.subject.toUpperCase() : kindLabel[game.kind] || "Mini Game"}</p></div>
-            <Button size="sm" onClick={() => startGame(game)} className="h-9 shrink-0 gap-1 px-3 text-xs"><Play className="h-3 w-3" /> Play</Button>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {filtered.map((game) => <article key={game.id} className="group relative flex min-h-[270px] w-full flex-col overflow-hidden rounded-2xl border border-cyan-300/25 bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 p-3 text-white shadow-[0_16px_42px_rgba(2,8,23,.35)] transition-all duration-300 hover:-translate-y-1 hover:border-cyan-200/70 hover:shadow-[0_20px_52px_rgba(8,145,178,.18)] sm:p-4">
+            <div className={`relative mb-3 flex min-h-[132px] items-center justify-between overflow-hidden rounded-xl border border-white/10 px-4 py-3 ${game.id === 1 ? "bg-gradient-to-br from-indigo-950 via-blue-800 to-fuchsia-950" : game.id === 2 ? "bg-gradient-to-br from-sky-950 via-blue-600 to-cyan-300" : game.id === 3 ? "bg-gradient-to-br from-slate-950 via-indigo-900 to-cyan-700" : game.id === 4 ? "bg-gradient-to-br from-slate-900 via-sky-800 to-amber-500" : "bg-gradient-to-br from-emerald-950 via-teal-700 to-lime-300"}`}>
+              <div className="pointer-events-none absolute inset-0 opacity-25" style={{ backgroundImage: "radial-gradient(circle at 20% 20%, white 0 1px, transparent 2px), radial-gradient(circle at 75% 65%, white 0 1px, transparent 2px)", backgroundSize: "28px 28px, 42px 42px" }} />
+              <div className="relative z-10"><p className="text-[9px] font-black tracking-[.22em] text-white/70">SSC MASTER AI · GAME {String(game.id).padStart(2, "0")}</p><p className="mt-2 text-5xl drop-shadow-lg">{game.emoji}</p></div>
+              <div className="relative z-10 rounded-xl border border-white/20 bg-slate-950/35 px-3 py-2 text-right backdrop-blur"><p className="text-[9px] font-bold tracking-widest text-white/65">MODE</p><p className="mt-1 text-xs font-black">{isClassGame(game) ? "LEARN" : game.kind === "duel" ? "ARENA" : game.kind === "jet" ? "FLIGHT" : game.id === 3 ? "RIDER" : game.id === 4 ? "RACING" : "QUEST"}</p></div>
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col"><div className="flex items-start justify-between gap-2"><h3 className="line-clamp-2 text-sm font-extrabold leading-snug text-white">{game.title}</h3><span className="shrink-0 rounded-full border border-white/15 bg-white/10 px-2 py-0.5 text-[9px] font-bold text-white/70">{isClassGame(game) ? `Class ${game.classLevel}` : `#${String(game.id).padStart(2, "0")}`}</span></div><p className="mt-2 line-clamp-2 text-xs leading-relaxed text-white/65">{game.description}</p><p className="mt-2 text-[10px] font-bold tracking-wide text-cyan-200">{isClassGame(game) ? game.subject.toUpperCase() : kindLabel[game.kind] || "Mini Game"}</p></div>
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-3"><span className="text-[9px] font-semibold text-white/50">3D WORLD · LIVE CONTROLS</span><Button size="sm" onClick={() => startGame(game)} className="h-9 shrink-0 gap-1 rounded-lg bg-cyan-500 px-4 text-xs font-black text-slate-950 hover:bg-cyan-300"><Play className="h-3 w-3" /> Play Now</Button></div>
           </article>)}
         </div>
         {filtered.length === 0 && <div className="rounded-2xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">কোনো গেম পাওয়া যায়নি। অন্য নামে খুঁজে দেখো।</div>}
