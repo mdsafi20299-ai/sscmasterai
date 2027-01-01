@@ -1934,7 +1934,6 @@ export type Database = {
           ssc_batch: string | null
           student_class: number | null
           student_roll: number | null
-          student_group: string | null
           updated_at: string
           user_id: string
         }
@@ -1956,7 +1955,6 @@ export type Database = {
           ssc_batch?: string | null
           student_class?: number | null
           student_roll?: number | null
-          student_group?: string | null
           updated_at?: string
           user_id: string
         }
