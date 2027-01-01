@@ -20,14 +20,16 @@ Deno.test("only approved locales select server-owned speech instructions", () =>
   }
 });
 
-Deno.test("Cat replaces Surovi and all six personas have unique provider voices", () => {
-  if (VOICE_PERSONAS.length !== 6) throw new Error("Expected six voice personalities");
+Deno.test("The five requested personas have unique provider voices", () => {
+  if (VOICE_PERSONAS.length !== 5) throw new Error("Expected five voice personalities");
   if (VOICE_PERSONAS[0].id !== "cat" || VOICE_PERSONAS[0].name !== "Cat") throw new Error("Cat must replace Surovi");
+  if (VOICE_PERSONAS.map((persona) => persona.name).join(",") !== "Cat,Prova,Mera,Jackson,Zero") throw new Error("Voice names must match the requested order");
   const voices = VOICE_PERSONAS.map((persona) => openAiVoice(persona.gender, persona.id));
   if (new Set(voices).size !== VOICE_PERSONAS.length) throw new Error("Persona voices must be distinct");
   if (VOICE_PERSONAS.slice(0, 3).some((persona) => persona.gender !== "female")) throw new Error("First three characters must be female");
-  if (VOICE_PERSONAS.slice(3).some((persona) => persona.gender !== "male")) throw new Error("Last three characters must be male");
+  if (VOICE_PERSONAS.slice(3).some((persona) => persona.gender !== "male")) throw new Error("Last two characters must be male");
   if (VoiceRequestSchema.safeParse({ text: "Hello", personaId: "surovi" }).success) throw new Error("Old Surovi ID must not be accepted by the API");
+  if (VoiceRequestSchema.safeParse({ text: "Hello", personaId: "alex" }).success) throw new Error("Old Alex ID must not be accepted by the API");
   if (VoiceRequestSchema.safeParse({ text: "Hello", personaId: "unknown" }).success) throw new Error("Unknown persona accepted");
 });
 

@@ -62,9 +62,9 @@ export const VOICE_PERSONAS = [
     ttsStyle: "Use a calm, soft, measured delivery with unhurried pacing.",
   },
   {
-    id: "alex",
+    id: "jackson",
     elevenLabsVoiceId: "DILxRymqpFvk807E7A8C",
-    name: "Alex",
+    name: "Jackson",
     gender: "male",
     ttsVoice: "onyx",
     pitch: 0.98,
@@ -75,8 +75,8 @@ export const VOICE_PERSONAS = [
     elevenLabsStyle: 0.44,
     description: "প্রাণবন্ত, শক্তিশালী ও উৎসাহপূর্ণ",
     greeting: {
-      bn: "Hey! আমি Alex। Ready? চলো কুইজ আর চ্যালেঞ্জ শুরু করি!",
-      en: "Hey! I'm Alex. Ready? Let's get started!",
+      bn: "Hey! আমি Jackson। Ready? চলো কুইজ আর চ্যালেঞ্জ শুরু করি!",
+      en: "Hey! I'm Jackson. Ready? Let's get started!",
     },
     responseStyle: "Speak as Alex: energetic, upbeat, confident and encouraging. Make quizzes and challenges lively, use practical examples and celebrate effort without exaggerating. Match Bangladeshi Bengali or English naturally.",
     ttsStyle: "Use an energetic, confident delivery with lively momentum and clear articulation.",

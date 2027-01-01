@@ -27,7 +27,7 @@ export const GEMINI_PERSONA_VOICES: Record<string, string> = {
   cat: "Leda",
   prova: "Aoede",
   mera: "Achernar",
-  alex: "Puck",
+  jackson: "Puck",
   zero: "Charon",
 };
 

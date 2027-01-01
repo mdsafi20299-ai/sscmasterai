@@ -2,6 +2,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { selectDeviceVoice } from "@/lib/assistantFace";
 import { getVoicePersona, type VoicePersonaId } from "../../supabase/functions/_shared/voice-personas";
+import { getVoicePersonaPlaybackRate } from "@/data/voicePersonas";
 export type BubblePosition = "left" | "right";
 export type BubbleSize = "sm" | "md" | "lg";
 export type VoiceGender = "male" | "female";
@@ -97,7 +98,7 @@ export function getAiSettings(): AiAssistantSettings {
     if (!raw) return { ...DEFAULTS };
     const saved = JSON.parse(raw) as Partial<AiAssistantSettings>;
     if ((saved.voicePersonaId as string | undefined) === "surovi") saved.voicePersonaId = "cat";
-    if ((saved.voicePersonaId as string | undefined) === "jackson") saved.voicePersonaId = "alex";
+    if ((saved.voicePersonaId as string | undefined) === "alex") saved.voicePersonaId = "jackson";
     if ((saved.voicePersonaId as string | undefined) === "safi") saved.voicePersonaId = "zero";
     // Older builds defaulted the voice to 0.5×. Migrate that legacy default
     // to normal 1× once, while preserving any speed the student chooses later.
@@ -141,8 +142,8 @@ export function speak(text: string, s: AiAssistantSettings, callbacks?: VoicePla
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = s.voiceLanguage;
-    u.rate = s.voiceSpeed;
-    u.pitch = s.voicePitch;
+    u.rate = getVoicePersonaPlaybackRate(s.voiceSpeed, s.voicePersonaId);
+    u.pitch = getVoicePersona(s.voicePersonaId)?.pitch ?? s.voicePitch;
     u.volume = clampVoiceVolume(s.voiceVolume);
     const voices = window.speechSynthesis.getVoices();
     const match = selectPersonaDeviceVoice(voices, s.voiceLanguage, s.voiceGender, s.voicePersonaId);
@@ -225,12 +226,12 @@ const selectPersonaDeviceVoice = (
     cat: /sara|zira|female|woman|shimmer/i,
     prova: /heera|swara|nabanita|female|woman/i,
     mera: /calm|soft|female|woman/i,
-    alex: /george|david|male|man/i,
+    jackson: /george|david|male|man/i,
     zero: /ravi|bhashkar|pradeep|male|man/i,
   };
   const preferred = personaId ? pool.find((voice) => preferredNames[personaId]?.test(voice.name)) : undefined;
   if (preferred) return preferred;
-  const order: VoicePersonaId[] = ["cat", "prova", "mera", "alex", "zero"];
+  const order: VoicePersonaId[] = ["cat", "prova", "mera", "jackson", "zero"];
   const index = personaId ? order.indexOf(personaId) : 0;
   return pool[index >= 0 ? index % pool.length : 0] ?? selectDeviceVoice(voices, language, gender);
 };
@@ -397,7 +398,7 @@ export async function speakSmart(text: string, s: AiAssistantSettings, callbacks
       if (!blob.size || /^(application\/json|text\/)/i.test(blob.type)) throw new Error("tts_response_not_audio");
       audioUrl = URL.createObjectURL(blob);
       const audio = new Audio(audioUrl);
-      audio.playbackRate = Math.min(2.5, Math.max(1, s.voiceSpeed));
+      audio.playbackRate = getVoicePersonaPlaybackRate(s.voiceSpeed, s.voicePersonaId, provider === "elevenlabs");
       audio.volume = clampVoiceVolume(s.voiceVolume);
       currentAudio = audio;
       await connectOutputMeter(audio, callbacks?.onAmplitude);

@@ -54,6 +54,7 @@ serve(async (req) => {
               stability: 0.5,
               similarity_boost: 0.75,
               style: persona?.elevenLabsStyle ?? 0.4,
+              speed: persona?.speed ?? 1,
               use_speaker_boost: true,
             },
           }),
