@@ -20,5 +20,7 @@
 - [x] Cat, Prova, Mera, Jackson, Zero নাম/পরিচিতি ও Jackson ডিভাইস কণ্ঠ সংশোধন; পাঁচটি পরিচিতি পর্দা পরীক্ষার শিক্ষার্থী দিয়ে দেখা হয়েছে।
 - [x] বাস্তব টাইপ ত্রুটি সংশোধন; আগে লেখা Group migration প্রয়োগ; সর্বশেষ build OK।
 - [x] tts, chat, parallel-chat প্রকাশিত; বাইরের লগইন পর্দা দেখা হয়েছে এবং MCP লগইন ছাড়া 401 দেয়। OAuth আগে থেকেই সক্রিয়।
-- [ ] পাঁচটি বাস্তব server voice শুনে তুলনা ও আসল ফোন পরীক্ষা—AI ব্যবহারের অনুমতি এবং ফোনে যাচাই অপেক্ষমাণ।
+- [x] পরীক্ষার শিক্ষার্থী দিয়ে পাঁচটি বাস্তব server voice request সফল: Lovable AI থেকে পাঁচটি পৃথক বৈধ WAV অডিও এসেছে; TypeScript পরীক্ষা পাস। এটি কণ্ঠের শ্রুতিগত মান বা ফোনের speaker যাচাই নয়।
+- [x] Voice settings-এ স্থানীয় মাইক পরীক্ষা: কোনো রেকর্ডিং/আপলোড নয়; permission denied, retry, measured level এবং stop mobile/desktop browser-এ simulated microphone দিয়ে যাচাই।
+- [ ] আসল ফোনে পাঁচটি কণ্ঠ শুনে স্বাতন্ত্র্য, উচ্চারণ, speaker ও microphone যাচাই—ফোনে ব্যবহারকারীর অংশগ্রহণ অপেক্ষমাণ।
 - [ ] নতুন UI/MCP revision পুনঃপ্রকাশ ও বাইরের OAuth client দিয়ে পূর্ণ সংযোগ পরীক্ষা।

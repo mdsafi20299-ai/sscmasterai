@@ -29,6 +29,7 @@ import { recentVoiceConversations, voiceMicAction } from "@/lib/voiceAssistantCh
 import { isVoicePersonaId, VOICE_PERSONA_CARDS, type VoicePersonaId } from "@/data/voicePersonas";
 import CloudVoiceOrb from "@/components/CloudVoiceOrb";
 import VoiceHeartbeat from "@/components/voice/VoiceHeartbeat";
+import MicrophoneCheck from "@/components/voice/MicrophoneCheck";
 import ElevenLabsLiveAgent from "@/components/ElevenLabsLiveAgent";
 
 export type VoiceAssistantStatus = "idle" | "listening" | "thinking" | "speaking" | "paused" | "blocked" | "error";
@@ -385,6 +386,7 @@ const VoiceAssistantScreen = ({
               <Button type="button" variant="outline" disabled={isRecording} onClick={() => void onListen(settings.voiceLanguage)} className="h-9 w-full">মাইক্রোফোন আবার চেষ্টা করো</Button>
             )}
             <Button type="button" variant="secondary" onClick={onTestVoice} className="h-9 w-full gap-2"><Volume2 className="h-4 w-4" />Test voice</Button>
+            <MicrophoneCheck disabled={isRecording || isSpeaking || handsFree} />
           </div>
         </section>
       )}
