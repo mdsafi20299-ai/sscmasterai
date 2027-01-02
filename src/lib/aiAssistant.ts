@@ -146,7 +146,7 @@ export function speak(text: string, s: AiAssistantSettings, callbacks?: VoicePla
     u.pitch = getVoicePersona(s.voicePersonaId)?.pitch ?? s.voicePitch;
     u.volume = clampVoiceVolume(s.voiceVolume);
     const voices = window.speechSynthesis.getVoices();
-    const match = selectPersonaDeviceVoice(voices, s.voiceLanguage, s.voiceGender, s.voicePersonaId);
+    const match = selectPersonaDeviceVoice(voices, s.voiceLanguage, getVoicePersona(s.voicePersonaId)?.gender ?? s.voiceGender, s.voicePersonaId);
     // Android WebViews may expose an empty voice list while the platform default
     // speech engine is still able to speak. Leave utterance.voice unset in that case.
     if (s.voicePersonaId && voices.length && !match) { callbacks?.onUnavailable?.(); return false; }

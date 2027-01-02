@@ -99,7 +99,7 @@ const makeLanguageQuestions = (grade: number): ClassGameQuestion[] => {
 };
 
 const makeBanglaQuestions = (grade: number): ClassGameQuestion[] => {
-  const bank = grade <= 3 ? [
+  const bank: QuestionTuple[] = grade <= 3 ? [
     ["কোনটি স্বরবর্ণ?", ["অ", "ক", "ম"], "অ", "অ বাংলা স্বরবর্ণ।"],
     ["‘মা’ শব্দে কয়টি বর্ণ?", ["২", "৩", "৪"], "২", "ম + আ-কার মিলে মা।"],
     ["কোনটি ফল?", ["আম", "কলম", "খাতা"], "আম", "আম একটি ফল।"],
@@ -139,7 +139,7 @@ const makeDigitalQuestions = (grade: number): ClassGameQuestion[] => {
 };
 
 const makeNatureQuestions = (grade: number): ClassGameQuestion[] => {
-  const bank = grade <= 5 ? [
+  const bank: QuestionTuple[] = grade <= 5 ? [
     ["পরিবেশ পরিষ্কার রাখতে কোনটি করা উচিত?", ["আবর্জনা ডাস্টবিনে ফেলা", "নদীতে ফেলা", "রাস্তায় ফেলা"], "আবর্জনা ডাস্টবিনে ফেলা", "আবর্জনা নির্দিষ্ট স্থানে ফেললে পরিবেশ পরিষ্কার থাকে।"],
     ["মৌমাছি কী সংগ্রহ করে?", ["মধুরস", "পাথর", "বালি"], "মধুরস", "মৌমাছি ফুল থেকে মধুরস সংগ্রহ করে।"],
     ["কোনটি জলজ প্রাণী?", ["মাছ", "বাঘ", "ঘোড়া"], "মাছ", "মাছ পানিতে বাস করে।"],

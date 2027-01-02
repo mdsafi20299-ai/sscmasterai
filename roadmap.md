@@ -15,3 +15,10 @@
 - [ ] বাস্তব ফোনে microphone, speaker, heartbeat ও voice interruption পরীক্ষা; browser-এ কেবল simulated device ব্যবহার করা হয়েছে।
 - [ ] সরকারি উৎস যাচাইয়ের পরে Madrasa-নির্দিষ্ট curriculum animation সম্পূর্ণ করা।
 - [ ] Published UI ও বাইরের MCP client সংযোগ আলাদাভাবে যাচাই করা।
+
+## বর্তমান অনুরোধ: পাঁচটি কণ্ঠ ও বাইরের সংযোগ
+- [x] Cat, Prova, Mera, Jackson, Zero নাম/পরিচিতি ও Jackson ডিভাইস কণ্ঠ সংশোধন; পাঁচটি পরিচিতি পর্দা পরীক্ষার শিক্ষার্থী দিয়ে দেখা হয়েছে।
+- [x] বাস্তব টাইপ ত্রুটি সংশোধন; আগে লেখা Group migration প্রয়োগ; সর্বশেষ build OK।
+- [x] tts, chat, parallel-chat প্রকাশিত; বাইরের লগইন পর্দা দেখা হয়েছে এবং MCP লগইন ছাড়া 401 দেয়। OAuth আগে থেকেই সক্রিয়।
+- [ ] পাঁচটি বাস্তব server voice শুনে তুলনা ও আসল ফোন পরীক্ষা—AI ব্যবহারের অনুমতি এবং ফোনে যাচাই অপেক্ষমাণ।
+- [ ] নতুন UI/MCP revision পুনঃপ্রকাশ ও বাইরের OAuth client দিয়ে পূর্ণ সংযোগ পরীক্ষা।

@@ -29,6 +29,8 @@ describe("SSC Master AI five voice personalities", () => {
     expect(getVoicePersona("prova")?.responseStyle).toContain("teacher-like");
     expect(getVoicePersona("mera")?.responseStyle).toContain("calm");
     expect(getVoicePersona("jackson")?.responseStyle).toContain("energetic");
+    expect(getVoicePersona("jackson")?.responseStyle).toContain("Speak as Jackson:");
+    expect(getVoicePersona("jackson")?.responseStyle).not.toContain("Alex");
     expect(getVoicePersona("zero")?.responseStyle).toContain("analytical");
   });
 

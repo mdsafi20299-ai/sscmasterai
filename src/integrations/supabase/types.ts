@@ -1933,6 +1933,7 @@ export type Database = {
           ranking_public: boolean
           ssc_batch: string | null
           student_class: number | null
+          student_group: string | null
           student_roll: number | null
           updated_at: string
           user_id: string
@@ -1954,6 +1955,7 @@ export type Database = {
           ranking_public?: boolean
           ssc_batch?: string | null
           student_class?: number | null
+          student_group?: string | null
           student_roll?: number | null
           updated_at?: string
           user_id: string
@@ -1974,6 +1976,7 @@ export type Database = {
           ranking_public?: boolean
           ssc_batch?: string | null
           student_class?: number | null
+          student_group?: string | null
           student_roll?: number | null
           updated_at?: string
           user_id?: string

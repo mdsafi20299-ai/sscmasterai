@@ -1620,7 +1620,7 @@ const ChatPage = () => {
       return;
     }
     const shouldSpeak = shouldSpeakVoiceReply({ userRequested: true, voicePanel: voiceVisibleRef.current, voiceMode: voiceModeRef.current, voiceReplyEnabled: getAiSettings().voiceReply });
-    if (!validatedAnswer.valid && validatedAnswer.reason === "answer_too_long") {
+    if ("reason" in validatedAnswer && validatedAnswer.reason === "answer_too_long") {
       toast({ title: "উত্তরটি খুব বড়", description: "শোনানোর সীমার মধ্যে ছোট করে আবার উত্তর চাইতে পারো।", variant: "destructive" });
     }
     if (validatedAnswer.valid && !streamFailure && shouldSpeak && validatedAnswer.answer && validatedAnswer.answer !== lastSpokenRef.current) {

@@ -1,7 +1,25 @@
-import { describe, expect, it, beforeEach } from "vitest";
-import { detectSpeechLanguage, getAiSettings, setAiSettings } from "@/lib/aiAssistant";
+import { describe, expect, it, beforeEach, vi } from "vitest";
+import { detectSpeechLanguage, getAiSettings, setAiSettings, speak } from "@/lib/aiAssistant";
 
 describe("automatic bilingual speech language", () => {
+  it("uses Jackson's male device voice even when generic speech settings are female", () => {
+    const male = { name: "David", lang: "en-US" } as SpeechSynthesisVoice;
+    const female = { name: "Zira", lang: "en-US" } as SpeechSynthesisVoice;
+    const play = vi.fn();
+    const previous = Object.getOwnPropertyDescriptor(window, "speechSynthesis");
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { cancel: vi.fn(), getVoices: () => [female, male], speak: play } });
+    vi.stubGlobal("SpeechSynthesisUtterance", class { constructor(public text: string) {} });
+    try {
+      expect(speak("Hello", { ...getAiSettings(), voicePersonaId: "jackson", voiceGender: "female", voiceLanguage: "en-US", voiceSpeed: 1 })).toBe(true);
+      expect(play.mock.calls[0][0].voice).toBe(male);
+      expect(play.mock.calls[0][0].pitch).toBe(0.98);
+      expect(play.mock.calls[0][0].rate).toBe(1.1);
+    } finally {
+      if (previous) Object.defineProperty(window, "speechSynthesis", previous);
+      else Reflect.deleteProperty(window, "speechSynthesis");
+      vi.unstubAllGlobals();
+    }
+  });
   it("detects Bangla and English response text", () => {
     expect(detectSpeechLanguage("আজ আমরা Science পড়ব।")).toBe("bn-BD");
     expect(detectSpeechLanguage("Today we will study science and mathematics.")).toBe("en-US");

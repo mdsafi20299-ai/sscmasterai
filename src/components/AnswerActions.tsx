@@ -14,7 +14,7 @@ import { loadChatSpeechGender, saveChatSpeechGender, splitChatSpeechSegments, ty
 
 /** Like, Save, Download, Copy, Share and a three-dot menu with AI Answer Credits for one finished AI answer. */
 const AnswerActions = ({ content, source, question, subject, questionType, sessionId, onReview, onCompare, creditStatus, chargesCredits = true, onSaved }: {
-  content: string; source: string; question?: string; subject?: string; questionType?: string; sessionId: string;
+  content: string; source: string; question?: string; subject?: string; questionType?: string; sessionId?: string;
   onReview?: (content: string, actionKey: string) => void;
   onCompare?: () => void;
   /** Server credit status from the page; when omitted, the menu loads it on open. */
